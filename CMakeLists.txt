@@ -37,6 +37,10 @@ if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(tt_kernel_lint_frontend PUBLIC -fno-rtti)
 endif()
 
+add_library(tt_kernel_lint_kernel_api INTERFACE)
+target_include_directories(tt_kernel_lint_kernel_api
+                           INTERFACE tt_kernel_lint/include)
+
 add_executable(tt-kernel-lint tt_kernel_lint/src/main.cpp)
 target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_frontend)
 
@@ -67,6 +71,12 @@ if(TTKL_BUILD_TESTS)
   target_compile_definitions(
     tt_kernel_lint_tests PRIVATE TTKL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
   add_test(NAME tt_kernel_lint_tests COMMAND tt_kernel_lint_tests)
+
+  add_executable(tt_kernel_lint_kernel_api_tests tests/cpp/kernel_api_test.cpp)
+  target_link_libraries(tt_kernel_lint_kernel_api_tests
+                        PRIVATE tt_kernel_lint_kernel_api GTest::gtest_main)
+  add_test(NAME tt_kernel_lint_kernel_api_tests
+           COMMAND tt_kernel_lint_kernel_api_tests)
 endif()
 
 option(BUILD_KERNELS
