@@ -17,7 +17,7 @@ enum class InstructionKind : std::uint8_t {
     kRelease,
 };
 
-constexpr std::string_view toString(InstructionKind kind) {
+[[nodiscard]] constexpr std::string_view ToString(InstructionKind kind) {
     switch (kind) {
         case InstructionKind::kStartup: return "startup";
         case InstructionKind::kCleanup: return "cleanup";
@@ -41,15 +41,15 @@ enum class ThreadKind : std::uint8_t {
     kAll = kAllCompute | kDm,
 };
 
-constexpr ThreadKind operator|(ThreadKind a, ThreadKind b) {
+[[nodiscard]] constexpr ThreadKind operator|(ThreadKind a, ThreadKind b) {
     return static_cast<ThreadKind>(static_cast<std::uint8_t>(a) | static_cast<std::uint8_t>(b));
 }
 
-constexpr ThreadKind operator&(ThreadKind a, ThreadKind b) {
+[[nodiscard]] constexpr ThreadKind operator&(ThreadKind a, ThreadKind b) {
     return static_cast<ThreadKind>(static_cast<std::uint8_t>(a) & static_cast<std::uint8_t>(b));
 }
 
-constexpr bool hasThread(ThreadKind mask, ThreadKind flag) { return (mask & flag) != ThreadKind::kNone; }
+[[nodiscard]] constexpr bool HasThread(ThreadKind mask, ThreadKind flag) { return (mask & flag) != ThreadKind::kNone; }
 
 enum class ArchMask : std::uint8_t {
     kNone = 0,
@@ -59,15 +59,15 @@ enum class ArchMask : std::uint8_t {
     kAll = kWormhole | kBlackhole | kQuasar,
 };
 
-constexpr ArchMask operator|(ArchMask a, ArchMask b) {
+[[nodiscard]] constexpr ArchMask operator|(ArchMask a, ArchMask b) {
     return static_cast<ArchMask>(static_cast<std::uint8_t>(a) | static_cast<std::uint8_t>(b));
 }
 
-constexpr ArchMask operator&(ArchMask a, ArchMask b) {
+[[nodiscard]] constexpr ArchMask operator&(ArchMask a, ArchMask b) {
     return static_cast<ArchMask>(static_cast<std::uint8_t>(a) & static_cast<std::uint8_t>(b));
 }
 
-constexpr bool hasArch(ArchMask mask, ArchMask arch) { return (mask & arch) != ArchMask::kNone; }
+[[nodiscard]] constexpr bool HasArch(ArchMask mask, ArchMask arch) { return (mask & arch) != ArchMask::kNone; }
 
 enum class ExuUnit : std::uint8_t {
     kUnpack = 0,
@@ -83,7 +83,7 @@ enum class ExuUnit : std::uint8_t {
 
 inline constexpr std::size_t kExuUnitCount{static_cast<std::size_t>(ExuUnit::kCount)};
 
-constexpr std::string_view toString(ExuUnit unit) {
+[[nodiscard]] constexpr std::string_view ToString(ExuUnit unit) {
     switch (unit) {
         case ExuUnit::kUnpack: return "unpack";
         case ExuUnit::kFpu: return "fpu";
@@ -98,7 +98,7 @@ constexpr std::string_view toString(ExuUnit unit) {
     return "unknown";
 }
 
-constexpr bool isComputeExu(ExuUnit unit) {
+[[nodiscard]] constexpr bool IsComputeExu(ExuUnit unit) {
     switch (unit) {
         case ExuUnit::kUnpack:
         case ExuUnit::kFpu:
@@ -113,9 +113,10 @@ constexpr bool isComputeExu(ExuUnit unit) {
     return false;
 }
 
-/// Interned identifier for an EXU mode or meta-requirement.
-/// IDs 0..4 are fixed across all specifications; concrete mode IDs (>= kFirstConcrete)
-/// are generated in rules_db.h together with exuModeName().
+/**
+ * Interned identifier for an EXU mode or meta-requirement. IDs 0..4 are fixed across all specifications; concrete
+ * mode IDs (>= kFirstConcrete) are generated in rules_db.hpp together with ExuModeName().
+ */
 enum class ExuModeId : std::uint16_t {
     kNone = 0,           // No transition (`set` omitted).
     kUninit = 1,         // Uninitialized (before compute hw startup or after cleanup poison).
@@ -125,11 +126,15 @@ enum class ExuModeId : std::uint16_t {
     kFirstConcrete = 5,  // First generated concrete mode ID.
 };
 
-constexpr ExuModeId initialExuMode(ExuUnit unit) { return isComputeExu(unit) ? ExuModeId::kUninit : ExuModeId::kIdle; }
+[[nodiscard]] constexpr ExuModeId InitialExuMode(ExuUnit unit) {
+    return IsComputeExu(unit) ? ExuModeId::kUninit : ExuModeId::kIdle;
+}
 
-constexpr bool isMetaExuRequirement(ExuModeId mode) { return mode == ExuModeId::kClean || mode == ExuModeId::kStarted; }
+[[nodiscard]] constexpr bool IsMetaExuRequirement(ExuModeId mode) {
+    return mode == ExuModeId::kClean || mode == ExuModeId::kStarted;
+}
 
-constexpr bool matchesExuRequirement(ExuModeId current_mode, bool is_dirty, ExuModeId required) {
+[[nodiscard]] constexpr bool MatchesExuRequirement(ExuModeId current_mode, bool is_dirty, ExuModeId required) {
     switch (required) {
         case ExuModeId::kNone: return true;
         case ExuModeId::kUninit: return current_mode == ExuModeId::kUninit;
@@ -153,7 +158,7 @@ enum class ResourceKind : std::uint8_t {
 
 inline constexpr std::size_t kResourceKindCount{static_cast<std::size_t>(ResourceKind::kCount)};
 
-constexpr std::string_view toString(ResourceKind resource) {
+[[nodiscard]] constexpr std::string_view ToString(ResourceKind resource) {
     switch (resource) {
         case ResourceKind::kDstMath: return "dst_math";
         case ResourceKind::kDstPack: return "dst_pack";
@@ -180,7 +185,7 @@ enum class ResourceState : std::uint8_t {
     kInFlight,
 };
 
-constexpr std::string_view toString(ResourceState state) {
+[[nodiscard]] constexpr std::string_view ToString(ResourceState state) {
     switch (state) {
         case ResourceState::kNone: return "none";
         case ResourceState::kFree: return "free";
@@ -195,7 +200,7 @@ constexpr std::string_view toString(ResourceState state) {
     return "unknown";
 }
 
-constexpr ResourceState initialResourceState(ResourceKind resource) {
+[[nodiscard]] constexpr ResourceState InitialResourceState(ResourceKind resource) {
     switch (resource) {
         case ResourceKind::kDstMath:
         case ResourceKind::kDstPack: return ResourceState::kFree;
@@ -210,7 +215,7 @@ constexpr ResourceState initialResourceState(ResourceKind resource) {
     return ResourceState::kNone;
 }
 
-constexpr bool isPerKeyResource(ResourceKind resource) {
+[[nodiscard]] constexpr bool IsPerKeyResource(ResourceKind resource) {
     switch (resource) {
         case ResourceKind::kCbIn:
         case ResourceKind::kCbOut:
@@ -245,7 +250,7 @@ enum class ArgRole : std::uint8_t {
     kTrid,
 };
 
-constexpr std::string_view toString(ArgRole role) {
+[[nodiscard]] constexpr std::string_view ToString(ArgRole role) {
     switch (role) {
         case ArgRole::kBlock: return "block";
         case ArgRole::kCb: return "cb";
@@ -295,7 +300,7 @@ enum class TArgRole : std::uint8_t {
     kTransposeOfFaces,
 };
 
-constexpr std::string_view toString(TArgRole role) {
+[[nodiscard]] constexpr std::string_view ToString(TArgRole role) {
     switch (role) {
         case TArgRole::kApprox: return "approx";
         case TArgRole::kBcastDim: return "bcast_dim";
