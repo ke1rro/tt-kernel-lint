@@ -44,6 +44,7 @@ target_include_directories(tt_kernel_lint_kernel_api
 add_library(
   tt_kernel_lint_dataflow STATIC
   tt_kernel_lint/src/ttkl/analysis/fact_space.cpp
+  tt_kernel_lint/src/ttkl/analysis/lowering_manager.cpp
   tt_kernel_lint/src/ttkl/analysis/program.cpp
   tt_kernel_lint/src/ttkl/analysis/solver.cpp
   tt_kernel_lint/src/ttkl/analysis/transfer_function.cpp)

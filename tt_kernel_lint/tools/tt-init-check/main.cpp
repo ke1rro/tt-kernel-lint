@@ -3,14 +3,10 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
-#include <utility>
 #include <vector>
 
 #include "clang/ASTMatchers/ASTMatchers.h"
 #include "clang/Tooling/Tooling.h"
-#include "llvm/ADT/StringExtras.h"
-#include "llvm/ADT/StringRef.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/VirtualFileSystem.h"
@@ -27,12 +23,6 @@
 namespace {
 
 namespace cl = llvm::cl;
-
-// One finding and the contexts it came from: a kernel compiles once per TRISC role and compile-time variant.
-struct ReportedFinding {
-    tt::lint::InitializationFinding finding;
-    std::vector<std::string> contexts;
-};
 
 using clang::ast_matchers::functionDecl;
 using clang::ast_matchers::hasName;
@@ -62,7 +52,7 @@ cl::opt<std::string> role_filter{
 int main(int argc, const char** argv) {
     cl::HideUnrelatedOptions(option_category);
     const bool parsed{cl::ParseCommandLineOptions(
-        argc, argv, "tt-init-check: translate a TT-Metal JIT log and check kernel_main.\n", &llvm::errs())};
+        argc, argv, "tt-init-check: translate a TT-Metal JIT log and lower kernel_main.\n", &llvm::errs())};
     if (!parsed) {
         return 2;
     }
@@ -94,7 +84,6 @@ int main(int argc, const char** argv) {
     }
 
     bool failed{false};
-    std::map<std::string, ReportedFinding> reported;
     std::map<std::string, tt::lint::SfpiToolchain, std::less<>> toolchains;
     const auto kernel_main_matcher = functionDecl(isDefinition(), hasName("kernel_main")).bind("function");
     tt::lint::LoweringManager lowering_manager;
@@ -137,34 +126,7 @@ int main(int argc, const char** argv) {
             llvm::errs() << "tt-init-check: " << context.kernel().name << ": " << llvm::toString(std::move(error))
                          << "\n";
             failed = true;
-            continue;
-        }
-
-        for (const std::string& error : checker.errors()) {
-            llvm::errs() << "tt-init-check: " << context.kernel().name << ": " << error << "\n";
-            failed = true;
-        }
-        const tt::lint::KernelId& kernel{context.kernel()};
-        const std::string label{
-            kernel.name + (kernel.variant.empty() ? "" : "/" + kernel.variant) + " " +
-            std::string{tt::lint::ThreadRoleName(kernel.role)}};
-        for (const tt::lint::InitializationFinding& finding : checker.findings()) {
-            const std::string key{
-                finding.call_site + '\x1f' + finding.operation + '\x1f' + finding.initializer + '\x1f' +
-                llvm::join(finding.active_initializers, ",")};
-            ReportedFinding& entry{reported[key]};
-            if (entry.contexts.empty()) {
-                entry.finding = finding;
-            }
-            entry.contexts.push_back(label);
         }
     }
-
-    for (const auto& entry : reported) {
-        const auto& [finding, contexts] = entry.second;
-        llvm::outs() << finding.call_site << ": " << finding.operation << " has no matching " << finding.initializer
-                     << " on every path (active: " << llvm::join(finding.active_initializers, ", ") << ") in "
-                     << llvm::join(contexts, ", ") << "\n";
-    }
-    return (failed || !reported.empty()) ? 1 : 0;
+    return failed ? 1 : 0;
 }
