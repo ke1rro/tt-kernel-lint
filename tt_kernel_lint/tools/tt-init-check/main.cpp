@@ -16,8 +16,9 @@
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include "ttkl/analysis/lowering_manager.hpp"
 #include "ttkl/capture.hpp"
-#include "ttkl/check/init_operation_pairing.hpp"
+#include "ttkl/check/checker.hpp"
 #include "ttkl/frontend.hpp"
 #include "ttkl/sfpi_toolchain.hpp"
 #include "ttkl/target_profile.hpp"
@@ -29,7 +30,7 @@ namespace cl = llvm::cl;
 
 // One finding and the contexts it came from: a kernel compiles once per TRISC role and compile-time variant.
 struct ReportedFinding {
-    tt::lint::Finding finding;
+    tt::lint::InitializationFinding finding;
     std::vector<std::string> contexts;
 };
 
@@ -96,6 +97,7 @@ int main(int argc, const char** argv) {
     std::map<std::string, ReportedFinding> reported;
     std::map<std::string, tt::lint::SfpiToolchain, std::less<>> toolchains;
     const auto kernel_main_matcher = functionDecl(isDefinition(), hasName("kernel_main")).bind("function");
+    tt::lint::LoweringManager lowering_manager;
 
     for (const tt::lint::Context& context : *contexts) {
         llvm::Expected<std::string_view> compiler{tt::lint::FindSfpiCompiler(context.command())};
@@ -125,7 +127,7 @@ int main(int argc, const char** argv) {
             continue;
         }
 
-        tt::lint::InitOperationPairing checker;
+        tt::lint::InitializationChecker checker{lowering_manager};
         clang::ast_matchers::MatchFinder finder;
         finder.addMatcher(kernel_main_matcher, &checker);
 
@@ -146,7 +148,7 @@ int main(int argc, const char** argv) {
         const std::string label{
             kernel.name + (kernel.variant.empty() ? "" : "/" + kernel.variant) + " " +
             std::string{tt::lint::ThreadRoleName(kernel.role)}};
-        for (const tt::lint::Finding& finding : checker.findings()) {
+        for (const tt::lint::InitializationFinding& finding : checker.findings()) {
             const std::string key{
                 finding.call_site + '\x1f' + finding.operation + '\x1f' + finding.initializer + '\x1f' +
                 llvm::join(finding.active_initializers, ",")};

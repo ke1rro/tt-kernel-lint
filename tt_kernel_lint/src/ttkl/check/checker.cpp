@@ -1,4 +1,4 @@
-#include "ttkl/check/init_operation_pairing.hpp"
+#include "ttkl/check/checker.hpp"
 
 #include <algorithm>
 #include <array>
@@ -423,7 +423,7 @@ void AddUse(std::map<std::string, OperationUse>& uses, const OperationUse& use) 
 
 }  // namespace
 
-void InitOperationPairing::run(const clang::ast_matchers::MatchFinder::MatchResult& result) {
+void InitializationChecker::run(const clang::ast_matchers::MatchFinder::MatchResult& result) {
     findings_.clear();
     errors_.clear();
 
@@ -449,7 +449,8 @@ void InitOperationPairing::run(const clang::ast_matchers::MatchFinder::MatchResu
         if (active == InitializerBit(use.initializer)) {
             continue;
         }
-        findings_.push_back(Finding{use.operation, use.initializer, use.call_site, InitializerNames(active)});
+        findings_.push_back(
+            InitializationFinding{use.operation, use.initializer, use.call_site, InitializerNames(active)});
     }
 }
 

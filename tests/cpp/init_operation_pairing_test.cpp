@@ -1,4 +1,4 @@
-#include "ttkl/check/init_operation_pairing.hpp"
+#include "ttkl/check/checker.hpp"
 
 #include <memory>
 #include <string>
@@ -12,6 +12,8 @@
 #include "clang/Serialization/PCHContainerOperations.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/ADT/StringExtras.h"
+
+#include "ttkl/analysis/lowering_manager.hpp"
 
 namespace tt::lint {
 namespace {
@@ -39,7 +41,8 @@ volatile int flag = 0;
 // The findings for one kernel, as "<operation>: <active initializers>".
 std::vector<std::string> Check(std::string_view kernel) {
     using namespace clang::ast_matchers;
-    InitOperationPairing checker;
+    LoweringManager lowering_manager;
+    InitializationChecker checker{lowering_manager};
     MatchFinder finder;
     finder.addMatcher(functionDecl(isDefinition(), hasName("kernel_main")).bind("function"), &checker);
     const std::unique_ptr<clang::tooling::FrontendActionFactory> factory{
@@ -56,7 +59,7 @@ std::vector<std::string> Check(std::string_view kernel) {
     EXPECT_TRUE(checker.errors().empty()) << llvm::join(checker.errors(), "\n");
 
     std::vector<std::string> findings;
-    for (const Finding& finding : checker.findings()) {
+    for (const InitializationFinding& finding : checker.findings()) {
         EXPECT_TRUE(llvm::StringRef{finding.call_site}.starts_with(kKernelFile)) << finding.call_site;
         findings.push_back(finding.operation + ": " + llvm::join(finding.active_initializers, ","));
     }
