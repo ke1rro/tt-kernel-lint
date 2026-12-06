@@ -1,18 +1,23 @@
-#include <functional>
+#include <cstddef>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "clang/ASTMatchers/ASTMatchers.h"
 #include "clang/Tooling/Tooling.h"
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include "ttkl/analysis/lowering_manager.hpp"
+#include "ttkl/analysis/solver.hpp"
 #include "ttkl/capture.hpp"
 #include "ttkl/check/checker.hpp"
 #include "ttkl/frontend.hpp"
@@ -47,12 +52,48 @@ cl::opt<std::string> role_filter{
     cl::init(""),
     cl::cat(option_category)};
 
+std::string FormatStates(
+    const tt::lint::FactSpace& space, const tt::lint::FactSet& facts, tt::lint::AttributeId attribute) {
+    const std::vector<tt::lint::StateId> states{space.States(facts, attribute)};
+    return llvm::join(
+        llvm::map_range(
+            states, [&space, attribute](tt::lint::StateId state) { return space.state_name(attribute, state); }),
+        ", ");
+}
+
+void ReportFinding(
+    const tt::lint::Program& program,
+    const tt::lint::FactSpace& space,
+    const tt::lint::KernelId& kernel,
+    const tt::lint::Finding& finding) {
+    const std::string_view severity{finding.severity == tt::lint::Severity::kDefinite ? "definite" : "possible"};
+    const std::string& operation{program.events[finding.event].name};
+    const std::string active{FormatStates(space, finding.active_states, finding.attribute)};
+    const std::string rejected{FormatStates(space, finding.rejected_states, finding.attribute)};
+
+    for (const tt::lint::SiteKey& site : finding.sites) {
+        llvm::outs() << program.anchors[site.reported_site] << ": " << severity
+                     << " initializer violation: " << operation << " (active: " << active << ", rejected: " << rejected
+                     << ") in " << kernel.name;
+        if (!kernel.variant.empty()) {
+            llvm::outs() << "/" << kernel.variant;
+        }
+        llvm::outs() << " " << tt::lint::ThreadRoleName(kernel.role) << "\n";
+    }
+    if (finding.from_initial_state) {
+        llvm::outs() << "note: rejected state can come from kernel entry\n";
+    }
+    for (const tt::lint::AnchorId origin : finding.origins) {
+        llvm::outs() << program.anchors[origin] << ": note: origin of a rejected state\n";
+    }
+}
+
 }  // namespace
 
 int main(int argc, const char** argv) {
     cl::HideUnrelatedOptions(option_category);
     const bool parsed{cl::ParseCommandLineOptions(
-        argc, argv, "tt-init-check: translate a TT-Metal JIT log and lower kernel_main.\n", &llvm::errs())};
+        argc, argv, "tt-init-check: translate a TT-Metal JIT log and check kernel_main.\n", &llvm::errs())};
     if (!parsed) {
         return 2;
     }
@@ -122,10 +163,30 @@ int main(int argc, const char** argv) {
 
         const std::unique_ptr<clang::tooling::FrontendActionFactory> factory{
             clang::tooling::newFrontendActionFactory(&finder)};
+        const std::size_t first_root{lowering_manager.roots().size()};
         if (llvm::Error error{tt::lint::RunClangTool(translated->command, toolchain->second.overlays(), *factory)}) {
             llvm::errs() << "tt-init-check: " << context.kernel().name << ": " << llvm::toString(std::move(error))
                          << "\n";
             failed = true;
+            continue;
+        }
+
+        const tt::lint::Program& program{lowering_manager.program()};
+        const tt::lint::FactSpace& space{lowering_manager.fact_space()};
+        const std::vector<tt::lint::ProcedureId>& roots{lowering_manager.roots()};
+        for (std::size_t index{first_root}; index < roots.size(); ++index) {
+            const tt::lint::SolveOptions options{.initial = lowering_manager.initial_facts(), .root = roots[index]};
+            llvm::Expected<tt::lint::Solution> solution{tt::lint::Solve(program, space, options)};
+            if (!solution) {
+                llvm::errs() << "tt-init-check: " << context.kernel().name << ": "
+                             << llvm::toString(solution.takeError()) << "\n";
+                failed = true;
+                continue;
+            }
+            for (const tt::lint::Finding& finding : solution->findings) {
+                ReportFinding(program, space, context.kernel(), finding);
+                failed = true;
+            }
         }
     }
     return failed ? 1 : 0;

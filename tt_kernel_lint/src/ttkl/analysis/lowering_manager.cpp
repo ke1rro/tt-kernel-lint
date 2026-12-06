@@ -45,6 +45,7 @@ LoweringManager::LoweringManager() {
     }
 
     const AttributeId initializer{llvm::cantFail(fact_space_.AddAttribute("active initializer", states))};
+    initial_facts_ = fact_space_.Singleton(initializer, 0);
     for (std::size_t index{1}; index < states.size(); ++index) {
         const auto state{static_cast<StateId>(index)};
         program_.events.push_back(EventSemantics{Reset(fact_space_, initializer, state), states[index], {}});
