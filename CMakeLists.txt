@@ -59,6 +59,13 @@ if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(tt_kernel_lint_dataflow PUBLIC -fno-rtti)
 endif()
 
+add_library(tt_kernel_lint_api_lowering STATIC
+            tt_kernel_lint/src/ttkl/analysis/kernel_api_lowering.cpp)
+target_include_directories(tt_kernel_lint_api_lowering
+                           PRIVATE tt_kernel_lint/src/ttkl)
+target_link_libraries(tt_kernel_lint_api_lowering
+                      PUBLIC tt_kernel_lint_dataflow tt_kernel_lint_kernel_api)
+
 add_executable(tt-kernel-lint tt_kernel_lint/src/main.cpp)
 target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_frontend)
 
@@ -105,6 +112,13 @@ if(TTKL_BUILD_TESTS)
                         PRIVATE tt_kernel_lint_dataflow GTest::gtest_main)
   add_test(NAME tt_kernel_lint_dataflow_tests
            COMMAND tt_kernel_lint_dataflow_tests)
+
+  add_executable(tt_kernel_lint_api_lowering_tests
+                 tests/cpp/analysis/kernel_api_lowering_test.cpp)
+  target_link_libraries(tt_kernel_lint_api_lowering_tests
+                        PRIVATE tt_kernel_lint_api_lowering GTest::gtest_main)
+  add_test(NAME tt_kernel_lint_api_lowering_tests
+           COMMAND tt_kernel_lint_api_lowering_tests)
 endif()
 
 option(BUILD_KERNELS
