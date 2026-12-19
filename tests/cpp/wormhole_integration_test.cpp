@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -26,12 +27,16 @@
 #include "llvm/ADT/SmallString.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Error.h"
+#include "llvm/Support/ErrorOr.h"
 #include "llvm/Support/FileSystem.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include "ttkl/analysis/lowering_manager.hpp"
+#include "ttkl/analysis/program.hpp"
+#include "ttkl/check/checker.hpp"
 #include "ttkl/compilation_ctx.hpp"
 #include "ttkl/frontend.hpp"
 #include "ttkl/jit_capture.hpp"
@@ -203,6 +208,7 @@ TEST_F(WormholeIntegrationTest, ParsesEveryComputeRoleOfACapture) {
     ASSERT_TRUE(toolchain.has_value());
     EXPECT_EQ(toolchain->overlays().size(), 2U);
 
+    LoweringManager lowering;
     for (const Context& context : contexts) {
         const std::string_view role{ThreadRoleName(context.kernel().role)};
         SCOPED_TRACE(std::string{role});
@@ -217,6 +223,15 @@ TEST_F(WormholeIntegrationTest, ParsesEveryComputeRoleOfACapture) {
         EXPECT_EQ(diagnostics.errors(), std::vector<std::string>{});
 
         clang::ASTContext& ast_context{(*ast)->getASTContext()};
+        const auto& schema{llvm::cantFail(lowering.SchemaFor(context.kernel().role))};
+        auto analysis{AnalyzeKernel(ast_context, schema)};
+        ASSERT_TRUE(analysis) << llvm::toString(analysis.takeError());
+        EXPECT_TRUE(analysis->solution.findings.empty());
+        EXPECT_EQ(
+            std::ranges::any_of(
+                analysis->program.events, [](const EventSemantics& event) { return event.name == "add_tiles"; }),
+            context.kernel().role != ThreadRole::kPack);
+
         const std::size_t unpack_calls{CountCalls(ast_context, "add_tiles", "llk_unpack_AB")};
         const std::size_t math_calls{CountCalls(ast_context, "add_tiles", "llk_math_eltwise_binary")};
         switch (context.kernel().role) {

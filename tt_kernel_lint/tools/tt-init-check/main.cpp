@@ -1,4 +1,4 @@
-#include <cstddef>
+#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -7,19 +7,16 @@
 #include <utility>
 #include <vector>
 
-#include "clang/ASTMatchers/ASTMatchers.h"
-#include "clang/Tooling/Tooling.h"
-#include "llvm/ADT/STLExtras.h"
-#include "llvm/ADT/StringExtras.h"
+#include "clang/Frontend/ASTUnit.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include "ttkl/analysis/lowering_manager.hpp"
-#include "ttkl/analysis/solver.hpp"
 #include "ttkl/capture.hpp"
 #include "ttkl/check/checker.hpp"
+#include "ttkl/compilation_ctx.hpp"
 #include "ttkl/frontend.hpp"
 #include "ttkl/sfpi_toolchain.hpp"
 #include "ttkl/target_profile.hpp"
@@ -28,10 +25,6 @@
 namespace {
 
 namespace cl = llvm::cl;
-
-using clang::ast_matchers::functionDecl;
-using clang::ast_matchers::hasName;
-using clang::ast_matchers::isDefinition;
 
 cl::OptionCategory option_category{"tt-init-check options"};
 
@@ -51,42 +44,6 @@ cl::opt<std::string> role_filter{
     cl::value_desc("role"),
     cl::init(""),
     cl::cat(option_category)};
-
-std::string FormatStates(
-    const tt::lint::FactSpace& space, const tt::lint::FactSet& facts, tt::lint::AttributeId attribute) {
-    const std::vector<tt::lint::StateId> states{space.States(facts, attribute)};
-    return llvm::join(
-        llvm::map_range(
-            states, [&space, attribute](tt::lint::StateId state) { return space.state_name(attribute, state); }),
-        ", ");
-}
-
-void ReportFinding(
-    const tt::lint::Program& program,
-    const tt::lint::FactSpace& space,
-    const tt::lint::KernelId& kernel,
-    const tt::lint::Finding& finding) {
-    const std::string_view severity{finding.severity == tt::lint::Severity::kDefinite ? "definite" : "possible"};
-    const std::string& operation{program.events[finding.event].name};
-    const std::string active{FormatStates(space, finding.active_states, finding.attribute)};
-    const std::string rejected{FormatStates(space, finding.rejected_states, finding.attribute)};
-
-    for (const tt::lint::SiteKey& site : finding.sites) {
-        llvm::outs() << program.anchors[site.reported_site] << ": " << severity
-                     << " initializer violation: " << operation << " (active: " << active << ", rejected: " << rejected
-                     << ") in " << kernel.name;
-        if (!kernel.variant.empty()) {
-            llvm::outs() << "/" << kernel.variant;
-        }
-        llvm::outs() << " " << tt::lint::ThreadRoleName(kernel.role) << "\n";
-    }
-    if (finding.from_initial_state) {
-        llvm::outs() << "note: rejected state can come from kernel entry\n";
-    }
-    for (const tt::lint::AnchorId origin : finding.origins) {
-        llvm::outs() << program.anchors[origin] << ": note: origin of a rejected state\n";
-    }
-}
 
 }  // namespace
 
@@ -126,9 +83,7 @@ int main(int argc, const char** argv) {
 
     bool failed{false};
     std::map<std::string, tt::lint::SfpiToolchain, std::less<>> toolchains;
-    const auto kernel_main_matcher = functionDecl(isDefinition(), hasName("kernel_main")).bind("function");
-    tt::lint::LoweringManager lowering_manager;
-
+    tt::lint::LoweringManager lowering;
     for (const tt::lint::Context& context : *contexts) {
         llvm::Expected<std::string_view> compiler{tt::lint::FindSfpiCompiler(context.command())};
         if (!compiler) {
@@ -157,37 +112,28 @@ int main(int argc, const char** argv) {
             continue;
         }
 
-        tt::lint::InitializationChecker checker{lowering_manager};
-        clang::ast_matchers::MatchFinder finder;
-        finder.addMatcher(kernel_main_matcher, &checker);
-
-        const std::unique_ptr<clang::tooling::FrontendActionFactory> factory{
-            clang::tooling::newFrontendActionFactory(&finder)};
-        const std::size_t first_root{lowering_manager.roots().size()};
-        if (llvm::Error error{tt::lint::RunClangTool(translated->command, toolchain->second.overlays(), *factory)}) {
-            llvm::errs() << "tt-init-check: " << context.kernel().name << ": " << llvm::toString(std::move(error))
+        const auto& kernel{context.kernel()};
+        auto schema{lowering.SchemaFor(kernel.role)};
+        if (!schema) {
+            llvm::errs() << "tt-init-check: " << llvm::toString(schema.takeError()) << "\n";
+            return 1;
+        }
+        auto ast{tt::lint::BuildAst(translated->command, toolchain->second.overlays())};
+        if (!ast) {
+            llvm::errs() << "tt-init-check: " << kernel.name << ": " << llvm::toString(ast.takeError()) << "\n";
+            failed = true;
+            continue;
+        }
+        auto analysis{tt::lint::AnalyzeKernel((*ast)->getASTContext(), *schema)};
+        if (!analysis) {
+            llvm::errs() << "tt-init-check: " << kernel.name << "/" << kernel.variant << " "
+                         << tt::lint::ThreadRoleName(kernel.role) << ": " << llvm::toString(analysis.takeError())
                          << "\n";
             failed = true;
             continue;
         }
-
-        const tt::lint::Program& program{lowering_manager.program()};
-        const tt::lint::FactSpace& space{lowering_manager.fact_space()};
-        const std::vector<tt::lint::ProcedureId>& roots{lowering_manager.roots()};
-        for (std::size_t index{first_root}; index < roots.size(); ++index) {
-            const tt::lint::SolveOptions options{.initial = lowering_manager.initial_facts(), .root = roots[index]};
-            llvm::Expected<tt::lint::Solution> solution{tt::lint::Solve(program, space, options)};
-            if (!solution) {
-                llvm::errs() << "tt-init-check: " << context.kernel().name << ": "
-                             << llvm::toString(solution.takeError()) << "\n";
-                failed = true;
-                continue;
-            }
-            for (const tt::lint::Finding& finding : solution->findings) {
-                ReportFinding(program, space, context.kernel(), finding);
-                failed = true;
-            }
-        }
+        tt::lint::ReportFindings(llvm::outs(), *analysis, schema->space(), kernel);
+        failed = failed || !analysis->solution.findings.empty();
     }
     return failed ? 1 : 0;
 }

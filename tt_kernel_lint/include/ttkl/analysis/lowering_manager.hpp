@@ -1,27 +1,22 @@
 #pragma once
 
-#include <vector>
+#include <array>
+#include <optional>
 
-#include "ttkl/analysis/fact_space.hpp"
-#include "ttkl/analysis/program.hpp"
+#include "llvm/Support/Error.h"
+
+#include "ttkl/analysis/kernel_api_lowering.hpp"
+#include "ttkl/compilation_ctx.hpp"
 
 namespace tt::lint {
 
+/** Reuses immutable rule schemas across JIT contexts. Each analysis owns its program and event IDs. */
 class LoweringManager {
-    friend class InitializationChecker;
-
-    FactSpace fact_space_;
-    FactSet initial_facts_;
-    Program program_;
-    std::vector<ProcedureId> roots_;
+    std::array<std::optional<ApiFactSchema>, 3> schemas_;
 
 public:
-    LoweringManager();
-
-    [[nodiscard]] const FactSpace& fact_space() const noexcept { return fact_space_; }
-    [[nodiscard]] const FactSet& initial_facts() const noexcept { return initial_facts_; }
-    [[nodiscard]] const Program& program() const noexcept { return program_; }
-    [[nodiscard]] const std::vector<ProcedureId>& roots() const noexcept { return roots_; }
+    /** Lazily builds a role's schema. The reference stays valid until the manager is moved or destroyed. */
+    [[nodiscard]] llvm::Expected<const ApiFactSchema&> SchemaFor(ThreadRole role) &;
 };
 
 }  // namespace tt::lint
