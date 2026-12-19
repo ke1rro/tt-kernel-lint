@@ -38,6 +38,9 @@ TransferFunction Filter(const FactSpace& space, AttributeId attribute, const Fac
 }
 
 void ComposeInPlace(TransferFunction& function, const TransferFunction& next) {
+    if (&function == &next) {
+        return;
+    }
     function.gen &= next.keep;
     function.gen |= next.gen;
     function.keep &= next.keep;
