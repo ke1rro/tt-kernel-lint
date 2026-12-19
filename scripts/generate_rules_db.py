@@ -119,6 +119,7 @@ TARG_ROLE_MAP: dict[str, str] = {
     "eltwise_binary_type": "TArgRole::kEltwiseBinaryType",
     "enable": "TArgRole::kEnable",
     "full_ct_dim": "TArgRole::kFullCtDim",
+    "full_init": "TArgRole::kFullInit",
     "input_clamping": "TArgRole::kInputClamping",
     "is_32bit": "TArgRole::kIs32Bit",
     "layout": "TArgRole::kLayout",
@@ -285,6 +286,29 @@ def validate_spec(instructions: dict[str, dict[str, Any]]) -> None:
             if role not in TARG_ROLE_MAP:
                 errors.append(f"{name}: unknown targ role '{role}'")
 
+        for thread, rule in entry.get("specialize", {}).items():
+            if thread not in entry.get("threads", []):
+                errors.append(f"{name}: inactive specialization thread '{thread}'")
+            if rule.get("targ") not in entry.get("targs", {}):
+                errors.append(f"{name}: unbound specialization argument on {thread}")
+            cases = rule.get("cases")
+            if not isinstance(cases, dict) or not cases:
+                errors.append(f"{name}: missing specialization cases on {thread}")
+                continue
+            for value, target in cases.items():
+                if not isinstance(value, str) or not value:
+                    errors.append(f"{name}: use strings for specialization values")
+                if target is None:
+                    continue
+                if not isinstance(target, str) or target not in instructions:
+                    errors.append(f"{name}: unknown specialization target '{target}'")
+                    continue
+                selected = instructions[target]
+                if thread not in selected["threads"] or not set(
+                    entry.get("arch", ARCH_MAP)
+                ).issubset(selected.get("arch", ARCH_MAP)):
+                    errors.append(f"{name}: incompatible {thread} target '{target}'")
+
     if errors:
         print(
             f"Error: {len(errors)} validation failure(s) in API spec:", file=sys.stderr
@@ -358,7 +382,8 @@ def render_header(yaml_path: str, output_path: str) -> tuple[str, int, int]:
     uninit_pool: list[str] = []
     pair_pool: list[str] = []
     arg_pool: list[tuple[str, int]] = []
-    targ_pool: list[tuple[str, int]] = []
+    targ_pool: list[tuple[str, int, int, int]] = []
+    case_pool: list[tuple[str, str | None, str]] = []
 
     # Per-instruction slice metadata: (name, entry, slices_dict)
     inst_records: list[tuple[str, dict[str, Any], dict[str, tuple[int, int]]]] = []
@@ -417,7 +442,16 @@ def render_header(yaml_path: str, output_path: str) -> tuple[str, int, int]:
 
         targ_start = len(targ_pool)
         for role, idx in entry.get("targs", {}).items():
-            targ_pool.append((TARG_ROLE_MAP[role], int(idx)))
+            start = len(case_pool)
+            for thread, rule in entry.get("specialize", {}).items():
+                if rule["targ"] == role:
+                    case_pool.extend(
+                        (value, target, THREAD_MAP[thread])
+                        for value, target in rule["cases"].items()
+                    )
+            targ_pool.append(
+                (TARG_ROLE_MAP[role], int(idx), start, len(case_pool) - start)
+            )
         slices["targs"] = (targ_start, len(targ_pool) - targ_start)
 
         inst_records.append((name, entry, slices))
@@ -570,11 +604,29 @@ def render_header(yaml_path: str, output_path: str) -> tuple[str, int, int]:
     lines.append("")
 
     lines.append(
+        f"inline constexpr std::array<TemplateCase, {len(case_pool)}> "
+        "kTemplateCasePool = {"
+    )
+    for value, target, thread in case_pool:
+        effect = "std::nullopt" if target is None else str(instruction_id[target])
+        lines.append(
+            f"    TemplateCase{{.value = {c_str(value)}, "
+            f".target = {effect}, .thread = {thread}}},"
+        )
+    lines.append("};")
+    lines.append("")
+
+    lines.append(
         f"inline constexpr std::array<TArgBinding, {len(targ_pool)}> "
         "kTArgBindingPool = {"
     )
-    for role_expr, targ_idx in targ_pool:
-        lines.append(f"    TArgBinding{{.role = {role_expr}, .index = {targ_idx}}},")
+    for role_expr, targ_idx, start, count in targ_pool:
+        cases = (
+            f", .cases = Slice(kTemplateCasePool, {start}, {count})" if count else ""
+        )
+        lines.append(
+            f"    TArgBinding{{.role = {role_expr}, .index = {targ_idx}{cases}}},"
+        )
     lines.append("};")
     lines.append("")
     lines.append("}  // namespace detail")
