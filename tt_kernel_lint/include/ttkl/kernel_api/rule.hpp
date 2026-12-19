@@ -48,9 +48,17 @@ struct ArgBinding {
     std::uint8_t index{0};
 };
 
+/** A resolved template value selects the target instruction's base effects. A missing target skips this call. */
+struct TemplateCase {
+    std::string_view value;
+    std::optional<InstructionId> target;
+    ThreadKind thread;
+};
+
 struct TArgBinding {
     TArgRole role{TArgRole::kSrcOrder};
     std::uint8_t index{0};
+    std::span<const TemplateCase> cases;
 };
 
 /** One API function of the specification. Its spans point into the constexpr pools of rules_db.hpp. */
