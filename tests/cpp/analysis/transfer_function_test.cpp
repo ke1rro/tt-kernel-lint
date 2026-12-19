@@ -61,6 +61,21 @@ TEST(TransferFunctionTest, BasicFunctions) {
     EXPECT_EQ(space.States(filtered, 1), (std::vector<StateId>{2}));
 }
 
+TEST(TransferFunctionTest, SelfCompositionPreservesGeneratedFacts) {
+    const FactSpace space{MakeSpace()};
+    for (const TransferFunction& effect :
+         {Reset(space, 1, 2), WeakUpdate(space, 0, 1), Filter(space, 1, space.Singleton(1, 0))}) {
+        const TransferFunction expected{Compose(effect, effect)};
+        TransferFunction direct{effect};
+        ComposeInPlace(direct, direct);
+        EXPECT_EQ(direct, expected);
+
+        MaybeTransfer wrapped{effect};
+        ComposeInPlace(wrapped, wrapped);
+        EXPECT_EQ(wrapped, expected);
+    }
+}
+
 TEST(TransferFunctionTest, NoPathIsTheIdentityOfJoinAndAbsorbsComposition) {
     const FactSpace space{MakeSpace()};
     const MaybeTransfer function{Reset(space, 0, 1)};
