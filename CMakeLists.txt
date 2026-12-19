@@ -41,6 +41,24 @@ add_library(tt_kernel_lint_kernel_api INTERFACE)
 target_include_directories(tt_kernel_lint_kernel_api
                            INTERFACE tt_kernel_lint/include)
 
+add_library(
+  tt_kernel_lint_dataflow STATIC
+  tt_kernel_lint/src/ttkl/analysis/fact_space.cpp
+  tt_kernel_lint/src/ttkl/analysis/program.cpp
+  tt_kernel_lint/src/ttkl/analysis/solver.cpp
+  tt_kernel_lint/src/ttkl/analysis/transfer_function.cpp)
+target_include_directories(tt_kernel_lint_dataflow
+                           PUBLIC tt_kernel_lint/include)
+target_include_directories(tt_kernel_lint_dataflow
+                           PRIVATE tt_kernel_lint/src/ttkl)
+target_include_directories(tt_kernel_lint_dataflow SYSTEM
+                           PUBLIC ${LLVM_INCLUDE_DIRS})
+target_link_libraries(tt_kernel_lint_dataflow PUBLIC LLVMSupport)
+
+if(NOT LLVM_ENABLE_RTTI)
+  target_compile_options(tt_kernel_lint_dataflow PUBLIC -fno-rtti)
+endif()
+
 add_executable(tt-kernel-lint tt_kernel_lint/src/main.cpp)
 target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_frontend)
 
@@ -77,6 +95,16 @@ if(TTKL_BUILD_TESTS)
                         PRIVATE tt_kernel_lint_kernel_api GTest::gtest_main)
   add_test(NAME tt_kernel_lint_kernel_api_tests
            COMMAND tt_kernel_lint_kernel_api_tests)
+
+  add_executable(
+    tt_kernel_lint_dataflow_tests
+    tests/cpp/analysis/mop_oracle_test.cpp tests/cpp/analysis/origin_test.cpp
+    tests/cpp/analysis/solver_test.cpp
+    tests/cpp/analysis/transfer_function_test.cpp)
+  target_link_libraries(tt_kernel_lint_dataflow_tests
+                        PRIVATE tt_kernel_lint_dataflow GTest::gtest_main)
+  add_test(NAME tt_kernel_lint_dataflow_tests
+           COMMAND tt_kernel_lint_dataflow_tests)
 endif()
 
 option(BUILD_KERNELS
