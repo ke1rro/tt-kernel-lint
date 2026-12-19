@@ -298,6 +298,7 @@ enum class TArgRole : std::uint8_t {
     kTileDimReconfig,
     kTranspose,
     kTransposeOfFaces,
+    kFullInit,
 };
 
 [[nodiscard]] constexpr std::string_view ToString(TArgRole role) {
@@ -311,6 +312,7 @@ enum class TArgRole : std::uint8_t {
         case TArgRole::kDense: return "dense";
         case TArgRole::kEltwiseBinaryType: return "eltwise_binary_type";
         case TArgRole::kEnable: return "enable";
+        case TArgRole::kFullInit: return "full_init";
         case TArgRole::kFullCtDim: return "full_ct_dim";
         case TArgRole::kInputClamping: return "input_clamping";
         case TArgRole::kIs32Bit: return "is_32bit";

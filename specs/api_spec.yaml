@@ -23,6 +23,8 @@
 #   uninit:       uninit command(s) required when any EXU is marked dirty: true
 #   pair:         partner acquire/release command(s) for lifecycle diagnostics
 #   args / targs: {semantic_role: arg_index} for argument consistency across init/op/uninit
+#   specialize:   {thread: {targ: role, cases: {bool_or_enum_name: instruction_or_null}}}
+#                 Select the named instruction's base effects, or skip the call for null.
 #   stateful:     true for SFPU inits writing persistent LREG/replay state
 #   in_loop:      false if unsafe inside loops
 #   arch:         subset of [wh, bh, quasar] when not available on all 3
@@ -340,7 +342,14 @@ instructions:
     threads: [unpack, math]
     exu: {unpack: {require: clean, set: binary_generic}, fpu: {require: clean, set: binary_generic}}
     args: {icb0: 0, icb1: 1}
-    targs: {eltwise_binary_type: 1}
+    targs: {full_init: 0, eltwise_binary_type: 1}
+    specialize:
+      unpack:
+        targ: full_init
+        cases: {"false": null, "true": binary_tiles_init}
+      math:
+        targ: eltwise_binary_type
+        cases: {ELWADD: add_init, ELWMUL: mul_init, ELWSUB: sub_init}
     header: api/compute/eltwise_binary.h
   add_init:
     kind: init
