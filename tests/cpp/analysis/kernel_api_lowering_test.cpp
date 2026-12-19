@@ -5,13 +5,13 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "llvm/Support/Error.h"
 
+#include "ttkl/analysis/fact_space.hpp"
 #include "ttkl/analysis/program.hpp"
 #include "ttkl/analysis/solver.hpp"
 #include "ttkl/analysis/transfer_function.hpp"
@@ -24,17 +24,23 @@
 namespace tt::lint::test {
 namespace {
 
+[[nodiscard]] EventId BaseEvent(EventTranslator& translator, std::string_view name) {
+    const auto* instruction{FindInstruction(name)};
+    if (!instruction) {
+        ADD_FAILURE() << "Unknown instruction " << name;
+        return 0;
+    }
+    return llvm::cantFail(
+        translator.GetOrAddResolvedEvent(static_cast<InstructionId>(instruction - kInstructions.data())));
+}
+
 class KernelApiLoweringTest : public ::testing::Test {
 protected:
     ApiFactSchema schema_{llvm::cantFail(ApiFactSchema::Build())};
     ProgramBuilder builder_;
     EventTranslator translator_{schema_, builder_.program()};
 
-    [[nodiscard]] EventId Event(const std::string_view name) {
-        const std::optional<EventId> id{llvm::cantFail(translator_.TryGetOrAddEvent(name))};
-        EXPECT_TRUE(id.has_value()) << name;
-        return id.value_or(0);
-    }
+    [[nodiscard]] EventId Event(const std::string_view name) { return BaseEvent(translator_, name); }
 
     AnchorId Emit(const ProcedureId procedure, const BlockId block, const std::string_view name, std::string anchor) {
         return builder_.AddEventNode(procedure, block, Event(name), std::move(anchor));
@@ -53,7 +59,6 @@ protected:
 };
 
 TEST_F(KernelApiLoweringTest, BuildsCompactFactSpaceForExusAndSingletonResources) {
-    // 8 EXUs (320 bits) + 3 singleton resources (dst_math, dst_pack, dest_acc = 6 bits).
     EXPECT_EQ(schema_.space().attribute_count(), 11U);
     EXPECT_EQ(schema_.space().size(), 326U);
 
@@ -61,13 +66,12 @@ TEST_F(KernelApiLoweringTest, BuildsCompactFactSpaceForExusAndSingletonResources
         const auto unit{static_cast<ExuUnit>(index)};
         const std::optional<AttributeId> attribute{schema_.ExuAttribute(unit)};
         ASSERT_TRUE(attribute.has_value()) << ToString(unit);
-        EXPECT_EQ(schema_.TargetOf(*attribute), AttributeTarget{unit});
+        EXPECT_EQ(schema_.space().attribute_name(*attribute), ToString(unit));
     }
 
     EXPECT_TRUE(schema_.ResourceAttribute(ResourceKind::kDstMath).has_value());
     EXPECT_TRUE(schema_.ResourceAttribute(ResourceKind::kDstPack).has_value());
     EXPECT_TRUE(schema_.ResourceAttribute(ResourceKind::kDestAcc).has_value());
-    // Per-key resources are deferred until argument/interval tracking is added.
     EXPECT_FALSE(schema_.ResourceAttribute(ResourceKind::kCbIn).has_value());
     EXPECT_FALSE(schema_.ResourceAttribute(ResourceKind::kCbOut).has_value());
     EXPECT_FALSE(schema_.ResourceAttribute(ResourceKind::kNocRd).has_value());
@@ -85,9 +89,8 @@ TEST_F(KernelApiLoweringTest, LowersAllInstructionsAndPassesVerifyProgram) {
     const ProcedureId kernel{builder_.AddProcedure("all_ops", 1)};
     for (std::size_t index{0}; index < kInstructionCount; ++index) {
         const auto id{static_cast<InstructionId>(index)};
-        const EventId event_id{llvm::cantFail(translator_.GetOrAddEvent(id))};
-        EXPECT_EQ(translator_.InstructionIdFor(event_id), id);
-        EXPECT_EQ(translator_.InstructionFor(event_id), &InstructionAt(id));
+        const EventId event_id{llvm::cantFail(translator_.GetOrAddResolvedEvent(id))};
+        EXPECT_EQ(builder_.program().events.at(event_id).name, InstructionAt(id).name);
         builder_.AddEventNode(kernel, 0, event_id, std::string{InstructionAt(id).name});
     }
     EXPECT_EQ(builder_.program().events.size(), kInstructionCount);
@@ -98,28 +101,19 @@ TEST_F(KernelApiLoweringTest, LowersAllInstructionsAndPassesVerifyProgram) {
 TEST_F(KernelApiLoweringTest, SkipsTautologicalGuards) {
     const Instruction* const reconfig{FindInstruction("pack_reconfig_data_format")};
     ASSERT_NE(reconfig, nullptr);
-    const EventSemantics lowered{llvm::cantFail(schema_.LowerInstruction(*reconfig))};
+    const EventSemantics lowered{llvm::cantFail(schema_.LowerBaseInstruction(*reconfig))};
     EXPECT_TRUE(lowered.guards.empty());
 }
 
-TEST_F(KernelApiLoweringTest, CachesTranslatedEventsAndHandlesUnknownAndPreexistingEvents) {
+TEST_F(KernelApiLoweringTest, CachesEventsWithoutOverwritingPreexistingEntries) {
     const EventId manual{builder_.AddEvent(EventSemantics{Identity(schema_.space()), "manual", {}})};
-    EventTranslator fresh{schema_, builder_.program()};
-    EXPECT_EQ(fresh.InstructionFor(manual), nullptr);
-    EXPECT_EQ(fresh.InstructionIdFor(manual), std::nullopt);
-
-    const std::optional<EventId> unknown{llvm::cantFail(fresh.TryGetOrAddEvent("not_a_tt_metal_api"))};
-    EXPECT_FALSE(unknown.has_value());
-
-    const std::optional<EventId> first{llvm::cantFail(fresh.TryGetOrAddEvent("add_init"))};
-    const std::optional<EventId> second{llvm::cantFail(fresh.TryGetOrAddEvent("add_init"))};
-    ASSERT_TRUE(first.has_value());
-    EXPECT_EQ(first, second);
+    const EventId first{Event("add_init")};
+    EXPECT_EQ(first, Event("add_init"));
     EXPECT_EQ(builder_.program().events.size(), 2U);
-    ASSERT_NE(fresh.InstructionFor(*first), nullptr);
-    EXPECT_EQ(fresh.InstructionFor(*first)->name, "add_init");
+    EXPECT_EQ(builder_.program().events.at(manual).name, "manual");
+    EXPECT_EQ(builder_.program().events.at(first).name, "add_init");
 
-    llvm::Expected<EventId> oob{fresh.GetOrAddEvent(static_cast<InstructionId>(kInstructionCount))};
+    auto oob{translator_.GetOrAddResolvedEvent(static_cast<InstructionId>(kInstructionCount))};
     EXPECT_FALSE(static_cast<bool>(oob));
     llvm::consumeError(oob.takeError());
 }
@@ -148,7 +142,6 @@ TEST_F(KernelApiLoweringTest, AcceptsReducePackReinitAndUninitSequence) {
     const ProcedureId kernel{builder_.AddProcedure("kernel_main", 1)};
     Emit(kernel, 0, "compute_kernel_hw_startup", "kernel.cpp:1");
     Emit(kernel, 0, "reduce_init", "kernel.cpp:2");
-    // Re-initializing the same dirty reduce mode is allowed by `require: [clean, reduce]`.
     Emit(kernel, 0, "reduce_init", "kernel.cpp:3");
     Emit(kernel, 0, "tile_regs_acquire", "kernel.cpp:4");
     Emit(kernel, 0, "reduce_tile", "kernel.cpp:5");
@@ -201,7 +194,7 @@ TEST_F(KernelApiLoweringTest, DetectsClobberedInitWithExactOrigin) {
     Emit(kernel, 0, "tile_regs_commit", "kernel.cpp:6");
 
     const Solution solution{SolveKernel(kernel)};
-    ASSERT_EQ(solution.findings.size(), 2U);  // unpack and fpu
+    ASSERT_EQ(solution.findings.size(), 2U);
     for (const Finding& finding : solution.findings) {
         EXPECT_EQ(finding.severity, Severity::kDefinite);
         EXPECT_EQ(finding.event, Event("add_tiles"));
@@ -210,7 +203,6 @@ TEST_F(KernelApiLoweringTest, DetectsClobberedInitWithExactOrigin) {
 }
 
 TEST_F(KernelApiLoweringTest, DetectsPossibleViolationAcrossBranch) {
-    // if (cond) add_init(); add_tiles();
     const ProcedureId kernel{builder_.AddProcedure("branch_kernel", 4)};
     builder_.AddEdge(kernel, 0, 1);
     builder_.AddEdge(kernel, 1, 2);
@@ -231,7 +223,6 @@ TEST_F(KernelApiLoweringTest, DetectsPossibleViolationAcrossBranch) {
 }
 
 TEST_F(KernelApiLoweringTest, DetectsPossibleViolationInLoop) {
-    // startup(); loop { acquire; add_tiles; commit; add_init; }
     const ProcedureId kernel{builder_.AddProcedure("loop_kernel", 3)};
     builder_.AddEdge(kernel, 0, 1);
     builder_.AddEdge(kernel, 1, 1);
@@ -259,7 +250,7 @@ TEST_F(KernelApiLoweringTest, DetectsDirtyExuLeakedFromHelper) {
     builder_.AddCall(kernel, 0, helper, "kernel.cpp:2");
 
     const Solution solution{SolveKernel(kernel)};
-    ASSERT_EQ(solution.findings.size(), 3U);  // unpack, fpu, pack
+    ASSERT_EQ(solution.findings.size(), 3U);
     for (const Finding& finding : solution.findings) {
         EXPECT_EQ(finding.event, kKernelExit);
         EXPECT_EQ(finding.severity, Severity::kDefinite);
@@ -282,7 +273,6 @@ TEST_F(KernelApiLoweringTest, RejectsPackTileUnderPackUntilizeAndAfterCleanup) {
     EXPECT_EQ(bad_untilize.findings[0].event, Event("pack_tile"));
     EXPECT_EQ(bad_untilize.findings[0].origins, std::vector<AnchorId>{init_site});
 
-    // After compute_kernel_hw_cleanup, pack is poisoned to uninit -> pack_tile fails until pack_init.
     const ProcedureId cleanup_bad{builder_.AddProcedure("cleanup_bad", 1)};
     Emit(cleanup_bad, 0, "compute_kernel_hw_startup", "c.cpp:1");
     const AnchorId cleanup_site{Emit(cleanup_bad, 0, "compute_kernel_hw_cleanup", "c.cpp:2")};
@@ -295,7 +285,6 @@ TEST_F(KernelApiLoweringTest, RejectsPackTileUnderPackUntilizeAndAfterCleanup) {
     EXPECT_EQ(bad_cleanup.findings[0].severity, Severity::kDefinite);
     EXPECT_EQ(bad_cleanup.findings[0].origins, std::vector<AnchorId>{cleanup_site});
 
-    // Exiting right after cleanup is valid (uninit is not dirty), and pack_init restores pack_tile.
     const ProcedureId cleanup_ok{builder_.AddProcedure("cleanup_ok", 1)};
     Emit(cleanup_ok, 0, "compute_kernel_hw_startup", "ok.cpp:1");
     Emit(cleanup_ok, 0, "compute_kernel_hw_cleanup", "ok.cpp:2");
@@ -360,7 +349,7 @@ TEST_F(KernelApiLoweringTest, DetectsDirtyOpMulReduceScalarAndDestAccLeak) {
 
 TEST(ApiFactSchemaThreadFilterTest, FiltersAttributesAndInstructionsByThread) {
     const ApiFactSchema math_schema{llvm::cantFail(ApiFactSchema::Build(ThreadKind::kMath))};
-    EXPECT_EQ(math_schema.space().attribute_count(), 4U);  // fpu, sfpu, dst_math, dest_acc
+    EXPECT_EQ(math_schema.space().attribute_count(), 4U);
     EXPECT_TRUE(math_schema.ExuAttribute(ExuUnit::kFpu).has_value());
     EXPECT_TRUE(math_schema.ExuAttribute(ExuUnit::kSfpu).has_value());
     EXPECT_FALSE(math_schema.ExuAttribute(ExuUnit::kUnpack).has_value());
@@ -368,29 +357,27 @@ TEST(ApiFactSchemaThreadFilterTest, FiltersAttributesAndInstructionsByThread) {
     EXPECT_TRUE(math_schema.ResourceAttribute(ResourceKind::kDstMath).has_value());
     EXPECT_FALSE(math_schema.ResourceAttribute(ResourceKind::kDstPack).has_value());
 
-    const EventSemantics pack_on_math{llvm::cantFail(math_schema.LowerInstruction(*FindInstruction("pack_tile")))};
+    const EventSemantics pack_on_math{llvm::cantFail(math_schema.LowerBaseInstruction(*FindInstruction("pack_tile")))};
     EXPECT_TRUE(pack_on_math.guards.empty());
     EXPECT_EQ(pack_on_math.effect, Identity(math_schema.space()));
 
-    // tile_regs_acquire_math_clear touches dst_math, but runs only on math, so it is a no-op on unpack.
     const ApiFactSchema unpack_schema{llvm::cantFail(ApiFactSchema::Build(ThreadKind::kUnpack))};
     const EventSemantics math_clear_on_unpack{
-        llvm::cantFail(unpack_schema.LowerInstruction(*FindInstruction("tile_regs_acquire_math_clear")))};
+        llvm::cantFail(unpack_schema.LowerBaseInstruction(*FindInstruction("tile_regs_acquire_math_clear")))};
     EXPECT_TRUE(math_clear_on_unpack.guards.empty());
     EXPECT_EQ(math_clear_on_unpack.effect, Identity(unpack_schema.space()));
 }
 
 TEST(ApiFactSchemaThreadFilterTest, TracksDataflowPcieStateOnDmSchema) {
     const ApiFactSchema dm_schema{llvm::cantFail(ApiFactSchema::Build(ThreadKind::kDm))};
-    EXPECT_EQ(dm_schema.space().attribute_count(), 3U);  // noc_rd_state, noc_wr_state, noc_inline_state
+    EXPECT_EQ(dm_schema.space().attribute_count(), 3U);
 
     ProgramBuilder builder;
     EventTranslator translator{dm_schema, builder.program()};
     const ProcedureId kernel{builder.AddProcedure("reader_main", 1)};
-    const AnchorId set_site{builder.AddEventNode(
-        kernel, 0, *llvm::cantFail(translator.TryGetOrAddEvent("noc_async_read_set_pcie_state")), "dm.cpp:1")};
-    builder.AddEventNode(
-        kernel, 0, *llvm::cantFail(translator.TryGetOrAddEvent("noc_async_read_with_state")), "dm.cpp:2");
+    const AnchorId set_site{
+        builder.AddEventNode(kernel, 0, BaseEvent(translator, "noc_async_read_set_pcie_state"), "dm.cpp:1")};
+    builder.AddEventNode(kernel, 0, BaseEvent(translator, "noc_async_read_with_state"), "dm.cpp:2");
     const AnchorId exit_site{builder.AddAnchor("dm.cpp:exit")};
 
     const Solution leaked{
@@ -400,8 +387,7 @@ TEST(ApiFactSchemaThreadFilterTest, TracksDataflowPcieStateOnDmSchema) {
     EXPECT_EQ(leaked.findings[0].severity, Severity::kDefinite);
     EXPECT_EQ(leaked.findings[0].origins, std::vector<AnchorId>{set_site});
 
-    builder.AddEventNode(
-        kernel, 0, *llvm::cantFail(translator.TryGetOrAddEvent("noc_async_read_clear_pcie_state")), "dm.cpp:3");
+    builder.AddEventNode(kernel, 0, BaseEvent(translator, "noc_async_read_clear_pcie_state"), "dm.cpp:3");
     const Solution clean{
         llvm::cantFail(Solve(builder.program(), dm_schema.space(), dm_schema.MakeSolveOptions(kernel, exit_site)))};
     EXPECT_TRUE(clean.findings.empty());

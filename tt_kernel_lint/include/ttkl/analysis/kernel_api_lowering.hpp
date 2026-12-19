@@ -2,9 +2,6 @@
 
 #include <array>
 #include <optional>
-#include <span>
-#include <string_view>
-#include <variant>
 #include <vector>
 
 #include "llvm/Support/Error.h"
@@ -24,9 +21,6 @@ struct ExuStateDescriptor {
     [[nodiscard]] bool operator==(const ExuStateDescriptor&) const = default;
 };
 
-using AttributeTarget = std::variant<ExuUnit, ResourceKind>;
-
-
 class ApiFactSchema {
     struct ExuEncoding {
         std::vector<ExuStateDescriptor> states;
@@ -41,7 +35,6 @@ class ApiFactSchema {
     FactSpace space_;
     std::array<ExuEncoding, kExuUnitCount> exus_;
     std::array<ResourceEncoding, kResourceKindCount> resources_;
-    std::vector<AttributeTarget> targets_;
     ThreadKind active_threads_{ThreadKind::kAll};
 
 public:
@@ -55,9 +48,6 @@ public:
     [[nodiscard]] std::optional<AttributeId> ResourceAttribute(ResourceKind resource) const;
     [[nodiscard]] std::optional<StateId> FindExuState(ExuUnit unit, ExuModeId mode, bool dirty) const;
     [[nodiscard]] std::optional<StateId> FindResourceState(ResourceKind resource, ResourceState state) const;
-    [[nodiscard]] std::span<const ExuStateDescriptor> ExuStates(ExuUnit unit) const;
-    [[nodiscard]] std::span<const ResourceState> ResourceStates(ResourceKind resource) const;
-    [[nodiscard]] AttributeTarget TargetOf(AttributeId attribute) const;
 
     /** Initial state: InitialExuMode() for active EXUs, InitialResourceState() for active singleton resources. */
     [[nodiscard]] FactSet InitialFacts() const;
@@ -67,10 +57,10 @@ public:
     [[nodiscard]] std::vector<Guard> ExitGuards() const;
 
     /** Convenience builder assembling SolveOptions with InitialFacts() and ExitGuards(). */
-    [[nodiscard]] SolveOptions MakeSolveOptions(ProcedureId root, AnchorId exit_site = 0) const;
+    [[nodiscard]] SolveOptions MakeSolveOptions(ProcedureId root, AnchorId exit_site) const;
 
-    /** Lowers a single Instruction into EventSemantics (guards + composed Reset effects) over this schema. */
-    [[nodiscard]] llvm::Expected<EventSemantics> LowerInstruction(const Instruction& instruction) const;
+    /** Lowers the base effects of an already resolved instruction. The caller must apply template selection first. */
+    [[nodiscard]] llvm::Expected<EventSemantics> LowerBaseInstruction(const Instruction& instruction) const;
 };
 
 /**
@@ -83,23 +73,16 @@ class EventTranslator {
     const ApiFactSchema* schema_;
     Program* program_;
     std::vector<std::optional<EventId>> event_by_instruction_;
-    std::vector<std::optional<InstructionId>> instruction_by_event_;
 
 public:
+    /** Both the schema and program must outlive this translator. */
     EventTranslator(const ApiFactSchema& schema, Program& program);
+    EventTranslator(const ApiFactSchema&&, Program&) = delete;
 
-    /** Returns the cached EventId for `id`, lowering and appending it to `program.events` on first use. */
-    [[nodiscard]] llvm::Expected<EventId> GetOrAddEvent(InstructionId id);
-
-    /** Looks up `name` in rules_db.hpp; returns std::nullopt if it is not a recognized kernel API function. */
-    [[nodiscard]] llvm::Expected<std::optional<EventId>> TryGetOrAddEvent(std::string_view name);
-
-    /** Returns the Instruction lowered into `event`, or nullptr if `event` was not emitted by this translator. */
-    [[nodiscard]] const Instruction* InstructionFor(EventId event) const noexcept;
-    [[nodiscard]] std::optional<InstructionId> InstructionIdFor(EventId event) const noexcept;
-
-    [[nodiscard]] const ApiFactSchema& schema() const noexcept { return *schema_; }
-    [[nodiscard]] const Program& program() const noexcept { return *program_; }
+    /** Caches the base effects of a resolved instruction ID in this program.
+     *  Resolve template cases for the active thread before calling. A skipped case has no event.
+     */
+    [[nodiscard]] llvm::Expected<EventId> GetOrAddResolvedEvent(InstructionId id);
 };
 
 }  // namespace tt::lint

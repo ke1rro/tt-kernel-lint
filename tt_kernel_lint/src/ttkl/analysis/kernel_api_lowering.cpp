@@ -5,9 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <string>
-#include <string_view>
 #include <tuple>
 #include <utility>
 #include <vector>
@@ -143,12 +141,10 @@ llvm::Expected<ApiFactSchema> ApiFactSchema::Build(const ThreadKind active_threa
             return attribute.takeError();
         }
         schema.exus_[index] = ExuEncoding{std::move(states), *attribute};
-        schema.targets_.emplace_back(unit);
     }
 
     for (std::size_t index{0}; index < kResourceKindCount; ++index) {
         const auto resource{static_cast<ResourceKind>(index)};
-        // Per-key resources (cb_in, cb_out, noc_rd, noc_wr, noc_atomic) require per-key/interval tracking.
         if (IsPerKeyResource(resource) || !HasThread(active_threads, OwnerThreads(resource))) {
             continue;
         }
@@ -164,7 +160,6 @@ llvm::Expected<ApiFactSchema> ApiFactSchema::Build(const ThreadKind active_threa
             return attribute.takeError();
         }
         schema.resources_[index] = ResourceEncoding{std::move(states), *attribute};
-        schema.targets_.emplace_back(resource);
     }
 
     return schema;
@@ -198,16 +193,6 @@ std::optional<StateId> ApiFactSchema::FindResourceState(const ResourceKind resou
     }
     return std::nullopt;
 }
-
-std::span<const ExuStateDescriptor> ApiFactSchema::ExuStates(const ExuUnit unit) const {
-    return exus_.at(ExuIndex(unit)).states;
-}
-
-std::span<const ResourceState> ApiFactSchema::ResourceStates(const ResourceKind resource) const {
-    return resources_.at(ResourceIndex(resource)).states;
-}
-
-AttributeTarget ApiFactSchema::TargetOf(const AttributeId attribute) const { return targets_.at(attribute); }
 
 FactSet ApiFactSchema::InitialFacts() const {
     FactSet initial{space_.Empty()};
@@ -252,7 +237,6 @@ std::vector<Guard> ApiFactSchema::ExitGuards() const {
                 accepted.set(space_.Bit(*encoding.attribute, static_cast<StateId>(state)));
             }
         }
-        // Only emit an exit guard if this EXU has at least one dirty state that can fail it.
         if (has_dirty) {
             guards.push_back(Guard{std::move(accepted), *encoding.attribute});
         }
@@ -276,7 +260,7 @@ SolveOptions ApiFactSchema::MakeSolveOptions(const ProcedureId root, const Ancho
     return SolveOptions{InitialFacts(), ExitGuards(), root, exit_site};
 }
 
-llvm::Expected<EventSemantics> ApiFactSchema::LowerInstruction(const Instruction& instruction) const {
+llvm::Expected<EventSemantics> ApiFactSchema::LowerBaseInstruction(const Instruction& instruction) const {
     EventSemantics event{Identity(space_), std::string{instruction.name}, {}};
     if (!instruction.RunsOnThread(active_threads_)) {
         return event;
@@ -305,7 +289,6 @@ llvm::Expected<EventSemantics> ApiFactSchema::LowerInstruction(const Instruction
                     instruction.name,
                     ToString(transition.unit));
             }
-            // Skip tautological guards (e.g., `[uninit, started]`) that accept every state of the attribute.
             if (match_count < encoding.states.size()) {
                 event.guards.push_back(Guard{std::move(accepted), attribute});
             }
@@ -361,53 +344,23 @@ llvm::Expected<EventSemantics> ApiFactSchema::LowerInstruction(const Instruction
 }
 
 EventTranslator::EventTranslator(const ApiFactSchema& schema, Program& program) :
-    schema_{&schema},
-    program_{&program},
-    event_by_instruction_(kInstructionCount, std::nullopt),
-    instruction_by_event_(program.events.size(), std::nullopt) {}
+    schema_{&schema}, program_{&program}, event_by_instruction_(kInstructionCount, std::nullopt) {}
 
-llvm::Expected<EventId> EventTranslator::GetOrAddEvent(const InstructionId id) {
+llvm::Expected<EventId> EventTranslator::GetOrAddResolvedEvent(const InstructionId id) {
     if (id >= kInstructionCount) {
         return MakeError("instruction id {0} is out of range", id);
     }
     if (const std::optional<EventId> cached{event_by_instruction_[id]}) {
         return *cached;
     }
-    llvm::Expected<EventSemantics> lowered{schema_->LowerInstruction(InstructionAt(id))};
+    llvm::Expected<EventSemantics> lowered{schema_->LowerBaseInstruction(InstructionAt(id))};
     if (!lowered) {
         return lowered.takeError();
     }
     const auto event_id{static_cast<EventId>(program_->events.size())};
     program_->events.push_back(std::move(*lowered));
     event_by_instruction_[id] = event_id;
-    instruction_by_event_.resize(program_->events.size(), std::nullopt);
-    instruction_by_event_[event_id] = id;
     return event_id;
-}
-
-llvm::Expected<std::optional<EventId>> EventTranslator::TryGetOrAddEvent(const std::string_view name) {
-    const Instruction* const instruction{FindInstruction(name)};
-    if (instruction == nullptr) {
-        return std::optional<EventId>{std::nullopt};
-    }
-    const auto id{static_cast<InstructionId>(instruction - kInstructions.data())};
-    llvm::Expected<EventId> event_id{GetOrAddEvent(id)};
-    if (!event_id) {
-        return event_id.takeError();
-    }
-    return std::optional<EventId>{*event_id};
-}
-
-const Instruction* EventTranslator::InstructionFor(const EventId event) const noexcept {
-    const std::optional<InstructionId> id{InstructionIdFor(event)};
-    return id ? &InstructionAt(*id) : nullptr;
-}
-
-std::optional<InstructionId> EventTranslator::InstructionIdFor(const EventId event) const noexcept {
-    if (event >= instruction_by_event_.size()) {
-        return std::nullopt;
-    }
-    return instruction_by_event_[event];
 }
 
 }  // namespace tt::lint
