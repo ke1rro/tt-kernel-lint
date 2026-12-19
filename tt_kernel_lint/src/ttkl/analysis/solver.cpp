@@ -6,8 +6,6 @@
 #include <limits>
 #include <map>
 #include <optional>
-#include <span>
-#include <string>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -16,6 +14,9 @@
 #include "llvm/ADT/BitVector.h"
 #include "llvm/ADT/GraphTraits.h"
 #include "llvm/ADT/SCCIterator.h"
+#include "llvm/ADT/SmallBitVector.h"
+#include "llvm/ADT/SmallSet.h"
+#include "llvm/ADT/SmallVector.h"
 #include "llvm/Support/Error.h"
 
 #include "ttkl/analysis/fact_space.hpp"
@@ -28,12 +29,18 @@ namespace tt::lint {
 namespace {
 
 constexpr std::uint32_t kUnreachable{std::numeric_limits<std::uint32_t>::max()};
-constexpr std::uint32_t kNoSlot{std::numeric_limits<std::uint32_t>::max()};
 
-using UseMap = std::map<SiteKey, TransferFunction>;
+struct BlockOrder {
+    std::vector<llvm::SmallVector<BlockId, 2>> successors;
+    std::vector<BlockId> reverse_post_order;
+    std::vector<std::uint32_t> position;
+};
+
+[[nodiscard]] BlockOrder OrderBlocks(const Procedure& procedure);
 
 struct CallGraphNode {
     std::vector<const CallGraphNode*> callees;
+    BlockOrder order;
     ProcedureId procedure{};
 };
 
@@ -44,13 +51,24 @@ class CallGraph {
 public:
     CallGraph(const Program& program, const ProcedureId root) :
         nodes_(program.procedures.size()), root_{&nodes_.at(root)} {
-        for (std::size_t caller{0}; caller < program.procedures.size(); ++caller) {
+        std::vector<ProcedureId> pending{root};
+        llvm::BitVector seen{static_cast<unsigned>(nodes_.size())};
+        seen.set(root);
+        while (!pending.empty()) {
+            const ProcedureId caller{pending.back()};
+            pending.pop_back();
             CallGraphNode& node{nodes_[caller]};
-            node.procedure = static_cast<ProcedureId>(caller);
-            for (const Block& block : program.procedures[caller].blocks) {
-                for (const Node& statement : block.nodes) {
+            node.procedure = caller;
+            const Procedure& procedure{program.procedures[caller]};
+            node.order = OrderBlocks(procedure);
+            for (const BlockId block : node.order.reverse_post_order) {
+                for (const Node& statement : procedure.blocks[block].nodes) {
                     if (const auto* const call{std::get_if<CallNode>(&statement)}) {
                         node.callees.push_back(&nodes_[call->callee]);
+                        if (!seen.test(call->callee)) {
+                            seen.set(call->callee);
+                            pending.push_back(call->callee);
+                        }
                     }
                 }
             }
@@ -85,12 +103,6 @@ struct GraphTraits<const tt::lint::CallGraph*> {
 namespace tt::lint {
 namespace {
 
-struct BlockOrder {
-    std::vector<std::vector<BlockId>> successors;
-    std::vector<BlockId> reverse_post_order;
-    std::vector<std::uint32_t> position;
-};
-
 [[nodiscard]] BlockOrder OrderBlocks(const Procedure& procedure) {
     const std::size_t block_count{procedure.blocks.size()};
     BlockOrder order;
@@ -101,12 +113,12 @@ struct BlockOrder {
         }
     }
 
-    std::vector<bool> visited(block_count, false);
-    std::vector<std::pair<BlockId, std::size_t>> stack{{procedure.entry, 0}};
+    llvm::SmallBitVector visited{static_cast<unsigned>(block_count)};
+    llvm::SmallVector<std::pair<BlockId, std::size_t>, 8> stack{{procedure.entry, 0}};
     visited[procedure.entry] = true;
     while (!stack.empty()) {
         auto& [block, next_successor] = stack.back();
-        const std::vector<BlockId>& successors{order.successors[block]};
+        const auto& successors{order.successors[block]};
         if (next_successor < successors.size()) {
             const BlockId successor{successors[next_successor]};
             ++next_successor;
@@ -128,60 +140,6 @@ struct BlockOrder {
     return order;
 }
 
-class NodeNumbering {
-    std::vector<std::uint32_t> first_block_;
-    std::vector<std::uint32_t> first_node_;
-    std::uint32_t count_{};
-
-public:
-    explicit NodeNumbering(const Program& program) {
-        first_block_.reserve(program.procedures.size());
-        for (const Procedure& procedure : program.procedures) {
-            first_block_.push_back(static_cast<std::uint32_t>(first_node_.size()));
-            for (const Block& block : procedure.blocks) {
-                first_node_.push_back(count_);
-                count_ += static_cast<std::uint32_t>(block.nodes.size());
-            }
-        }
-    }
-
-    [[nodiscard]] std::uint32_t FirstNode(const ProcedureId procedure, const BlockId block) const {
-        return first_node_[first_block_[procedure] + block];
-    }
-    [[nodiscard]] std::uint32_t count() const noexcept { return count_; }
-};
-
-struct ProgramLayout {
-    std::vector<BlockOrder> orders;
-    NodeNumbering numbering;
-};
-
-[[nodiscard]] ProgramLayout BuildLayout(const Program& program) {
-    std::vector<BlockOrder> orders;
-    orders.reserve(program.procedures.size());
-    for (const Procedure& procedure : program.procedures) {
-        orders.push_back(OrderBlocks(procedure));
-    }
-    return ProgramLayout{std::move(orders), NodeNumbering{program}};
-}
-
-template <typename Visit>
-void ForEachEventNode(const Program& program, const NodeNumbering& numbering, const Visit& visit) {
-    for (std::size_t procedure{0}; procedure < program.procedures.size(); ++procedure) {
-        const std::vector<Block>& blocks{program.procedures[procedure].blocks};
-        for (std::size_t block{0}; block < blocks.size(); ++block) {
-            const std::uint32_t first{
-                numbering.FirstNode(static_cast<ProcedureId>(procedure), static_cast<BlockId>(block))};
-            const std::vector<Node>& nodes{blocks[block].nodes};
-            for (std::size_t index{0}; index < nodes.size(); ++index) {
-                if (const auto* const event{std::get_if<EventNode>(&nodes[index])}) {
-                    visit(first + static_cast<std::uint32_t>(index), *event);
-                }
-            }
-        }
-    }
-}
-
 template <typename Visit>
 void ForEachState(const FactSpace& space, const FactSet& facts, const AttributeId attribute, const Visit& visit) {
     const std::uint32_t begin{space.Bit(attribute, 0)};
@@ -193,7 +151,63 @@ void ForEachState(const FactSpace& space, const FactSet& facts, const AttributeI
     }
 }
 
-[[nodiscard]] bool AddUse(UseMap& uses, const SiteKey& key, const TransferFunction& prefix) {
+struct OriginState {
+    llvm::SmallSet<AnchorId, 2> setters;
+    std::uint32_t bit{};
+    bool keep{true};
+
+    [[nodiscard]] bool operator==(const OriginState&) const = default;
+};
+
+using OriginTransfer = llvm::SmallVector<OriginState, 1>;
+
+void ApplyEvent(TransferFunction& state, const TransferFunction& effect, AnchorId) { ComposeInPlace(state, effect); }
+
+void ApplyEvent(OriginTransfer& state, const TransferFunction& effect, const AnchorId site) {
+    for (OriginState& origin : state) {
+        if (!effect.keep.test(origin.bit)) {
+            origin.setters.clear();
+            origin.keep = false;
+        }
+        if (effect.gen.test(origin.bit)) {
+            origin.setters.insert(site);
+        }
+    }
+}
+
+void ComposeInPlace(OriginTransfer& state, const OriginTransfer& next) {
+    for (std::size_t i{0}; i < state.size(); ++i) {
+        if (!next[i].keep) {
+            state[i] = next[i];
+        } else {
+            state[i].setters.insert(next[i].setters.begin(), next[i].setters.end());
+        }
+    }
+}
+
+void JoinInPlace(OriginTransfer& state, const OriginTransfer& other) {
+    for (std::size_t i{0}; i < state.size(); ++i) {
+        state[i].keep = state[i].keep || other[i].keep;
+        state[i].setters.insert(other[i].setters.begin(), other[i].setters.end());
+    }
+}
+
+[[nodiscard]] bool IsBelow(const OriginTransfer& lower, const OriginTransfer& upper) {
+    for (std::size_t i{0}; i < lower.size(); ++i) {
+        if (lower[i].keep && !upper[i].keep) {
+            return false;
+        }
+        for (const AnchorId site : lower[i].setters) {
+            if (!upper[i].setters.contains(site)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+template <typename Transfer>
+[[nodiscard]] bool AddUse(std::map<SiteKey, Transfer>& uses, const SiteKey& key, const Transfer& prefix) {
     const auto [entry, inserted] = uses.try_emplace(key, prefix);
     if (inserted) {
         return true;
@@ -205,54 +219,44 @@ void ForEachState(const FactSpace& space, const FactSet& facts, const AttributeI
     return true;
 }
 
+template <typename Transfer>
 struct ProcedureResult {
-    UseMap uses;
-    MaybeTransfer summary;
-    std::vector<MaybeTransfer> in;
-    std::vector<MaybeTransfer> out;
+    std::map<SiteKey, Transfer> uses;
+    std::optional<Transfer> summary;
+    std::vector<std::optional<Transfer>> in;
+    std::vector<std::optional<Transfer>> out;
 };
 
-struct CoreSolution {
-    std::vector<SiteState> sites;
-    std::optional<FactSet> exit_facts;
-};
-
+template <typename Transfer>
 class CoreSolver {
-    TransferFunction identity_;
-    TransferFunction in_;
-    TransferFunction out_;
-    TransferFunction state_;
-    TransferFunction lifted_;
-    std::vector<ProcedureResult> results_;
-    std::span<const TransferFunction* const> effects_;
+    using Result = ProcedureResult<Transfer>;
+    using OptionalTransfer = std::optional<Transfer>;
+
+    Transfer identity_;
+    Transfer in_;
+    Transfer out_;
+    Transfer state_;
+    Transfer lifted_;
+    llvm::BitVector dirty_;
+    std::vector<Result> results_;
     const Program& program_;
-    const ProgramLayout& layout_;
 
 public:
-    CoreSolver(
-        const Program& program,
-        const ProgramLayout& layout,
-        const std::span<const TransferFunction* const> effects,
-        const FactSpace& space) :
-        identity_{Identity(space)},
-        results_(program.procedures.size()),
-        effects_{effects},
-        program_{program},
-        layout_{layout} {}
+    CoreSolver(const Program& program, Transfer identity) :
+        identity_{std::move(identity)}, results_(program.procedures.size()), program_{program} {}
     CoreSolver(const CoreSolver&) = delete;
     CoreSolver(CoreSolver&&) = delete;
     CoreSolver& operator=(const CoreSolver&) = delete;
     CoreSolver& operator=(CoreSolver&&) = delete;
     ~CoreSolver() = default;
 
-    [[nodiscard]] llvm::Expected<CoreSolution> Run(
-        const CallGraph& graph, const ProcedureId root, const FactSet& initial) {
+    [[nodiscard]] llvm::Expected<Result> Run(const CallGraph& graph) {
         for (auto component{llvm::scc_begin(&graph)}; !component.isAtEnd(); ++component) {
             const bool recursive{component.hasCycle()};
             for (bool changed{true}; changed;) {
                 changed = false;
                 for (const CallGraphNode* const node : *component) {
-                    llvm::Expected<bool> node_changed{Analyze(node->procedure)};
+                    llvm::Expected<bool> node_changed{Analyze(*node)};
                     if (!node_changed) {
                         return node_changed.takeError();
                     }
@@ -262,25 +266,16 @@ public:
             }
         }
 
-        const ProcedureResult& root_result{results_[root]};
-        CoreSolution solution;
-        solution.sites.reserve(root_result.uses.size());
-        for (const auto& [key, prefix] : root_result.uses) {
-            solution.sites.push_back(SiteState{Apply(prefix, initial), key});
-        }
-        if (root_result.summary) {
-            solution.exit_facts = Apply(*root_result.summary, initial);
-        }
-        return solution;
+        return std::move(results_[graph.root()->procedure]);
     }
 
 private:
-    [[nodiscard]] bool ApplyNode(TransferFunction& state, const Node& node, const std::uint32_t node_index) const {
-        if (std::holds_alternative<EventNode>(node)) {
-            ComposeInPlace(state, *effects_[node_index]);
+    [[nodiscard]] bool ApplyNode(Transfer& state, const Node& node) const {
+        if (const auto* const event{std::get_if<EventNode>(&node)}) {
+            ApplyEvent(state, program_.events[event->event].effect, event->site);
             return true;
         }
-        const MaybeTransfer& summary{results_[std::get<CallNode>(node).callee].summary};
+        const OptionalTransfer& summary{results_[std::get<CallNode>(node).callee].summary};
         if (!summary) {
             return false;
         }
@@ -289,7 +284,7 @@ private:
     }
 
     [[nodiscard]] static llvm::Expected<bool> Store(
-        MaybeTransfer& stored, const bool reachable, TransferFunction& value, const Procedure& procedure) {
+        OptionalTransfer& stored, const bool reachable, Transfer& value, const Procedure& procedure) {
         if (!reachable) {
             if (!stored) {
                 return false;
@@ -313,7 +308,7 @@ private:
     [[nodiscard]] llvm::Expected<bool> UpdateBlock(const ProcedureId id, const BlockId block_id) {
         const Procedure& procedure{program_.procedures[id]};
         const std::vector<Node>& nodes{procedure.blocks[block_id].nodes};
-        ProcedureResult& result{results_[id]};
+        Result& result{results_[id]};
 
         bool reachable{false};
         if (block_id == procedure.entry) {
@@ -321,7 +316,7 @@ private:
             reachable = true;
         }
         for (const BlockId predecessor : procedure.blocks[block_id].predecessors) {
-            const MaybeTransfer& predecessor_out{result.out[predecessor]};
+            const OptionalTransfer& predecessor_out{result.out[predecessor]};
             if (!predecessor_out) {
                 continue;
             }
@@ -336,9 +331,11 @@ private:
         bool returns{reachable};
         if (reachable) {
             out_ = in_;
-            const std::uint32_t first{layout_.numbering.FirstNode(id, block_id)};
-            for (std::size_t index{0}; returns && index < nodes.size(); ++index) {
-                returns = ApplyNode(out_, nodes[index], first + static_cast<std::uint32_t>(index));
+            for (const Node& node : nodes) {
+                if (!ApplyNode(out_, node)) {
+                    returns = false;
+                    break;
+                }
             }
         }
 
@@ -349,7 +346,7 @@ private:
         return Store(result.out[block_id], returns, out_, procedure);
     }
 
-    [[nodiscard]] bool LiftUses(ProcedureResult& result, const Procedure& caller, const CallNode& call) {
+    [[nodiscard]] bool LiftUses(Result& result, const Procedure& caller, const CallNode& call) {
         const bool report_at_call{program_.procedures[call.callee].is_implementation && !caller.is_implementation};
         bool changed{false};
         for (const auto& [key, prefix] : results_[call.callee].uses) {
@@ -364,20 +361,18 @@ private:
         return changed;
     }
 
-    [[nodiscard]] llvm::Expected<bool> CollectUsesAndSummary(const ProcedureId id) {
+    [[nodiscard]] llvm::Expected<bool> CollectUsesAndSummary(const ProcedureId id, const BlockOrder& order) {
         const Procedure& procedure{program_.procedures[id]};
-        ProcedureResult& result{results_[id]};
+        Result& result{results_[id]};
         bool changed{false};
-        for (const BlockId block_id : layout_.orders[id].reverse_post_order) {
-            const MaybeTransfer& block_in{result.in[block_id]};
+        for (const BlockId block_id : order.reverse_post_order) {
+            const OptionalTransfer& block_in{result.in[block_id]};
             if (!block_in) {
                 continue;
             }
             state_ = *block_in;
             const std::vector<Node>& nodes{procedure.blocks[block_id].nodes};
-            const std::uint32_t first{layout_.numbering.FirstNode(id, block_id)};
-            for (std::size_t index{0}; index < nodes.size(); ++index) {
-                const Node& node{nodes[index]};
+            for (const Node& node : nodes) {
                 if (const auto* const event{std::get_if<EventNode>(&node)}) {
                     if (!program_.events[event->event].guards.empty()) {
                         changed =
@@ -386,15 +381,15 @@ private:
                 } else {
                     changed = LiftUses(result, procedure, std::get<CallNode>(node)) || changed;
                 }
-                if (!ApplyNode(state_, node, first + static_cast<std::uint32_t>(index))) {
+                if (!ApplyNode(state_, node)) {
                     break;
                 }
             }
         }
 
-        const MaybeTransfer& exit_out{result.out[procedure.exit]};
+        const OptionalTransfer& exit_out{result.out[procedure.exit]};
         if (exit_out != result.summary) {
-            if (!IsBelow(result.summary, exit_out)) {
+            if (result.summary && (!exit_out || !IsBelow(*result.summary, *exit_out))) {
                 return MakeError("the summary of '{0}' is not monotone", procedure.name);
             }
             result.summary = exit_out;
@@ -403,26 +398,25 @@ private:
         return changed;
     }
 
-    [[nodiscard]] llvm::Expected<bool> Analyze(const ProcedureId id) {
+    [[nodiscard]] llvm::Expected<bool> Analyze(const CallGraphNode& node) {
+        const ProcedureId id{node.procedure};
         const Procedure& procedure{program_.procedures[id]};
-        const BlockOrder& order{layout_.orders[id]};
-        ProcedureResult& result{results_[id]};
+        const BlockOrder& order{node.order};
+        Result& result{results_[id]};
         if (result.in.size() != procedure.blocks.size()) {
             result.in.resize(procedure.blocks.size());
             result.out.resize(procedure.blocks.size());
         }
 
-        llvm::BitVector dirty{static_cast<unsigned>(procedure.blocks.size())};
-        for (const BlockId block : order.reverse_post_order) {
-            dirty.set(block);
-        }
+        dirty_.resize(static_cast<unsigned>(procedure.blocks.size()));
+        dirty_.set();
         for (bool again{true}; again;) {
             again = false;
             for (const BlockId block : order.reverse_post_order) {
-                if (!dirty.test(block)) {
+                if (!dirty_.test(block)) {
                     continue;
                 }
-                dirty.reset(block);
+                dirty_.reset(block);
                 llvm::Expected<bool> out_changed{UpdateBlock(id, block)};
                 if (!out_changed) {
                     return out_changed.takeError();
@@ -431,12 +425,12 @@ private:
                     continue;
                 }
                 for (const BlockId successor : order.successors[block]) {
-                    dirty.set(successor);
+                    dirty_.set(successor);
                     again = again || order.position[successor] <= order.position[block];
                 }
             }
         }
-        return CollectUsesAndSummary(id);
+        return CollectUsesAndSummary(id, order);
     }
 };
 
@@ -477,145 +471,67 @@ struct Violation {
         false};
 }
 
-struct OriginFact {
-    AnchorId anchor{};
-    StateId state{};
-    bool initial{};
-};
-
-struct OriginAnalysis {
-    FactSpace space;
-    std::vector<OriginFact> facts;
-    std::vector<std::optional<AttributeId>> origin_attribute;
-    CoreSolution solution;
-};
-
-[[nodiscard]] bool Changes(const FactSpace& space, const TransferFunction& effect, const AttributeId attribute) {
-    const std::uint32_t begin{space.Bit(attribute, 0)};
-    const auto end{begin + static_cast<std::uint32_t>(space.state_count(attribute))};
-    for (std::uint32_t bit{begin}; bit < end; ++bit) {
-        if (effect.gen.test(bit) || !effect.keep.test(bit)) {
-            return true;
-        }
+[[nodiscard]] const OriginTransfer* FindOrigins(const ProcedureResult<OriginTransfer>& result, const SiteKey& key) {
+    if (key.event == kKernelExit) {
+        return result.summary ? &*result.summary : nullptr;
     }
-    return false;
+    const auto found{result.uses.find(key)};
+    return found == result.uses.end() ? nullptr : &found->second;
 }
 
-[[nodiscard]] llvm::Expected<OriginAnalysis> ComputeOrigins(
-    const Program& program,
-    const FactSpace& space,
-    const SolveOptions& options,
-    const ProgramLayout& layout,
-    const CallGraph& graph,
-    const std::span<const AttributeId> attributes) {
-    OriginAnalysis analysis;
-    analysis.origin_attribute.assign(space.attribute_count(), std::nullopt);
-
-    std::vector<std::uint32_t> first_setter_fact;
-    first_setter_fact.reserve(attributes.size());
-    for (const AttributeId attribute : attributes) {
-        std::vector<std::string> names;
-        ForEachState(space, options.initial, attribute, [&](const StateId state) {
-            analysis.facts.push_back(OriginFact{0, state, true});
-            names.emplace_back(space.state_name(attribute, state));
-        });
-        first_setter_fact.push_back(static_cast<std::uint32_t>(analysis.facts.size()));
-        ForEachEventNode(program, layout.numbering, [&](std::uint32_t, const EventNode& event) {
-            ForEachState(space, program.events[event.event].effect.gen, attribute, [&](const StateId state) {
-                analysis.facts.push_back(OriginFact{event.site, state, false});
-                names.push_back(program.anchors[event.site]);
-            });
-        });
-        llvm::Expected<AttributeId> origin_attribute{
-            analysis.space.AddAttribute(std::string{space.attribute_name(attribute)}, std::move(names))};
-        if (!origin_attribute) {
-            return origin_attribute.takeError();
-        }
-        analysis.origin_attribute[attribute] = *origin_attribute;
+[[nodiscard]] llvm::Error AttachOrigins(
+    const Program& program, const CallGraph& graph, const FactSet& initial, std::vector<Violation>& violations) {
+    FactSet rejected{initial.size()};
+    for (const Violation& violation : violations) {
+        rejected |= violation.rejected;
     }
 
-    const TransferFunction identity{Identity(analysis.space)};
-    std::vector<TransferFunction> node_effects;
-    std::vector<std::uint32_t> slot(layout.numbering.count(), kNoSlot);
-    std::vector<std::uint32_t> next_fact{first_setter_fact};
-    ForEachEventNode(program, layout.numbering, [&](const std::uint32_t node, const EventNode& event) {
-        const TransferFunction& effect{program.events[event.event].effect};
-        for (std::size_t index{0}; index < attributes.size(); ++index) {
-            const AttributeId attribute{attributes[index]};
-            if (!Changes(space, effect, attribute)) {
+    OriginTransfer identity;
+    identity.reserve(rejected.count());
+    for (const unsigned bit : rejected.set_bits()) {
+        identity.push_back(OriginState{{}, bit, true});
+    }
+    auto result{CoreSolver{program, std::move(identity)}.Run(graph)};
+    if (!result) {
+        return result.takeError();
+    }
+    for (Violation& violation : violations) {
+        const OriginTransfer* const prefix{FindOrigins(*result, violation.key)};
+        if (prefix == nullptr) {
+            return MakeError(
+                "origin analysis did not reach site {0} for event {1}", violation.key.site, violation.key.event);
+        }
+        for (const OriginState& origin : *prefix) {
+            if (!violation.rejected.test(origin.bit)) {
                 continue;
             }
-            if (slot[node] == kNoSlot) {
-                slot[node] = static_cast<std::uint32_t>(node_effects.size());
-                node_effects.push_back(identity);
+            if (origin.keep && initial.test(origin.bit)) {
+                violation.from_initial_state = true;
             }
-            TransferFunction& own{node_effects[slot[node]]};
-            const AttributeId origin_attribute{*analysis.origin_attribute[attribute]};
-            const std::uint32_t begin{analysis.space.Bit(origin_attribute, 0)};
-            const auto end{begin + static_cast<std::uint32_t>(analysis.space.state_count(origin_attribute))};
-            for (std::uint32_t bit{begin}; bit < end; ++bit) {
-                if (!effect.keep.test(space.Bit(attribute, analysis.facts[bit].state))) {
-                    own.keep.reset(bit);
-                }
-            }
-            ForEachState(space, effect.gen, attribute, [&](StateId) { own.gen.set(next_fact[index]++); });
+            violation.origins.insert(violation.origins.end(), origin.setters.begin(), origin.setters.end());
         }
-    });
-    std::vector<const TransferFunction*> effects(layout.numbering.count(), &identity);
-    for (std::size_t node{0}; node < slot.size(); ++node) {
-        if (slot[node] != kNoSlot) {
-            effects[node] = &node_effects[slot[node]];
-        }
+        std::sort(violation.origins.begin(), violation.origins.end());
+        violation.origins.erase(
+            std::unique(violation.origins.begin(), violation.origins.end()), violation.origins.end());
     }
-
-    FactSet initial{analysis.space.Empty()};
-    for (std::size_t index{0}; index < attributes.size(); ++index) {
-        initial.set(analysis.space.Bit(*analysis.origin_attribute[attributes[index]], 0), first_setter_fact[index]);
-    }
-    CoreSolver solver{program, layout, effects, analysis.space};
-    llvm::Expected<CoreSolution> solution{solver.Run(graph, options.root, initial)};
-    if (!solution) {
-        return solution.takeError();
-    }
-    analysis.solution = std::move(*solution);
-    return analysis;
+    return llvm::Error::success();
 }
 
-[[nodiscard]] const FactSet* OriginFactsAt(const CoreSolution& solution, const SiteKey& key) {
-    if (key.event == kKernelExit) {
-        return solution.exit_facts ? &*solution.exit_facts : nullptr;
+[[nodiscard]] llvm::Expected<Solution> SolveFacts(
+    const Program& program, const FactSpace& space, const CallGraph& graph, const FactSet& initial) {
+    auto result{CoreSolver{program, Identity(space)}.Run(graph)};
+    if (!result) {
+        return result.takeError();
     }
-    const auto found{std::lower_bound(
-        solution.sites.begin(), solution.sites.end(), key, [](const SiteState& site, const SiteKey& wanted) {
-            return site.key < wanted;
-        })};
-    return found != solution.sites.end() && found->key == key ? &found->facts : nullptr;
-}
-
-void AttachOrigins(const OriginAnalysis& analysis, const FactSpace& space, Violation& violation) {
-    const FactSet* const facts{OriginFactsAt(analysis.solution, violation.key)};
-    if (facts == nullptr) {
-        return;
+    Solution solution;
+    solution.sites.reserve(result->uses.size());
+    for (const auto& [key, prefix] : result->uses) {
+        solution.sites.push_back(SiteState{Apply(prefix, initial), key});
     }
-    const AttributeId origin_attribute{*analysis.origin_attribute[violation.attribute]};
-    const std::uint32_t begin{analysis.space.Bit(origin_attribute, 0)};
-    const auto end{begin + static_cast<std::uint32_t>(analysis.space.state_count(origin_attribute))};
-    for (std::uint32_t bit{begin}; bit < end; ++bit) {
-        if (!facts->test(bit)) {
-            continue;
-        }
-        const OriginFact& fact{analysis.facts[bit]};
-        if (!violation.rejected.test(space.Bit(violation.attribute, fact.state))) {
-            continue;
-        }
-        if (fact.initial) {
-            violation.from_initial_state = true;
-        } else {
-            violation.origins.push_back(fact.anchor);
-        }
+    if (result->summary) {
+        solution.exit_facts = Apply(*result->summary, initial);
     }
-    std::sort(violation.origins.begin(), violation.origins.end());
-    violation.origins.erase(std::unique(violation.origins.begin(), violation.origins.end()), violation.origins.end());
+    return solution;
 }
 
 [[nodiscard]] bool SameCause(const Finding& finding, const Violation& violation) {
@@ -658,14 +574,8 @@ llvm::Expected<Solution> Solve(const Program& program, const FactSpace& space, c
         return std::move(error);
     }
 
-    const ProgramLayout layout{BuildLayout(program)};
     const CallGraph graph{program, options.root};
-    std::vector<const TransferFunction*> effects(layout.numbering.count(), nullptr);
-    ForEachEventNode(program, layout.numbering, [&](const std::uint32_t node, const EventNode& event) {
-        effects[node] = &program.events[event.event].effect;
-    });
-    CoreSolver solver{program, layout, effects, space};
-    llvm::Expected<CoreSolution> core{solver.Run(graph, options.root, options.initial)};
+    llvm::Expected<Solution> core{SolveFacts(program, space, graph, options.initial)};
     if (!core) {
         return core.takeError();
     }
@@ -688,19 +598,8 @@ llvm::Expected<Solution> Solve(const Program& program, const FactSpace& space, c
     }
 
     if (!violations.empty()) {
-        std::vector<AttributeId> attributes;
-        attributes.reserve(violations.size());
-        for (const Violation& violation : violations) {
-            attributes.push_back(violation.attribute);
-        }
-        std::sort(attributes.begin(), attributes.end());
-        attributes.erase(std::unique(attributes.begin(), attributes.end()), attributes.end());
-        llvm::Expected<OriginAnalysis> origins{ComputeOrigins(program, space, options, layout, graph, attributes)};
-        if (!origins) {
-            return origins.takeError();
-        }
-        for (Violation& violation : violations) {
-            AttachOrigins(*origins, space, violation);
+        if (llvm::Error error{AttachOrigins(program, graph, options.initial, violations)}) {
+            return std::move(error);
         }
     }
 
@@ -715,7 +614,7 @@ llvm::Expected<Solution> Solve(const Program& program, const FactSpace& space, c
                    right.from_initial_state,
                    right.key);
     });
-    Solution solution{std::move(core->sites), {}, std::move(core->exit_facts)};
+    Solution& solution{*core};
     for (Violation& violation : violations) {
         if (!solution.findings.empty() && SameCause(solution.findings.back(), violation)) {
             Finding& finding{solution.findings.back()};
@@ -735,7 +634,7 @@ llvm::Expected<Solution> Solve(const Program& program, const FactSpace& space, c
                 violation.severity,
                 violation.from_initial_state});
     }
-    return solution;
+    return core;
 }
 
 }  // namespace tt::lint
