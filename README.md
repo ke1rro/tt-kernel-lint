@@ -72,12 +72,10 @@ To demonstrate the missing initializer check, open the compute kernel:
     cb_wait_front(cb_in1, 1);
 ```
 
-and comment `add_init`
-
-Than run the checker:
+Comment out `add_init(cb_in0, cb_in1);` and run the checker.
 
 ```bash
 source .env
 ./build/example_kernel
-./build/tt-init-check --input-log "$TTKL_INPUT_LOG" --role math --quiet-sdk-warnings
+./build/tt-init-check --input-log "$TTKL_INPUT_LOG" --role math
 ```

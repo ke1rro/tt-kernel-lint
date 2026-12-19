@@ -59,8 +59,10 @@ if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(tt_kernel_lint_dataflow PUBLIC -fno-rtti)
 endif()
 
-add_library(tt_kernel_lint_api_lowering STATIC
-            tt_kernel_lint/src/ttkl/analysis/kernel_api_lowering.cpp)
+add_library(
+  tt_kernel_lint_api_lowering STATIC
+  tt_kernel_lint/src/ttkl/analysis/kernel_api_lowering.cpp
+  tt_kernel_lint/src/ttkl/analysis/lowering_manager.cpp)
 target_include_directories(tt_kernel_lint_api_lowering
                            PRIVATE tt_kernel_lint/src/ttkl)
 target_link_libraries(tt_kernel_lint_api_lowering
@@ -70,10 +72,12 @@ add_executable(tt-kernel-lint tt_kernel_lint/src/main.cpp)
 target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_frontend)
 
 add_library(tt_kernel_lint_analysis STATIC
-            tt_kernel_lint/src/ttkl/check/init_operation_pairing.cpp)
+            tt_kernel_lint/src/ttkl/check/checker.cpp)
 target_link_libraries(
-  tt_kernel_lint_analysis PUBLIC tt_kernel_lint_frontend clangASTMatchers
-                                 clangAnalysis clangIndex)
+  tt_kernel_lint_analysis PUBLIC tt_kernel_lint_api_lowering
+                                 tt_kernel_lint_frontend clangAnalysis)
+target_include_directories(tt_kernel_lint_analysis
+                           PRIVATE tt_kernel_lint/src/ttkl)
 
 add_executable(tt-init-check tt_kernel_lint/tools/tt-init-check/main.cpp)
 target_link_libraries(tt-init-check PRIVATE tt_kernel_lint_analysis)

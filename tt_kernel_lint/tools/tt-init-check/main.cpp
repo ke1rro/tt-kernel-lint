@@ -7,17 +7,16 @@
 #include <utility>
 #include <vector>
 
-#include "clang/ASTMatchers/ASTMatchers.h"
-#include "clang/Tooling/Tooling.h"
-#include "llvm/ADT/StringExtras.h"
-#include "llvm/ADT/StringRef.h"
+#include "clang/Frontend/ASTUnit.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include "ttkl/analysis/lowering_manager.hpp"
 #include "ttkl/capture.hpp"
-#include "ttkl/check/init_operation_pairing.hpp"
+#include "ttkl/check/checker.hpp"
+#include "ttkl/compilation_ctx.hpp"
 #include "ttkl/frontend.hpp"
 #include "ttkl/sfpi_toolchain.hpp"
 #include "ttkl/target_profile.hpp"
@@ -26,16 +25,6 @@
 namespace {
 
 namespace cl = llvm::cl;
-
-// One finding and the contexts it came from: a kernel compiles once per TRISC role and compile-time variant.
-struct ReportedFinding {
-    tt::lint::Finding finding;
-    std::vector<std::string> contexts;
-};
-
-using clang::ast_matchers::functionDecl;
-using clang::ast_matchers::hasName;
-using clang::ast_matchers::isDefinition;
 
 cl::OptionCategory option_category{"tt-init-check options"};
 
@@ -93,10 +82,8 @@ int main(int argc, const char** argv) {
     }
 
     bool failed{false};
-    std::map<std::string, ReportedFinding> reported;
     std::map<std::string, tt::lint::SfpiToolchain, std::less<>> toolchains;
-    const auto kernel_main_matcher = functionDecl(isDefinition(), hasName("kernel_main")).bind("function");
-
+    tt::lint::LoweringManager lowering;
     for (const tt::lint::Context& context : *contexts) {
         llvm::Expected<std::string_view> compiler{tt::lint::FindSfpiCompiler(context.command())};
         if (!compiler) {
@@ -125,44 +112,28 @@ int main(int argc, const char** argv) {
             continue;
         }
 
-        tt::lint::InitOperationPairing checker;
-        clang::ast_matchers::MatchFinder finder;
-        finder.addMatcher(kernel_main_matcher, &checker);
-
-        const std::unique_ptr<clang::tooling::FrontendActionFactory> factory{
-            clang::tooling::newFrontendActionFactory(&finder)};
-        if (llvm::Error error{tt::lint::RunClangTool(translated->command, toolchain->second.overlays(), *factory)}) {
-            llvm::errs() << "tt-init-check: " << context.kernel().name << ": " << llvm::toString(std::move(error))
+        const auto& kernel{context.kernel()};
+        auto schema{lowering.SchemaFor(kernel.role)};
+        if (!schema) {
+            llvm::errs() << "tt-init-check: " << llvm::toString(schema.takeError()) << "\n";
+            return 1;
+        }
+        auto ast{tt::lint::BuildAst(translated->command, toolchain->second.overlays())};
+        if (!ast) {
+            llvm::errs() << "tt-init-check: " << kernel.name << ": " << llvm::toString(ast.takeError()) << "\n";
+            failed = true;
+            continue;
+        }
+        auto analysis{tt::lint::AnalyzeKernel((*ast)->getASTContext(), *schema)};
+        if (!analysis) {
+            llvm::errs() << "tt-init-check: " << kernel.name << "/" << kernel.variant << " "
+                         << tt::lint::ThreadRoleName(kernel.role) << ": " << llvm::toString(analysis.takeError())
                          << "\n";
             failed = true;
             continue;
         }
-
-        for (const std::string& error : checker.errors()) {
-            llvm::errs() << "tt-init-check: " << context.kernel().name << ": " << error << "\n";
-            failed = true;
-        }
-        const tt::lint::KernelId& kernel{context.kernel()};
-        const std::string label{
-            kernel.name + (kernel.variant.empty() ? "" : "/" + kernel.variant) + " " +
-            std::string{tt::lint::ThreadRoleName(kernel.role)}};
-        for (const tt::lint::Finding& finding : checker.findings()) {
-            const std::string key{
-                finding.call_site + '\x1f' + finding.operation + '\x1f' + finding.initializer + '\x1f' +
-                llvm::join(finding.active_initializers, ",")};
-            ReportedFinding& entry{reported[key]};
-            if (entry.contexts.empty()) {
-                entry.finding = finding;
-            }
-            entry.contexts.push_back(label);
-        }
+        tt::lint::ReportFindings(llvm::outs(), *analysis, schema->space(), kernel);
+        failed = failed || !analysis->solution.findings.empty();
     }
-
-    for (const auto& entry : reported) {
-        const auto& [finding, contexts] = entry.second;
-        llvm::outs() << finding.call_site << ": " << finding.operation << " has no matching " << finding.initializer
-                     << " on every path (active: " << llvm::join(finding.active_initializers, ", ") << ") in "
-                     << llvm::join(contexts, ", ") << "\n";
-    }
-    return (failed || !reported.empty()) ? 1 : 0;
+    return failed ? 1 : 0;
 }
