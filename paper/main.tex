@@ -1,0 +1,40 @@
+% IEEE conference template, June 27, 2024. Compile with pdfLaTeX and BibTeX.
+\documentclass[conference]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+\begin{document}
+
+\title{Static Analysis of Initialization Protocols in Tenstorrent Compute Kernels}
+% TODO: Supply authors and affiliations according to the venue's review policy.
+\author{}
+\maketitle
+
+% TODO: Abstract and index terms. Report the evaluated scope, one detection
+% result and analysis cost only after the measurements are available.
+% TODO: Introduction and related work. Compare the protocol checked here
+% with compiler diagnostics, low-level library audits and runtime checks.
+% TODO: Hardware model. Explain Wormhole unpack, math and pack roles, the
+% destination-register protocol and the distinction between mode and data.
+% TODO: Architecture. Trace a captured compilation through role selection,
+% front-end translation, rule specialization and analysis. Document cache gaps.
+
+\input{sections/semantics}
+
+% TODO: Implementation. Describe the pinned compiler profile, generated
+% wrappers, template binding, schema caching and source-location remapping.
+% TODO: Evaluation. Define a labeled corpus of kernel variants and matched
+% controls. Separate unsupported contexts from missed and spurious findings.
+% Measure time per context and peak host memory at a fixed worker count.
+% TODO: Limitations. Quantify infeasible paths, correlations lost at joins,
+% omitted callees and discrepancies between replay and device compilation.
+% TODO: Conclusion. Relate the measured detection and cost to the defined
+% protocol scope without generalizing to other architectures or data movers.
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

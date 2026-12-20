@@ -1,0 +1,49 @@
+\begin{figure}[t]
+\centering
+\begin{minipage}{\columnwidth}
+\footnotesize
+\textit{Caller after startup}
+\begin{verbatim}
+if (flag) add_init(a, b);
+else      mul_init(a, b);
+emit(a, b);
+\end{verbatim}
+\textit{Helper}
+\begin{verbatim}
+void emit(uint32_t a, uint32_t b) {
+    tile_regs_acquire();
+    add_tiles(a, b, 0, 0, 0);
+    tile_regs_commit();
+}
+\end{verbatim}
+\end{minipage}
+\par\smallskip
+\begin{tikzpicture}[
+  x=1pt,y=1pt,font=\footnotesize,
+  op/.style={draw,align=center,inner sep=3pt,minimum width=98pt},
+  flow/.style={-{Stealth[length=3.6pt]},line width=0.5pt},
+  branch/.style={midway,above,inner sep=2pt}]
+  \node (flag) at (0,0) {\texttt{if (flag)}};
+  \node[op] (a) at (-61,-32)
+    {$t_1$\quad\texttt{add\_init}\\Mode $=\mathsf{add}$};
+  \node[op] (m) at (61,-32)
+    {$t_2$\quad\texttt{mul\_init}\\Mode $=\mathsf{mul}$};
+  \draw[flow] (flag.west) -- node[branch] {true} (-61,0) -- (a.north);
+  \draw[flow] (flag.east) -- node[branch] {false} (61,0) -- (m.north);
+  \node[op,fill=black!7,minimum width=168pt] (join) at (0,-74)
+    {Join $t_1\sqcup t_2$\\Possible modes $\{\mathsf{add},\mathsf{mul}\}$};
+  \draw[flow] (a.south) -- (a.south |- join.north);
+  \draw[flow] (m.south) -- (m.south |- join.north);
+  \node[op,minimum width=168pt] (acq) at (0,-112)
+    {\texttt{tile\_regs\_acquire}\quad $\mathsf{free}\to\mathsf{held}$};
+  \draw[flow] (join) -- node[right] {Enter \texttt{emit}} (acq);
+  \node[op,minimum width=168pt] (use) at (0,-144)
+    {\texttt{add\_tiles}\\Accept $\mathsf{add}$,\quad reject $\mathsf{mul}$};
+  \draw[flow] (acq) -- (use);
+  \node[draw,line width=0.9pt,inner sep=4pt] (out) at (0,-178)
+    {\textbf{Possible violation}};
+  \draw[flow,dashed] (use) -- (out);
+\end{tikzpicture}
+\caption{Two modes reach the addition. Only one satisfies its guard.}
+\label{fig:helper}
+\end{figure}

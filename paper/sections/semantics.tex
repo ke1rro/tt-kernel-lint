@@ -1,0 +1,193 @@
+\section{Kernel Protocol Analysis}
+\label{sec:semantics}
+
+Two calls to the same tile addition routine can have identical
+argument types and different initialization histories. On Tenstorrent
+Wormhole, tile addition requires a configured arithmetic unit
+and acquired destination registers~\cite{ttmetal}. Our static sanitizer,
+\texttt{tt-kernel-lint}, specializes forward data-flow analysis~\cite{aho2007} to determine which protocol
+states can reach a use, even across procedure boundaries.
+
+\subsection{From C++ Calls to Protocol Events}
+\label{sec:lowering}
+
+We analyze each kernel variant and thread role in its captured
+compilation context. Clang resolves declarations in the abstract syntax tree
+(AST) and orders operations in basic blocks of the control-flow
+graph (CFG)~\cite{aho2007}. Our intermediate representation
+(IR) retains CFG edges and replaces selected AST expressions
+with protocol events and calls. The solver can then reuse one
+event description across sites without resolving C++ overloads
+or modeling arithmetic on tile contents.
+
+An IR program contains a finite set of procedures with a
+distinguished root, an event table and source anchors. Each
+procedure has blocks $B$, designated entry and exit blocks, and
+edges $E\subseteq B\times B$ stored as predecessor lists. Program
+points are boundaries in each block's sequence of instructions,
+including both ends. The instruction forms are
+\begin{equation}
+  \operatorname{event}(e,\ell)
+  \quad\text{or}\quad
+  \operatorname{call}(q,\ell).
+  \label{eq:ir}
+\end{equation}
+Here $\ell$ is a source anchor, $e$ an event index and $q$ a
+callee identifier. For a recognized compute routine, the declaration,
+architecture, role and relevant template arguments select a rule.
+Inactive operations contribute no event. Eligible helpers and
+nontrivial constructors become calls. Some function pointers
+resolve through an initializer with no detected reassignment.
+An unresolved indirect call stops analysis of that context.
+Calls with no visible definition can be skipped. The IR omits
+branch predicates, so it cannot enforce path feasibility.
+
+\subsection{Facts and Transfer Functions}
+\label{sec:transfers}
+
+Let $\mathcal A$ be the finite set of attributes modeled for one
+role. Each $a\in\mathcal A$ has a finite state set $D_a$, such as
+execution modes with a cleanup flag or ownership states of a
+resource. The fact universe $F$ has disjoint slices $F_a$ tagged by attribute,
+\begin{equation}
+  F_a=\{(a,v)\mid v\in D_a\},\qquad
+  F=\bigcup_{a\in\mathcal A}F_a .
+  \label{eq:facts}
+\end{equation}
+An abstract state $S\in 2^F$ records possible values in each
+slice $S\cap F_a$. The role schema supplies an initial state $S_0$
+with one value per attribute. Union merges alternatives under
+set inclusion. A merge can retain several modes but loses the
+correlation between a mode and a resource on the same path.
+
+An event $e$ has zero or more guards $(a,H)$ with nonempty
+accepted sets $H\subseteq F_a$ and an effect $2^F\to 2^F$.
+The C++ type \texttt{TransferFunction} stores two bit masks
+$t=(G,K)$ over $F$, denoting the function
+\begin{equation}
+  f_t(S)=(S\cap K)\cup G .
+  \label{eq:apply}
+\end{equation}
+The generate mask $G$ adds facts. The keep mask $K$ preserves
+inputs, so $F\setminus K$ is the classical kill set~\cite{aho2007}.
+A check alone has identity effect $(\varnothing,F)$. Setting $a$
+to $v\in D_a$ uses $(\{(a,v)\},F\setminus F_a)$, replacing all
+alternatives for $a$ and preserving every other slice. Guards
+inspect the incoming state without pruning paths.
+
+For two transfers $t_i=(G_i,K_i)$, $i\in\{1,2\}$, the order
+of execution determines how to combine them. If $t_1$ runs
+before $t_2$, we compose them. If they describe alternative
+branches, we take their \emph{join} at the merge point.
+Applying~\eqref{eq:apply} gives
+\begin{align}
+ t_2\circ t_1
+   &= ((G_1\cap K_2)\cup G_2,\ K_1\cap K_2),
+   \label{eq:compose}\\
+ t_1\sqcup t_2
+   &= (G_1\cup G_2,\ K_1\cup K_2).
+   \label{eq:join}
+\end{align}
+The join retains every fact that can arrive along either branch.
+For a common input $S$,
+\[
+ f_{t_1\sqcup t_2}(S)=f_{t_1}(S)\cup f_{t_2}(S).
+\]
+This follows by distributing intersection over union. The same
+law shows that each transfer preserves binary unions and is
+monotone under inclusion.
+
+\subsection{Propagation and Diagnostics}
+\label{sec:propagation}
+
+Block transfers are relative to procedure entry. Pairs ordered
+by componentwise inclusion form a finite lattice with join~\eqref{eq:join}.
+We adjoin a least element $\bot$ for an absent path. It is
+neutral under join and absorbs composition. This separates
+unreachability from a reachable empty fact set, for which
+$f_t(\varnothing)=G$.
+
+For $b\in B$, let $I_b$ and $O_b$ denote its incoming and
+outgoing transfers. Let $J_b$ be identity at entry and $\bot$ elsewhere,
+and let $T_b$ compose the block's instructions in order. Then
+\begin{equation}
+ I_b=J_b\sqcup\bigsqcup_{(p,b)\in E} O_p,\qquad
+ O_b=T_b\circ I_b .
+ \label{eq:blocks}
+\end{equation}
+Here $p$ ranges over predecessors and the empty join is $\bot$.
+An empty block has the identity effect. A call uses the exit transfer
+of its callee as a summary~\cite{aho2007}. Without
+a returning summary, propagation past the call stops.
+
+An exit summary alone cannot recover a requirement checked
+inside a helper. The solver also records the \emph{prefix} up to
+each guarded event, excluding the event's own effect. If $P$ is
+the caller prefix before a call and $Q$ the callee prefix before
+a use, that use contributes $Q\circ P$ in the caller. Prefixes join when the event, source site
+and reporting site coincide. The reporting site can differ from the
+source site when a library use is attributed to its caller.
+
+The solver initializes block transfers to $\bot$ and visits
+pending blocks in reverse postorder. A change to $O_b$ marks
+successors for another visit.
+It collects prefixes and the exit summary after local convergence.
+It processes strongly connected components of the call graph
+in callee-first order, repeating cyclic components until summaries and
+prefixes stabilize. Both~\eqref{eq:compose} and~\eqref{eq:join} are monotone
+in each mask. With finitely many blocks and site keys, each
+entry can become reachable once and then only gain bits.
+Hence the iteration reaches a fixed point.
+
+For a guard $(a,H)$ reached by prefix $R$ from the root, let
+$X=f_R(S_0)\cap F_a$.
+A violation occurs exactly when $X\setminus H$ is
+nonempty. It is \emph{definite} if $X\cap H=\varnothing$ and
+\emph{possible} otherwise. A second pass traces each rejected fact
+to its origin. A reset clears earlier origins, generation records
+the current site, and a join combines the incoming sites. A fact
+that survives from entry can also have the initial state as its
+origin. At a reachable root
+exit, additional guards check cleanup and resource restoration.
+Severity is relative to the modeled paths. In particular, a
+possible violation can arise when two tests of the same flag
+would exclude the offending path at run time. The analysis
+merges the first test's outcomes without recording that
+dependency.
+
+\subsection{A Mode Mismatch Across a Call}
+\label{sec:example}
+
+In Fig.~\ref{fig:helper}, a runtime flag selects an initializer.
+After the branches merge, the kernel calls \texttt{emit} to add
+tiles from buffers \texttt{a} and \texttt{b}. Each execution takes
+one branch. The sanitizer must account for both.
+
+In the IR, each initializer is an event. A single call instruction
+at the merge refers to \texttt{emit}, whose body contains three
+events in order. The diagram follows the first two up to the
+point where the addition checks its inputs.
+
+In the math thread, the arithmetic mode $m$ starts uninitialized
+and the destination registers start free. Startup sets $m$ to
+$\mathsf{idle}$. The two initializer events then replace $\mathsf{idle}$
+with $\mathsf{add}$ or $\mathsf{mul}$. Their transfers $t_1$ and $t_2$
+both discard the previous mode and preserve all other attributes.
+By~\eqref{eq:join}, their join has masks
+\begin{equation}
+ G=\{(m,\mathsf{add}),(m,\mathsf{mul})\},\qquad K=F\setminus F_m .
+ \label{eq:mixed}
+\end{equation}
+The call to \texttt{emit} carries both alternatives into the helper.
+Acquiring the destination registers changes ownership from
+$\mathsf{free}$ to $\mathsf{held}$ and leaves the modes unchanged.
+
+At \texttt{add\_tiles}, the ownership guard passes. The mode
+guard accepts \textsf{add} and \texttt{binary\_generic}. Of the two
+incoming modes, only \textsf{mul} fails. The sanitizer therefore
+reports a \emph{possible} violation at the addition and traces it
+to \texttt{mul\_init} in the caller. Commit releases the registers after the check. With only \texttt{mul\_init},
+the violation is definite. With only \texttt{add\_init}, both guards
+pass.
+
+\input{figures/helper}
