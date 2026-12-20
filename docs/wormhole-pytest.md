@@ -6,15 +6,15 @@ The checker was built in Release mode at `f1d2406` with Clang/LLVM 20.1.8. The g
 
 ## Replay
 
-From the repository root, run both built tools against saved captures without opening a device. With no arguments, the script checks every local pytest capture containing compiler commands, including repeated variants across captures.
+Build the unified CLI from the repository root. Replay runs offline. With no input, the script discovers compilation databases in `tt-kernel-lint-captures/{pytest,cli}.*/` and legacy `pytest.*/capture.log` files. Each capture is analyzed independently.
 
 ```bash
+cmake --build build --target ttkl
 ./check_kernels.sh
-./check_kernels.sh --kernel compute_pool_2d --role unpack
-./check_kernels.sh "$log" --kernel compute_pool_2d/9883374133586638185
+./check_kernels.sh --kernel compute_pool_2d --role unpack -j 4
 ```
 
-For the last example, set `log` to one capture's log path and use a variant printed by the first command. The script runs `tt-kernel-lint` for translation and parsing, then `tt-init-check` for initialization findings. It clears host include-path overrides and saves each tool's output in the printed replay directory. Exit 0 means clean, 1 means findings, and 2 means a tool failed or no contexts matched. The script distinguishes findings from failures using the current diagnostic text because the checker returns 1 for both.
+To replay one capture, pass the directory printed by `capture_pytest.sh` or a legacy log path as the first argument. The script saves each input path, text diagnostics and stderr in a new replay directory. It disables warning promotion so it can return 0 for clean analysis, 1 for findings and 2 for failure or no matching contexts. Use `ttkl` directly for JSON or SARIF output.
 
 ## Capture new cases
 
@@ -23,8 +23,11 @@ Use a Python environment with TTNN's test dependencies, build TTNN and install S
 ```bash
 module=tests/ttnn/unit_tests/operations/pool/test_maxpool2d.py
 ./capture_pytest.sh --collect-only "$module"
-./capture_pytest.sh "${module}::test_max_pool2d_height_shard[in_dtype=DataType.BFLOAT16-input_spec=[1, 128, 150, 150, 2, 2, 2, 2, 0, 0, 1, 1, False]]"
+node="${module}::test_max_pool2d_height_shard[in_dtype=DataType.BFLOAT16-input_spec=[1, 128, 150, 150, 2, 2, 2, 2, 0, 0, 1, 1, False]]"
+./capture_pytest.sh --check "$node"
 ```
+
+With `--check`, the script captures and analyzes in one run. It returns the CLI exit status, so warnings alone pass by default. Omit `--check` for capture and verification only. Each run saves the node ID, revision, JIT log, compilation database, manifest and generated cache in a fresh ignored directory. Keep the checkout, SDK and generated files at their original paths.
 
 After verifying maxpool, repeat collection and capture for the other two cases.
 
@@ -37,14 +40,14 @@ module=tests/ttnn/unit_tests/operations/matmul/test_matmul.py
 ./capture_pytest.sh "${module}::test_matmul_1d_tiny_tile[transpose_tile=False-in1_dtype=DataType.BFLOAT16-out_sharded=True-in0_sharded=True-tile_w=32-tile_h=32-grid_size=(8, 4)-has_bias=True-n=1024-k=1024-m=128]"
 ```
 
-Set `log` to the printed capture path. Keep its sibling cache, original checkout and SDK at their original paths. The log references absolute paths. Each run saves the node ID and revision in its own ignored directory under `tt-kernel-lint-captures/`. Use the exact name and variant from `FULL_KERNEL_NAME` for individual checks. Variant IDs may change on another host.
+Set `capture` to the printed maxpool directory. Use the variant shown in your own output, as IDs may change on another host.
 
 ```bash
-./build/tt-init-check --input-log "$log"
-./build/tt-init-check --input-log "$log" --kernel compute_pool_2d/9883374133586638185 --role unpack
+./check_kernels.sh "$capture" --kernel compute_pool_2d/9883374133586638185 --role unpack
+./build/ttkl check -o "$capture" --format=json
 ```
 
-The checker returns 1 for findings and for analysis errors. Inspect stdout for violations and stderr for errors. All three full runs returned 1 with findings only. Clang warned about ignored SFPI attributes, aggregate initialization and a loop increment in `llk_math_matmul.h`. Successful analysis does not establish GCC and Clang semantic equivalence.
+The measurements below used the original `tt-init-check` executable. All three full runs returned 1 with findings only. Clang warned about ignored SFPI attributes, aggregate initialization and a loop increment in `llk_math_matmul.h`. Successful analysis does not establish GCC and Clang semantic equivalence.
 
 ## Measurements
 
