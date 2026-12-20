@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -122,6 +123,78 @@ bool ConstructsVIntFrom(clang::ASTContext& context, std::string_view function, s
     });
 }
 
+struct KernelTrace {
+    const KernelAnalysis& analysis;
+    const FactSpace& space;
+    ThreadRole role;
+
+    const SiteState* Site(std::string_view operation) const {
+        const auto& sites{analysis.solution.sites};
+        const auto match{
+            [&](const SiteState& site) { return analysis.program.events.at(site.key.event).name == operation; }};
+        EXPECT_EQ(std::ranges::count_if(sites, match), 1) << operation;
+        const auto found{std::ranges::find_if(sites, match)};
+        return found == sites.end() ? nullptr : &*found;
+    }
+
+    std::set<std::string_view> States(const FactSet& facts, AttributeId attribute) const {
+        std::set<std::string_view> names;
+        for (const StateId state : space.States(facts, attribute)) {
+            names.insert(space.state_name(attribute, state));
+        }
+        return names;
+    }
+
+    void Expect(
+        std::string_view operation, std::string_view attribute, const std::set<std::string_view>& expected) const {
+        SCOPED_TRACE(std::string{operation} + " " + std::string{attribute});
+        for (std::size_t index{0}; index < space.attribute_count(); ++index) {
+            const auto id{static_cast<AttributeId>(index)};
+            if (space.attribute_name(id) != attribute) {
+                continue;
+            }
+            if (operation == "exit") {
+                ASSERT_TRUE(analysis.solution.exit_facts);
+                EXPECT_EQ(States(*analysis.solution.exit_facts, id), expected);
+                return;
+            }
+            const auto* site{Site(operation)};
+            ASSERT_NE(site, nullptr);
+            EXPECT_EQ(States(site->facts, id), expected);
+            return;
+        }
+        FAIL() << attribute;
+    }
+
+    void Violation(
+        std::string_view operation,
+        std::string_view attribute,
+        Severity severity,
+        const std::set<std::string_view>& active,
+        std::string_view rejected,
+        std::string_view origin) const {
+        Expect(operation, attribute, active);
+        ASSERT_EQ(analysis.solution.findings.size(), 1U);
+        const auto& finding{analysis.solution.findings.front()};
+        EXPECT_EQ(space.attribute_name(finding.attribute), attribute);
+        EXPECT_EQ(finding.severity, severity);
+        EXPECT_EQ(States(finding.active_states, finding.attribute), active);
+        EXPECT_EQ(States(finding.rejected_states, finding.attribute), std::set<std::string_view>{rejected});
+        EXPECT_FALSE(finding.from_initial_state);
+        ASSERT_EQ(finding.sites.size(), 1U);
+        if (operation == "exit") {
+            EXPECT_EQ(finding.event, kKernelExit);
+        } else {
+            const auto* site{Site(operation)};
+            ASSERT_NE(site, nullptr);
+            EXPECT_EQ(finding.sites.front(), site->key);
+        }
+        const auto* cause{Site(origin)};
+        ASSERT_NE(cause, nullptr);
+        EXPECT_EQ(finding.origins, std::vector<AnchorId>{cause->key.site});
+    }
+};
+
 class WormholeIntegrationTest : public ::testing::Test {
 protected:
     std::string sfpi_root_;
@@ -152,9 +225,8 @@ protected:
     }
 
     // The files genfiles.cpp writes for a compute kernel, and the log build.cpp writes for its compiles.
-    std::string WriteCapture() {
+    std::string WriteCapture(const std::string& kernel_source) {
         const std::string kernel_directory{Join(capture_, kKernelDirectory)};
-        const std::string kernel_source{Join(kSourceDirectory, "example_kernel/device/compute/add_compute.cpp")};
         WriteFile(Join(kernel_directory, "defines_generated.h"), "#pragma once\n");
         WriteFile(Join(kernel_directory, "chlkc_descriptors.h"), ReadFile(Fixture("chlkc_descriptors.h")));
         for (const auto& [file, define] : {
@@ -181,6 +253,43 @@ protected:
         return log;
     }
 
+    void CheckKernel(std::string_view source, std::string_view variant, const auto& verify) {
+        SCOPED_TRACE(std::string{variant});
+        const std::string path{Join(capture_, "kernel.cpp")};
+        WriteFile(path, "#define " + std::string{variant} + R"(
+#include "api/compute/common.h"
+#include "api/compute/compute_kernel_api.h"
+)" + std::string{source});
+        const auto commands{llvm::cantFail(ParseJitBuildLog(WriteCapture(path)))};
+        ASSERT_FALSE(commands.empty());
+        const auto toolchain{OpenToolchain(llvm::cantFail(FindSfpiCompiler(commands.front())))};
+        ASSERT_TRUE(toolchain);
+        LoweringManager lowering;
+        std::set<ThreadRole> roles;
+        for (const auto& command : commands) {
+            const auto context{llvm::cantFail(IdentifyComputeContext(command))};
+            if (!context) {
+                continue;
+            }
+            const auto role{context->kernel().role};
+            SCOPED_TRACE(std::string{ThreadRoleName(role)});
+            ASSERT_TRUE(roles.insert(role).second);
+            const auto translation{llvm::cantFail(TranslateSfpiCommand(*context, *toolchain))};
+            ErrorCollector diagnostics;
+            auto ast{BuildAst(translation.command, toolchain->overlays(), &diagnostics)};
+            ASSERT_EQ(diagnostics.errors(), std::vector<std::string>{});
+            ASSERT_TRUE(ast) << llvm::toString(ast.takeError());
+            const auto& schema{llvm::cantFail(lowering.SchemaFor(role))};
+            auto analysis{AnalyzeKernel((*ast)->getASTContext(), schema)};
+            ASSERT_TRUE(analysis) << llvm::toString(analysis.takeError());
+            verify(KernelTrace{*analysis, schema.space(), role});
+            if (::testing::Test::HasFailure()) {
+                ReportFindings(llvm::errs(), *analysis, schema.space(), context->kernel());
+            }
+        }
+        EXPECT_EQ(roles.size(), 3U);
+    }
+
     [[nodiscard]] static std::optional<SfpiToolchain> OpenToolchain(std::string_view compiler) {
         llvm::Expected<SfpiToolchain> toolchain{
             SfpiToolchain::OpenForCompiler(compiler, WormholeSfpiProfile(), *llvm::vfs::getRealFileSystem())};
@@ -193,7 +302,8 @@ protected:
 };
 
 TEST_F(WormholeIntegrationTest, ParsesEveryComputeRoleOfACapture) {
-    const std::vector<CompileCommand> commands{llvm::cantFail(ParseJitBuildLog(WriteCapture()))};
+    const std::vector<CompileCommand> commands{llvm::cantFail(
+        ParseJitBuildLog(WriteCapture(Join(kSourceDirectory, "example_kernel/device/compute/add_compute.cpp"))))};
     ASSERT_EQ(commands.size(), 4U) << "unpack, math, pack and one data movement compile";
 
     std::vector<Context> contexts;
@@ -248,6 +358,271 @@ TEST_F(WormholeIntegrationTest, ParsesEveryComputeRoleOfACapture) {
                 EXPECT_EQ(math_calls, 0U);
                 break;
         }
+    }
+}
+
+TEST_F(WormholeIntegrationTest, ReductionCleanupControlsMatmulAndPackExit) {
+    for (const std::string_view variant : {"CLEAN", "SKIP_RESET", "EARLY_RETURN", "LEAK_ACC"}) {
+        CheckKernel(
+            R"(
+#include "api/compute/reduce.h"
+#include "api/compute/matmul.h"
+
+void finish_reduction() {
+#ifdef EARLY_RETURN
+    if (get_arg_val<uint32_t>(0)) {
+        return;
+    }
+#endif
+#ifndef SKIP_RESET
+    reduce_uninit(0);
+#endif
+}
+
+void kernel_main() {
+    compute_kernel_hw_startup(0, 1, 16);
+    enable_fp32_dest_acc();
+    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);
+    tile_regs_acquire();
+    reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);
+    tile_regs_commit();
+    tile_regs_wait();
+    pack_tile(0, 16);
+    tile_regs_release();
+    finish_reduction();
+#ifndef LEAK_ACC
+    disable_fp32_dest_acc();
+#endif
+    matmul_block_init(0, 1);
+    tile_regs_acquire();
+    matmul_tiles(0, 1, 0, 0, 0);
+    tile_regs_commit();
+    tile_regs_wait();
+    tile_regs_release();
+}
+)",
+            variant,
+            [&](const KernelTrace& trace) {
+                const bool pack{trace.role == ThreadRole::kPack};
+                const auto unit{trace.role == ThreadRole::kMath ? "fpu" : ThreadRoleName(trace.role)};
+                const auto* dirty{pack ? "reduce_mask [dirty]" : "reduce [dirty]"};
+                const auto* op{pack ? "pack_tile" : "reduce_tile"};
+                trace.Expect(op, unit, {dirty});
+                trace.Expect(op, pack ? "dst_pack" : "dst_math", {"held"});
+                trace.Expect(op, "dest_acc", {"overridden"});
+                trace.Expect("exit", "dest_acc", {variant == "LEAK_ACC" ? "overridden" : "default"});
+                const auto* target{pack ? "exit" : "matmul_block_init"};
+                if (!pack) {
+                    trace.Expect("matmul_tiles", unit, {"matmul_block"});
+                }
+                if (variant == "SKIP_RESET") {
+                    trace.Violation(target, unit, Severity::kDefinite, {dirty}, dirty, "reduce_init");
+                } else if (variant == "EARLY_RETURN") {
+                    trace.Violation(target, unit, Severity::kPossible, {"idle", dirty}, dirty, "reduce_init");
+                } else {
+                    trace.Expect(target, unit, {"idle"});
+                    if (variant == "LEAK_ACC") {
+                        trace.Violation(
+                            "exit",
+                            "dest_acc",
+                            Severity::kDefinite,
+                            {"overridden"},
+                            "overridden",
+                            "enable_fp32_dest_acc");
+                    } else {
+                        EXPECT_TRUE(trace.analysis.solution.findings.empty());
+                    }
+                }
+            });
+    }
+}
+
+TEST_F(WormholeIntegrationTest, ScalarReductionDirtiesPackOnlyAtTheOperation) {
+    for (const std::string_view variant : {"CLEAN", "LEAK_MASK"}) {
+        CheckKernel(
+            R"(
+#include "api/compute/experimental/mul_reduce_scalar.h"
+
+void kernel_main() {
+    compute_kernel_hw_startup(0, 1, 16);
+    mul_reduce_scalar_init(0, 1);
+    tile_regs_acquire();
+    mul_reduce_scalar_tile(0, 1, 16, 1);
+    tile_regs_commit();
+    tile_regs_wait();
+    pack_tile(0, 16);
+    tile_regs_release();
+#ifndef LEAK_MASK
+    mul_reduce_scalar_uninit();
+#endif
+}
+)",
+            variant,
+            [&](const KernelTrace& trace) {
+                if (trace.role == ThreadRole::kPack) {
+                    trace.Expect("mul_reduce_scalar_tile", "pack", {"idle"});
+                    trace.Expect("pack_tile", "pack", {"mul_reduce_scalar_mask [dirty]"});
+                    trace.Expect("exit", "dst_pack", {"free"});
+                    if (variant == "LEAK_MASK") {
+                        trace.Violation(
+                            "exit",
+                            "pack",
+                            Severity::kDefinite,
+                            {"mul_reduce_scalar_mask [dirty]"},
+                            "mul_reduce_scalar_mask [dirty]",
+                            "mul_reduce_scalar_tile");
+                        return;
+                    }
+                    trace.Expect("exit", "pack", {"idle"});
+                } else {
+                    trace.Expect(
+                        "mul_reduce_scalar_tile",
+                        trace.role == ThreadRole::kMath ? "fpu" : "unpack",
+                        {"mul_reduce_scalar"});
+                    trace.Expect("mul_reduce_scalar_tile", "dst_math", {"held"});
+                }
+                EXPECT_TRUE(trace.analysis.solution.findings.empty());
+            });
+    }
+}
+
+TEST_F(WormholeIntegrationTest, PoolingHasIndependentUnpackAndPackCleanup) {
+    for (const std::string_view variant : {"CLEAN", "KEEP_UNPACK", "KEEP_PACK"}) {
+        CheckKernel(
+            R"(
+#define REDUCE_OP PoolType::MAX
+#define REDUCE_DIM ReduceDim::REDUCE_COL
+#include "api/compute/pack_untilize.h"
+#include "api/compute/reduce.h"
+#include "api/compute/tilize.h"
+
+void kernel_main() {
+    compute_kernel_hw_startup(0, 1, 16);
+    tilizeA_B_reduce_init(0, 1, 1);
+    pack_untilize_dest_init<1>(16);
+    tile_regs_acquire();
+    unpack_tilizeA_B_block(0, 1, 1, 0);
+    reduce_tile_math<REDUCE_OP, REDUCE_DIM>(0);
+    tile_regs_commit();
+    tile_regs_wait();
+    pack_untilize_dest<1>(16);
+    tile_regs_release();
+#ifndef KEEP_UNPACK
+    unpack_tilizeA_B_uninit(0);
+#endif
+#ifndef KEEP_PACK
+    pack_untilize_uninit(16);
+#endif
+}
+)",
+            variant,
+            [&](const KernelTrace& trace) {
+                if (trace.role == ThreadRole::kMath) {
+                    trace.Expect("reduce_tile_math", "fpu", {"tilize_ab_reduce"});
+                    trace.Expect("reduce_tile_math", "dst_math", {"held"});
+                    trace.Expect("exit", "fpu", {"tilize_ab_reduce"});
+                } else {
+                    const bool pack{trace.role == ThreadRole::kPack};
+                    const auto* unit{pack ? "pack" : "unpack"};
+                    const auto* dirty{pack ? "pack_untilize [dirty]" : "tilize_ab [dirty]"};
+                    const auto* op{pack ? "pack_untilize_dest" : "unpack_tilizeA_B_block"};
+                    trace.Expect(op, unit, {dirty});
+                    trace.Expect(op, pack ? "dst_pack" : "dst_math", {"held"});
+                    if (variant == (pack ? "KEEP_PACK" : "KEEP_UNPACK")) {
+                        trace.Violation(
+                            "exit",
+                            unit,
+                            Severity::kDefinite,
+                            {dirty},
+                            dirty,
+                            pack ? "pack_untilize_dest_init" : "tilizeA_B_reduce_init");
+                        return;
+                    }
+                    trace.Expect("exit", unit, {"idle"});
+                }
+                EXPECT_TRUE(trace.analysis.solution.findings.empty());
+            });
+    }
+}
+
+TEST_F(WormholeIntegrationTest, NestedMatmulPreservesIndependentActivations) {
+    for (const std::string_view variant : {"CLEAN", "NO_REINIT", "CLOBBER_MATH", "NO_PACK_INIT"}) {
+        CheckKernel(
+            R"(
+#include "api/compute/matmul.h"
+#include "api/compute/eltwise_unary/gelu.h"
+#include "api/compute/eltwise_unary/relu.h"
+
+void kernel_main() {
+    compute_kernel_hw_startup(0, 1, 16);
+    gelu_tile_init();
+#ifndef NO_PACK_INIT
+    gelu_tile_init_pack();
+#endif
+    matmul_block_init(0, 1);
+    for (uint32_t row = 0; row < get_arg_val<uint32_t>(0); ++row) {
+        for (uint32_t col = 0; col < get_arg_val<uint32_t>(1); ++col) {
+            tile_regs_acquire();
+            matmul_block(0, 1, 0, 0, 0, 0, 1, 1, 1);
+#ifdef CLOBBER_MATH
+            relu_tile_init();
+#endif
+            gelu_tile(0);
+            tile_regs_commit();
+            tile_regs_wait();
+            gelu_tile_pack(0);
+            pack_tile(0, 16);
+            tile_regs_release();
+        }
+        matmul_init(0, 1);
+#ifndef NO_REINIT
+        matmul_block_init(0, 1);
+#endif
+    }
+}
+)",
+            variant,
+            [&](const KernelTrace& trace) {
+                if (trace.role == ThreadRole::kPack) {
+                    trace.Expect("gelu_tile_pack", "dst_pack", {"held"});
+                    trace.Expect("pack_tile", "pack", {"idle"});
+                    if (variant == "NO_PACK_INIT") {
+                        trace.Violation(
+                            "gelu_tile_pack",
+                            "sfpu_pack",
+                            Severity::kDefinite,
+                            {"idle"},
+                            "idle",
+                            "compute_kernel_hw_startup");
+                        return;
+                    }
+                    trace.Expect("gelu_tile_pack", "sfpu_pack", {"gelu_tile_pack"});
+                } else {
+                    const auto* unit{trace.role == ThreadRole::kMath ? "fpu" : "unpack"};
+                    trace.Expect("matmul_block", "dst_math", {"held"});
+                    if (variant == "NO_REINIT") {
+                        trace.Violation(
+                            "matmul_block",
+                            unit,
+                            Severity::kPossible,
+                            {"matmul_block", "matmul"},
+                            "matmul",
+                            "matmul_init");
+                        return;
+                    }
+                    trace.Expect("matmul_block", unit, {"matmul_block"});
+                    if (trace.role == ThreadRole::kMath) {
+                        trace.Expect("gelu_tile", "fpu", {"matmul_block"});
+                        if (variant == "CLOBBER_MATH") {
+                            trace.Violation(
+                                "gelu_tile", "sfpu", Severity::kDefinite, {"relu_tile"}, "relu_tile", "relu_tile_init");
+                            return;
+                        }
+                        trace.Expect("gelu_tile", "sfpu", {"gelu_tile"});
+                    }
+                }
+                EXPECT_TRUE(trace.analysis.solution.findings.empty());
+            });
     }
 }
 
