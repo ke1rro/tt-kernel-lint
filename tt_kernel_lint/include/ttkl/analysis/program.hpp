@@ -28,6 +28,8 @@ struct EventSemantics {
     std::vector<Guard> guards;
 };
 
+// TODO: The target fields have asymmetric names. EventNode::event indexes Program::events,
+// and CallNode::callee indexes Program::procedures. Both use site to index Program::anchors.
 struct EventNode {
     EventId event{};
     AnchorId site{};
