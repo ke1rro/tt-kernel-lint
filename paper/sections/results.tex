@@ -1,0 +1,107 @@
+\section{Kernel Analysis Results}
+\label{sec:results}
+
+\subsection{Experimental Setup}
+
+We analyzed 55 distinct Wormhole kernel source files, including
+53 from TTNN, one dispatch kernel and one TT-Metal programming
+example. We count a kernel once by its source path. A variant
+identifies a compilation of that source with a particular build
+configuration. Each variant produces three programs, one each for
+Unpack, Math and Pack.
+
+The benchmark recorded 66 captures from tests and host programs.
+Of these, 64 yielded compute compilation contexts. The export
+identifies TT-Metal revision \texttt{07fac6de536} and checker
+revision \texttt{bbee6a805b1}. The checker translated the captured
+SFPI commands for Clang and analyzed each role separately.
+Table~\ref{tab:coverage} distinguishes repeated runs from distinct
+programs. We count a source as complete only if analysis completed
+for every captured variant and role of that source.
+
+\begin{table}[t]
+\caption{Wormhole analysis coverage by unit of measurement}
+\label{tab:coverage}
+\centering
+\small
+\begin{tabular}{lrrr}
+\hline
+Unit & Observed & Complete & Incomplete \\
+\hline
+Kernel source files & 55 & 53 & 2 \\
+Source and variant pairs & 93 & 80 & 13 \\
+Distinct role programs & 279 & 266 & 13 \\
+Runs including repeats & 480 & 466 & 14 \\
+\hline
+\end{tabular}
+\end{table}
+
+All 160 Unpack and 160 Pack runs completed. Math completed
+146 of 160 runs. The 14 failures affected two elementwise binary
+SFPU kernels. The export lacks the error logs needed to identify
+the cause. Of the 708 inventoried sources, 579 had no captured
+compute context and 74 were classified as unsupported.
+
+\subsection{Cost and Findings}
+
+Summing the 480 recorded durations gives 411.25\,s, with a
+median of 0.832\,s per run. The largest reported resident set
+was 143.25\,MiB. A dispatch helper accounted for 192 runs and
+136.69\,s across just three distinct role programs. Repeated
+captures therefore strongly influence the measured cost.
+The export omits the host configuration, worker count and exact
+compiler builds, so these timings describe this workload only.
+
+The checker emitted 123 diagnostics. We grouped repeated reports
+by source, variant, role, location, check and message, yielding
+113 findings across 28 kernels. The checker classified 59 as
+definite and 54 as possible. Of the 466 completed runs, 307 had
+a verified compilation context according to the export. Only
+35 distinct findings appeared in at least one such run.
+
+The benchmark review labeled nine findings as control-flow
+false positives. We also traced 32 findings across nine kernels
+to three binary broadcast calls in a shared helper. That helper
+can configure Math and Unpack through direct LLK calls. Another 12 findings follow a helper that restores
+reduction state in the same way. These 44 findings require
+replay to establish which initializers actually reached each
+use. In contrast, 12 grouped normalization findings required
+Welford mode even though the single-accumulator two-pass
+implementation uses the same grouped state transfers~\cite{ttllk}.
+
+\subsection{Softmax and Layer Normalization}
+
+Two softmax tests used rows of 4,096 and 128,000 elements.
+At 32 elements per tile, each row spans 128 or 4,000 tiles.
+The program factory caps each pass at 80 tiles, so both tests
+require multiple passes. From the second pass onward, a
+callback loads the previous result with \texttt{copy\_init}
+and \texttt{copy\_tile} before the helper calls
+\texttt{reduce\_uninit}~\cite{ttmetal}.
+
+This sequence produced eight findings across the two variants.
+Four identify the switch to copy mode. Two flag the subsequent
+Math teardown. The other two require an active reduction on
+Unpack at teardown, although the Wormhole implementation
+dispatches that call only to Math and Pack~\cite{ttmetal}.
+
+We isolated the Math transition using the LLK Sanitizer's
+host test interface~\cite{ttllk}. We initialized and executed
+a reduction, then initialized and executed a copy. The
+sanitizer rejected reduction teardown because the active FPU
+operation was now a copy. Three controls passed. We omitted
+the copy, ended the reduction before copying, or restored
+reduction mode before teardown. This reproduces the operation
+mismatch behind the two Math teardown findings. The test
+exercises operation identity alone. It does not execute the
+full kernel or establish a numerical error.
+
+The sharded layer normalization kernel issues two calls to
+\texttt{tile\_regs\_wait} and releases the registers once.
+Math performs the intervening arithmetic. Pack issues
+two identical \texttt{SEMWAIT} instructions. On Wormhole,
+repeating this wait preserves the condition and only the
+release decrements the semaphore~\cite{wormhole}. The checker
+correctly identifies a repeated acquisition under its ownership
+rule. At the instruction level the second wait is redundant.
+This sequence alone gives no evidence of a deadlock.

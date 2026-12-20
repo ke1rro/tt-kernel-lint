@@ -26,7 +26,9 @@ for Clang and tracks arithmetic modes and register ownership
 across branches and calls. In a tile addition example,
 it traces an incompatible mode to the caller while confirming
 that the helper acquires the destination registers on both paths.
-% TODO: Add one measured corpus result and its analysis cost after evaluation.
+Across 55 Wormhole kernel sources, analysis completed for
+266 of 279 distinct role programs. An isolated host test
+reproduced a softmax state mismatch in the LLK Sanitizer.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -39,26 +41,56 @@ Tenstorrent, compute kernels
 \input{sections/architecture}
 \input{sections/semantics}
 
-% TODO: Reserve 1--1.5 pages here for Kernel Analysis Results.
-% Describe the corpus, capture settings, hardware, toolchain and worker count.
-% Tabulate unique kernels, variants and roles separately. Account for missing
-% captures, translation failures, parse failures and incomplete analyses.
-% Compare labeled defects with matched controls. Report confirmed findings,
-% false positives, missed defects, wall time per context and peak host memory.
-% Relate a representative diagnostic to its source and explain a failure case.
+\input{sections/results}
 
-\section{Limitations and Future Work}
+\section{Limits of the Analysis}
 \label{sec:limits}
 
-The analysis covers captured compute roles independently.
-It omits synchronization with reader and writer kernels.
-Tracking buffer identities would help detect incompatible
-arguments across calls. Retaining selected predicates could
-exclude infeasible paths when the same flag controls both
-initialization and use.
+\subsection{Feasible Paths and Model Coverage}
 
-% TODO: Conclusion. Relate the measured detection and cost to the defined
-% protocol scope without generalizing to other architectures or data movers.
+Consider a variant of Fig.~\ref{fig:helper} in which the same
+unchanged flag selects both the initializer and the operation.
+Every operation sees the correct mode. Negating only the second
+test makes every operation see the wrong mode. The IR retains
+both branches but loses the link between their conditions.
+Consequently, Math replay reported two possible violations in
+each variant. Tracking the flag would eliminate the infeasible
+paths in this example~\cite{aho2007}.
+
+A definite finding means that all represented states violate
+a rule. It cannot establish that execution reaches the site.
+Translation errors and omitted call effects can also hide a
+valid state. The model tracks attributes independently and
+omits buffer identities and synchronization with data movers.
+We reviewed the exported findings against source code. The original
+benchmark translation units and checker revision were unavailable
+for a full rerun. Incomplete captures and the lack of independent labels for
+accepted operations prevent estimates of recall and the
+false-positive rate.
+
+\subsection{What Rice's Theorem Tells Us}
+
+Rice's theorem~\cite{rice1953} rules out a universal decision
+procedure for any nontrivial property of the function computed
+by an arbitrary program. Call order depends on the execution
+trace, so a reachability example makes the limit clearer.
+Suppose an arbitrary computation precedes an incompatible
+\texttt{mul\_init} and \texttt{add\_tiles} pair. Deciding
+whether execution reaches the violation would decide whether
+that computation halts. This general limit still leaves room
+to improve precision on specific kernels such as the flag example.
+
+\section{Conclusion}
+
+The checker completed analysis of all captured variants and
+roles for 53 of 55 kernel sources. The two case studies show
+why a diagnostic needs a role-specific explanation. In softmax,
+the LLK Sanitizer reproduced a Math state mismatch. In layer
+normalization, the Wormhole instruction semantics explain why
+a repeated wait needs no additional signal. Direct LLK setup
+and repeated branch conditions are priorities for improving
+the model.
+
 \bibliographystyle{IEEEtran}
 \bibliography{references}
 \end{document}

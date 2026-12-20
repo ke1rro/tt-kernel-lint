@@ -1,6 +1,6 @@
 # Kernel protocol analysis manuscript
 
-The [introduction](sections/introduction.tex) motivates the checker with an initialization mismatch. [Background and related work](sections/background.tex) covers protocol analysis and TT-Metal tooling. The remaining sections describe [Wormhole architecture](sections/architecture.tex) and [kernel protocol analysis](sections/semantics.tex). The author block follows the previous report. Comments in [main.tex](main.tex) reserve 1–1.5 pages before the limitations for kernel analysis results. The current example is a controlled replay. Corpus measurements and conclusions remain open. Edit [the hardware diagram](figures/wormhole-architecture.drawio) in Draw.io and export a cropped vector [PDF](figures/wormhole-architecture.pdf) at column width. The [worked example](figures/helper.tex) uses TikZ.
+The [introduction](sections/introduction.tex) motivates the checker with an initialization mismatch. [Background and related work](sections/background.tex) covers protocol analysis and TT-Metal tooling. The remaining sections describe [Wormhole architecture](sections/architecture.tex) and [kernel protocol analysis](sections/semantics.tex). The author block follows the previous report. The [results](sections/results.tex) distinguish corpus measurements from the controlled replays below. The [analysis limits and conclusion](main.tex) follow the results. Edit [the hardware diagram](figures/wormhole-architecture.drawio) in Draw.io and export a cropped vector [PDF](figures/wormhole-architecture.pdf) at column width. The [worked example](figures/helper.tex) uses TikZ.
 
 ## Build
 
@@ -22,7 +22,7 @@ pdflatex main.tex
 
 ## Evidence for the manuscript
 
-The analyzer revision is `4316f5fac4d5c3b27bb70bffe16fa8ac9d610f76`. The [API specification](../specs/api_spec.yaml) is version 2.1, paired with TT-Metal `07fac6de536ed428e55db2a700812086bc763ba0`. The [tile operation](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/eltwise_binary.h) and [register routines](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/reg_api.h) provide the device programming context. The modeled acceptance conditions come from the project rules.
+The analyzer revision for the controlled replay is `4316f5fac4d5c3b27bb70bffe16fa8ac9d610f76`. The [API specification](../specs/api_spec.yaml) is version 2.1, paired with TT-Metal `07fac6de536ed428e55db2a700812086bc763ba0`. The [tile operation](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/eltwise_binary.h) and [register routines](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/reg_api.h) provide the device programming context. The modeled acceptance conditions come from the project rules.
 
 The comparison with TT-Metal uses its [kernel analysis workflow](../tt-metal/tech_reports/code-indexing/kernel-clang-tidy.md), [circular-buffer audit](../tt-metal/tt_metal/tt-llk/.claude/tools/llk-audit/llkaudit/checks/cb_sync.py#L66-L115), [Wormhole binary operation hooks](../tt-metal/tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_binary_api.h) and [runtime checks](../tt-metal/tt_metal/tt-llk/tools/include/sanitizer/impl.h#L573-L602). The audit counts call sites per buffer in one function. The manuscript compares mechanisms only. The replay below exercises our checker alone.
 
@@ -55,3 +55,26 @@ build/tt-init-check --input-log "$CAPTURE/test.log" --kernel add_compute --role 
 | Addition only                              | No finding                         | None                       | 0           |
 
 The replays emitted Clang warnings for device headers. The test uses an unconstrained runtime input for static analysis. It does not establish that a host supplies that argument or that the code ran on a device. No performance or detection-rate claims follow from these three cases.
+
+## Replaying the predicate counterexample
+
+Start with the branching example above. Store the unconstrained runtime input once as `const bool flag = get_arg_val<uint32_t>(0) != 0;` and use `if (flag)` for the initializer branch. Duplicate `emit` as `product`, changing only `add_tiles` to `mul_tiles` in its body. After both buffer waits, replace the unconditional call with the following choice.
+
+```cpp
+if (flag)
+    emit(cb_in0, cb_in1);
+else
+    product(cb_in0, cb_in1);
+```
+
+For the second variant, change only this last test to `if (!flag)`. Reuse the Math replay command above for each scratch source. With both Boolean inputs admitted, the first variant pairs each operation with its matching initializer. The second always selects the opposite operation. This follows directly from the two tests of the same immutable value.
+
+Both replays returned 1. Each reported two possible mode violations. The addition rejected multiplication and the multiplication rejected addition. Both pointed to the opposite initializer in the caller. These are checker observations on reconstructed contexts, with Clang device-header warnings. The feasible pairings follow from the source, without executing either kernel on hardware.
+
+[Lower](../tt_kernel_lint/src/ttkl/check/checker.cpp) retains predecessor edges and selected calls. [UpdateBlock and Check](../tt_kernel_lint/src/ttkl/analysis/solver.cpp) join predecessor transfers and test one attribute at a time. The solver tracks possible values for each attribute independently. An inclusion proof for all source executions would additionally require faithful translation, complete relevant effects and valid protocol rules.
+
+## Corpus and host checks
+
+The Wormhole benchmark export identifies checker revision `bbee6a805b1` and TT-Metal `07fac6de536`. The source review and the LLK Sanitizer host check use that TT-Metal revision. The [softmax case study](sections/results.tex) describes the host test and its three controls. The original checker revision and generated corpus translation units were unavailable for a full rerun.
+
+Count distinct source paths in `performance.csv`, then group by source and variant, then by source, variant and role. A source is complete if all its captured combinations completed. Count repeated attempts separately for timing. Join `diagnostics.csv` to `performance.csv` by result path before grouping repeated reports. Use the context verification flag for each run. Whole-capture verification is a separate measure.
