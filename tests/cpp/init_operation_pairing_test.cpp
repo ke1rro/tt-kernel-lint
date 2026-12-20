@@ -144,12 +144,12 @@ TEST_F(InitializationCheckerTest, IsolatesVariantsAcrossFailuresAndFollowsTempla
         })"};
     for (const bool enabled : {true, false, false, true}) {
         auto analysis{Check(math_, source, enabled)};
-        ASSERT_TRUE(analysis) << llvm::toString(analysis.takeError());
+        ASSERT_TRUE(static_cast<bool>(analysis)) << llvm::toString(analysis.takeError());
         EXPECT_EQ(analysis->program.procedures.size(), 2U);
         EXPECT_EQ(analysis->program.events.size(), 5U);
         EXPECT_EQ(analysis->solution.findings.size(), enabled ? 0U : 1U);
         auto invalid{Check(math_, "void kernel_main(int) {}")};
-        ASSERT_FALSE(invalid);
+        ASSERT_FALSE(static_cast<bool>(invalid));
         EXPECT_NE(llvm::toString(invalid.takeError()).find("missing"), std::string::npos);
     }
 }
@@ -175,7 +175,7 @@ TEST_F(InitializationCheckerTest, SelectsTheWrapperCalleeAndRejectsAmbiguousOrMi
           "namespace unused { void kernel_main(){} } void pack_main(){}",
           "void kernel_main(){} void run_kernel(){}"}) {
         auto invalid{Check(math_, source)};
-        ASSERT_FALSE(invalid);
+        ASSERT_FALSE(static_cast<bool>(invalid));
         EXPECT_FALSE(llvm::toString(invalid.takeError()).empty());
     }
 }
@@ -214,7 +214,7 @@ TEST_F(InitializationCheckerTest, FollowsConstructorsAndKnownFunctionPointers) {
         })"};
     for (const bool enabled : {false, true}) {
         auto result{Check(math_, source, enabled)};
-        ASSERT_TRUE(result) << llvm::toString(result.takeError());
+        ASSERT_TRUE(static_cast<bool>(result)) << llvm::toString(result.takeError());
         ASSERT_EQ(result->solution.findings.size(), enabled ? 0U : 1U);
         if (!enabled) {
             const auto& finding{result->solution.findings.front()};
@@ -230,7 +230,7 @@ TEST_F(InitializationCheckerTest, ReportsIncompleteAnalysisForMutableIndirectCal
         if (flag) fn = &mul_init;
         fn();
     })")};
-    ASSERT_FALSE(result);
+    ASSERT_FALSE(static_cast<bool>(result));
     const std::string error{llvm::toString(result.takeError())};
     EXPECT_NE(error.find("/virtual/kernel.cpp:4:"), std::string::npos);
     EXPECT_NE(error.find("unresolved indirect call"), std::string::npos);
@@ -283,10 +283,10 @@ TEST(ComputeThreadTest, AppliesTheRoleAndSpecializationOncePerCall) {
             binary_tiles_init<true, EltwiseBinaryType::UNKNOWN>();
         })")};
         if (role == ThreadRole::kMath) {
-            ASSERT_FALSE(unknown);
+            ASSERT_FALSE(static_cast<bool>(unknown));
             EXPECT_NE(llvm::toString(unknown.takeError()).find("eltwise_binary_type"), std::string::npos);
         } else {
-            ASSERT_TRUE(unknown) << llvm::toString(unknown.takeError());
+            ASSERT_TRUE(static_cast<bool>(unknown)) << llvm::toString(unknown.takeError());
             EXPECT_TRUE(unknown->solution.findings.empty());
         }
     }
