@@ -86,16 +86,17 @@ class DiagnosticPrinter final : public clang::DiagnosticConsumer {
     bool print_warnings_;
 
 public:
-    DiagnosticPrinter(clang::DiagnosticOptions* options, bool print_warnings) :
+    DiagnosticPrinter(clang::DiagnosticOptions* const options, const bool print_warnings) :
         printer_(llvm::errs(), options), print_warnings_(print_warnings) {}
 
-    void BeginSourceFile(const clang::LangOptions& lang_options, const clang::Preprocessor* preprocessor) override {
+    void BeginSourceFile(
+        const clang::LangOptions& lang_options, const clang::Preprocessor* const preprocessor) override {
         printer_.BeginSourceFile(lang_options, preprocessor);
     }
 
     void EndSourceFile() override { printer_.EndSourceFile(); }
 
-    void HandleDiagnostic(clang::DiagnosticsEngine::Level level, const clang::Diagnostic& info) override {
+    void HandleDiagnostic(const clang::DiagnosticsEngine::Level level, const clang::Diagnostic& info) override {
         DiagnosticConsumer::HandleDiagnostic(level, info);
         if (level >= clang::DiagnosticsEngine::Error || print_warnings_) {
             printer_.HandleDiagnostic(level, info);
@@ -133,7 +134,7 @@ public:
 
 [[nodiscard]] llvm::Expected<std::vector<CompileCommand>> ReadCommands() {
     if (!jit_log_path.empty()) {
-        llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> log{llvm::MemoryBuffer::getFile(jit_log_path)};
+        const llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> log{llvm::MemoryBuffer::getFile(jit_log_path)};
         if (!log) {
             return llvm::createStringError(log.getError(), "cannot read '%s'", jit_log_path.c_str());
         }
@@ -179,7 +180,7 @@ class ToolchainCache {
     std::set<std::string, std::less<>> rejected_;
 
 public:
-    [[nodiscard]] llvm::Expected<const SfpiToolchain&> Get(std::string_view compiler) {
+    [[nodiscard]] llvm::Expected<const SfpiToolchain&> Get(const std::string_view compiler) {
         if (const auto found = toolchains_.find(compiler); found != toolchains_.end()) {
             return found->second;
         }
@@ -221,8 +222,8 @@ int main(int argc, const char** argv) {
             return EXIT_FAILURE;
         }
     }
-    for (const char* variable : kLeakingEnvironment) {
-        if (const char* value = std::getenv(variable); value != nullptr && *value != '\0') {
+    for (const char* const variable : kLeakingEnvironment) {
+        if (const char* const value = std::getenv(variable); value != nullptr && *value != '\0') {
             llvm::errs() << "warning: " << variable << " is set, the Clang driver appends it to every include path\n";
         }
     }

@@ -29,7 +29,7 @@ namespace {
 
 using namespace rules;
 
-[[nodiscard]] bool Contains(std::span<const std::string_view> values, std::string_view value) {
+[[nodiscard]] bool Contains(const std::span<const std::string_view> values, const std::string_view value) {
     for (const std::string_view candidate : values) {
         if (candidate == value) {
             return true;
@@ -38,7 +38,7 @@ using namespace rules;
     return false;
 }
 
-[[nodiscard]] bool StartsWithAny(std::span<const std::string_view> prefixes, std::string_view argument) {
+[[nodiscard]] bool StartsWithAny(const std::span<const std::string_view> prefixes, const std::string_view argument) {
     for (const std::string_view prefix : prefixes) {
         if (argument.starts_with(prefix)) {
             return true;
@@ -48,7 +48,7 @@ using namespace rules;
 }
 
 [[nodiscard]] std::optional<std::string_view> FindExact(
-    std::span<const OptionRule> options, std::string_view argument) {
+    const std::span<const OptionRule> options, const std::string_view argument) {
     for (const auto& [name, reason] : options) {
         if (name == argument) {
             return reason;
@@ -58,7 +58,7 @@ using namespace rules;
 }
 
 [[nodiscard]] std::optional<std::string_view> FindPrefix(
-    std::span<const OptionRule> options, std::string_view argument) {
+    const std::span<const OptionRule> options, const std::string_view argument) {
     for (const auto& [name, reason] : options) {
         if (argument.starts_with(name)) {
             return reason;
@@ -67,12 +67,12 @@ using namespace rules;
     return std::nullopt;
 }
 
-[[nodiscard]] bool IsKeptJoined(std::string_view argument) {
+[[nodiscard]] bool IsKeptJoined(const std::string_view argument) {
     return StartsWithAny(kKeptPrefixes, argument) && !StartsWithAny(kForwardingPrefixes, argument);
 }
 
 // TT-Metal runs the compiler as "ccache [KEY=VALUE...] <compiler>" when TT_METAL_CCACHE_KERNEL_SUPPORT is set.
-[[nodiscard]] llvm::Expected<std::size_t> CompilerIndex(std::span<const std::string> arguments) {
+[[nodiscard]] llvm::Expected<std::size_t> CompilerIndex(const std::span<const std::string> arguments) {
     if (arguments.empty()) {
         return llvm::make_error<TranslationError>(TranslationErrorKind::kMalformedCommand, kNoArgumentsMessage);
     }
@@ -110,7 +110,8 @@ private:
     [[nodiscard]] const std::vector<std::string>& arguments() const noexcept { return context_.command().arguments; }
 
     template <typename... Values>
-    [[nodiscard]] llvm::Error Fail(TranslationErrorKind kind, const char* format, Values&&... values) const {
+    [[nodiscard]] llvm::Error Fail(
+        const TranslationErrorKind kind, const char* const format, Values&&... values) const {
         const std::string detail{llvm::formatv(format, std::forward<Values>(values)...).str()};
         const KernelId& kernel{context_.kernel()};
         return llvm::make_error<TranslationError>(
@@ -139,20 +140,21 @@ private:
     void AddHeaderPatches();
 };
 
-llvm::Error CommandTranslation::RequireOperand(std::size_t index) const {
+llvm::Error CommandTranslation::RequireOperand(const std::size_t index) const {
     if (index + 1 < arguments().size()) {
         return llvm::Error::success();
     }
     return Fail(TranslationErrorKind::kMalformedCommand, kMissingOperandMessage, arguments()[index]);
 }
 
-void CommandTranslation::Keep(std::string_view argument) { result_.command.arguments.emplace_back(argument); }
+void CommandTranslation::Keep(const std::string_view argument) { result_.command.arguments.emplace_back(argument); }
 
-void CommandTranslation::Note(NoteKind kind, std::string original, std::string translated, std::string_view reason) {
+void CommandTranslation::Note(
+    const NoteKind kind, std::string original, std::string translated, const std::string_view reason) {
     result_.notes.push_back(TranslationNote{std::move(original), std::move(translated), std::string{reason}, kind});
 }
 
-llvm::Error CommandTranslation::TranslateSource(std::string_view argument) {
+llvm::Error CommandTranslation::TranslateSource(const std::string_view argument) {
     if (argument != context_.command().source_file) {
         return Fail(
             TranslationErrorKind::kMalformedCommand,
@@ -168,7 +170,7 @@ llvm::Error CommandTranslation::TranslateSource(std::string_view argument) {
     return llvm::Error::success();
 }
 
-llvm::Error CommandTranslation::TranslateStandard(std::string_view argument) {
+llvm::Error CommandTranslation::TranslateStandard(const std::string_view argument) {
     if (argument != kGccStandard) {
         return Fail(
             TranslationErrorKind::kUnsupportedOption,
@@ -186,7 +188,7 @@ llvm::Error CommandTranslation::TranslateStandard(std::string_view argument) {
     return llvm::Error::success();
 }
 
-llvm::Error CommandTranslation::TranslateCpu(std::string_view argument) {
+llvm::Error CommandTranslation::TranslateCpu(const std::string_view argument) {
     if (cpu_ != nullptr) {
         return Fail(TranslationErrorKind::kMalformedCommand, kRepeatedCpuMessage);
     }

@@ -44,7 +44,7 @@ namespace tt::lint {
 namespace {
 
 [[nodiscard]] llvm::StringRef Identifier(const clang::FunctionDecl& function) {
-    const auto* identifier{function.getIdentifier()};
+    const auto* const identifier{function.getIdentifier()};
     return identifier ? identifier->getName() : llvm::StringRef{};
 }
 
@@ -53,16 +53,16 @@ namespace {
 }
 
 [[nodiscard]] bool IsComputeApi(const clang::FunctionDecl& function, const clang::SourceManager& sources) {
-    const auto* ns{llvm::dyn_cast<clang::NamespaceDecl>(function.getDeclContext()->getRedeclContext())};
+    const auto* const ns{llvm::dyn_cast<clang::NamespaceDecl>(function.getDeclContext()->getRedeclContext())};
     return ns && ns->getName() == "ckernel" && ns->getDeclContext()->getRedeclContext()->isTranslationUnit() &&
            FileOf(sources, *function.getCanonicalDecl()).contains("tt_metal/hw/inc/api/compute/");
 }
 
 [[nodiscard]] const clang::FunctionDecl* ResolveCallee(const clang::CallExpr& call, const clang::FunctionDecl& caller) {
-    if (const auto* direct{call.getDirectCallee()}) {
+    if (const auto* const direct{call.getDirectCallee()}) {
         return direct;
     }
-    const auto* pointer{llvm::dyn_cast_or_null<clang::VarDecl>(call.getCalleeDecl())};
+    const auto* const pointer{llvm::dyn_cast_or_null<clang::VarDecl>(call.getCalleeDecl())};
     if (!pointer || !pointer->hasInit() || !pointer->getType()->isFunctionPointerType() ||
         pointer->getType().isVolatileQualified()) {
         return nullptr;
@@ -84,7 +84,8 @@ namespace {
     return function.getDefinition();
 }
 
-[[nodiscard]] llvm::Expected<const clang::FunctionDecl*> FindEntry(clang::ASTContext& context, ThreadKind thread) {
+[[nodiscard]] llvm::Expected<const clang::FunctionDecl*> FindEntry(
+    clang::ASTContext& context, const ThreadKind thread) {
     llvm::StringRef role_entry;
     switch (thread) {
         case ThreadKind::kUnpack: role_entry = "unpack_main"; break;
@@ -92,13 +93,13 @@ namespace {
         case ThreadKind::kPack: role_entry = "pack_main"; break;
         default: return MakeError("expected a single compute thread");
     }
-    const auto lookup = [&context](llvm::StringRef name) {
+    const auto lookup = [&context](const llvm::StringRef name) {
         return context.getTranslationUnitDecl()->lookup(&context.Idents.get(name));
     };
     const clang::FunctionDecl* entry{nullptr};
     bool has_wrapper{false};
-    for (const clang::NamedDecl* declaration : lookup("run_kernel")) {
-        const auto* wrapper{llvm::dyn_cast<clang::FunctionDecl>(declaration)};
+    for (const clang::NamedDecl* const declaration : lookup("run_kernel")) {
+        const auto* const wrapper{llvm::dyn_cast<clang::FunctionDecl>(declaration)};
         if (!wrapper || wrapper->getNumParams() != 0 || !wrapper->isThisDeclarationADefinition() ||
             wrapper->isDependentContext()) {
             continue;
@@ -109,15 +110,15 @@ namespace {
             return MakeError("could not build the run_kernel CFG");
         }
         clang::PostOrderCFGView::CFGBlockSet visited{cfg.get()};
-        for (const auto* block : llvm::post_order_ext<const clang::CFG*>(cfg.get(), visited)) {
+        for (const auto* const block : llvm::post_order_ext<const clang::CFG*>(cfg.get(), visited)) {
             for (const auto& element : *block) {
                 const auto statement{element.getAs<clang::CFGStmt>()};
-                const auto* call{statement ? llvm::dyn_cast<clang::CallExpr>(statement->getStmt()) : nullptr};
-                const auto* callee{call ? ResolveCallee(*call, *wrapper) : nullptr};
+                const auto* const call{statement ? llvm::dyn_cast<clang::CallExpr>(statement->getStmt()) : nullptr};
+                const auto* const callee{call ? ResolveCallee(*call, *wrapper) : nullptr};
                 if (!callee || (Identifier(*callee) != "kernel_main" && Identifier(*callee) != role_entry)) {
                     continue;
                 }
-                const auto* definition{EntryDefinition(*callee)};
+                const auto* const definition{EntryDefinition(*callee)};
                 if (!definition) {
                     return MakeError("run_kernel calls an undefined or invalid entry '{0}'", Identifier(*callee));
                 }
@@ -130,9 +131,9 @@ namespace {
     }
     if (!has_wrapper) {
         for (const llvm::StringRef name : {llvm::StringRef{"kernel_main"}, role_entry}) {
-            for (const clang::NamedDecl* declaration : lookup(name)) {
-                const auto* function{llvm::dyn_cast<clang::FunctionDecl>(declaration)};
-                const auto* definition{function ? EntryDefinition(*function) : nullptr};
+            for (const clang::NamedDecl* const declaration : lookup(name)) {
+                const auto* const function{llvm::dyn_cast<clang::FunctionDecl>(declaration)};
+                const auto* const definition{function ? EntryDefinition(*function) : nullptr};
                 if (!definition) {
                     continue;
                 }
@@ -149,8 +150,8 @@ namespace {
     return entry;
 }
 
-[[nodiscard]] llvm::StringRef TemplateValue(const clang::FunctionDecl& callee, unsigned index) {
-    const auto* arguments{callee.getTemplateSpecializationArgs()};
+[[nodiscard]] llvm::StringRef TemplateValue(const clang::FunctionDecl& callee, const unsigned index) {
+    const auto* const arguments{callee.getTemplateSpecializationArgs()};
     if (!arguments || index >= arguments->size()) {
         return {};
     }
@@ -162,8 +163,8 @@ namespace {
     if (argument.getIntegralType()->isBooleanType()) {
         return value.isZero() ? "false" : "true";
     }
-    if (const auto* type{argument.getIntegralType()->getAs<clang::EnumType>()}) {
-        for (const auto* enumerator : type->getDecl()->enumerators()) {
+    if (const auto* const type{argument.getIntegralType()->getAs<clang::EnumType>()}) {
+        for (const auto* const enumerator : type->getDecl()->enumerators()) {
             if (enumerator->getInitVal() == value) {
                 return enumerator->getName();
             }
@@ -173,7 +174,7 @@ namespace {
 }
 
 [[nodiscard]] llvm::Expected<std::optional<InstructionId>> ResolveInstruction(
-    const clang::FunctionDecl& callee, const Instruction& instruction, ThreadKind thread) {
+    const clang::FunctionDecl& callee, const Instruction& instruction, const ThreadKind thread) {
     if (!instruction.RunsOnThread(thread)) {
         return std::nullopt;
     }
@@ -213,7 +214,7 @@ namespace {
     options.AddCXXDefaultInitExprInCtors = true;
     options.AddCXXDefaultInitExprInAggregates = true;
     while (!worklist.empty()) {
-        const auto* function{worklist.back()};
+        const auto* const function{worklist.back()};
         worklist.pop_back();
         Procedure procedure;
         procedure.name = function->getNameAsString();
@@ -227,10 +228,10 @@ namespace {
         procedure.exit = cfg->getExit().getBlockID();
         procedure.blocks.resize(cfg->getNumBlockIDs());
         clang::PostOrderCFGView::CFGBlockSet visited{cfg.get()};
-        for (const auto* block : llvm::post_order_ext<const clang::CFG*>(cfg.get(), visited)) {
+        for (const auto* const block : llvm::post_order_ext<const clang::CFG*>(cfg.get(), visited)) {
             Block& lowered{procedure.blocks[block->getBlockID()]};
             lowered.predecessors.reserve(block->pred_size());
-            for (const clang::CFGBlock* predecessor : block->preds()) {
+            for (const clang::CFGBlock* const predecessor : block->preds()) {
                 if (predecessor) {
                     lowered.predecessors.push_back(predecessor->getBlockID());
                 }
@@ -240,9 +241,9 @@ namespace {
                 if (!statement) {
                     continue;
                 }
-                const auto* expression{statement->getStmt()};
+                const auto* const expression{statement->getStmt()};
                 const clang::FunctionDecl* callee{nullptr};
-                if (const auto* call{llvm::dyn_cast<clang::CallExpr>(expression)}) {
+                if (const auto* const call{llvm::dyn_cast<clang::CallExpr>(expression)}) {
                     callee = ResolveCallee(*call, *function);
                     if (!callee) {
                         return MakeError(
@@ -250,7 +251,7 @@ namespace {
                             sources.getExpansionLoc(expression->getBeginLoc()).printToString(sources),
                             procedure.name);
                     }
-                } else if (const auto* construction{llvm::dyn_cast<clang::CXXConstructExpr>(expression)}) {
+                } else if (const auto* const construction{llvm::dyn_cast<clang::CXXConstructExpr>(expression)}) {
                     if (construction->getConstructor()->isTrivial()) {
                         continue;
                     }
@@ -259,7 +260,7 @@ namespace {
                     continue;
                 }
                 const auto site{static_cast<AnchorId>(locations.size())};
-                const auto* instruction{
+                const auto* const instruction{
                     IsComputeApi(*callee, sources) ? FindInstruction(Identifier(*callee)) : nullptr};
                 if (instruction) {
                     auto resolved{ResolveInstruction(*callee, *instruction, schema.active_threads())};
@@ -280,7 +281,7 @@ namespace {
                     locations.push_back(expression->getBeginLoc());
                     continue;
                 }
-                const auto* definition{callee->getDefinition()};
+                const auto* const definition{callee->getDefinition()};
                 if (!definition || definition->isInvalidDecl() || !definition->hasBody() ||
                     (definition->isImplicit() && !llvm::isa<clang::CXXConstructorDecl>(definition)) ||
                     sources.isInSystemHeader(definition->getLocation())) {
@@ -301,10 +302,11 @@ namespace {
     return llvm::Error::success();
 }
 
-std::string FormatStates(const FactSpace& space, const FactSet& facts, AttributeId attribute) {
+std::string FormatStates(const FactSpace& space, const FactSet& facts, const AttributeId attribute) {
     const std::vector<StateId> states{space.States(facts, attribute)};
     return llvm::join(
-        llvm::map_range(states, [&space, attribute](StateId state) { return space.state_name(attribute, state); }),
+        llvm::map_range(
+            states, [&space, attribute](const StateId state) { return space.state_name(attribute, state); }),
         ", ");
 }
 
