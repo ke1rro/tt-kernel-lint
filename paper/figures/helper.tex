@@ -1,19 +1,25 @@
 \begin{figure}[t]
 \centering
-\begin{minipage}{\columnwidth}
+\begin{minipage}[t]{.42\columnwidth}
 \footnotesize
 \textit{Caller after startup}
 \begin{verbatim}
-if (flag) add_init(a, b);
-else      mul_init(a, b);
+if (flag)
+  add_init(a, b);
+else
+  mul_init(a, b);
 emit(a, b);
 \end{verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{.56\columnwidth}
+\footnotesize
 \textit{Helper}
 \begin{verbatim}
-void emit(uint32_t a, uint32_t b) {
-    tile_regs_acquire();
-    add_tiles(a, b, 0, 0, 0);
-    tile_regs_commit();
+void emit(uint32_t a,
+          uint32_t b) {
+  tile_regs_acquire();
+  add_tiles(a, b, 0, 0, 0);
+  tile_regs_commit();
 }
 \end{verbatim}
 \end{minipage}

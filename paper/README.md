@@ -1,13 +1,14 @@
 # Kernel protocol analysis manuscript
 
-The draft includes the method section, a worked example and references. The author field is empty. Comments in [main.tex](main.tex) outline the remaining sections. Edit [the section](sections/semantics.tex) and [the TikZ figure](figures/helper.tex) directly.
+The [introduction](sections/introduction.tex) motivates the checker with an initialization mismatch. [Background and related work](sections/background.tex) covers protocol analysis and TT-Metal tooling. The remaining sections describe [Wormhole architecture](sections/architecture.tex) and [kernel protocol analysis](sections/semantics.tex). The author field is empty. Comments in [main.tex](main.tex) outline the remaining sections. Edit [the hardware diagram](figures/wormhole-architecture.drawio) in Draw.io and export a cropped vector [PDF](figures/wormhole-architecture.pdf) at column width. The [worked example](figures/helper.tex) uses TikZ.
 
 ## Build
 
 For Overleaf, upload the contents of this folder with `main.tex` at the project root and select pdfLaTeX. To prepare a source archive from the repository root, run the following.
 
 ```sh
-git archive -o report.zip HEAD:paper main.tex references.bib sections figures
+cd paper
+zip ../report.zip main.tex references.bib sections/*.tex figures/*.tex figures/*.pdf
 ```
 
 For a local build, use TeX Live with IEEEtran, the standard PostScript fonts, AMS packages, cite and PGF/TikZ. The reference build used IEEEtran class 1.8b and BibTeX style 1.14. Run these commands from `paper/`.
@@ -22,6 +23,10 @@ pdflatex main.tex
 ## Evidence for the manuscript
 
 The analyzer revision is `4316f5fac4d5c3b27bb70bffe16fa8ac9d610f76`. The [API specification](../specs/api_spec.yaml) is version 2.1, paired with TT-Metal `07fac6de536ed428e55db2a700812086bc763ba0`. The [tile operation](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/eltwise_binary.h) and [register routines](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/reg_api.h) provide the device programming context. The modeled acceptance conditions come from the project rules.
+
+The comparison with TT-Metal uses its [kernel analysis workflow](../tt-metal/tech_reports/code-indexing/kernel-clang-tidy.md), [circular-buffer audit](../tt-metal/tt_metal/tt-llk/.claude/tools/llk-audit/llkaudit/checks/cb_sync.py#L66-L115), [Wormhole binary operation hooks](../tt-metal/tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_binary_api.h) and [runtime checks](../tt-metal/tt_metal/tt-llk/tools/include/sanitizer/impl.h#L573-L602). The audit counts call sites per buffer in one function. The manuscript compares mechanisms only. The replay below exercises our checker alone.
+
+Figure 1 adapts the supplied Blackhole drawing from the TT-wavelet paper. Panel (a) follows the [Wormhole B0 physical grid](https://github.com/tenstorrent/tt-isa-documentation/blob/be833101031d0c8f1ae5fdbdc9cca2539127f3d2/Diagrams/Out/NoC_Layout.svg). Product configurations can disable tiles. Empty sites retain network routers. Panel (b) uses dashed arrows for compilation, following the [role definitions](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/llrt/hal/tt-1xx/hal_1xx_common.cpp#L42-L50) and [wrapper generator](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/jit_build/genfiles.cpp#L808-L841). Cached builds may reuse binaries. Panel (c) uses solid arrows for data in [the example kernel](../example_kernel/device/compute/add_compute.cpp). It shows the [matrix unit's addition path](https://github.com/tenstorrent/tt-isa-documentation/blob/be833101031d0c8f1ae5fdbdc9cca2539127f3d2/WormholeB0/TensixTile/TensixCoprocessor/ELWADD.md) and [packing](https://github.com/tenstorrent/tt-metal/blob/07fac6de536ed428e55db2a700812086bc763ba0/tt_metal/hw/inc/api/compute/pack.h#L87-L94). The vector unit and synchronization steps are omitted.
 
 | Question                    | Implementation and checks                                                                                                                                                                                                                                                                                                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

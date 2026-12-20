@@ -1,18 +1,17 @@
 \section{Kernel Protocol Analysis}
 \label{sec:semantics}
 
-Two calls to the same tile addition routine can have identical
-argument types and different initialization histories. On Tenstorrent
-Wormhole, tile addition requires a configured arithmetic unit
-and acquired destination registers~\cite{ttmetal}. Our static sanitizer,
-\texttt{tt-kernel-lint}, specializes forward data-flow analysis~\cite{aho2007} to determine which protocol
-states can reach a use, even across procedure boundaries.
+At a tile addition, the Math role must have a compatible FPU
+configuration and hold the destination registers~\cite{ttmetal}.
+We check these requirements independently at the same program
+point. For example, \texttt{add\_init} configures the arithmetic unit,
+while \texttt{tile\_regs\_acquire} establishes ownership.
 
 \subsection{From C++ Calls to Protocol Events}
 \label{sec:lowering}
 
-We analyze each kernel variant and thread role in its captured
-compilation context. Clang resolves declarations in the abstract syntax tree
+Because the same source yields different operations, we analyze
+each captured variant and role separately. Clang resolves declarations in the abstract syntax tree
 (AST) and orders operations in basic blocks of the control-flow
 graph (CFG)~\cite{aho2007}. Our intermediate representation
 (IR) retains CFG edges and replaces selected AST expressions
@@ -128,6 +127,8 @@ a use, that use contributes $Q\circ P$ in the caller. Prefixes join when the eve
 and reporting site coincide. The reporting site can differ from the
 source site when a library use is attributed to its caller.
 
+\input{figures/helper}
+
 The solver initializes block transfers to $\bot$ and visits
 pending blocks in reverse postorder. A change to $O_b$ marks
 successors for another visit.
@@ -149,45 +150,28 @@ the current site, and a join combines the incoming sites. A fact
 that survives from entry can also have the initial state as its
 origin. At a reachable root
 exit, additional guards check cleanup and resource restoration.
-Severity is relative to the modeled paths. In particular, a
-possible violation can arise when two tests of the same flag
-would exclude the offending path at run time. The analysis
-merges the first test's outcomes without recording that
-dependency.
+Severity is relative to the modeled paths, including infeasible
+combinations introduced at merges.
 
 \subsection{A Mode Mismatch Across a Call}
 \label{sec:example}
 
-In Fig.~\ref{fig:helper}, a runtime flag selects an initializer.
-After the branches merge, the kernel calls \texttt{emit} to add
-tiles from buffers \texttt{a} and \texttt{b}. Each execution takes
-one branch. The sanitizer must account for both.
-
-In the IR, each initializer is an event. A single call instruction
-at the merge refers to \texttt{emit}, whose body contains three
-events in order. The diagram follows the first two up to the
-point where the addition checks its inputs.
-
-In the math thread, the arithmetic mode $m$ starts uninitialized
-and the destination registers start free. Startup sets $m$ to
-$\mathsf{idle}$. The two initializer events then replace $\mathsf{idle}$
-with $\mathsf{add}$ or $\mathsf{mul}$. Their transfers $t_1$ and $t_2$
-both discard the previous mode and preserve all other attributes.
-By~\eqref{eq:join}, their join has masks
+In Fig.~\ref{fig:helper}, a runtime flag selects one of two
+initialization events before a call to \texttt{emit}. In the Math
+role, startup changes the arithmetic mode $m$ from uninitialized to
+$\mathsf{idle}$. Both initializers overwrite $m$ and preserve all
+other attributes. By~\eqref{eq:join}, their join has masks
 \begin{equation}
  G=\{(m,\mathsf{add}),(m,\mathsf{mul})\},\qquad K=F\setminus F_m .
  \label{eq:mixed}
 \end{equation}
-The call to \texttt{emit} carries both alternatives into the helper.
-Acquiring the destination registers changes ownership from
-$\mathsf{free}$ to $\mathsf{held}$ and leaves the modes unchanged.
-
-At \texttt{add\_tiles}, the ownership guard passes. The mode
-guard accepts \textsf{add} and \texttt{binary\_generic}. Of the two
-incoming modes, only \textsf{mul} fails. The sanitizer therefore
-reports a \emph{possible} violation at the addition and traces it
-to \texttt{mul\_init} in the caller. Commit releases the registers after the check. With only \texttt{mul\_init},
-the violation is definite. With only \texttt{add\_init}, both guards
-pass.
-
-\input{figures/helper}
+The IR call propagates both modes to the three events in
+\texttt{emit}. The first event,
+\texttt{tile\_regs\_acquire}, changes ownership from $\mathsf{free}$
+to $\mathsf{held}$. At \texttt{add\_tiles}, the ownership guard passes.
+The mode guard accepts $\mathsf{add}$ and \texttt{binary\_generic},
+so it rejects only $\mathsf{mul}$ among the incoming modes. The sanitizer
+reports a \emph{possible} violation and traces $\mathsf{mul}$ to
+\texttt{mul\_init} in the caller. The final commit ends Math
+ownership. With only \texttt{mul\_init}, the violation is definite.
+With only \texttt{add\_init}, both guards pass.

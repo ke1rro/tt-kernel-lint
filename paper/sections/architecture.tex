@@ -1,0 +1,29 @@
+\section{Tenstorrent Architecture Overview}
+\label{sec:tt-architecture}
+
+Two independent on-chip networks connect Wormhole's 80 physical
+Tensix tiles and peripheral tiles in a two-dimensional torus
+(Fig.~\ref{fig:wormhole}a).
+Each Tensix tile has five 32-bit RISC-V cores, 1464\,KiB of local
+L1 memory and a Tensix coprocessor~\cite{wormhole}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/wormhole-architecture.pdf}
+  \caption{Wormhole tiles, compute kernel compilation and addition dataflow.}
+  \label{fig:wormhole}
+\end{figure}
+
+TT-Metal uses cores B and NC for data movement. A fresh
+JIT build compiles the same compute kernel three times
+per variant (Fig.~\ref{fig:wormhole}b). Each compilation of
+\texttt{trisck.cc} selects a role-specific wrapper through
+preprocessor definitions~\cite{ttmetal}. Cores T0, T1 and T2 run
+the resulting programs and issue instructions to the coprocessor.
+
+For tile addition (Fig.~\ref{fig:wormhole}c), \texttt{add\_tiles}
+spans two roles. Unpack (T0) loads \texttt{SrcA} and \texttt{SrcB}
+from L1. Math (T1) instructs the matrix unit (FPU) to add
+corresponding elements and write the sums to the destination
+registers \texttt{Dst}. Pack (T2) returns the result to L1 through
+a separate \texttt{pack\_tile} call~\cite{wormhole,ttmetal}.
