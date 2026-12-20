@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $# == 2 && $1 == --collect-only && $2 == tests/*.py ]]; then
+module='^(tests|models|tt-train|tt_metal|ttnn)/.+[.]py'
+node="${module}::.+"
+if [[ $# == 2 && $1 == --collect-only && $2 =~ ${module}$ ]]; then
     collect=true
-elif [[ $# == 1 && $1 == tests/*.py::?* ]]; then
+elif [[ $# == 1 && $1 =~ $node ]]; then
     collect=false
     mode=(capture)
-elif [[ $# == 2 && $1 == --check && $2 == tests/*.py::?* ]]; then
+elif [[ $# == 2 && $1 == --check && $2 =~ $node ]]; then
     collect=false
     mode=()
     shift
