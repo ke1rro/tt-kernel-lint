@@ -225,7 +225,7 @@ TEST_F(WormholeIntegrationTest, ParsesEveryComputeRoleOfACapture) {
         clang::ASTContext& ast_context{(*ast)->getASTContext()};
         const auto& schema{llvm::cantFail(lowering.SchemaFor(context.kernel().role))};
         auto analysis{AnalyzeKernel(ast_context, schema)};
-        ASSERT_TRUE(analysis) << llvm::toString(analysis.takeError());
+        ASSERT_TRUE(static_cast<bool>(analysis)) << llvm::toString(analysis.takeError());
         EXPECT_TRUE(analysis->solution.findings.empty());
         EXPECT_EQ(
             std::ranges::any_of(
