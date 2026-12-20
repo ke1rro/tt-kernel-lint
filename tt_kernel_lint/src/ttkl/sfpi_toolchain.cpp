@@ -39,7 +39,8 @@ constexpr const char* kUnpinnedPatchMessage{"profile '{0}' patches '{1}', which 
 constexpr const char* kPatchMatchMessage{
     "profile '{0}': the patch for '{1}' must match exactly once, matched {2} times"};
 
-[[nodiscard]] std::string JoinPath(llvm::StringRef base, llvm::StringRef first, llvm::StringRef second = {}) {
+[[nodiscard]] std::string JoinPath(
+    const llvm::StringRef base, const llvm::StringRef first, const llvm::StringRef second = {}) {
     llvm::SmallString<256> path{base};
     llvm::sys::path::append(path, first);
     if (!second.empty()) {
@@ -48,12 +49,12 @@ constexpr const char* kPatchMatchMessage{
     return std::string{path};
 }
 
-[[nodiscard]] std::string Sha256Hex(llvm::StringRef contents) {
+[[nodiscard]] std::string Sha256Hex(const llvm::StringRef contents) {
     const std::array<std::uint8_t, 32> digest{llvm::SHA256::hash(llvm::arrayRefFromStringRef(contents))};
     return llvm::toHex(digest, /*LowerCase=*/true);
 }
 
-[[nodiscard]] bool IsPinned(const ToolchainProfile& profile, std::string_view file) {
+[[nodiscard]] bool IsPinned(const ToolchainProfile& profile, const std::string_view file) {
     for (const HeaderDigest& header : profile.headers) {
         if (header.file == file) {
             return true;
@@ -64,7 +65,7 @@ constexpr const char* kPatchMatchMessage{
 
 // Applies every patch of `profile` that targets `file`; std::nullopt when none does.
 [[nodiscard]] llvm::Expected<std::optional<std::string>> PatchHeader(
-    const ToolchainProfile& profile, std::string_view file, llvm::StringRef contents) {
+    const ToolchainProfile& profile, const std::string_view file, const llvm::StringRef contents) {
     std::optional<std::string> patched;
     for (const HeaderPatch& patch : profile.patches) {
         if (patch.file != file) {
@@ -87,7 +88,7 @@ SfpiToolchain::SfpiToolchain(
     profile_(&profile), root_(std::move(root)), compiler_(std::move(compiler)), overlays_(std::move(overlays)) {}
 
 llvm::Expected<SfpiToolchain> SfpiToolchain::OpenForCompiler(
-    std::string_view compiler, const ToolchainProfile& profile, llvm::vfs::FileSystem& file_system) {
+    const std::string_view compiler, const ToolchainProfile& profile, llvm::vfs::FileSystem& file_system) {
     const llvm::StringRef compiler_path{compiler};
     if (!llvm::sys::path::is_absolute(compiler_path)) {
         return MakeError(kRelativeCompilerMessage, compiler_path);
@@ -121,7 +122,7 @@ llvm::Expected<SfpiToolchain> SfpiToolchain::OpenForCompiler(
     std::vector<FileOverlay> overlays;
     for (const auto& [file, sha256] : profile.headers) {
         std::string path{JoinPath(root, kIncludeDirectory, file)};
-        llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> buffer{file_system.getBufferForFile(path)};
+        const llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> buffer{file_system.getBufferForFile(path)};
         if (!buffer) {
             return MakeError(kUnreadableHeaderMessage, root, path, buffer.getError().message());
         }

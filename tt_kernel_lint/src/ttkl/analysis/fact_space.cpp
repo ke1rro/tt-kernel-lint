@@ -31,39 +31,39 @@ llvm::Expected<AttributeId> FactSpace::AddAttribute(std::string name, std::vecto
     return attribute;
 }
 
-std::uint32_t FactSpace::Bit(AttributeId attribute, StateId state) const {
+std::uint32_t FactSpace::Bit(const AttributeId attribute, const StateId state) const {
     const Attribute& owner{attributes_.at(attribute)};
     assert(state < owner.state_names.size() && "state out of range");
     return owner.offset + state;
 }
 
-FactSet FactSpace::Singleton(AttributeId attribute, StateId state) const {
+FactSet FactSpace::Singleton(const AttributeId attribute, const StateId state) const {
     FactSet facts{Empty()};
     facts.set(Bit(attribute, state));
     return facts;
 }
 
-FactSet FactSpace::Mask(AttributeId attribute) const {
+FactSet FactSpace::Mask(const AttributeId attribute) const {
     const Attribute& owner{attributes_.at(attribute)};
     FactSet facts{Empty()};
     facts.set(owner.offset, owner.offset + static_cast<std::uint32_t>(owner.state_names.size()));
     return facts;
 }
 
-FactSet FactSpace::Restrict(const FactSet& facts, AttributeId attribute) const {
+FactSet FactSpace::Restrict(const FactSet& facts, const AttributeId attribute) const {
     FactSet restricted{Mask(attribute)};
     restricted &= facts;
     return restricted;
 }
 
-bool FactSpace::AnyState(const FactSet& facts, AttributeId attribute) const {
+bool FactSpace::AnyState(const FactSet& facts, const AttributeId attribute) const {
     const Attribute& owner{attributes_.at(attribute)};
     const int found{owner.offset == 0 ? facts.find_first() : facts.find_next(owner.offset - 1)};
     return found >= 0 &&
            static_cast<std::uint32_t>(found) < owner.offset + static_cast<std::uint32_t>(owner.state_names.size());
 }
 
-std::vector<StateId> FactSpace::States(const FactSet& facts, AttributeId attribute) const {
+std::vector<StateId> FactSpace::States(const FactSet& facts, const AttributeId attribute) const {
     const Attribute& owner{attributes_.at(attribute)};
     std::vector<StateId> states;
     for (std::size_t state{0}; state < owner.state_names.size(); ++state) {

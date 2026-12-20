@@ -20,8 +20,8 @@ bool MatchesCaptureFilter(const KernelId& kernel, const CaptureFilter& filter) {
     return requested.empty() || requested == kernel.name || requested == kernel.name + "/" + kernel.variant;
 }
 
-llvm::Expected<std::vector<Context>> ReadCaptureLog(llvm::StringRef path, const CaptureFilter& filter) {
-    llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> log{llvm::MemoryBuffer::getFile(path)};
+llvm::Expected<std::vector<Context>> ReadCaptureLog(const llvm::StringRef path, const CaptureFilter& filter) {
+    const llvm::ErrorOr<std::unique_ptr<llvm::MemoryBuffer>> log{llvm::MemoryBuffer::getFile(path)};
     if (!log) {
         return llvm::createStringError(log.getError(), "cannot open capture log '%s'", path.str().c_str());
     }

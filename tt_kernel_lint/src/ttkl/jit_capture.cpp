@@ -48,7 +48,7 @@ constexpr const char* kMissingNameMessage{"'{0}': a compute kernel command witho
 constexpr const char* kMalformedNameMessage{"'{0}': FULL_KERNEL_NAME={1} is not \"<kernel>/<variant>/\""};
 
 // tt-logger wraps parts of a line in SGR escape sequences when colour is on.
-[[nodiscard]] std::string StripColour(std::string_view text) {
+[[nodiscard]] std::string StripColour(const std::string_view text) {
     std::string plain;
     plain.reserve(text.size());
     for (std::size_t index{0}; index < text.size(); ++index) {
@@ -84,7 +84,7 @@ constexpr const char* kMalformedNameMessage{"'{0}': FULL_KERNEL_NAME={1} is not 
     return is_location ? text.take_front(open).rtrim() : text;
 }
 
-[[nodiscard]] std::vector<std::string> SplitArguments(llvm::StringRef text) {
+[[nodiscard]] std::vector<std::string> SplitArguments(const llvm::StringRef text) {
     std::vector<std::string> arguments;
     llvm::SmallVector<llvm::StringRef, 128> tokens;
     text.split(tokens, ' ', /*MaxSplit=*/-1, /*KeepEmpty=*/false);
@@ -96,7 +96,8 @@ constexpr const char* kMalformedNameMessage{"'{0}': FULL_KERNEL_NAME={1} is not 
 }
 
 // build_gpp_argv emits "-c -o <object> <source> -MF <depfile>", and the compiler runs in the object's directory.
-[[nodiscard]] llvm::Expected<CompileCommand> MakeCommand(std::vector<std::string> arguments, std::size_t line_number) {
+[[nodiscard]] llvm::Expected<CompileCommand> MakeCommand(
+    std::vector<std::string> arguments, const std::size_t line_number) {
     for (const std::string& argument : arguments) {
         if (llvm::count(argument, '"') % 2 != 0) {
             return MakeError(kSplitArgumentMessage, line_number, argument);
@@ -119,7 +120,7 @@ constexpr const char* kMalformedNameMessage{"'{0}': FULL_KERNEL_NAME={1} is not 
 
 // Value of NAME after every -D and -U in order, as GCC applies them; an empty value for -DNAME.
 [[nodiscard]] std::optional<std::string_view> FindDefine(
-    std::span<const std::string> arguments, std::string_view name) {
+    const std::span<const std::string> arguments, const std::string_view name) {
     std::optional<std::string_view> value;
     for (std::size_t index{0}; index < arguments.size(); ++index) {
         std::string_view macro{arguments[index]};
@@ -144,7 +145,7 @@ constexpr const char* kMalformedNameMessage{"'{0}': FULL_KERNEL_NAME={1} is not 
     return value;
 }
 
-[[nodiscard]] llvm::Expected<ThreadRole> IdentifyRole(const CompileCommand& command, std::string_view trisc) {
+[[nodiscard]] llvm::Expected<ThreadRole> IdentifyRole(const CompileCommand& command, const std::string_view trisc) {
     std::size_t index{0};
     if (trisc == "0") {
         index = 0;
@@ -183,12 +184,12 @@ constexpr const char* kMalformedNameMessage{"'{0}': FULL_KERNEL_NAME={1} is not 
 
 }  // namespace
 
-llvm::Expected<std::vector<CompileCommand>> ParseJitBuildLog(std::string_view log) {
+llvm::Expected<std::vector<CompileCommand>> ParseJitBuildLog(const std::string_view log) {
     std::vector<CompileCommand> commands;
     llvm::StringSet<> seen;
     llvm::StringRef rest{log};
     for (std::size_t line_number{1}; !rest.empty(); ++line_number) {
-        auto [line, next] = rest.split('\n');
+        const auto [line, next] = rest.split('\n');
         rest = next;
         const std::size_t marker{line.find(kCompileCommandMarker)};
         if (marker == llvm::StringRef::npos) {

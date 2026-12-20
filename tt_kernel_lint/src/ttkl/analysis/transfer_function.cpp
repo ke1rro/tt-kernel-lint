@@ -16,17 +16,17 @@ namespace {
 
 TransferFunction Identity(const FactSpace& space) { return TransferFunction{space.Empty(), space.Full()}; }
 
-TransferFunction Reset(const FactSpace& space, AttributeId attribute, StateId state) {
+TransferFunction Reset(const FactSpace& space, const AttributeId attribute, const StateId state) {
     TransferFunction function{space.Singleton(attribute, state), space.Full()};
     function.keep.reset(space.Bit(attribute, 0), EndBit(space, attribute));
     return function;
 }
 
-TransferFunction WeakUpdate(const FactSpace& space, AttributeId attribute, StateId state) {
+TransferFunction WeakUpdate(const FactSpace& space, const AttributeId attribute, const StateId state) {
     return TransferFunction{space.Singleton(attribute, state), space.Full()};
 }
 
-TransferFunction Filter(const FactSpace& space, AttributeId attribute, const FactSet& accepted) {
+TransferFunction Filter(const FactSpace& space, const AttributeId attribute, const FactSet& accepted) {
     TransferFunction function{space.Empty(), space.Full()};
     const std::uint32_t end{EndBit(space, attribute)};
     for (std::uint32_t bit{space.Bit(attribute, 0)}; bit < end; ++bit) {

@@ -97,6 +97,13 @@ Follow the C++ standard and extension settings configured by CMake for the targe
 - Use `auto` when the type is obvious or spelling it out adds little. Name the type explicitly when its width, signedness, or ownership matters to the reader.
 - Use fixed-width integers for binary layouts and hardware fields. Use `std::size_t` for container sizes and indices where appropriate. Check representability before narrowing. Avoid unnecessary casts.
 
+### Const correctness
+
+- Use `const` for unchanged local values and by-value inputs in function definitions, including IDs, enums, and views. Omit top-level `const` from separate declarations. Keep pointee and reference qualifiers consistent across declarations and definitions.
+- For read-only borrowing, prefer `const T&` or nullable `const T*`. Use `std::span<const T>` for read-only elements. Mark non-mutating member functions `const` when the contract permits it.
+- Distinguish a fixed handle from a read-only object. Use `T* const` or `const auto&` bound to a smart pointer when only the handle must stay fixed. Use `const T* const` for a fixed read-only pointer. A local `const std::unique_ptr<T>` still permits mutation of `T`. Use `std::unique_ptr<const T>` or `std::shared_ptr<const T>` when ownership requires read-only access to the object.
+- Pass a smart pointer only when ownership or reseating matters. Keep ownership transfers, move sources, mutable outputs, and values consumed by APIs such as `llvm::Expected::takeError()` mutable. Avoid top-level `const` on value returns and qualifiers that prevent moves or force copies.
+
 ### Memory and Ownership
 
 - Use RAII and prefer values. Use smart pointers when dynamic ownership is necessary. Prefer unique ownership unless the resource genuinely needs shared lifetime.

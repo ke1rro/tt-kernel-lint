@@ -31,7 +31,7 @@ constexpr const char* kClangFailedMessage{"Clang failed on '{0}' in '{1}'"};
 // Private to one run, so concurrent runs never share a working directory. Overlays are copied, so they need not
 // outlive an AST that keeps the file system alive.
 [[nodiscard]] llvm::Expected<llvm::IntrusiveRefCntPtr<llvm::vfs::FileSystem>> MakeFileSystem(
-    const std::string& working_directory, std::span<const FileOverlay> overlays) {
+    const std::string& working_directory, const std::span<const FileOverlay> overlays) {
     auto in_memory{llvm::makeIntrusiveRefCnt<llvm::vfs::InMemoryFileSystem>()};
     for (const auto& [path, contents] : overlays) {
         if (!in_memory->addFile(path, /*ModificationTime=*/0, llvm::MemoryBuffer::getMemBufferCopy(contents, path))) {
@@ -53,9 +53,9 @@ class AstBuilder final : public clang::tooling::ToolAction {
 public:
     bool runInvocation(
         std::shared_ptr<clang::CompilerInvocation> invocation,
-        clang::FileManager* files,
+        clang::FileManager* const files,
         std::shared_ptr<clang::PCHContainerOperations> pch_container_operations,
-        clang::DiagnosticConsumer* diagnostic_consumer) override {
+        clang::DiagnosticConsumer* const diagnostic_consumer) override {
         llvm::IntrusiveRefCntPtr<clang::DiagnosticsEngine> diagnostics{clang::CompilerInstance::createDiagnostics(
             files->getVirtualFileSystem(),
             &invocation->getDiagnosticOpts(),
@@ -73,15 +73,16 @@ public:
 
 llvm::Error RunClangTool(
     const CompileCommand& command,
-    std::span<const FileOverlay> overlays,
+    const std::span<const FileOverlay> overlays,
     clang::tooling::ToolAction& action,
-    clang::DiagnosticConsumer* diagnostics) {
+    clang::DiagnosticConsumer* const diagnostics) {
     llvm::Expected<llvm::IntrusiveRefCntPtr<llvm::vfs::FileSystem>> file_system{
         MakeFileSystem(command.directory, overlays)};
     if (!file_system) {
         return file_system.takeError();
     }
-    auto files{llvm::makeIntrusiveRefCnt<clang::FileManager>(clang::FileSystemOptions{}, std::move(*file_system))};
+    const auto files{
+        llvm::makeIntrusiveRefCnt<clang::FileManager>(clang::FileSystemOptions{}, std::move(*file_system))};
     clang::tooling::ToolInvocation invocation(
         command.arguments, &action, files.get(), std::make_shared<clang::PCHContainerOperations>());
     invocation.setDiagnosticConsumer(diagnostics);
@@ -92,7 +93,9 @@ llvm::Error RunClangTool(
 }
 
 llvm::Expected<std::unique_ptr<clang::ASTUnit>> BuildAst(
-    const CompileCommand& command, std::span<const FileOverlay> overlays, clang::DiagnosticConsumer* diagnostics) {
+    const CompileCommand& command,
+    const std::span<const FileOverlay> overlays,
+    clang::DiagnosticConsumer* const diagnostics) {
     AstBuilder builder;
     if (llvm::Error error{RunClangTool(command, overlays, builder, diagnostics)}) {
         return std::move(error);
