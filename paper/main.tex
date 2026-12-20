@@ -11,28 +11,52 @@
 \begin{document}
 
 \title{Static Analysis of Initialization Protocols in Tenstorrent Compute Kernels}
-% TODO: Supply authors and affiliations according to the venue's review policy.
-\author{}
+\author{
+\IEEEauthorblockN{Nikita Lenyk, Anton Valihurskyi, and Ostap Kostiuk}
+\IEEEauthorblockA{\textit{Ukrainian Catholic University}, Lviv, Ukraine\\
+lenyk.pn@ucu.edu.ua, valihurskyi.pn@ucu.edu.ua, kostiuk.pn@ucu.edu.ua}}
 \maketitle
 
-% TODO: Abstract and index terms. Report the evaluated scope, one detection
-% result and analysis cost only after the measurements are available.
+\begin{abstract}
+A Tenstorrent compute kernel can initialize a hardware unit in
+one function and use it in another. We present a static checker
+that reconstructs role-specific programs from
+TT-Metal build logs. It translates the recorded compiler commands
+for Clang and tracks arithmetic modes and register ownership
+across branches and calls. In a tile addition example,
+it traces an incompatible mode to the caller while confirming
+that the helper acquires the destination registers on both paths.
+% TODO: Add one measured corpus result and its analysis cost after evaluation.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Static analysis, data-flow analysis, initialization protocols,
+Tenstorrent, compute kernels
+\end{IEEEkeywords}
+
 \input{sections/introduction}
 \input{sections/background}
 \input{sections/architecture}
-
-% TODO: Analyzer architecture. Trace a captured compilation through role selection,
-% front-end translation, rule specialization and analysis. Document cache gaps.
-
 \input{sections/semantics}
 
-% TODO: Implementation. Describe the pinned compiler profile, generated
-% wrappers, template binding, schema caching and source-location remapping.
-% TODO: Evaluation. Define a labeled corpus of kernel variants and matched
-% controls. Separate unsupported contexts from missed and spurious findings.
-% Measure time per context and peak host memory at a fixed worker count.
-% TODO: Limitations. Quantify infeasible paths, correlations lost at joins,
-% omitted callees and discrepancies between replay and device compilation.
+% TODO: Reserve 1--1.5 pages here for Kernel Analysis Results.
+% Describe the corpus, capture settings, hardware, toolchain and worker count.
+% Tabulate unique kernels, variants and roles separately. Account for missing
+% captures, translation failures, parse failures and incomplete analyses.
+% Compare labeled defects with matched controls. Report confirmed findings,
+% false positives, missed defects, wall time per context and peak host memory.
+% Relate a representative diagnostic to its source and explain a failure case.
+
+\section{Limitations and Future Work}
+\label{sec:limits}
+
+The analysis covers captured compute roles independently.
+It omits synchronization with reader and writer kernels.
+Tracking buffer identities would help detect incompatible
+arguments across calls. Retaining selected predicates could
+exclude infeasible paths when the same flag controls both
+initialization and use.
+
 % TODO: Conclusion. Relate the measured detection and cost to the defined
 % protocol scope without generalizing to other architectures or data movers.
 \bibliographystyle{IEEEtran}

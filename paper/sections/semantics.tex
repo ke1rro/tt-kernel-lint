@@ -1,23 +1,42 @@
 \section{Kernel Protocol Analysis}
 \label{sec:semantics}
 
-At a tile addition, the Math role must have a compatible FPU
-configuration and hold the destination registers~\cite{ttmetal}.
-We check these requirements independently at the same program
-point. For example, \texttt{add\_init} configures the arithmetic unit,
-while \texttt{tile\_regs\_acquire} establishes ownership.
+\subsection{Recovering the Compilation Context}
+\label{sec:context}
+
+A single source path can identify several device programs.
+We therefore deduplicate the JIT log by command text, preserving
+all three builds of \texttt{trisck.cc} in Fig.~\ref{fig:wormhole}b. For each compute
+command we recover the kernel name and variant, then check the
+role macros. For example, a value of one for
+\texttt{COMPILE\_FOR\_TRISC} requires the Math wrapper
+and excludes the other two~\cite{ttmetal}. We resolve relative
+includes from the object file's directory. A cache hit can
+leave no invocation to recover~\cite{tttidy}.
+
+We translate each command into a syntax-only Clang invocation,
+preserving kernel definitions and include order.
+Our SFPI GCC 7.90.0 profile maps \texttt{tt-wh-tensix}
+to 32-bit RISC-V with the ILP32 data model, supplies system
+include paths and adjusts integer type macros. We verify
+header digests before applying compatibility edits in memory.
+Parsing alone cannot establish identical overload resolution.
 
 \subsection{From C++ Calls to Protocol Events}
 \label{sec:lowering}
 
-Because the same source yields different operations, we analyze
-each captured variant and role separately. Clang resolves declarations in the abstract syntax tree
-(AST) and orders operations in basic blocks of the control-flow
-graph (CFG)~\cite{aho2007}. Our intermediate representation
-(IR) retains CFG edges and replaces selected AST expressions
-with protocol events and calls. The solver can then reuse one
-event description across sites without resolving C++ overloads
-or modeling arithmetic on tile contents.
+Clang resolves calls in the abstract syntax tree (AST) and
+orders operations in the control-flow graph (CFG)~\cite{aho2007}.
+Our intermediate representation (IR) retains CFG edges and
+replaces selected expressions with protocol events and calls.
+It abstracts away arithmetic on tile contents.
+
+We generate constant C++ tables from the 754 descriptors in
+specification version 2.1, including data movement entries
+outside this study. The checker caches a schema per compute
+role. For example, \texttt{add\_init} sets the arithmetic mode
+for Math, configures the unpackers for Unpack and produces
+no Pack event.
 
 An IR program contains a finite set of procedures with a
 distinguished root, an event table and source anchors. Each

@@ -1,40 +1,26 @@
 \section{Background and Related Work}
 \label{sec:background}
 
-Strom and Yemini introduced \emph{typestate} to express how the
-operations permitted on an object depend on its current
-state~\cite{strom1986}. In a compute kernel, the relevant state
-can belong to a hardware unit shared by successive calls.
-We therefore track the mode of that unit and the ownership of
-its registers separately for each processor role.
+Strom and Yemini's \emph{typestate} links permitted operations
+to an object's current state~\cite{strom1986}. Here the state
+belongs to hardware resources shared across calls. We propagate
+possible values by forward data-flow analysis~\cite{aho2007}.
+ESP selectively distinguishes paths by their effect on the
+property under study~\cite{das2002}. We merge each attribute
+independently, losing correlations between branch choices.
 
-Classical forward data-flow analysis propagates facts along
-control-flow edges and combines them at merge points~\cite{aho2007}.
-The ESP checker selectively distinguishes paths
-according to their effect on the property under
-study~\cite{das2002}. Our analysis retains the possible values
-of each resource independently. If the same flag selects both
-an initializer and a later operation, merging the branches can
-lose the correspondence between those choices.
+\emph{Kernel clang-tidy.}
+TT-Metal translates logged just-in-time (JIT) commands into a
+Clang compilation database and runs \texttt{clang-tidy} through
+CodeChecker~\cite{tttidy}. We likewise preserve generated wrappers
+and processor roles, then invoke Clang LibTooling directly to
+check operation sequences.
 
-TT-Metal compiles device kernels at run time. The host build
-alone therefore lacks the compiler commands for those kernels.
-TT-Metal's \texttt{clang-tidy} workflow translates logged
-just-in-time (JIT) compiler commands for Clang, preserving the
-generated wrappers and role definitions~\cite{tttidy}. We use the
-same source of compilation context to resolve calls against
-role-specific protocol rules.
-
-Tenstorrent's low-level kernel (LLK) library includes static
-audits and runtime checks~\cite{ttllk}. For example, the
-\texttt{llk-audit} tool compares the number of reserve and push
-call sites for each circular buffer within a function. When enabled,
-the LLK sanitizer checks the active operation and its parameters
-at each instrumented execution. It can observe a mismatch when
-an execution reaches the addition after \texttt{mul\_init}.
-
-A captured compilation can expose more paths than the workload
-executes. Even if a run selects only addition, our checker can
-flag the multiplication branch if both branches survive
-preprocessing. An excluded branch requires a separate capture
-with the corresponding definitions.
+\emph{Low-level kernel (LLK) checks.}
+Tenstorrent provides two complementary tools~\cite{ttllk}.
+The static \texttt{llk-audit} tool can flag a mismatch between
+reserve and push call counts for a circular buffer in one function.
+The LLK sanitizer checks the active operation and its parameters
+on instrumented paths at run time. Our checker
+can flag the multiplication branch even when the workload takes
+only the addition branch, provided both survive preprocessing.

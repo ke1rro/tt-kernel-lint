@@ -1,29 +1,17 @@
 \section{Introduction}
 \label{sec:introduction}
 
-In a Tenstorrent compute kernel, the code that configures an
-arithmetic operation can be several calls away from the code
-that uses it. For example, \texttt{add\_init} and \texttt{mul\_init}
-accept the same pair of input buffer identifiers but configure
-the hardware for different operations~\cite{ttmetal}.
-Suppose a branch selects one initializer and a shared helper then
-calls \texttt{add\_tiles}. The addition has the same argument types
-on both paths. Its validity depends on a decision in the caller
-that the helper's signature does not record.
+Two Tenstorrent routines, \texttt{add\_init} and
+\texttt{mul\_init}, accept the same buffer identifiers but configure
+different arithmetic operations~\cite{ttmetal}. Suppose a branch
+selects one initializer and a shared helper calls \texttt{add\_tiles}.
+The addition has identical argument types on both paths.
+Its validity depends on the caller's choice.
 
-We present \texttt{tt-kernel-lint}, a static sanitizer for initialization
-protocols in Wormhole compute kernels. The checker uses the
-compilation command recorded by the runtime to recover the code
-for a particular kernel variant and processor role. It maps calls
-to rules that specify the state each operation requires and the
-state it changes. The same analysis tracks both arithmetic
-configuration and ownership of destination registers.
-
-The checker must recover the state \emph{at the addition}.
-A helper that acquires and releases registers can leave ownership
-unchanged at its boundary even when it uses the registers too
-early. We therefore summarize the effects up to each checked
-operation as well as the effects at procedure exit. In the
-example of Section~\ref{sec:example}, the checker establishes
-that the helper holds the registers on both branches and traces
-the incompatible arithmetic mode to \texttt{mul\_init} in the caller.
+We present \texttt{tt-kernel-lint}, a static sanitizer for Wormhole
+compute kernels. It checks arithmetic configuration and register
+ownership at each modeled use. A helper can acquire and release
+registers without changing ownership at its boundary. Its exit
+state alone cannot establish whether it acquired them in time.
+We therefore summarize the effects up to each checked operation
+as well as the effects at procedure exit.
