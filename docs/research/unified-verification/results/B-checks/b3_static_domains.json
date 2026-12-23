@@ -1,0 +1,317 @@
+{
+ "marginal_exactness": [
+  {
+   "sizes": [
+    2,
+    2
+   ],
+   "output_facts_checked": 16,
+   "classes": {
+    "kill": 4,
+    "correlated": 24,
+    "keep": 4,
+    "matrix": 28,
+    "gen": 4
+   },
+   "disagreements": {
+    "characterization": 0,
+    "edge form": 0,
+    "gen/keep": 0
+   }
+  },
+  {
+   "sizes": [
+    2,
+    3
+   ],
+   "output_facts_checked": 64,
+   "classes": {
+    "kill": 5,
+    "correlated": 210,
+    "matrix": 95,
+    "keep": 5,
+    "gen": 5
+   },
+   "disagreements": {
+    "characterization": 0,
+    "edge form": 0,
+    "gen/keep": 0
+   }
+  },
+  {
+   "sizes": [
+    2,
+    2,
+    2
+   ],
+   "output_facts_checked": 256,
+   "classes": {
+    "kill": 6,
+    "correlated": 1368,
+    "keep": 6,
+    "matrix": 150,
+    "gen": 6
+   },
+   "disagreements": {
+    "characterization": 0,
+    "edge form": 0,
+    "gen/keep": 0
+   }
+  },
+  {
+   "sizes": [
+    3,
+    3
+   ],
+   "output_facts_checked": 512,
+   "classes": {
+    "kill": 6,
+    "correlated": 2772,
+    "keep": 6,
+    "matrix": 282,
+    "gen": 6
+   },
+   "disagreements": {
+    "characterization": 0,
+    "edge form": 0,
+    "gen/keep": 0
+   }
+  }
+ ],
+ "guard_exactness": [
+  {
+   "sizes": [
+    2,
+    2
+   ],
+   "requirements_checked": 16,
+   "disagreements": {
+    "possible": 0,
+    "definite": 0
+   }
+  },
+  {
+   "sizes": [
+    2,
+    3
+   ],
+   "requirements_checked": 64,
+   "disagreements": {
+    "possible": 0,
+    "definite": 0
+   }
+  },
+  {
+   "sizes": [
+    2,
+    2,
+    2
+   ],
+   "requirements_checked": 256,
+   "disagreements": {
+    "possible": 0,
+    "definite": 0
+   }
+  },
+  {
+   "sizes": [
+    3,
+    3
+   ],
+   "requirements_checked": 512,
+   "disagreements": {
+    "possible": 0,
+    "definite": 0
+   }
+  }
+ ],
+ "named_examples": {
+  "copy a into b": {
+   "output_facts": {
+    "a=0": "keep",
+    "a=1": "keep",
+    "b=0": "matrix",
+    "b=1": "matrix"
+   },
+   "first_loss": null
+  },
+  "swap a and b": {
+   "output_facts": {
+    "a=0": "matrix",
+    "a=1": "matrix",
+    "b=0": "matrix",
+    "b=1": "matrix"
+   },
+   "first_loss": null
+  },
+  "flip a": {
+   "output_facts": {
+    "a=0": "matrix",
+    "a=1": "matrix",
+    "b=0": "keep",
+    "b=1": "keep"
+   },
+   "first_loss": null
+  },
+  "correlated havoc a = b": {
+   "output_facts": {
+    "a=0": "gen",
+    "a=1": "gen",
+    "b=0": "gen",
+    "b=1": "gen"
+   },
+   "first_loss": null
+  },
+  "if a = 0 then b := 1": {
+   "output_facts": {
+    "a=0": "keep",
+    "a=1": "keep",
+    "b=0": "correlated",
+    "b=1": "matrix"
+   },
+   "first_loss": {
+    "before": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "exact": [
+     [
+      0,
+      1
+     ],
+     [
+      1
+     ]
+    ],
+    "independent": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "assume a = 0": {
+   "output_facts": {
+    "a=0": "keep",
+    "a=1": "kill",
+    "b=0": "correlated",
+    "b=1": "correlated"
+   },
+   "first_loss": {
+    "before": [
+     [
+      0,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "exact": [
+     [
+      0
+     ],
+     [
+      0
+     ]
+    ],
+    "independent": [
+     [
+      0
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  },
+  "b := a and b": {
+   "output_facts": {
+    "a=0": "keep",
+    "a=1": "keep",
+    "b=0": "matrix",
+    "b=1": "correlated"
+   },
+   "first_loss": {
+    "before": [
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      0
+     ]
+    ],
+    "exact": [
+     [
+      0,
+      1
+     ],
+     [
+      0
+     ]
+    ],
+    "independent": [
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      1
+     ]
+    ]
+   }
+  }
+ },
+ "sweeps": {
+  "graphs": 20000,
+  "gen_keep_sweeps_beyond_d_plus_2": 0,
+  "largest_sweeps_minus_bound": 0,
+  "most_sweeps": 5,
+  "rotation_loop_sweeps_by_period": {
+   "2": 3,
+   "3": 4,
+   "5": 6,
+   "8": 9,
+   "16": 17
+  }
+ },
+ "credits": {
+  "function_pairs": 1225,
+  "composition_errors": 0,
+  "distributivity_errors": 0,
+  "unsound_joins": 0,
+  "smallest_lossy_join": {
+   "f": [
+    -3,
+    1
+   ],
+   "g": [
+    -2,
+    0
+   ],
+   "joined": [
+    -3,
+    0
+   ],
+   "at": 3,
+   "exact": 1,
+   "summary": 0
+  }
+ }
+}

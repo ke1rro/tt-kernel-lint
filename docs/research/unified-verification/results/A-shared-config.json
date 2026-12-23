@@ -1,0 +1,248 @@
+{
+ "wormhole": [
+  {
+   "word": 0,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "math": {
+     "startup_bits": "0x000003ff",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    },
+    "pack": {
+     "startup_bits": "0x00007c00",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  },
+  {
+   "word": 1,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "unpack": {
+     "startup_bits": "0x00018007",
+     "later_bits": "0x00018000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "add_reconfigure_add/b_bfp8",
+      "add_reconfigure_add/b_one_face",
+      "add_reconfigure_add/b_other_family_format",
+      "add_reconfigure_add/same_format",
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face"
+     ],
+     "later_kernel_count": 8
+    },
+    "math": {
+     "startup_bits": "0xe1fe0000",
+     "later_bits": "0x81fe0000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "add_reconfigure_add/b_bfp8",
+      "add_reconfigure_add/b_one_face",
+      "add_reconfigure_add/b_other_family_format",
+      "add_reconfigure_add/same_format",
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face"
+     ],
+     "later_kernel_count": 8
+    },
+    "pack": {
+     "startup_bits": "0x1e000000",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  },
+  {
+   "word": 2,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "math": {
+     "startup_bits": "0x00000001",
+     "later_bits": "0x00000001",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face",
+      "copy_a_reconfigure_copy_b/b_other_family_format",
+      "copy_a_reconfigure_copy_b/same_format",
+      "copy_tile/same_format",
+      "pack_tile/same_format"
+     ],
+     "later_kernel_count": 7
+    },
+    "pack": {
+     "startup_bits": "0x003ffffc",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  }
+ ],
+ "blackhole": [
+  {
+   "word": 0,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "math": {
+     "startup_bits": "0x000003ff",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    },
+    "pack": {
+     "startup_bits": "0x00007c00",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  },
+  {
+   "word": 1,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "unpack": {
+     "startup_bits": "0x00018007",
+     "later_bits": "0x00018000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "add_reconfigure_add/b_bfp8",
+      "add_reconfigure_add/b_one_face",
+      "add_reconfigure_add/b_other_family_format",
+      "add_reconfigure_add/same_format",
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face"
+     ],
+     "later_kernel_count": 8
+    },
+    "math": {
+     "startup_bits": "0xe0000000",
+     "later_bits": "0x80000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "add_reconfigure_add/b_bfp8",
+      "add_reconfigure_add/b_one_face",
+      "add_reconfigure_add/b_other_family_format",
+      "add_reconfigure_add/same_format",
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face"
+     ],
+     "later_kernel_count": 8
+    },
+    "pack": {
+     "startup_bits": "0x1e000000",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  },
+  {
+   "word": 2,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "math": {
+     "startup_bits": "0x00000001",
+     "later_bits": "0x00000001",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face",
+      "copy_a_reconfigure_copy_b/b_other_family_format",
+      "copy_a_reconfigure_copy_b/same_format",
+      "copy_tile/same_format",
+      "pack_tile/same_format"
+     ],
+     "later_kernel_count": 7
+    },
+    "pack": {
+     "startup_bits": "0x003ffffc",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  },
+  {
+   "word": 71,
+   "overlapping_bits": "0x00000000",
+   "overlapping_fields": [],
+   "threads": {
+    "unpack": {
+     "startup_bits": "0x00400000",
+     "later_bits": "0x00400000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [
+      "add_reconfigure_add/b_bfp8",
+      "add_reconfigure_add/b_one_face",
+      "add_reconfigure_add/b_other_family_format",
+      "add_reconfigure_add/same_format",
+      "copy_a_reconfigure_copy_b/b_bfp8",
+      "copy_a_reconfigure_copy_b/b_one_face"
+     ],
+     "later_kernel_count": 8
+    },
+    "pack": {
+     "startup_bits": "0xff980000",
+     "later_bits": "0x00000000",
+     "mechanisms": [
+      "RMWCIB"
+     ],
+     "later_kernels": [],
+     "later_kernel_count": 0
+    }
+   }
+  }
+ ]
+}

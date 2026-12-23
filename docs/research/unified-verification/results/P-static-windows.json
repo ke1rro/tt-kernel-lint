@@ -1,0 +1,5415 @@
+{
+ "anticorrelated_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 33,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.030251071,
+     "parse": 2.304402584,
+     "solve": 0.001061261
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "window",
+      "expected": "0",
+      "kind": "use",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@common.h:91",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_use<ttc::ReadableTiles>@api.h:121",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@common.h:91",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 78,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 14,
+    "hooks": 10,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 10,
+    "seconds": {
+     "optimize": 0.022891495,
+     "parse": 3.085076994,
+     "solve": 0.000447776
+    },
+    "sites": [],
+    "transfers": 30,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.045059925,
+     "parse": 2.665864866,
+     "solve": 0.000575505
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "base": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.035772014,
+     "parse": 2.764158126,
+     "solve": 0.001066411
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.019743702,
+     "parse": 3.087477513,
+     "solve": 0.000337867
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.05042054,
+     "parse": 2.866790808,
+     "solve": 0.000647335
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "block_runtime": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 33,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 3,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.081470654,
+     "parse": 2.342348469,
+     "solve": 0.002149391
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@common.h:91",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ule value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 uge value@unknown"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 97,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 14,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.023815806,
+     "parse": 3.219709724,
+     "solve": 0.000511376
+    },
+    "sites": [],
+    "transfers": 33,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.04324323,
+     "parse": 3.077194441,
+     "solve": 0.000582695
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "block_runtime_off_by_one": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 33,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 3,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.036510448,
+     "parse": 2.501899827,
+     "solve": 0.002490259
+    },
+    "sites": [
+     {
+      "actual": "symbolic",
+      "clause": "window",
+      "expected": "symbolic",
+      "kind": "use",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@common.h:91",
+       "0 eq value@cunpack_common.h:166",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ule value@llk_io_unpack.h:83",
+       "value@unknown ule value@llk_io_unpack.h:83"
+      ],
+      "slot": "ReadableTiles[0]",
+      "stack": [
+       "window_use<ttc::ReadableTiles>@api.h:121",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:58",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 2,
+       "violated": 0
+      },
+      "verdict": "violated-in-last-iteration"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@common.h:91",
+       "0 eq value@cunpack_common.h:166",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ule value@llk_io_unpack.h:83",
+       "value@unknown ule value@llk_io_unpack.h:83"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 97,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 14,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.024360242,
+     "parse": 3.027846913,
+     "solve": 0.000516885
+    },
+    "sites": [],
+    "transfers": 33,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.039013607,
+     "parse": 2.551040696,
+     "solve": 0.000573595
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "cb_index_past_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.034688874,
+     "parse": 2.775247421,
+     "solve": 0.00106752
+    },
+    "sites": [
+     {
+      "actual": "1",
+      "clause": "window",
+      "expected": "1",
+      "kind": "use",
+      "path": [
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_use<ttc::ReadableTiles>@api.h:121",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.021590096,
+     "parse": 2.993346658,
+     "solve": 0.000394827
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.044910407,
+     "parse": 3.493044458,
+     "solve": 0.000606654
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "correlated_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 33,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.037319421,
+     "parse": 2.424869984,
+     "solve": 0.00115131
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@common.h:91 ne 0",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 78,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "contract": {
+    "blocks": 14,
+    "hooks": 10,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 10,
+    "seconds": {
+     "optimize": 0.021777594,
+     "parse": 3.185723804,
+     "solve": 0.000442356
+    },
+    "sites": [],
+    "transfers": 30,
+    "variant": "8174652301937721"
+   },
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.045610731,
+     "parse": 3.166596907,
+     "solve": 0.000597285
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "dst_index_7": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.074362265,
+     "parse": 2.71682597,
+     "solve": 0.001075541
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.023110953,
+     "parse": 3.284576859,
+     "solve": 0.000391227
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.055158799,
+     "parse": 3.092017505,
+     "solve": 0.000654155
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "dst_index_8": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.029030452,
+     "parse": 2.60205791,
+     "solve": 0.001013531
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 8,
+    "seconds": {
+     "optimize": 0.019054898,
+     "parse": 3.897391534,
+     "solve": 0.000360407
+    },
+    "sites": [
+     {
+      "actual": "8",
+      "clause": "window",
+      "expected": "8",
+      "kind": "use",
+      "path": [
+       "0 eq value@llk_math_common.h:108",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "window_use<ttc::DestSection>@api.h:121",
+       "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
+       "add_tiles<false>@eltwise_binary.h:269",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.038422512,
+     "parse": 2.750430243,
+     "solve": 0.000538876
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "dst_loop_8": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 32,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.036807795,
+     "parse": 2.279352467,
+     "solve": 0.001272739
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 79,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 13,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.048703584,
+     "parse": 3.058051864,
+     "solve": 0.000561925
+    },
+    "sites": [],
+    "transfers": 29,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.09593657,
+     "parse": 3.017425922,
+     "solve": 0.000606165
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "-128 eq value@firmware_common.h:227",
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "-128 eq value@firmware_common.h:227",
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "-128 eq value@firmware_common.h:227",
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "-128 eq value@firmware_common.h:227",
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "dst_loop_9": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 32,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.036867734,
+     "parse": 2.774365449,
+     "solve": 0.001284719
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 79,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "contract": {
+    "blocks": 13,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 8,
+    "seconds": {
+     "optimize": 0.022084891,
+     "parse": 2.965636354,
+     "solve": 0.000678744
+    },
+    "sites": [
+     {
+      "actual": "8",
+      "clause": "window",
+      "expected": "symbolic",
+      "kind": "use",
+      "path": [
+       "0 eq value@llk_math_common.h:108",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "window_use<ttc::DestSection>@api.h:121",
+       "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
+       "add_tiles<false>@eltwise_binary.h:269",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 1,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "violated-in-last-iteration"
+     }
+    ],
+    "transfers": 29,
+    "variant": "8174652301937721"
+   },
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.061532555,
+     "parse": 2.809835055,
+     "solve": 0.000642515
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "loop_runtime": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 33,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.038223154,
+     "parse": 3.123785123,
+     "solve": 0.001631466
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 ne value@common.h:91",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 eq value@cunpack_common.h:166",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 99,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 14,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.025648521,
+     "parse": 3.050979665,
+     "solve": 0.000546545
+    },
+    "sites": [],
+    "transfers": 33,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 14,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 2,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.050182121,
+     "parse": 2.80344794,
+     "solve": 0.000954311
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@common.h:91",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 2,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@common.h:91",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 2,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@common.h:91",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 2,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@common.h:91",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 2,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 43,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "no_acquire": {
+  "unpack": {
+   "current": {
+    "exit": 1,
+    "counts": {
+     "definite initializer violation": 2,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": [
+     "8174652301937721 unpack",
+     "8174652301937721 unpack"
+    ]
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.034739203,
+     "parse": 2.493615637,
+     "solve": 0.00115889
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 1,
+    "counts": {
+     "definite initializer violation": 2,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": [
+     "8174652301937721 math",
+     "8174652301937721 math"
+    ]
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 8,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 6,
+    "seconds": {
+     "optimize": 0.02220889,
+     "parse": 2.72966154,
+     "solve": 0.000335497
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "window",
+      "expected": "0",
+      "kind": "use",
+      "path": [
+       "0 eq value@llk_math_common.h:108",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "window_use<ttc::DestSection>@api.h:121",
+       "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
+       "add_tiles<false>@eltwise_binary.h:269",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "balance",
+      "expected": "1",
+      "kind": "drop",
+      "path": [
+       "0 eq value@llk_math_common.h:108",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "window_drop<ttc::DestSection>@api.h:133",
+       "llk_math_dest_section_done<false>@llk_math_common_api.h:63",
+       "tile_regs_commit<false>@reg_api.h:99",
+       "kernel_main@add_compute.cpp:35",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.0433361,
+     "parse": 4.155703187,
+     "solve": 0.000622884
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@llk_io_pack.h:44 ne 0",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "no_cb_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 29,
+    "hooks": 20,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 17,
+    "seconds": {
+     "optimize": 0.032690151,
+     "parse": 3.2529696,
+     "solve": 0.000964132
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "window",
+      "expected": "0",
+      "kind": "use",
+      "path": [
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_use<ttc::ReadableTiles>@api.h:121",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "balance",
+      "expected": "1",
+      "kind": "close",
+      "path": [
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_close<ttc::ReadableTiles>@api.h:127",
+       "llk_pop_tiles@llk_io_unpack.h:93",
+       "cb_pop_front@cb_api.h:76",
+       "kernel_main@add_compute.cpp:44",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 62,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.022146211,
+     "parse": 4.741189166,
+     "solve": 0.000379207
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.045539391,
+     "parse": 3.074580114,
+     "solve": 0.000594365
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "no_commit": {
+  "unpack": {
+   "current": {
+    "exit": 1,
+    "counts": {
+     "definite initializer violation": 1,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": [
+     "8174652301937721 unpack"
+    ]
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.028454047,
+     "parse": 2.130801226,
+     "solve": 0.000951271
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@unknown ne value@llk_io_unpack.h:83"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 1,
+    "counts": {
+     "definite initializer violation": 1,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": [
+     "8174652301937721 math"
+    ]
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 8,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 7,
+    "seconds": {
+     "optimize": 0.020684403,
+     "parse": 5.084067987,
+     "solve": 0.000375877
+    },
+    "sites": [
+     {
+      "actual": "8",
+      "clause": "balance",
+      "expected": "0",
+      "kind": "exit",
+      "path": [
+       "0 eq value@llk_math_common.h:108",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "_start@trisck.cc:98"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.094871179,
+     "parse": 3.320223975,
+     "solve": 0.000587005
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "no_regs_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.034777323,
+     "parse": 2.352435963,
+     "solve": 0.001012612
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.021401947,
+     "parse": 2.954953346,
+     "solve": 0.000369477
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 1,
+    "counts": {
+     "definite initializer violation": 2,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": [
+     "8174652301937721 pack",
+     "8174652301937721 pack"
+    ]
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 22,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 16,
+    "seconds": {
+     "optimize": 0.043897205,
+     "parse": 3.265430943,
+     "solve": 0.000598764
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "window",
+      "expected": "0",
+      "kind": "use",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "window_use<ttc::DestSection>@api.h:121",
+       "llk_pack<false, false, @llk_pack_tile_api.h:70",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "balance",
+      "expected": "1",
+      "kind": "drop",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "window_drop<ttc::DestSection>@api.h:133",
+       "llk_pack_dest_section_done<false>@llk_pack_common_api.h:140",
+       "tile_regs_release<false>@reg_api.h:107",
+       "kernel_main@add_compute.cpp:46",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "no_release": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.039573812,
+     "parse": 2.318233995,
+     "solve": 0.001050102
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.019137337,
+     "parse": 3.41439457,
+     "solve": 0.000347577
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 1,
+    "counts": {
+     "definite initializer violation": 1,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": [
+     "8174652301937721 pack"
+    ]
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 22,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 17,
+    "seconds": {
+     "optimize": 0.04327511,
+     "parse": 3.164584355,
+     "solve": 0.000547745
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "8",
+      "clause": "balance",
+      "expected": "0",
+      "kind": "exit",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "DestSection[0]",
+      "stack": [
+       "_start@trisck.cc:98"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "no_reserve": {
+  "unpack": {
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.049916814,
+     "parse": 2.221283643,
+     "solve": 0.001017722
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   },
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.024654849,
+     "parse": 2.961173213,
+     "solve": 0.000383846
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 9,
+    "hooks": 22,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 16,
+    "seconds": {
+     "optimize": 0.042563206,
+     "parse": 3.324466299,
+     "solve": 0.000498136
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "window",
+      "expected": "0",
+      "kind": "use",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "WritableTiles[16]",
+      "stack": [
+       "window_use<ttc::WritableTiles>@api.h:121",
+       "llk_pack<false, false, @llk_pack_tile_api.h:71",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "balance",
+      "expected": "1",
+      "kind": "close",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "WritableTiles[16]",
+      "stack": [
+       "window_close<ttc::WritableTiles>@api.h:127",
+       "false>@llk_io_pack.h:78",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 19,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "pop_too_many": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.073844449,
+     "parse": 2.978440125,
+     "solve": 0.004177954
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@llk_io_unpack.h:83 ne value@unknown"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "1",
+      "clause": "balance",
+      "expected": "2",
+      "kind": "close",
+      "path": [
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@llk_io_unpack.h:83 ne value@unknown"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_close<ttc::ReadableTiles>@api.h:127",
+       "llk_pop_tiles@llk_io_unpack.h:93",
+       "cb_pop_front@cb_api.h:76",
+       "kernel_main@add_compute.cpp:44",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.02224037,
+     "parse": 3.154364842,
+     "solve": 0.000376927
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.050016913,
+     "parse": 4.432701701,
+     "solve": 0.000607925
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "push_too_many": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 20,
+    "seconds": {
+     "optimize": 0.034811523,
+     "parse": 2.269194824,
+     "solve": 0.001050432
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@unknown ne 0",
+       "value@unknown ne 0",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@firmware_common.h:227 eq -128"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.021595725,
+     "parse": 3.046556973,
+     "solve": 0.000426136
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 18,
+    "seconds": {
+     "optimize": 0.044638208,
+     "parse": 2.619806499,
+     "solve": 0.000588665
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "1",
+      "clause": "balance",
+      "expected": "2",
+      "kind": "close",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "WritableTiles[16]",
+      "stack": [
+       "window_close<ttc::WritableTiles>@api.h:127",
+       "false>@llk_io_pack.h:78",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@llk_io_pack.h:44",
+       "4 eq value@cpack_common.h:819",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "split_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 35,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 22,
+    "seconds": {
+     "optimize": 0.032250854,
+     "parse": 2.233115043,
+     "solve": 0.00106885
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@llk_io_unpack.h:83 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@llk_io_unpack.h:83 uge 2"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 74,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.020685483,
+     "parse": 2.973755075,
+     "solve": 0.000358596
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.043084192,
+     "parse": 2.451684425,
+     "solve": 0.000588655
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "4 eq value@cpack_common.h:819",
+       "0 ne value@llk_io_pack.h:44",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ },
+ "wrong_cb_wait": {
+  "unpack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 31,
+    "hooks": 21,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "unpack",
+    "satisfied_sites": 18,
+    "seconds": {
+     "optimize": 0.023268822,
+     "parse": 3.237435532,
+     "solve": 0.000712244
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "window",
+      "expected": "0",
+      "kind": "use",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@unknown ne value@llk_io_unpack.h:83"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_use<ttc::ReadableTiles>@api.h:121",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@unknown ne value@llk_io_unpack.h:83"
+      ],
+      "slot": "condition",
+      "stack": [
+       "semaphore_post@ckernel.h:283",
+       "_llk_unpack_AB_<@llk_unpack_AB.h:271",
+       "llk_unpack_AB<@llk_unpack_AB_api.h:100",
+       "add_tiles<false>@eltwise_binary.h:268",
+       "kernel_main@add_compute.cpp:33",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "balance",
+      "expected": "1",
+      "kind": "close",
+      "path": [
+       "0 ne value@unknown",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:195",
+       "0 ne value@unknown",
+       "0 eq value@cunpack_common.h:166",
+       "0 ne value@unknown",
+       "value@firmware_common.h:227 eq -128",
+       "value@unknown ne value@llk_io_unpack.h:83",
+       "value@unknown ne value@llk_io_unpack.h:83"
+      ],
+      "slot": "ReadableTiles[1]",
+      "stack": [
+       "window_close<ttc::ReadableTiles>@api.h:127",
+       "llk_pop_tiles@llk_io_unpack.h:93",
+       "cb_pop_front@cb_api.h:76",
+       "kernel_main@add_compute.cpp:44",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 0,
+       "violated": 1
+      },
+      "verdict": "violated-on-all-states"
+     }
+    ],
+    "transfers": 66,
+    "variant": "8174652301937721"
+   }
+  },
+  "math": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 9,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "math",
+    "satisfied_sites": 9,
+    "seconds": {
+     "optimize": 0.022085541,
+     "parse": 4.215595436,
+     "solve": 0.000373267
+    },
+    "sites": [],
+    "transfers": 22,
+    "variant": "8174652301937721"
+   }
+  },
+  "pack": {
+   "current": {
+    "exit": 0,
+    "counts": {
+     "definite initializer violation": 0,
+     "possible initializer violation": 0,
+     "incomplete analysis": 0
+    },
+    "messages": []
+   },
+   "contract": {
+    "blocks": 11,
+    "hooks": 23,
+    "joined_blocks": 0,
+    "kernel": "add_compute",
+    "max_partitions": 1,
+    "opaque_calls": [],
+    "role": "pack",
+    "satisfied_sites": 19,
+    "seconds": {
+     "optimize": 0.091082192,
+     "parse": 3.866083571,
+     "solve": 0.000537205
+    },
+    "sites": [
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "llk_pack<false, false, @llk_pack_tile_api.h:72",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "program_packer_destination@cpack_common.h:873",
+       "_llk_pack_<@llk_pack.h:452",
+       "llk_pack<false, false, @llk_pack_tile_api.h:97",
+       "false>@pack.h:90",
+       "kernel_main@add_compute.cpp:40",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:85",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     },
+     {
+      "actual": "unset",
+      "clause": "assertion",
+      "expected": "1",
+      "kind": "assert",
+      "path": [
+       "value@cpack_common.h:819 eq 4",
+       "value@llk_io_pack.h:44 ne 0",
+       "-128 eq value@firmware_common.h:227"
+      ],
+      "slot": "condition",
+      "stack": [
+       "false>@llk_io_pack.h:89",
+       "cb_push_back@cb_api.h:132",
+       "kernel_main@add_compute.cpp:42",
+       "run_kernel@chlkc_list.h:38",
+       "_start@trisck.cc:94"
+      ],
+      "states": {
+       "satisfied": 0,
+       "silenced": 0,
+       "undecided": 1,
+       "violated": 0
+      },
+      "verdict": "undecided"
+     }
+    ],
+    "transfers": 23,
+    "variant": "8174652301937721"
+   }
+  }
+ }
+}

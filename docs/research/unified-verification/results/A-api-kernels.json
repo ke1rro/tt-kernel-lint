@@ -1,0 +1,3898 @@
+[
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "copy_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "mul_init(0, 0);",
+   "mul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);",
+   "mul_init(0, 11);",
+   "mul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);",
+   "mul_init(0, 1);",
+   "mul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);",
+   "mul_init(0, 5);",
+   "mul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_rows_init(0, 0);",
+   "add_tiles_bcast_rows(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_rows_init(0, 11);",
+   "add_tiles_bcast_rows(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_rows_init(0, 1);",
+   "add_tiles_bcast_rows(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_rows_init(0, 5);",
+   "add_tiles_bcast_rows(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_scalar_init(0, 0);",
+   "add_tiles_bcast_scalar(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_scalar_init(0, 11);",
+   "add_tiles_bcast_scalar(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_scalar_init(0, 1);",
+   "add_tiles_bcast_scalar(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_scalar_init(0, 5);",
+   "add_tiles_bcast_scalar(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);",
+   "unary_bcast_uninit<BroadcastType::COL>(0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "unary_bcast_init<BroadcastType::COL>(11);",
+   "unary_bcast<BroadcastType::COL>(11, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:InputFormatA"
+   ],
+   [
+    2,
+    "field:OutputFormatA"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "unary_bcast_init<BroadcastType::COL>(1);",
+   "unary_bcast<BroadcastType::COL>(1, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:InputFormatA"
+   ],
+   [
+    2,
+    "field:OutputFormatA"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "unary_bcast_init<BroadcastType::COL>(5);",
+   "unary_bcast<BroadcastType::COL>(5, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:NumFacesA"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [
+   [
+    1,
+    "_llk_unpack_A_init_@llk_unpack_A.h:287"
+   ]
+  ],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "transpose",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "transpose_init(0);",
+   "transpose_tile(0, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:OperationUnpackUnary::AccumulateToDest"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 0, 0);",
+   "matmul_init(0, 0);",
+   "matmul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 11, 0);",
+   "matmul_init(0, 11);",
+   "matmul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 1, 0);",
+   "matmul_init(0, 1);",
+   "matmul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 5, 0);",
+   "matmul_init(0, 5);",
+   "matmul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0); reconfig_full_operand(0, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0); reconfig_full_operand(11, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0); reconfig_full_operand(1, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0); reconfig_full_operand(5, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "tilize",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "tilize_then_copy",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "pack_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(0, 0); copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(11, 11); copy_init(11);",
+   "copy_tile(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(1, 1); copy_init(1);",
+   "copy_tile(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(5, 5); copy_init(5);",
+   "copy_tile(5, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    4,
+    "field:NumFacesA"
+   ],
+   [
+    4,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(0, 0); add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(11, 11); add_init(11, 11);",
+   "add_tiles(11, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(1, 1); add_init(1, 1);",
+   "add_tiles(1, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(5, 5); add_init(5, 5);",
+   "add_tiles(5, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    4,
+    "field:NumFacesA"
+   ],
+   [
+    4,
+    "field:NumFacesB"
+   ],
+   [
+    4,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "copy_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "mul_init(0, 0);",
+   "mul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);",
+   "mul_init(0, 11);",
+   "mul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);",
+   "mul_init(0, 1);",
+   "mul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);",
+   "mul_init(0, 5);",
+   "mul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_rows_init(0, 0);",
+   "add_tiles_bcast_rows(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_rows_init(0, 11);",
+   "add_tiles_bcast_rows(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_rows_init(0, 1);",
+   "add_tiles_bcast_rows(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_rows_init(0, 5);",
+   "add_tiles_bcast_rows(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_scalar_init(0, 0);",
+   "add_tiles_bcast_scalar(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_scalar_init(0, 11);",
+   "add_tiles_bcast_scalar(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_scalar_init(0, 1);",
+   "add_tiles_bcast_scalar(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_scalar_init(0, 5);",
+   "add_tiles_bcast_scalar(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);",
+   "unary_bcast_uninit<BroadcastType::COL>(0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "unary_bcast_init<BroadcastType::COL>(11);",
+   "unary_bcast<BroadcastType::COL>(11, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:Format"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "unary_bcast_init<BroadcastType::COL>(1);",
+   "unary_bcast<BroadcastType::COL>(1, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:Format"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "unary_bcast_init<BroadcastType::COL>(5);",
+   "unary_bcast<BroadcastType::COL>(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "transpose",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "transpose_init(0);",
+   "transpose_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 0, 0);",
+   "matmul_init(0, 0);",
+   "matmul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 11, 0);",
+   "matmul_init(0, 11);",
+   "matmul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 1, 0);",
+   "matmul_init(0, 1);",
+   "matmul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 5, 0);",
+   "matmul_init(0, 5);",
+   "matmul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0); reconfig_full_operand(0, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0); reconfig_full_operand(11, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0); reconfig_full_operand(1, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0); reconfig_full_operand(5, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "tilize",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "tilize_then_copy",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "pack_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(0, 0); copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(11, 11); copy_init(11);",
+   "copy_tile(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(1, 1); copy_init(1);",
+   "copy_tile(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(5, 5); copy_init(5);",
+   "copy_tile(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(0, 0); add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(11, 11); add_init(11, 11);",
+   "add_tiles(11, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(1, 1); add_init(1, 1);",
+   "add_tiles(1, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(5, 5); add_init(5, 5);",
+   "add_tiles(5, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "copy_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "mul_init(0, 0);",
+   "mul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);",
+   "mul_init(0, 11);",
+   "mul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);",
+   "mul_init(0, 1);",
+   "mul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);",
+   "mul_init(0, 5);",
+   "mul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_rows_init(0, 0);",
+   "add_tiles_bcast_rows(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_rows_init(0, 11);",
+   "add_tiles_bcast_rows(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_rows_init(0, 1);",
+   "add_tiles_bcast_rows(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_rows_init(0, 5);",
+   "add_tiles_bcast_rows(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_scalar_init(0, 0);",
+   "add_tiles_bcast_scalar(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_scalar_init(0, 11);",
+   "add_tiles_bcast_scalar(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_scalar_init(0, 1);",
+   "add_tiles_bcast_scalar(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_scalar_init(0, 5);",
+   "add_tiles_bcast_scalar(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);",
+   "unary_bcast_uninit<BroadcastType::COL>(0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "unary_bcast_init<BroadcastType::COL>(11);",
+   "unary_bcast<BroadcastType::COL>(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "unary_bcast_init<BroadcastType::COL>(1);",
+   "unary_bcast<BroadcastType::COL>(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "unary_bcast_init<BroadcastType::COL>(5);",
+   "unary_bcast<BroadcastType::COL>(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "transpose",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "transpose_init(0);",
+   "transpose_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 0, 0);",
+   "matmul_init(0, 0);",
+   "matmul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 11, 0);",
+   "matmul_init(0, 11);",
+   "matmul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 1, 0);",
+   "matmul_init(0, 1);",
+   "matmul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 5, 0);",
+   "matmul_init(0, 5);",
+   "matmul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0); reconfig_full_operand(0, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0); reconfig_full_operand(11, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0); reconfig_full_operand(1, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0); reconfig_full_operand(5, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "tilize",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "tilize_then_copy",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "pack_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(0, 0); copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(11, 11); copy_init(11);",
+   "copy_tile(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(1, 1); copy_init(1);",
+   "copy_tile(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(5, 5); copy_init(5);",
+   "copy_tile(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(0, 0); add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(11, 11); add_init(11, 11);",
+   "add_tiles(11, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(1, 1); add_init(1, 1);",
+   "add_tiles(1, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(5, 5); add_init(5, 5);",
+   "add_tiles(5, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "copy_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "mul_init(0, 0);",
+   "mul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);",
+   "mul_init(0, 11);",
+   "mul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);",
+   "mul_init(0, 1);",
+   "mul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_then_mul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);",
+   "mul_init(0, 5);",
+   "mul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_rows_init(0, 0);",
+   "add_tiles_bcast_rows(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_rows_init(0, 11);",
+   "add_tiles_bcast_rows(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_rows_init(0, 1);",
+   "add_tiles_bcast_rows(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_rows_init(0, 5);",
+   "add_tiles_bcast_rows(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_scalar_init(0, 0);",
+   "add_tiles_bcast_scalar(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_scalar_init(0, 11);",
+   "add_tiles_bcast_scalar(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_scalar_init(0, 1);",
+   "add_tiles_bcast_scalar(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_scalar_init(0, 5);",
+   "add_tiles_bcast_scalar(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);",
+   "unary_bcast_uninit<BroadcastType::COL>(0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "unary_bcast_init<BroadcastType::COL>(11);",
+   "unary_bcast<BroadcastType::COL>(11, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:InputFormatA"
+   ],
+   [
+    2,
+    "field:OutputFormatA"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "unary_bcast_init<BroadcastType::COL>(1);",
+   "unary_bcast<BroadcastType::COL>(1, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:InputFormatA"
+   ],
+   [
+    2,
+    "field:OutputFormatA"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "unary_bcast_init<BroadcastType::COL>(5);",
+   "unary_bcast<BroadcastType::COL>(5, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:NumFacesA"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [
+   [
+    1,
+    "_llk_unpack_A_init_@llk_unpack_A.h:310"
+   ]
+  ],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "transpose",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "transpose_init(0);",
+   "transpose_tile(0, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:OperationUnpackUnary::AccumulateToDest"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 0, 0);",
+   "matmul_init(0, 0);",
+   "matmul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 11, 0);",
+   "matmul_init(0, 11);",
+   "matmul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 1, 0);",
+   "matmul_init(0, 1);",
+   "matmul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "matmul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 5, 0);",
+   "matmul_init(0, 5);",
+   "matmul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0); reconfig_full_operand(0, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0); reconfig_full_operand(11, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0); reconfig_full_operand(1, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "reduce_row",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0); reconfig_full_operand(5, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "tilize",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "tilize_then_copy",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "pack_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(0, 0); copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(11, 11); copy_init(11);",
+   "copy_tile(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(1, 1); copy_init(1);",
+   "copy_tile(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(5, 5); copy_init(5);",
+   "copy_tile(5, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    4,
+    "field:NumFacesA"
+   ],
+   [
+    4,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(0, 0); add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(11, 11); add_init(11, 11);",
+   "add_tiles(11, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(1, 1); add_init(1, 1);",
+   "add_tiles(1, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "unpack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(5, 5); add_init(5, 5);",
+   "add_tiles(5, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    4,
+    "field:NumFacesA"
+   ],
+   [
+    4,
+    "field:NumFacesB"
+   ],
+   [
+    4,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "copy_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "mul_init(0, 0);",
+   "mul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);",
+   "mul_init(0, 11);",
+   "mul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);",
+   "mul_init(0, 1);",
+   "mul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_then_mul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);",
+   "mul_init(0, 5);",
+   "mul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_rows_init(0, 0);",
+   "add_tiles_bcast_rows(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_rows_init(0, 11);",
+   "add_tiles_bcast_rows(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_rows_init(0, 1);",
+   "add_tiles_bcast_rows(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_rows",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_rows_init(0, 5);",
+   "add_tiles_bcast_rows(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_scalar_init(0, 0);",
+   "add_tiles_bcast_scalar(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_scalar_init(0, 11);",
+   "add_tiles_bcast_scalar(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_scalar_init(0, 1);",
+   "add_tiles_bcast_scalar(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_scalar_init(0, 5);",
+   "add_tiles_bcast_scalar(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);",
+   "unary_bcast_uninit<BroadcastType::COL>(0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "unary_bcast_init<BroadcastType::COL>(11);",
+   "unary_bcast<BroadcastType::COL>(11, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:Format"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "unary_bcast_init<BroadcastType::COL>(1);",
+   "unary_bcast<BroadcastType::COL>(1, 0, 0);"
+  ],
+  "sanitizer": [
+   [
+    2,
+    "field:Format"
+   ],
+   [
+    2,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "unary_bcast_init<BroadcastType::COL>(5);",
+   "unary_bcast<BroadcastType::COL>(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "transpose",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "transpose_init(0);",
+   "transpose_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 0, 0);",
+   "matmul_init(0, 0);",
+   "matmul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 11, 0);",
+   "matmul_init(0, 11);",
+   "matmul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 1, 0);",
+   "matmul_init(0, 1);",
+   "matmul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "matmul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 5, 0);",
+   "matmul_init(0, 5);",
+   "matmul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0); reconfig_full_operand(0, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0); reconfig_full_operand(11, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0); reconfig_full_operand(1, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "reduce_row",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0); reconfig_full_operand(5, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "tilize",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "tilize_then_copy",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "pack_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(0, 0); copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(11, 11); copy_init(11);",
+   "copy_tile(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(1, 1); copy_init(1);",
+   "copy_tile(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(5, 5); copy_init(5);",
+   "copy_tile(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(0, 0); add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(11, 11); add_init(11, 11);",
+   "add_tiles(11, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(1, 1); add_init(1, 1);",
+   "add_tiles(1, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "math",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(5, 5); add_init(5, 5);",
+   "add_tiles(5, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "copy_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "mul_init(0, 0);",
+   "mul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_init(0, 11);",
+   "add_tiles(0, 11, 0, 0, 0);",
+   "mul_init(0, 11);",
+   "mul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_init(0, 1);",
+   "add_tiles(0, 1, 0, 0, 0);",
+   "mul_init(0, 1);",
+   "mul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_then_mul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_init(0, 5);",
+   "add_tiles(0, 5, 0, 0, 0);",
+   "mul_init(0, 5);",
+   "mul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_rows_init(0, 0);",
+   "add_tiles_bcast_rows(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_rows_init(0, 11);",
+   "add_tiles_bcast_rows(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_rows_init(0, 1);",
+   "add_tiles_bcast_rows(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_rows",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_rows_init(0, 5);",
+   "add_tiles_bcast_rows(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_bcast_scalar_init(0, 0);",
+   "add_tiles_bcast_scalar(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "add_bcast_scalar_init(0, 11);",
+   "add_tiles_bcast_scalar(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "add_bcast_scalar_init(0, 1);",
+   "add_tiles_bcast_scalar(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_bcast_scalar",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "add_bcast_scalar_init(0, 5);",
+   "add_tiles_bcast_scalar(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);",
+   "unary_bcast_uninit<BroadcastType::COL>(0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "unary_bcast_init<BroadcastType::COL>(0);",
+   "unary_bcast<BroadcastType::COL>(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0);",
+   "unary_bcast_init<BroadcastType::COL>(11);",
+   "unary_bcast<BroadcastType::COL>(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0);",
+   "unary_bcast_init<BroadcastType::COL>(1);",
+   "unary_bcast<BroadcastType::COL>(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "unary_bcast_col_other_srcb",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0);",
+   "unary_bcast_init<BroadcastType::COL>(5);",
+   "unary_bcast<BroadcastType::COL>(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "transpose",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "transpose_init(0);",
+   "transpose_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 0, 0);",
+   "matmul_init(0, 0);",
+   "matmul_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 11, 0);",
+   "matmul_init(0, 11);",
+   "matmul_tiles(0, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 1, 0);",
+   "matmul_init(0, 1);",
+   "matmul_tiles(0, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "matmul",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup<SrcOrder::Reverse>(0, 5, 0);",
+   "matmul_init(0, 5);",
+   "matmul_tiles(0, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0); reconfig_full_operand(0, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 0, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 11, 0); reconfig_full_operand(11, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 11, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 1, 0); reconfig_full_operand(1, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "reduce_row",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 5, 0); reconfig_full_operand(5, 0);",
+   "reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0);",
+   "reduce_tile<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 5, 0, 0, 0);",
+   "reduce_uninit();"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "tilize",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "tilize_then_copy",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "tilize_init(0, 2, 0);",
+   "tilize_block(0, 2, 0);",
+   "tilize_uninit(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "pack_tile",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0); pack_tile(0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(0, 0); copy_init(0);",
+   "copy_tile(0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(11, 11); copy_init(11);",
+   "copy_tile(11, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(1, 1); copy_init(1);",
+   "copy_tile(1, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "copy_a_reconfigure_copy_b",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0);",
+   "copy_init(0);",
+   "copy_tile(0, 0, 0);",
+   "reconfig_full_operand(5, 5); copy_init(5);",
+   "copy_tile(5, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "same_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(0, 0); add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_other_family_format",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(11, 11); add_init(11, 11);",
+   "add_tiles(11, 11, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_bfp8",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(1, 1); add_init(1, 1);",
+   "add_tiles(1, 1, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "thread": "pack",
+  "kernel": "add_reconfigure_add",
+  "operands": "b_one_face",
+  "steps": [
+   "compute_kernel_hw_startup(0, 0, 0);",
+   "add_init(0, 0);",
+   "add_tiles(0, 0, 0, 0, 0);",
+   "reconfig_full_operand(5, 5); add_init(5, 5);",
+   "add_tiles(5, 5, 0, 0, 0);"
+  ],
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ }
+]

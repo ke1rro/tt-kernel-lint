@@ -1,0 +1,632 @@
+diff --git a/src/common.cpp b/src/common.cpp
+index 380712c..411b791 100644
+--- a/src/common.cpp
++++ b/src/common.cpp
+@@ -6,6 +6,9 @@
+ #include <stdarg.h>
+ #include <sys/stat.h>
+ #include "common.h"
++#ifndef TTSIM_RV64_SYSTEM
++#include "trace.h"
++#endif
+
+ const char *ttsim_error_category_name(TTSimErrorCategory category) {
+     switch (category) {
+@@ -62,5 +65,8 @@ void ttsim_error(TTSimErrorCategory category, const char *func, const char *fmt,
+     }
+     va_end(args2);
+     va_end(args);
++#ifndef TTSIM_RV64_SYSTEM
++    trace_exit(); // _Exit does not flush
++#endif
+     _Exit(1);
+ }
+diff --git a/src/libttsim.cpp b/src/libttsim.cpp
+index ce47163..89c5f7e 100644
+--- a/src/libttsim.cpp
++++ b/src/libttsim.cpp
+@@ -7,6 +7,7 @@
+ // The API/ABI contract and compatibility policy are documented in docs/libttsim_api.md.
+ #include "sim.h"
+ #include "pcie.h"
++#include "trace.h"
+
+ #define API_EXPORT __attribute((visibility("default")))
+
+@@ -75,6 +76,7 @@ extern "C" API_EXPORT void libttsim_init() {
+     TTSIM_VERIFY(!s_ttsim_running, ConfigurationError, "sim is already running");
+     ttsim_init();
+     pcie_init();
++    trace_init();
+     s_ttsim_running = true;
+ }
+
+@@ -82,6 +84,7 @@ extern "C" API_EXPORT void libttsim_exit() {
+     FpEnvGuard fpenv_guard;
+     TTSIM_VERIFY(s_ttsim_running, ConfigurationError, "sim is not running");
+     ttsim_exit();
++    trace_exit();
+     s_ttsim_running = false;
+ }
+
+@@ -266,7 +269,13 @@ static void clock_current_chip() {
+                     uint32_t inst_rd_ptr = p_tensix->inst_rd_ptr[pipe];
+                     if (inst_rd_ptr != p_tensix->inst_wr_ptr[pipe]) {
+                         uint32_t inst = p_tensix->inst[pipe][inst_rd_ptr];
++                        if (g_trace_on) [[unlikely]] {
++                            trace_dequeue(tile_id, pipe, inst_rd_ptr, inst);
++                        }
+                         if (tensix_decode_and_execute(p_tensix, pipe, inst)) {
++                            if (g_trace_on) [[unlikely]] {
++                                trace_executed(tile_id, pipe, inst);
++                            }
+                             any_tensix = true;
+                             p_tensix->inst_origin_count[pipe][p_tensix->inst_origin[pipe][inst_rd_ptr]]--;
+                             inst_rd_ptr = (inst_rd_ptr + 1) % TENSIX_INST_FIFO_SIZE;
+diff --git a/src/riscv_impl.h b/src/riscv_impl.h
+index 9cc4773..06068ca 100644
+--- a/src/riscv_impl.h
++++ b/src/riscv_impl.h
+@@ -17,6 +17,9 @@
+ #include "rv64_vector.h"
+ #else
+ #include "sim.h"
++#if XLEN == 32
++#include "trace.h"
++#endif
+ #endif
+ #include "riscv_defines.h"
+ #if (TT_ARCH_VERSION >= 1) && (XLEN == 32)
+@@ -708,6 +711,11 @@ template<class T> static bool RV_XLEN_PREFIX(mem_wr)(RiscvHartState *p_hart, uin
+     TTSIM_VERIFY(!(addr & (size - 1)), NonContractualBehavior, "unaligned addr=0x%llx size=%d", uint64_t(addr), size);
+     if (addr < p_hart->sram_size) {
+         mem_wr<T>(&p_hart->p_sram[addr], data);
++#if XLEN == 32
++        if (g_trace_on && (addr - g_trace_mark_addr < 16) && (p_hart->tile_type == 'T')) [[unlikely]] {
++            trace_marker(p_hart->tile_id, p_hart->riscv_id, uint32_t(data));
++        }
++#endif
+         dcache_access(p_hart, addr, true);
+         return true;
+     }
+@@ -1006,6 +1014,15 @@ static void RV_XLEN_PREFIX(jalr)(RiscvHartState *p_hart, uint32_t inst) {
+         p_hart->x_regs[r_dst] = pc_plus_4;
+     }
+     uint_xlen_t pc = pc_plus_4 - 4;
++#if XLEN == 32
++    if (g_trace_on && (p_hart->tile_type == 'T')) [[unlikely]] {
++        if (r_dst == 1) {
++            trace_call(p_hart->tile_id, p_hart->riscv_id, pc);
++        } else if ((r_dst == 0) && (r_src == 1)) {
++            trace_return(p_hart->tile_id, p_hart->riscv_id);
++        }
++    }
++#endif
+     branch_taken(p_hart, pc, target_pc);
+ }
+
+@@ -1027,6 +1044,11 @@ static void RV_XLEN_PREFIX(jal)(RiscvHartState *p_hart, uint32_t inst) {
+     uint_xlen_t target_pc = pc + imm;
+ #if XLEN == 32
+     TTSIM_VERIFY(!(target_pc & 3), UndefinedBehavior, "unaligned target_pc=0x%llx", uint64_t(target_pc));
++#endif
++#if XLEN == 32
++    if (g_trace_on && (r_dst == 1) && (p_hart->tile_type == 'T')) [[unlikely]] {
++        trace_call(p_hart->tile_id, p_hart->riscv_id, pc);
++    }
+ #endif
+     branch_taken(p_hart, pc, target_pc);
+ }
+@@ -1216,6 +1238,11 @@ static void RV_XLEN_PREFIX(ecall_ebreak)(RiscvHartState *p_hart, uint32_t inst)
+         rv64_sys_raise(p_hart, EXC_ILLEGAL_INST, inst);
+     }
+ #else
++#if XLEN == 32
++    if (g_trace_on && (inst == 0x00100073) && (p_hart->tile_type == 'T')) [[unlikely]] {
++        trace_write("EBR", p_hart->tile_id, p_hart->riscv_id, 0, -1, 0, 0, 0);
++    }
++#endif
+     if (inst == 0x73) {
+         TTSIM_ERROR(UnsupportedFunctionality, "ecall"); // pauses the core for a debugger, as EBREAK does
+ #if XLEN == 64
+@@ -2149,6 +2176,11 @@ void RV_XLEN_PREFIX(step)(RiscvHartState *p_hart) {
+         inst = mem_rd<uint32_t>(&p_hart->p_sram[pc]);
+     }
+     p_hart->pc = pc + 4; // faster to do this here; requires some fixes downstream for instructions that reference PC
++#if XLEN == 32
++    if (g_trace_on && (p_hart->tile_type == 'T')) [[unlikely]] {
++        trace_step(p_hart->tile_id, p_hart->riscv_id, pc);
++    }
++#endif
+
+     if ((inst & 3) == 3) [[likely]] { // RISCV
+         uint32_t opcode = ((inst >> 2) & 31) | ((inst & 0x7000) >> 7);
+diff --git a/src/rules.py b/src/rules.py
+index e290197..8f328c1 100644
+--- a/src/rules.py
++++ b/src/rules.py
+@@ -86,7 +86,7 @@ def rules(ctx):
+                 f'-I_out/{chip}',
+             ]
+
+-            c_files = ['libttsim.cpp', 'pcie.cpp', 'common.cpp', 'rv32.cpp', 'tensix.cpp', 'tile.cpp']
++            c_files = ['libttsim.cpp', 'pcie.cpp', 'common.cpp', 'rv32.cpp', 'tensix.cpp', 'tile.cpp', 'trace.cpp']
+
+             o_files = []
+             for file in c_files:
+diff --git a/src/tensix.cpp b/src/tensix.cpp
+index 098bb70..c42e0e3 100644
+--- a/src/tensix.cpp
++++ b/src/tensix.cpp
+@@ -9,6 +9,7 @@
+ #include "sim.h"
+ #include "simd.h"
+ #include "tensix_decode.h" // generated
++#include "trace.h"
+ #include <algorithm>
+
+ #define IS_TENSIX_NOP(inst) (bits<31,24>(inst) == TENSIX_OPCODE_NOP)
+@@ -56,6 +57,10 @@ static void tensix_push_inst_fifo(TensixState *p_tensix, uint32_t pipe, uint32_t
+     uint32_t inst_wr_ptr = p_tensix->inst_wr_ptr[pipe];
+     p_tensix->inst[pipe][inst_wr_ptr] = inst;
+     p_tensix->inst_origin[pipe][inst_wr_ptr] = origin;
++    if (g_trace_on) [[unlikely]] {
++        trace_enqueue(p_tensix->tile_id, pipe, inst_wr_ptr,
++            p_tensix->mop[pipe].busy ? 'M' : p_tensix->replay_play_left[pipe] ? 'Y' : 'P');
++    }
+     p_tensix->inst_origin_count[pipe][origin]++;
+     inst_wr_ptr = (inst_wr_ptr + 1) % TENSIX_INST_FIFO_SIZE;
+     p_tensix->inst_wr_ptr[pipe] = inst_wr_ptr;
+@@ -70,6 +75,9 @@ static void replay_expander(TensixState *p_tensix, uint32_t pipe, uint32_t inst)
+         TTSIM_VERIFY((bits<31,24>(inst) != TENSIX_OPCODE_REPLAY), UndefinedBehavior,
+             "nested REPLAY instruction loaded inside a REPLAY buffer: inst=0x%x", inst);
+         uint32_t index = p_tensix->replay_index[pipe];
++        if (g_trace_on) [[unlikely]] {
++            trace_write("RPL", p_tensix->tile_id, pipe, index, -1, p_tensix->replay_buf[pipe][index], inst, 0xFFFFFFFF);
++        }
+         p_tensix->replay_buf[pipe][index] = inst;
+         p_tensix->replay_index[pipe] = index + 1;
+         p_tensix->replay_left[pipe]--;
+@@ -125,6 +133,9 @@ static void replay_expander(TensixState *p_tensix, uint32_t pipe, uint32_t inst)
+
+ static void mop_cfg(TensixState *p_tensix, uint32_t pipe, uint32_t inst) {
+     TTSIM_VERIFY(!(inst & 0xFF0000), NonContractualBehavior, "MOP_CFG inst=0x%x", inst); // unused bits in encoding
++    if (g_trace_on) [[unlikely]] {
++        trace_write("MPZ", p_tensix->tile_id, pipe, 0, -1, p_tensix->mop_zmask_hi16[pipe], bits<15,0>(inst), 0xFFFF);
++    }
+     p_tensix->mop_zmask_hi16[pipe] = bits<15,0>(inst);
+ }
+
+@@ -345,6 +356,9 @@ bool tensix_can_push_inst(const TensixState *p_tensix, uint32_t pipe, bool bypas
+ }
+
+ void tensix_push_inst(TensixState *p_tensix, uint32_t pipe, uint32_t inst, bool bypass_mop_expander) {
++    if (g_trace_on) [[unlikely]] {
++        trace_push(p_tensix->tile_id, pipe);
++    }
+     if (bypass_mop_expander) {
+         // RISCV B's pushes join the thread after its MOP Expander, RISCV T's before it, so while RISCV T can push, RISCV
+         // B's can overtake RISCV T's queued instructions or meet one at the mux and drop it
+@@ -498,6 +512,14 @@ uint32_t tensix_cfg_rd32(TensixState *p_tensix, uint32_t bank, uint32_t offset)
+ }
+
+ void tensix_cfg_wr32(TensixState *p_tensix, uint32_t bank, uint32_t offset, uint32_t data) {
++    if (g_trace_on) [[unlikely]] {
++        if (uint32_t *const p_shadow = trace_cfg_shadow(p_tensix->tile_id, bank, offset / 4)) {
++            // thread 3 = issued by a RISC store or the NoC, not by a Tensix thread; see the hart column
++            const uint32_t thread = g_trace_origin.inst ? ((g_trace_origin.hart == RV32_ID_BRISC) ? 0 : g_trace_origin.hart - RV32_ID_TRISC0) : 3;
++            trace_write("CFG", p_tensix->tile_id, thread, offset / 4, int32_t(bank), *p_shadow, data, g_trace_mask);
++            *p_shadow = data;
++        }
++    }
+ #if TT_ARCH_VERSION == 0
+     TensixTile *p_tile = &g_t_tiles[p_tensix->tile_id];
+ #endif
+@@ -3942,6 +3964,11 @@ TENSIX_EXECUTE_SETGPR() {
+     TTSIM_VERIFY(!set_signals_mode, UnsupportedFunctionality, "set_signals_mode=%d", set_signals_mode);
+     uint32_t data = payload_sig_sel | (payload_sig_sel_size << 14);
+
++    if (g_trace_on) [[unlikely]] {
++        const uint32_t old_value = p_tensix->dma_regs[pipe][reg];
++        const uint32_t mask = hi ? 0xFFFF0000 : 0xFFFF;
++        trace_write("GPR", p_tensix->tile_id, pipe, reg, -1, old_value, (old_value & ~mask) | (hi ? data << 16 : data), mask);
++    }
+     if (hi) {
+         p_tensix->dma_regs[pipe][reg] = (p_tensix->dma_regs[pipe][reg] & 0xFFFF) | (data << 16);
+     } else {
+@@ -5324,6 +5351,11 @@ TENSIX_EXECUTE_SFPCONFIG() {
+
+     uint32_t mask = p_tensix->cc_en ? p_tensix->cc : 0xFFFFFFFF;
+     TTSIM_VERIFY(mask == 0xFFFFFFFF, UnsupportedFunctionality, "not all lanes enabled: mask=0x%x", mask);
++    if (g_trace_on) [[unlikely]] {
++        const uint32_t old_value = (config_dest == 15) ? p_tensix->lane_config[0] : p_tensix->l_regs[config_dest][0];
++        const uint32_t new_value = !(instr_mod1 & 1) ? p_tensix->l_regs[0][0] : (config_dest == 11) ? 0xBF800000 : imm16_math;
++        trace_write("SFC", p_tensix->tile_id, pipe, config_dest, -1, old_value, new_value, 0xFFFFFFFF);
++    }
+     switch (config_dest) {
+         case 0 ... 3:
+             TTSIM_VERIFY(!instr_mod1, UnsupportedFunctionality, "config_dest=%d instr_mod1=%d", config_dest, instr_mod1);
+@@ -5823,6 +5855,10 @@ TENSIX_EXECUTE_SEMINIT() {
+         "sem_sel=0x%x: after this thread's SEMWAIT on it, whose block mask 0x%x lacks B1", sem_sel, p_tensix->wait_block[pipe]);
+     TTSIM_VERIFY(init_value <= max_value, NonContractualBehavior, "init_value=%d is greater than max_value=%d", init_value, max_value);
+
++    if (g_trace_on) [[unlikely]] {
++        trace_write("SMI", p_tensix->tile_id, pipe, sem_index, -1, p_tensix->sem[sem_index] | (p_tensix->sem_max[sem_index] << 8),
++            init_value | (max_value << 8), 0xFFFF);
++    }
+     p_tensix->sem[sem_index] = init_value;
+     p_tensix->sem_max[sem_index] = max_value;
+     return true;
+@@ -5837,6 +5873,9 @@ TENSIX_EXECUTE_SEMPOST() {
+
+     TTSIM_VERIFY(p_tensix->sem[sem_index] < p_tensix->sem_max[sem_index], NonContractualBehavior,
+         "sem=%d sem_max=%d", p_tensix->sem[sem_index], p_tensix->sem_max[sem_index]);
++    if (g_trace_on) [[unlikely]] {
++        trace_write("SMP", p_tensix->tile_id, pipe, sem_index, -1, p_tensix->sem[sem_index], p_tensix->sem[sem_index] + 1, 0xFF);
++    }
+     p_tensix->sem[sem_index]++;
+     return true;
+ }
+@@ -5849,6 +5888,9 @@ TENSIX_EXECUTE_SEMGET() {
+         "sem_sel=0x%x: after this thread's SEMWAIT on it, whose block mask 0x%x lacks B1", sem_sel, p_tensix->wait_block[pipe]);
+
+     TTSIM_VERIFY(p_tensix->sem[sem_index], NonContractualBehavior, "sem=%d sem_max=%d", p_tensix->sem[sem_index], p_tensix->sem_max[sem_index]);
++    if (g_trace_on) [[unlikely]] {
++        trace_write("SMG", p_tensix->tile_id, pipe, sem_index, -1, p_tensix->sem[sem_index], p_tensix->sem[sem_index] - 1, 0xFF);
++    }
+     p_tensix->sem[sem_index]--;
+     return true;
+ }
+@@ -5932,6 +5974,12 @@ TENSIX_EXECUTE_SETC16() {
+ #endif
+     TTSIM_VERIFY(setc16_reg < TENSIX_THD_STATE_SIZE, NonContractualBehavior, "setc16_reg=%d", setc16_reg);
+
++    if (g_trace_on) [[unlikely]] {
++        if (uint32_t *const p_shadow = trace_thread_shadow(p_tensix->tile_id, pipe, setc16_reg)) {
++            trace_write("THD", p_tensix->tile_id, pipe, setc16_reg, -1, *p_shadow, setc16_value, 0xFFFF);
++            *p_shadow = setc16_value;
++        }
++    }
+     // Note that there's no way to read these back, so we don't apply the THREAD_CFG*_REG_MASK at present
+     switch (setc16_reg) {
+ #define THREAD_CFG_REG_WR(i) case i: p_tensix->thread[pipe].thread_cfg##i = setc16_value; break;
+@@ -5956,7 +6004,9 @@ static bool tensix_execute_rmwcib(TensixState *p_tensix, uint32_t pipe, uint32_t
+     uint32_t state_id = get_state_id(p_tensix, pipe);
+     uint32_t value = tensix_cfg_rd32(p_tensix, state_id, 4 * cfg_reg_addr);
+     value = (value & ~mask) | (data & mask);
++    g_trace_mask = mask;
+     tensix_cfg_wr32(p_tensix, state_id, 4 * cfg_reg_addr, value);
++    g_trace_mask = 0xFFFFFFFF;
+     return true;
+ }
+
+diff --git a/src/tile.cpp b/src/tile.cpp
+index 36862d7..39040a7 100644
+--- a/src/tile.cpp
++++ b/src/tile.cpp
+@@ -3,6 +3,7 @@
+
+ // Per-tile infrastructure: tile init, NOC routing, TDMA, Ethernet, DRAM, debug/config registers.
+ #include "sim.h"
++#include "trace.h"
+ #include "riscv_defines.h"
+ #include "topology.h"
+ #include "eth_fw_blob.h" // generated
+@@ -1844,6 +1845,10 @@ static void tensix_mop_cfg_wr32(uint32_t tile_id, uint32_t riscv_id, uint32_t of
+             // instructions that MOP has still to emit, and the loop counts of a MOP taken after it; ttsim copies the
+             // configuration as it takes each MOP. Software waits on MOP sync first and uses that load's result: a later
+             // store can pass a load whose result nothing uses
++            if (g_trace_on) [[unlikely]] {
++                trace_write("MOP", tile_id, pipe, TENSIX_MOP_CFG_LOOP_INDEX(offset), -1,
++                    p_tile->tensix[tensix_id].mop_cfg[pipe][TENSIX_MOP_CFG_LOOP_INDEX(offset)], data, 0xFFFFFFFF);
++            }
+             p_tile->tensix[tensix_id].mop_cfg[pipe][TENSIX_MOP_CFG_LOOP_INDEX(offset)] = data;
+             break;
+         default:
+@@ -1893,6 +1898,10 @@ static void tensix_regfile_wr32(uint32_t tile_id, uint32_t riscv_id, uint32_t of
+     TTSIM_ASSERT(!(offset & 3), "misaligned offset=0x%x", offset);
+     TENSIX_REGFILE_SWITCH(offset) {
+         TENSIX_REGFILE_GPR_CASES()
++            if (g_trace_on) [[unlikely]] {
++                trace_write("GPR", tile_id, pipe, TENSIX_REGFILE_GPR_INDEX(offset), -1,
++                    p_tile->tensix[tensix_id].dma_regs[pipe][TENSIX_REGFILE_GPR_INDEX(offset)], data, 0xFFFFFFFF);
++            }
+             p_tile->tensix[tensix_id].dma_regs[pipe][TENSIX_REGFILE_GPR_INDEX(offset)] = data;
+             break;
+         default:
+@@ -1979,6 +1988,10 @@ static bool tensix_pc_buf_wr32(uint32_t tile_id, uint32_t riscv_id, uint32_t off
+             uint32_t sem_index = TENSIX_PC_BUF_SEMAPHORE_INDEX(offset);
+             TTSIM_ASSERT(sem_index < std::size(p_tile->tensix[tensix_id].sem));
+             TensixState *p_tensix = &p_tile->tensix[tensix_id];
++            if (g_trace_on) [[unlikely]] {
++                trace_write(data ? "SMG" : "SMP", tile_id, pipe, sem_index, -1, p_tensix->sem[sem_index],
++                    p_tensix->sem[sem_index] + (data ? -1 : 1), 0xFF);
++            }
+             if (data == 1) {
+                 TTSIM_VERIFY(p_tensix->sem[sem_index], NonContractualBehavior, "sem%d underflow", sem_index);
+                 p_tensix->sem[sem_index]--;
+@@ -2292,6 +2305,11 @@ static std::pair<bool, uint32_t> t_tile_mmio_rd32(uint32_t tile_id, uint32_t ris
+             return tensix_mailbox_rd32(tile_id, riscv_id, 3, addr - TENSIX_MAILBOX3_BASE);
+         case TENSIX_CFG_BASE ... TENSIX_CFG_LIMIT:
+             TTSIM_VERIFY(riscv_id < 4, UndefinedBehavior, "riscv_id=%d", riscv_id); // unmapped for NCRISC and the NoC on WH/BH
++            if (g_trace_on) [[unlikely]] { // a software read-modify-write shows up as CRD then CFG
++                const uint32_t value = tensix_cfg_rd32(&g_t_tiles[tile_id].tensix[0], 0, addr - TENSIX_CFG_BASE);
++                trace_write("CRD", tile_id, 3, uint32_t(addr - TENSIX_CFG_BASE) / 4, 0, value, value, 0);
++                return {true, value};
++            }
+             return {true, tensix_cfg_rd32(&g_t_tiles[tile_id].tensix[0], 0, addr - TENSIX_CFG_BASE)};
+         default:
+             TTSIM_ERROR(UnimplementedFunctionality, "addr=0x%llx", addr);
+@@ -2352,6 +2370,9 @@ static bool t_tile_mmio_wr32(uint32_t tile_id, uint32_t riscv_id, uint64_t addr,
+             return tensix_mailbox_wr32(tile_id, riscv_id, 3, addr - TENSIX_MAILBOX3_BASE, data);
+         case TENSIX_CFG_BASE ... TENSIX_CFG_LIMIT: {
+             TTSIM_VERIFY(riscv_id < 4, UndefinedBehavior, "riscv_id=%d", riscv_id); // unmapped for NCRISC and the NoC on WH/BH
++            if (g_trace_on && (riscv_id == 0xFFFFFFFF)) [[unlikely]] {
++                g_trace_origin = TRACE_HOST_ORIGIN;
++            }
+             tensix_cfg_wr32(&g_t_tiles[tile_id].tensix[0], 0, addr - TENSIX_CFG_BASE, data);
+             return true;
+         }
+diff --git a/src/trace.cpp b/src/trace.cpp
+new file mode 100644
+index 0000000..3bfeae2
+--- /dev/null
++++ b/src/trace.cpp
+@@ -0,0 +1,202 @@
++// SPDX-License-Identifier: Apache-2.0
++
++// See trace.h. Not part of upstream ttsim.
++#include "sim.h"
++#include "tensix_decode.h"
++#include "trace.h"
++#include <unistd.h>
++
++bool g_trace_on;
++// Defaults follow dev_mem_map.h of TT-Metal 07fac6de536
++static constexpr uint32_t DEFAULT_MARK_ADDR = (TT_ARCH_VERSION == 0) ? 15120 : 15312; // end of MEM_LLK_DEBUG
++static constexpr uint32_t DEFAULT_KERNEL_BASE = (TT_ARCH_VERSION == 0) ? 0x8000 : 0xA000; // above all firmware
++static constexpr uint32_t ALL_TILES = 0xFFFFFFFF;
++static constexpr uint32_t TRACE_HARTS = 5;
++static constexpr uint32_t MAX_CONTEXTS = 1024;
++static constexpr size_t FILE_BUFFER_SIZE = 1 << 20;
++
++uint32_t g_trace_mark_addr = DEFAULT_MARK_ADDR;
++uint32_t g_trace_kernel_base = DEFAULT_KERNEL_BASE;
++TraceOrigin g_trace_origin = TRACE_HOST_ORIGIN;
++uint32_t g_trace_mask = 0xFFFFFFFF;
++
++static FILE *s_file;
++static uint64_t s_seq;
++static uint32_t s_only_tile = ALL_TILES;
++static char s_kinds[128];
++
++struct CallContexts {
++    uint32_t current;
++    uint32_t count; // contexts 1..count are in use
++    uint32_t parent[MAX_CONTEXTS];
++    uint32_t call_pc[MAX_CONTEXTS];
++};
++
++static CallContexts s_contexts[NUM_T_TILES][TRACE_HARTS];
++static uint32_t s_region[NUM_T_TILES][TRACE_HARTS];
++static bool s_in_kernel[NUM_T_TILES][TRACE_HARTS];
++static TraceOrigin s_source[NUM_T_TILES][TENSIX_INST_PIPES];  // last push of each thread
++static TraceOrigin s_fifo[NUM_T_TILES][TENSIX_INST_PIPES][TENSIX_INST_FIFO_SIZE];
++static uint32_t s_cfg[NUM_T_TILES][2][4 * TENSIX_CFG_STATE_SIZE];
++static uint32_t s_thread[NUM_T_TILES][TENSIX_INST_PIPES][TENSIX_THD_STATE_SIZE];
++
++static uint32_t env_u32(const char *const name, const uint32_t value) {
++    const char *const text = getenv(name);
++    return text ? uint32_t(strtoul(text, nullptr, 0)) : value;
++}
++
++void trace_init() {
++    const char *const path = getenv("TTSIM_TRACE");
++    if (!path || !*path) {
++        return;
++    }
++    char name[4096];
++    if (const char *const mark = strstr(path, "%p")) {
++        snprintf(name, sizeof(name), "%.*s%d%s", int(mark - path), path, int(getpid()), mark + 2);
++    } else {
++        snprintf(name, sizeof(name), "%s", path);
++    }
++    g_trace_mark_addr = env_u32("TTSIM_TRACE_MARK", g_trace_mark_addr);
++    g_trace_kernel_base = env_u32("TTSIM_TRACE_KERNEL_BASE", g_trace_kernel_base);
++    s_only_tile = env_u32("TTSIM_TRACE_TILE", s_only_tile);
++    if (const char *const kinds = getenv("TTSIM_TRACE_SKIP")) { // comma separated kinds, e.g. "GPR,ADC"
++        snprintf(s_kinds, sizeof(s_kinds), ",%s,", kinds);
++    }
++    s_file = fopen(name, "a"); // append: a process may open the device more than once
++    TTSIM_VERIFY(s_file, SystemError, "cannot open TTSIM_TRACE file");
++    setvbuf(s_file, nullptr, _IOFBF, FILE_BUFFER_SIZE);
++    fprintf(s_file, "#arch=%s mark=0x%x kernel_base=0x%x\n", TT_ARCH_VERSION == 0 ? "wh" : "bh", g_trace_mark_addr,
++        g_trace_kernel_base);
++    fprintf(s_file, "#seq\tclock\ttile\tkind\tthread\thart\tvia\tpc\tword\tregion\tinst\treg\tbank\told\tnew\tmask\tctx\n");
++    g_trace_on = true;
++}
++
++void trace_exit() {
++    if (s_file) {
++        fclose(s_file);
++        s_file = nullptr;
++    }
++    g_trace_on = false;
++}
++
++static uint32_t text_word(const uint32_t tile_id, const uint32_t pc) {
++    return (pc + 4 <= sizeof(g_t_tiles[tile_id].sram)) ? mem_rd<uint32_t>(&g_t_tiles[tile_id].sram[pc]) : 0;
++}
++
++static bool wanted(const char *const kind, const uint32_t tile_id) {
++    if ((s_only_tile != ALL_TILES) && (tile_id != s_only_tile)) {
++        return false;
++    }
++    if (!s_kinds[0]) {
++        return true;
++    }
++    char key[8];
++    snprintf(key, sizeof(key), ",%s,", kind);
++    return !strstr(s_kinds, key);
++}
++
++void trace_write(const char *const kind, const uint32_t tile_id, const uint32_t thread, const uint32_t reg,
++    const int32_t bank, const uint32_t old_value, const uint32_t new_value, const uint32_t mask) {
++    if (!s_file || !wanted(kind, tile_id)) {
++        return;
++    }
++    const TraceOrigin &o = g_trace_origin;
++    fprintf(s_file, "%llu\t%llu\t%u\t%s\t%u\t%u\t%c\t%x\t%x\t%x\t%x\t%u\t%d\t%x\t%x\t%x\t%u\n", (unsigned long long)s_seq++,
++        (unsigned long long)ttsim_get_clock(), tile_id, kind, thread, o.hart, o.via, o.pc,
++        o.via == 'N' ? 0 : text_word(tile_id, o.pc), o.region, o.inst, reg, bank, old_value, new_value, mask, o.context);
++}
++
++void trace_step(const uint32_t tile_id, const uint32_t hart, const uint32_t pc) {
++    CallContexts &contexts = s_contexts[tile_id][hart];
++    const bool in_kernel = pc >= g_trace_kernel_base;
++    const bool crossed = in_kernel != s_in_kernel[tile_id][hart];
++    if (crossed) {
++        contexts.current = 0;
++        contexts.count = 0;
++        s_in_kernel[tile_id][hart] = in_kernel;
++    }
++    g_trace_origin = {pc, s_region[tile_id][hart], 0, contexts.current, uint8_t(hart), 'R'};
++    if (crossed) {
++        if (hart >= RV32_ID_TRISC0 && hart <= RV32_ID_TRISC2) {
++            // reg = 1 on kernel entry, 0 on return to firmware; new = entry pc
++            trace_write("KRN", tile_id, hart - RV32_ID_TRISC0, in_kernel, -1, 0, pc, 0);
++        }
++    }
++}
++
++void trace_call(const uint32_t tile_id, const uint32_t hart, const uint32_t pc) {
++    if (!s_in_kernel[tile_id][hart]) {
++        return;
++    }
++    CallContexts &contexts = s_contexts[tile_id][hart];
++    for (uint32_t id = 1; id <= contexts.count; ++id) {
++        if ((contexts.parent[id] == contexts.current) && (contexts.call_pc[id] == pc)) {
++            contexts.current = id;
++            return;
++        }
++    }
++    TTSIM_VERIFY(contexts.count + 1 < MAX_CONTEXTS, SystemError, "too many call contexts in one kernel run");
++    const uint32_t id = ++contexts.count;
++    contexts.parent[id] = contexts.current;
++    contexts.call_pc[id] = pc;
++    if (hart >= RV32_ID_TRISC0 && hart <= RV32_ID_TRISC2) {
++        trace_write("CTX", tile_id, hart - RV32_ID_TRISC0, id, -1, contexts.current, pc, 0);
++    }
++    contexts.current = id;
++}
++
++void trace_return(const uint32_t tile_id, const uint32_t hart) {
++    CallContexts &contexts = s_contexts[tile_id][hart];
++    if (s_in_kernel[tile_id][hart] && (contexts.current != 0)) {
++        contexts.current = contexts.parent[contexts.current];
++    }
++}
++
++void trace_marker(const uint32_t tile_id, const uint32_t hart, const uint32_t value) {
++    const uint32_t thread = hart - RV32_ID_TRISC0;
++    trace_write("MRK", tile_id, thread, 0, -1, s_region[tile_id][hart], value, 0xFFFFFFFF);
++    s_region[tile_id][hart] = value;
++    g_trace_origin.region = value;
++}
++
++void trace_push(const uint32_t tile_id, const uint32_t pipe) {
++    s_source[tile_id][pipe] = g_trace_origin;
++}
++
++void trace_enqueue(const uint32_t tile_id, const uint32_t pipe, const uint32_t slot, const char via) {
++    TraceOrigin *const p_entry = &s_fifo[tile_id][pipe][slot];
++    *p_entry = s_source[tile_id][pipe];
++    p_entry->via = via;
++}
++
++void trace_dequeue(const uint32_t tile_id, const uint32_t pipe, const uint32_t slot, const uint32_t inst) {
++    g_trace_origin = s_fifo[tile_id][pipe][slot];
++    g_trace_origin.inst = inst;
++}
++
++void trace_executed(const uint32_t tile_id, const uint32_t pipe, const uint32_t inst) {
++    const uint32_t opcode = bits<31,24>(inst);
++    switch (opcode) {
++        case TENSIX_OPCODE_SETADC:
++        case TENSIX_OPCODE_SETADCXY:
++        case TENSIX_OPCODE_SETADCZW:
++        case TENSIX_OPCODE_SETADCXX:
++        case TENSIX_OPCODE_ADDRCRXY:
++        case TENSIX_OPCODE_ADDRCRZW:
++            trace_write("ADC", tile_id, pipe, opcode, -1, 0, inst, 0);
++            break;
++        case TENSIX_OPCODE_SETRWC:
++            trace_write("RWC", tile_id, pipe, opcode, -1, 0, inst, 0);
++            break;
++        default:
++            break;
++    }
++}
++
++uint32_t *trace_cfg_shadow(const uint32_t tile_id, const uint32_t bank, const uint32_t reg) {
++    return (reg < 4 * TENSIX_CFG_STATE_SIZE) ? &s_cfg[tile_id][bank][reg] : nullptr;
++}
++
++uint32_t *trace_thread_shadow(const uint32_t tile_id, const uint32_t pipe, const uint32_t reg) {
++    return (reg < TENSIX_THD_STATE_SIZE) ? &s_thread[tile_id][pipe][reg] : nullptr;
++}
+diff --git a/src/trace.h b/src/trace.h
+new file mode 100644
+index 0000000..7c20173
+--- /dev/null
++++ b/src/trace.h
+@@ -0,0 +1,49 @@
++// SPDX-License-Identifier: Apache-2.0
++
++// Optional trace of architectural configuration writes, for the tt-kernel-lint contract research. Not part of upstream
++// ttsim. Off unless TTSIM_TRACE names an output file ("%p" in the name becomes the process id).
++//
++// Every record names the RISC-V instruction that caused the write. A store by a RISC writes at once, while a Tensix
++// instruction executes later than the push, so each instruction FIFO entry carries the pc and marker region that were
++// current when its thread pushed it. A thread cannot push while its MOP or Replay Expander is busy, so everything an
++// expander emits belongs to the thread's last push.
++//
++// The trace never changes simulated state or timing.
++#pragma once
++#include <stdint.h>
++
++struct TraceOrigin {
++    uint32_t pc;     // address of the RISC-V instruction (store or TTI) that issued the write
++    uint32_t region; // last value this hart stored to the marker address
++    uint32_t inst;   // Tensix instruction, 0 for a direct RISC store
++    uint32_t context; // call context of the hart, see trace_call
++    uint8_t hart;    // 0=BRISC, 1..3=TRISC0..2, 4=NCRISC, 0xFF=NoC/host
++    char via;        // 'R' RISC store, 'P' pushed instruction, 'M' from a MOP, 'Y' from a REPLAY, 'N' NoC/host
++};
++
++// Origin of accesses that no RISC-V hart of the tile made
++inline constexpr TraceOrigin TRACE_HOST_ORIGIN = {0, 0, 0, 0, 0xFF, 'N'};
++
++extern bool g_trace_on;
++extern uint32_t g_trace_mark_addr;   // L1 address whose RISC stores are markers (4 words, one per TRISC, then BRISC)
++extern uint32_t g_trace_kernel_base; // lowest address of kernel text, above all firmware
++extern TraceOrigin g_trace_origin;   // origin of the write being performed now
++extern uint32_t g_trace_mask;        // bits the current write may change
++
++void trace_init();
++void trace_exit();
++void trace_step(uint32_t tile_id, uint32_t hart, uint32_t pc);
++// Shadow call stack of kernel code. A context is a chain of call sites; 0 is the kernel entry function. The first use of
++// a context in a kernel run writes a CTX record: reg = context, old = its parent, new = address of the call.
++void trace_call(uint32_t tile_id, uint32_t hart, uint32_t pc);
++void trace_return(uint32_t tile_id, uint32_t hart);
++void trace_marker(uint32_t tile_id, uint32_t hart, uint32_t value);
++void trace_push(uint32_t tile_id, uint32_t pipe);                              // the stepping hart pushed to pipe
++void trace_enqueue(uint32_t tile_id, uint32_t pipe, uint32_t slot, char via);  // an instruction entered the FIFO
++void trace_dequeue(uint32_t tile_id, uint32_t pipe, uint32_t slot, uint32_t inst); // it is about to execute
++void trace_executed(uint32_t tile_id, uint32_t pipe, uint32_t inst);           // it executed
++void trace_write(const char *kind, uint32_t tile_id, uint32_t thread, uint32_t reg, int32_t bank, uint32_t old_value,
++    uint32_t new_value, uint32_t mask);
++// Shadow copy of the configuration words, because ttsim cannot read all of them back
++uint32_t *trace_cfg_shadow(uint32_t tile_id, uint32_t bank, uint32_t reg);
++uint32_t *trace_thread_shadow(uint32_t tile_id, uint32_t pipe, uint32_t reg);

@@ -102,6 +102,7 @@ Follow the C++ standard and extension settings configured by CMake for the targe
 - Use `const` for unchanged local values and by-value inputs in function definitions, including IDs, enums, and views. Omit top-level `const` from separate declarations. Keep pointee and reference qualifiers consistent across declarations and definitions.
 - For read-only borrowing, prefer `const T&` or nullable `const T*`. Use `std::span<const T>` for read-only elements. Mark non-mutating member functions `const` when the contract permits it.
 - Distinguish a fixed handle from a read-only object. Use `T* const` or `const auto&` bound to a smart pointer when only the handle must stay fixed. Use `const T* const` for a fixed read-only pointer. A local `const std::unique_ptr<T>` still permits mutation of `T`. Use `std::unique_ptr<const T>` or `std::shared_ptr<const T>` when ownership requires read-only access to the object.
+- Prefer `constexpr` over `const` for values, lookup tables, and pure functions that can be evaluated at compile time. Use `if constexpr` for branches that depend only on template parameters.
 - Pass a smart pointer only when ownership or reseating matters. Keep ownership transfers, move sources, mutable outputs, and values consumed by APIs such as `llvm::Expected::takeError()` mutable. Avoid top-level `const` on value returns and qualifiers that prevent moves or force copies.
 
 ### Memory and Ownership
@@ -123,6 +124,7 @@ Follow the C++ standard and extension settings configured by CMake for the targe
 
 - Prefer straightforward control flow and range-based loops when indices are unnecessary. Use standard algorithms or ranges when they express the operation clearly and keep costs predictable.
 - Hoist invariant computations out of hot loops. Avoid repeated validation of established invariants, path canonicalization, regex compilation, filesystem scans, process launches, and string rebuilding per argument or AST node.
+- When measuring time, read `std::chrono::steady_clock` between two `std::atomic_thread_fence(std::memory_order_seq_cst)` calls at both ends of the measured region. On a device, also wait for outstanding coprocessor work before reading the clock.
 - Consider access patterns, cache locality, branch predictability, and vectorization. Justify manual SIMD, forced inlining, branch prediction hints, and similar optimizations with a specific bottleneck and evidence.
 
 ### Code Quality

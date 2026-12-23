@@ -1,0 +1,36 @@
+{
+ "seeds": 1600,
+ "steps_per_seed": 60,
+ "verdicts": {
+  "sanitizer=0 monitor=0": 60441,
+  "sanitizer=1 monitor=0": 2601,
+  "sanitizer=1 monitor=1": 32958
+ },
+ "disagreements": [
+  [
+   "0.12 uninit 6\u250c\u2500[",
+   true,
+   false
+  ],
+  [
+   "0.14 uninit 6\u250c\u2500[",
+   true,
+   false
+  ],
+  [
+   "1.43 uninit 4\u250c\u2500[",
+   true,
+   false
+  ],
+  [
+   "201.16 execute-bare 2\u250c\u2500[",
+   true,
+   false
+  ],
+  [
+   "202.15 execute-bare 2\u250c\u2500[",
+   true,
+   false
+  ]
+ ]
+}

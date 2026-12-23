@@ -1,0 +1,9 @@
+{
+ "seeds": 6400,
+ "steps_per_seed": 60,
+ "verdicts": {
+  "sanitizer=0 monitor=0": 240965,
+  "sanitizer=1 monitor=1": 143035
+ },
+ "disagreements": []
+}

@@ -1,0 +1,929 @@
+{
+ "target": "wh",
+ "contexts": 712,
+ "read_but_never_loaded": [],
+ "contracts": {
+  "abs_tile": {
+   "owner": 1,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "abs_tile_init": {
+   "owner": 1,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "acos_tile": {
+   "owner": 2,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "acos_tile_init": {
+   "owner": 2,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "add_binary_tile": {
+   "owner": 3,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "add_binary_tile_init": {
+   "owner": 3,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "add_int_tile": {
+   "owner": 4,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "add_int_tile_init": {
+   "owner": 4,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "addcmul_tile": {
+   "owner": 5,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "addcmul_tile_init": {
+   "owner": 5,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "alt_complex_rotate90_tile": {
+   "owner": 6,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "alt_complex_rotate90_tile_init": {
+   "owner": 6,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "atan2_binary_tile": {
+   "owner": 7,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "atan2_binary_tile_init": {
+   "owner": 7,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "binary_max_int32_tile": {
+   "owner": 8,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "binary_max_int32_tile_init": {
+   "owner": 8,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "binary_max_tile": {
+   "owner": 9,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "binary_max_tile_init": {
+   "owner": 9,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "binary_min_tile": {
+   "owner": 10,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "binary_min_tile_init": {
+   "owner": 10,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "binop_with_scalar_tile_init": {
+   "owner": 11,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "bitwise_not_tile": {
+   "owner": 12,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "bitwise_not_tile_init": {
+   "owner": 12,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "celu_tile": {
+   "owner": 13,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "celu_tile_init": {
+   "owner": 13,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "cos_tile": {
+   "owner": 14,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "cos_tile_init": {
+   "owner": 14,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "cumsum_tile": {
+   "owner": 15,
+   "uses": 24,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "cumsum_tile_init": {
+   "owner": 15,
+   "uses": 0,
+   "loads": 24,
+   "hooks": "kPreserveUnits"
+  },
+  "div_binary_tile": {
+   "owner": 16,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "div_binary_tile_init": {
+   "owner": 16,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "dropout_kernel_init": {
+   "owner": 17,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "elu_tile": {
+   "owner": 18,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "elu_tile_init": {
+   "owner": 18,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "ema_init": {
+   "owner": 19,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "ema_tile": {
+   "owner": 65534,
+   "uses": 0,
+   "loads": 24,
+   "hooks": "kApply"
+  },
+  "eqz_tile": {
+   "owner": 20,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "eqz_tile_init": {
+   "owner": 20,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "erf_tile": {
+   "owner": 21,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "erf_tile_init": {
+   "owner": 21,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "erfinv_tile": {
+   "owner": 22,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "erfinv_tile_init": {
+   "owner": 22,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "exp_tile": {
+   "owner": 23,
+   "uses": 7,
+   "loads": 56,
+   "hooks": "kPreserveUnits",
+   "unordered": 56
+  },
+  "exp_tile_init": {
+   "owner": 23,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "fill_tile": {
+   "owner": 24,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "fill_tile_init": {
+   "owner": 24,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "gez_tile": {
+   "owner": 25,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "gez_tile_init": {
+   "owner": 25,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "gt_binary_tile": {
+   "owner": 26,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "gt_binary_tile_init": {
+   "owner": 26,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "hardshrink_tile": {
+   "owner": 27,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "hardshrink_tile_init": {
+   "owner": 27,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "hardsigmoid_tile": {
+   "owner": 28,
+   "uses": 3,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "hardsigmoid_tile_init": {
+   "owner": 28,
+   "uses": 0,
+   "loads": 3,
+   "hooks": "kPreserveUnits"
+  },
+  "hardtanh_tile": {
+   "owner": 29,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "hardtanh_tile_init": {
+   "owner": 29,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "i0_tile": {
+   "owner": 30,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "i0_tile_init": {
+   "owner": 30,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "identity_tile": {
+   "owner": 31,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "identity_tile_init": {
+   "owner": 31,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "isfinite_tile": {
+   "owner": 32,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "isfinite_tile_init": {
+   "owner": 32,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "lerp_tile": {
+   "owner": 33,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "lerp_tile_init": {
+   "owner": 33,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "lgamma_stirling_tile": {
+   "owner": 34,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "lgamma_stirling_tile_init": {
+   "owner": 34,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "logaddexp_binary_tile": {
+   "owner": 35,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "logaddexp_binary_tile_init": {
+   "owner": 35,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "logical_not_tile": {
+   "owner": 36,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "logical_not_tile_init": {
+   "owner": 36,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "mask_tile": {
+   "owner": 37,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "mask_tile_init": {
+   "owner": 37,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "matmul_block_init": {
+   "owner": 65534,
+   "uses": 0,
+   "loads": 96,
+   "hooks": "kApply"
+  },
+  "matmul_init": {
+   "owner": 65534,
+   "uses": 0,
+   "loads": 96,
+   "hooks": "kApply"
+  },
+  "mish_tile_init": {
+   "owner": 38,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "mm_no_mop_init_short": {
+   "owner": 65534,
+   "uses": 0,
+   "loads": 96,
+   "hooks": "kApply"
+  },
+  "mul_binary_tile": {
+   "owner": 39,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "mul_binary_tile_init": {
+   "owner": 39,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "mul_int_tile": {
+   "owner": 40,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "mul_int_tile_init": {
+   "owner": 40,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "negative_tile": {
+   "owner": 41,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "negative_tile_init": {
+   "owner": 41,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "nez_tile": {
+   "owner": 42,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "nez_tile_init": {
+   "owner": 42,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "power_binary_tile": {
+   "owner": 43,
+   "uses": 3,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "power_binary_tile_init": {
+   "owner": 43,
+   "uses": 0,
+   "loads": 3,
+   "hooks": "kPreserveUnits"
+  },
+  "power_iterative_tile": {
+   "owner": 44,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "power_iterative_tile_init": {
+   "owner": 44,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "prelu_tile": {
+   "owner": 45,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "prelu_tile_init": {
+   "owner": 45,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "rand_tile": {
+   "owner": 46,
+   "uses": 0,
+   "loads": 59,
+   "hooks": "kPreserveUnits",
+   "unordered": 59
+  },
+  "rand_tile_init": {
+   "owner": 46,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "recip_tile": {
+   "owner": 47,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "recip_tile_init": {
+   "owner": 47,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "reduce_block_max_row_init_runtime": {
+   "owner": 65534,
+   "uses": 0,
+   "loads": 24,
+   "hooks": "kApply"
+  },
+  "reduce_init": {
+   "owner": 65534,
+   "uses": 0,
+   "loads": 96,
+   "hooks": "kApply"
+  },
+  "relu_max_tile": {
+   "owner": 48,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "relu_max_tile_init": {
+   "owner": 48,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "relu_tile": {
+   "owner": 49,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "relu_tile_init": {
+   "owner": 49,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "remainder_tile": {
+   "owner": 50,
+   "uses": 3,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "remainder_tile_init": {
+   "owner": 50,
+   "uses": 0,
+   "loads": 3,
+   "hooks": "kPreserveUnits"
+  },
+  "rounding_op_tile_init": {
+   "owner": 51,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "rpow_tile": {
+   "owner": 52,
+   "uses": 3,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "rpow_tile_init": {
+   "owner": 52,
+   "uses": 0,
+   "loads": 3,
+   "hooks": "kPreserveUnits"
+  },
+  "rsqrt_tile": {
+   "owner": 53,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "rsqrt_tile_init": {
+   "owner": 53,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "selu_tile": {
+   "owner": 54,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "selu_tile_init": {
+   "owner": 54,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "sfpu_bcast": {
+   "owner": 55,
+   "uses": 24,
+   "loads": 0,
+   "hooks": "kForgetUnits",
+   "changes": [
+    "ckernel::sfpu::_broadcast_stage3_with_data_prefetch_@ckernel_sfpu_binary_bcast.h:248",
+    "ckernel::sfpu::_broadcast_stage3_with_data_prefetch_@ckernel_sfpu_binary_bcast.h:250",
+    "ckernel::sfpu::_broadcast_stage3_with_data_prefetch_@ckernel_sfpu_binary_bcast.h:252",
+    "ckernel::sfpu::_broadcast_stage3_with_data_prefetch_@ckernel_sfpu_binary_bcast.h:254",
+    "ckernel::sfpu::_process_col_bcast_row_band_<@ckernel_sfpu_binary_bcast.h:308",
+    "ckernel::sfpu::_process_col_bcast_row_band_<@ckernel_sfpu_binary_bcast.h:351",
+    "ckernel::sfpu::_process_col_bcast_row_band_<@ckernel_sfpu_binary_bcast.h:352",
+    "ckernel::sfpu::_process_col_bcast_row_band_<@ckernel_sfpu_binary_bcast.h:353",
+    "ckernel::sfpu::_process_col_bcast_row_band_<@ckernel_sfpu_binary_bcast.h:354",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:770",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:771",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:772",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:773",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:824",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:825",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:826",
+    "ckernel::sfpu::_process_row_bcast_data_band_<@ckernel_sfpu_binary_bcast.h:827"
+   ]
+  },
+  "sfpu_bcast_init": {
+   "owner": 55,
+   "uses": 0,
+   "loads": 24,
+   "hooks": "kPreserveUnits"
+  },
+  "sfpu_reduce": {
+   "owner": 56,
+   "uses": 24,
+   "loads": 0,
+   "hooks": "kForgetUnits",
+   "changes": [
+    "ckernel::sfpu::calculate_reduce_max_min_int32_col<@ckernel_sfpu_reduce.h:1542",
+    "ckernel::sfpu::calculate_reduce_max_min_int32_col<@ckernel_sfpu_reduce.h:1563",
+    "ckernel::sfpu::calculate_reduce_max_min_int32_col<@ckernel_sfpu_reduce.h:1564",
+    "ckernel::sfpu::calculate_reduce_max_min_uint16<@ckernel_sfpu_reduce.h:1443",
+    "ckernel::sfpu::calculate_reduce_max_min_uint16<@ckernel_sfpu_reduce.h:1464",
+    "ckernel::sfpu::calculate_reduce_max_min_uint16<@ckernel_sfpu_reduce.h:1465",
+    "ckernel::sfpu::load_and_clear_high_bits<false>@ckernel_sfpu_reduce.h:58",
+    "ckernel::sfpu::perform_reduce_row_sum_tile<@ckernel_sfpu_reduce.h:752",
+    "ckernel::sfpu::perform_reduce_row_sum_tile<@ckernel_sfpu_reduce.h:754"
+   ]
+  },
+  "sfpu_reduce_init": {
+   "owner": 56,
+   "uses": 0,
+   "loads": 24,
+   "hooks": "kPreserveUnits"
+  },
+  "sigmoid_tile": {
+   "owner": 57,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "sigmoid_tile_init": {
+   "owner": 57,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "sign_tile": {
+   "owner": 58,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "sign_tile_init": {
+   "owner": 58,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "silu_tile": {
+   "owner": 59,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "silu_tile_init": {
+   "owner": 59,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "sin_tile": {
+   "owner": 60,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "sin_tile_init": {
+   "owner": 60,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "softplus_tile": {
+   "owner": 61,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "softplus_tile_init": {
+   "owner": 61,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "softsign_tile": {
+   "owner": 62,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "softsign_tile_init": {
+   "owner": 62,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "sqrt_tile_init": {
+   "owner": 63,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "square_tile": {
+   "owner": 64,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "square_tile_init": {
+   "owner": 64,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "sub_binary_tile": {
+   "owner": 65,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "sub_binary_tile_init": {
+   "owner": 65,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "tan_tile": {
+   "owner": 66,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "tan_tile_init": {
+   "owner": 66,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  },
+  "tanhshrink_tile": {
+   "owner": 67,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "tanhshrink_tile_init": {
+   "owner": 67,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "topk_local_sort": {
+   "owner": 68,
+   "uses": 0,
+   "loads": 120,
+   "hooks": "kPreserveUnits",
+   "unordered": 120
+  },
+  "two_pass_stats_init_shifted": {
+   "owner": 69,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "two_pass_stats_update_rows": {
+   "owner": 70,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "two_pass_stats_update_shifted_rows": {
+   "owner": 71,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "unary_eq_tile": {
+   "owner": 72,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "unary_eq_tile_init": {
+   "owner": 72,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "unary_gt_tile": {
+   "owner": 73,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "unary_gt_tile_init": {
+   "owner": 73,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "unary_lt_tile": {
+   "owner": 74,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "unary_lt_tile_init": {
+   "owner": 74,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "where_tile": {
+   "owner": 75,
+   "uses": 0,
+   "loads": 8,
+   "hooks": "kPreserveUnits",
+   "unordered": 8
+  },
+  "where_tile_init": {
+   "owner": 75,
+   "uses": 0,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "xielu_tile": {
+   "owner": 76,
+   "uses": 7,
+   "loads": 0,
+   "hooks": "kPreserveUnits"
+  },
+  "xielu_tile_init": {
+   "owner": 76,
+   "uses": 0,
+   "loads": 7,
+   "hooks": "kPreserveUnits"
+  }
+ }
+}

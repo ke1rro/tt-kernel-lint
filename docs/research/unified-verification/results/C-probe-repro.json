@@ -1,0 +1,695 @@
+{
+ "summary": {
+  "cases": 33,
+  "mismatches": 0,
+  "run_total_seconds": [
+   30.717,
+   30.77,
+   30.685
+  ],
+  "compiler_errors": 0,
+  "violation_lines_per_run": [
+   22,
+   22,
+   22
+  ]
+ },
+ "cases": {
+  "base math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.9917,
+   "max_rss_mib": 115.5,
+   "messages": []
+  },
+  "omit math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "idle"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9863,
+   "max_rss_mib": 116.2,
+   "messages": [
+    "add_compute.cpp:33:5: definite initializer violation: add_tiles (fpu, active: idle, rejected: idle) in add_compute/8174652301937721 math"
+   ]
+  },
+  "wrong math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "mul"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9771,
+   "max_rss_mib": 116.2,
+   "messages": [
+    "add_compute.cpp:33:5: definite initializer violation: add_tiles (fpu, active: mul, rejected: mul) in add_compute/8174652301937721 math"
+   ]
+  },
+  "destructor math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.98,
+   "max_rss_mib": 117.0,
+   "messages": []
+  },
+  "direct math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.9874,
+   "max_rss_mib": 116.2,
+   "messages": []
+  },
+  "dialect math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.9822,
+   "max_rss_mib": 115.5,
+   "messages": []
+  },
+  "no_wait unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.7081,
+   "max_rss_mib": 110.2,
+   "messages": []
+  },
+  "no_release pack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "held"
+   ],
+   "exit": 1,
+   "median_seconds": 0.8534,
+   "max_rss_mib": 112.5,
+   "messages": [
+    "add_compute.cpp:47:1: definite initializer violation: kernel exit (dst_pack, active: held, rejected: held) in add_compute/8174652301937721 pack"
+   ]
+  },
+  "indirect math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    1
+   ],
+   "got": [
+    0,
+    0,
+    1
+   ],
+   "active": [],
+   "exit": 1,
+   "median_seconds": 1.0744,
+   "max_rss_mib": 141.2,
+   "messages": [
+    "add_compute.cpp:24:88: incomplete analysis: unresolved indirect call in 'kernel_main'"
+   ]
+  },
+  "same math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    2,
+    0
+   ],
+   "got": [
+    0,
+    2,
+    0
+   ],
+   "active": [
+    "add, mul",
+    "add, mul"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9855,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:33:11: possible initializer violation: add_tiles (fpu, active: add, mul, rejected: mul) in add_compute/8174652301937721 math",
+    "add_compute.cpp:33:54: possible initializer violation: mul_tiles (fpu, active: add, mul, rejected: add) in add_compute/8174652301937721 math"
+   ]
+  },
+  "inverted math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    2,
+    0
+   ],
+   "got": [
+    0,
+    2,
+    0
+   ],
+   "active": [
+    "add, mul",
+    "add, mul"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9856,
+   "max_rss_mib": 116.2,
+   "messages": [
+    "add_compute.cpp:33:12: possible initializer violation: add_tiles (fpu, active: add, mul, rejected: mul) in add_compute/8174652301937721 math",
+    "add_compute.cpp:33:55: possible initializer violation: mul_tiles (fpu, active: add, mul, rejected: add) in add_compute/8174652301937721 math"
+   ]
+  },
+  "sametrue math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.99,
+   "max_rss_mib": 117.0,
+   "messages": []
+  },
+  "samefalse math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.9821,
+   "max_rss_mib": 117.0,
+   "messages": []
+  },
+  "invertedtrue math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "add"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9835,
+   "max_rss_mib": 117.8,
+   "messages": [
+    "add_compute.cpp:33:55: definite initializer violation: mul_tiles (fpu, active: add, rejected: add) in add_compute/8174652301937721 math"
+   ]
+  },
+  "invertedfalse math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "mul"
+   ],
+   "exit": 1,
+   "median_seconds": 0.987,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:33:12: definite initializer violation: add_tiles (fpu, active: mul, rejected: mul) in add_compute/8174652301937721 math"
+   ]
+  },
+  "rowROWmath math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 1.0074,
+   "max_rss_mib": 117.0,
+   "messages": []
+  },
+  "rowCOLmath math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 1.0023,
+   "max_rss_mib": 117.0,
+   "messages": []
+  },
+  "rowROWunpack unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.7105,
+   "max_rss_mib": 111.8,
+   "messages": []
+  },
+  "rowCOLunpack unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.7142,
+   "max_rss_mib": 111.0,
+   "messages": []
+  },
+  "rawROWmath math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "idle"
+   ],
+   "exit": 1,
+   "median_seconds": 1.0005,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:34:5: definite initializer violation: add_tiles_bcast (fpu, active: idle, rejected: idle) in add_compute/8174652301937721 math"
+   ]
+  },
+  "rawCOLmath math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "idle"
+   ],
+   "exit": 1,
+   "median_seconds": 1.0012,
+   "max_rss_mib": 116.2,
+   "messages": [
+    "add_compute.cpp:34:5: definite initializer violation: add_tiles_bcast (fpu, active: idle, rejected: idle) in add_compute/8174652301937721 math"
+   ]
+  },
+  "rawROWunpack unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "idle"
+   ],
+   "exit": 1,
+   "median_seconds": 0.709,
+   "max_rss_mib": 111.0,
+   "messages": [
+    "add_compute.cpp:34:5: definite initializer violation: add_tiles_bcast (unpack, active: idle, rejected: idle) in add_compute/8174652301937721 unpack"
+   ]
+  },
+  "rawCOLunpack unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "idle"
+   ],
+   "exit": 1,
+   "median_seconds": 0.7191,
+   "max_rss_mib": 111.0,
+   "messages": [
+    "add_compute.cpp:34:5: definite initializer violation: add_tiles_bcast (unpack, active: idle, rejected: idle) in add_compute/8174652301937721 unpack"
+   ]
+  },
+  "loop1 math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    1,
+    0
+   ],
+   "got": [
+    0,
+    1,
+    0
+   ],
+   "active": [
+    "add, mul"
+   ],
+   "exit": 1,
+   "median_seconds": 1.0058,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:33:31: possible initializer violation: add_tiles (fpu, active: add, mul, rejected: mul) in add_compute/8174652301937721 math"
+   ]
+  },
+  "expanded1 math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.9832,
+   "max_rss_mib": 116.2,
+   "messages": []
+  },
+  "loop2 math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    1,
+    0
+   ],
+   "got": [
+    0,
+    1,
+    0
+   ],
+   "active": [
+    "add, mul"
+   ],
+   "exit": 1,
+   "median_seconds": 0.986,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:33:31: possible initializer violation: add_tiles (fpu, active: add, mul, rejected: mul) in add_compute/8174652301937721 math"
+   ]
+  },
+  "expanded2 math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "mul"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9982,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:33:71: definite initializer violation: add_tiles (fpu, active: mul, rejected: mul) in add_compute/8174652301937721 math"
+   ]
+  },
+  "ema_clear_previous_output math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "free"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9903,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:25:20: definite initializer violation: ema_clear_previous_output (dst_math, active: free, rejected: free) in add_compute/8174652301937721 math"
+   ]
+  },
+  "ema_tile math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    1,
+    0,
+    0
+   ],
+   "got": [
+    1,
+    0,
+    0
+   ],
+   "active": [
+    "free"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9912,
+   "max_rss_mib": 116.2,
+   "messages": [
+    "add_compute.cpp:25:20: definite initializer violation: ema_tile (dst_math, active: free, rejected: free) in add_compute/8174652301937721 math"
+   ]
+  },
+  "singlemath math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.997,
+   "max_rss_mib": 117.0,
+   "messages": []
+  },
+  "singleunpack unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    0,
+    0,
+    0
+   ],
+   "got": [
+    0,
+    0,
+    0
+   ],
+   "active": [],
+   "exit": 0,
+   "median_seconds": 0.7111,
+   "max_rss_mib": 111.8,
+   "messages": []
+  },
+  "callbackmath math": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    2,
+    0,
+    0
+   ],
+   "got": [
+    2,
+    0,
+    0
+   ],
+   "active": [
+    "reduce [dirty]",
+    "copy"
+   ],
+   "exit": 1,
+   "median_seconds": 0.9951,
+   "max_rss_mib": 117.0,
+   "messages": [
+    "add_compute.cpp:34:65: definite initializer violation: copy_init (fpu, active: reduce [dirty], rejected: reduce [dirty]) in add_compute/8174652301937721 math",
+    "add_compute.cpp:34:96: definite initializer violation: reduce_uninit (fpu, active: copy, rejected: copy) in add_compute/8174652301937721 math"
+   ]
+  },
+  "callbackunpack unpack": {
+   "match": true,
+   "expected_definite_possible_incomplete": [
+    2,
+    0,
+    0
+   ],
+   "got": [
+    2,
+    0,
+    0
+   ],
+   "active": [
+    "reduce [dirty]",
+    "copy"
+   ],
+   "exit": 1,
+   "median_seconds": 0.7127,
+   "max_rss_mib": 111.8,
+   "messages": [
+    "add_compute.cpp:34:65: definite initializer violation: copy_init (unpack, active: reduce [dirty], rejected: reduce [dirty]) in add_compute/8174652301937721 unpack",
+    "add_compute.cpp:34:96: definite initializer violation: reduce_uninit (unpack, active: copy, rejected: copy) in add_compute/8174652301937721 unpack"
+   ]
+  }
+ }
+}

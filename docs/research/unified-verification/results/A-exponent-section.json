@@ -1,0 +1,180 @@
+[
+ {
+  "arch": "wormhole",
+  "tile": "32x32",
+  "path": "configure",
+  "exponents_per_tile": 64,
+  "exponent_section_bytes": 64,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "32x32",
+  "path": "reconfigure",
+  "exponents_per_tile": 64,
+  "exponent_section_bytes": 64,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "16x32",
+  "path": "configure",
+  "exponents_per_tile": 32,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "16x32",
+  "path": "reconfigure",
+  "exponents_per_tile": 32,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "8x32",
+  "path": "configure",
+  "exponents_per_tile": 16,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "8x32",
+  "path": "reconfigure",
+  "exponents_per_tile": 16,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "8x32, 16-bit",
+  "path": "configure",
+  "exponents_per_tile": null,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "wormhole",
+  "tile": "8x32, 16-bit",
+  "path": "reconfigure",
+  "exponents_per_tile": null,
+  "exponent_section_bytes": 64,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "32x32",
+  "path": "configure",
+  "exponents_per_tile": 64,
+  "exponent_section_bytes": 64,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "32x32",
+  "path": "reconfigure",
+  "exponents_per_tile": 64,
+  "exponent_section_bytes": 64,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "16x32",
+  "path": "configure",
+  "exponents_per_tile": 32,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "16x32",
+  "path": "reconfigure",
+  "exponents_per_tile": 32,
+  "exponent_section_bytes": 32,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "8x32",
+  "path": "configure",
+  "exponents_per_tile": 16,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "8x32",
+  "path": "reconfigure",
+  "exponents_per_tile": 16,
+  "exponent_section_bytes": 32,
+  "sanitizer": [
+   [
+    1,
+    "field:FaceHeight"
+   ],
+   [
+    1,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "8x32, 16-bit",
+  "path": "configure",
+  "exponents_per_tile": null,
+  "exponent_section_bytes": 16,
+  "sanitizer": [],
+  "llk_assert": [],
+  "unmodelled": []
+ },
+ {
+  "arch": "blackhole",
+  "tile": "8x32, 16-bit",
+  "path": "reconfigure",
+  "exponents_per_tile": null,
+  "exponent_section_bytes": 64,
+  "sanitizer": [
+   [
+    1,
+    "field:FaceHeight"
+   ],
+   [
+    1,
+    "snapshot"
+   ]
+  ],
+  "llk_assert": [],
+  "unmodelled": []
+ }
+]

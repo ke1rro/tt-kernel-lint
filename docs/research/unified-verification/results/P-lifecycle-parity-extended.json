@@ -1,0 +1,36 @@
+{
+ "seeds": 1600,
+ "steps_per_seed": 60,
+ "verdicts": {
+  "sanitizer=0 monitor=0": 56074,
+  "sanitizer=0 monitor=1": 4367,
+  "sanitizer=1 monitor=1": 35559
+ },
+ "disagreements": [
+  [
+   "0.22 init-bare 0",
+   false,
+   true
+  ],
+  [
+   "0.45 init 5 1 1 1",
+   false,
+   true
+  ],
+  [
+   "1.40 init 1 1 0 1 1",
+   false,
+   true
+  ],
+  [
+   "200.36 init-bare 0",
+   false,
+   true
+  ],
+  [
+   "201.5 init-operation-only 5 1",
+   false,
+   true
+  ]
+ ]
+}

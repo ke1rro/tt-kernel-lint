@@ -1,0 +1,302 @@
+{
+  "control_execute_without_init": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was called for an Operation the Exu is not initialized for"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "control_operation_mismatch": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was called for an Operation the Exu is not initialized for"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "control_field_mismatch": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was given an Operation value that differs from init()"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "valid_lifecycle": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "execute_after_uninit": {
+    "contract_reading": "violated",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "execute_after_execute_and_uninit": {
+    "contract_reading": "violated",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "double_uninit": {
+    "contract_reading": "violated",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "missing_uninit_of_nonhoistable_before_other_init": {
+    "contract_reading": "violated",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "missing_uninit_of_nonhoistable_at_kernel_end": {
+    "contract_reading": "violated",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "execute_with_field_never_given_to_init": {
+    "contract_reading": "unknown",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was given an Operation value that differs from init()"
+    ],
+    "recorded_unknown_printed": true,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "init_field_not_restated_by_execute": {
+    "contract_reading": "unknown",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "execute_operand_never_configured": {
+    "contract_reading": "unknown",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was given an Operand value that differs from the configured state"
+    ],
+    "recorded_unknown_printed": true,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "init_operand_never_configured": {
+    "contract_reading": "unknown",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE found the Operand state changed since init()"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "init_operand_differs_from_configured_no_execute": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "init_operand_differs_from_configured_then_execute": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE found the Operand state changed since init()"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "reconfigure_after_init_before_execute": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE found the Operand state changed since init()"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "reconfigure_away_and_back": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "init_before_any_configure_no_operands": {
+    "contract_reading": "unknown",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "reconfigure_without_configure": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "configure_twice_with_different_values": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "configure_between_init_and_execute_unrelated_field": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "silent_zone_hides_violation": {
+    "contract_reading": "suppressed",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "silent_init_still_replaces_seated_operation": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was called for an Operation the Exu is not initialized for"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "silent_reconfigure_still_updates_operand": {
+    "contract_reading": "violated",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE found the Operand state changed since init()"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "thread_init_forgets_configured_state": {
+    "contract_reading": "unknown",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE found the Operand state changed since init()"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "thread_init_forgets_seated_operation": {
+    "contract_reading": "unknown",
+    "reports": 1,
+    "levels": [
+      "error"
+    ],
+    "messages": [
+      "EXECUTE was called for an Operation the Exu is not initialized for"
+    ],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": true,
+    "stderr": ""
+  },
+  "fpu_drift_from_srcb_format_invisible": {
+    "contract_reading": "unknown",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": ""
+  },
+  "previous_api_class_after_all_hooks": {
+    "contract_reading": "ok",
+    "reports": 0,
+    "levels": [],
+    "messages": [],
+    "recorded_unknown_printed": false,
+    "assert_build_aborted": false,
+    "stderr": "previous=0"
+  }
+}

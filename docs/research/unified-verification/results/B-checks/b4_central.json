@@ -1,0 +1,1487 @@
+{
+ "seed": 20261223,
+ "single_step": {
+  "cases": 1775844,
+  "violations": 0
+ },
+ "directed": {
+  "stale derived value": {
+   "program": [
+    {
+     "code": [
+      [
+       "in",
+       "x"
+      ],
+      [
+       "ev",
+       [
+        "configure"
+       ],
+       0,
+       [
+        0
+       ]
+      ],
+      [
+       "ev",
+       [
+        "init",
+        "A"
+       ],
+       1,
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "jmp",
+      1
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "br",
+      null,
+      2,
+      3
+     ]
+    },
+    {
+     "code": [
+      [
+       "in",
+       "x"
+      ],
+      [
+       "not",
+       "y",
+       "x"
+      ],
+      [
+       "ev",
+       [
+        "execute",
+        "A"
+       ],
+       2,
+       [
+        "y"
+       ]
+      ],
+      [
+       "not",
+       "t",
+       "x"
+      ],
+      [
+       "ev",
+       [
+        "init",
+        "A"
+       ],
+       3,
+       [
+        "t",
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "jmp",
+      1
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "ret"
+     ]
+    }
+   ],
+   "monitor": {
+    "2": [
+     "ok",
+     "viol"
+    ]
+   },
+   "name equality": {
+    "2": [
+     "unk"
+    ]
+   },
+   "structural equality": {
+    "2": [
+     "ok",
+     "unk"
+    ]
+   }
+  },
+  "correlated branches at the cap": {
+   "program": [
+    {
+     "code": [
+      [
+       "in",
+       "x"
+      ],
+      [
+       "ev",
+       [
+        "configure"
+       ],
+       0,
+       [
+        0
+       ]
+      ],
+      [
+       "ev",
+       [
+        "init",
+        "A"
+       ],
+       1,
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "br",
+      "x",
+      1,
+      2
+     ]
+    },
+    {
+     "code": [
+      [
+       "cpy",
+       "y",
+       1
+      ]
+     ],
+     "end": [
+      "jmp",
+      6
+     ]
+    },
+    {
+     "code": [
+      [
+       "cpy",
+       "y",
+       0
+      ]
+     ],
+     "end": [
+      "br",
+      null,
+      3,
+      4
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "jmp",
+      5
+     ]
+    },
+    {
+     "code": [
+      [
+       "ev",
+       [
+        "configure"
+       ],
+       2,
+       [
+        1
+       ]
+      ]
+     ],
+     "end": [
+      "jmp",
+      5
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "jmp",
+      6
+     ]
+    },
+    {
+     "code": [
+      [
+       "ev",
+       [
+        "configure"
+       ],
+       3,
+       [
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "br",
+      "x",
+      7,
+      8
+     ]
+    },
+    {
+     "code": [
+      [
+       "ev",
+       [
+        "init",
+        "A"
+       ],
+       4,
+       [
+        1,
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "jmp",
+      9
+     ]
+    },
+    {
+     "code": [
+      [
+       "ev",
+       [
+        "init",
+        "A"
+       ],
+       5,
+       [
+        0,
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "jmp",
+      9
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "br",
+      "y",
+      10,
+      11
+     ]
+    },
+    {
+     "code": [
+      [
+       "ev",
+       [
+        "execute",
+        "A"
+       ],
+       6,
+       [
+        1
+       ]
+      ]
+     ],
+     "end": [
+      "ret"
+     ]
+    },
+    {
+     "code": [
+      [
+       "ev",
+       [
+        "execute",
+        "A"
+       ],
+       7,
+       [
+        0
+       ]
+      ]
+     ],
+     "end": [
+      "ret"
+     ]
+    }
+   ],
+   "monitor": {
+    "6": [
+     "ok"
+    ],
+    "7": [
+     "ok"
+    ]
+   },
+   "no cap": {
+    "6": [
+     "ok"
+    ],
+    "7": [
+     "ok"
+    ]
+   },
+   "cap 2 sticky": {
+    "6": [
+     "ok",
+     "viol"
+    ],
+    "7": [
+     "ok",
+     "viol"
+    ]
+   },
+   "cap 1": {
+    "6": [
+     "unk"
+    ],
+    "7": [
+     "unk"
+    ]
+   }
+  }
+ },
+ "consistency": {
+  "correct, no cap": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 30,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 8,
+    "static mixed / monitor ok": 118,
+    "static mixed / monitor ok+unk": 16,
+    "static mixed / monitor ok+unk+viol": 10,
+    "static mixed / monitor ok+viol": 1055,
+    "static mixed / monitor unk+viol": 42,
+    "static mixed / monitor viol": 73,
+    "static ok / monitor ok": 5221,
+    "static unk / monitor ok": 234,
+    "static unk / monitor ok+unk": 27,
+    "static unk / monitor ok+unk+viol": 53,
+    "static unk / monitor ok+viol": 8947,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 220,
+    "static unk / monitor viol": 506,
+    "static viol / monitor viol": 6275
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "correct, cap 1": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 6,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 38,
+    "sites that no run reaches": 96,
+    "some partition violated, no run violates": 0,
+    "static ok / monitor ok": 4959,
+    "static unk / monitor ok": 614,
+    "static unk / monitor ok+unk": 43,
+    "static unk / monitor ok+unk+viol": 63,
+    "static unk / monitor ok+viol": 10002,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 262,
+    "static unk / monitor viol": 804,
+    "static viol / monitor viol": 6050
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "correct, cap 2 accumulate": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 12,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 6,
+    "static mixed / monitor ok": 85,
+    "static mixed / monitor ok+unk": 12,
+    "static mixed / monitor ok+unk+viol": 5,
+    "static mixed / monitor ok+viol": 817,
+    "static mixed / monitor unk+viol": 29,
+    "static mixed / monitor viol": 66,
+    "static ok / monitor ok": 5191,
+    "static unk / monitor ok": 297,
+    "static unk / monitor ok+unk": 31,
+    "static unk / monitor ok+unk+viol": 58,
+    "static unk / monitor ok+viol": 9185,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 233,
+    "static unk / monitor viol": 551,
+    "static viol / monitor viol": 6237
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "correct, cap 2 sticky": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 7,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 34,
+    "sites that no run reaches": 83,
+    "some partition violated, no run violates": 6,
+    "static mixed / monitor ok": 77,
+    "static mixed / monitor ok+unk": 10,
+    "static mixed / monitor ok+unk+viol": 4,
+    "static mixed / monitor ok+viol": 741,
+    "static mixed / monitor unk+viol": 24,
+    "static mixed / monitor viol": 54,
+    "static ok / monitor ok": 5178,
+    "static unk / monitor ok": 318,
+    "static unk / monitor ok+unk": 33,
+    "static unk / monitor ok+unk+viol": 59,
+    "static unk / monitor ok+viol": 9261,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 238,
+    "static unk / monitor viol": 571,
+    "static viol / monitor viol": 6229
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "correct, cap 4 sticky": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 12,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 7,
+    "static mixed / monitor ok": 114,
+    "static mixed / monitor ok+unk": 15,
+    "static mixed / monitor ok+unk+viol": 8,
+    "static mixed / monitor ok+viol": 990,
+    "static mixed / monitor unk+viol": 40,
+    "static mixed / monitor viol": 66,
+    "static ok / monitor ok": 5217,
+    "static unk / monitor ok": 242,
+    "static unk / monitor ok+unk": 28,
+    "static unk / monitor ok+unk+viol": 55,
+    "static unk / monitor ok+viol": 9012,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 222,
+    "static unk / monitor viol": 522,
+    "static viol / monitor viol": 6266
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "correct, budget 4": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 8,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 6,
+    "static mixed / monitor ok": 92,
+    "static mixed / monitor ok+unk": 12,
+    "static mixed / monitor ok+unk+viol": 3,
+    "static mixed / monitor ok+viol": 879,
+    "static mixed / monitor unk+viol": 35,
+    "static mixed / monitor viol": 56,
+    "static ok / monitor ok": 5210,
+    "static unk / monitor ok": 271,
+    "static unk / monitor ok+unk": 31,
+    "static unk / monitor ok+unk+viol": 60,
+    "static unk / monitor ok+viol": 9123,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 227,
+    "static unk / monitor viol": 544,
+    "static viol / monitor viol": 6254
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "mutant no_kill": {
+   "programs": 20000,
+   "theorem_violations": 101,
+   "most_changes_at_a_point": 41,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 15,
+    "static mixed / monitor ok": 42,
+    "static mixed / monitor ok+unk": 20,
+    "static mixed / monitor ok+unk+viol": 13,
+    "static mixed / monitor ok+viol": 1153,
+    "static mixed / monitor unk+viol": 43,
+    "static mixed / monitor viol": 47,
+    "static ok / monitor ok": 5434,
+    "static ok / monitor ok+viol": 88,
+    "static ok / monitor viol": 3,
+    "static unk / monitor ok": 90,
+    "static unk / monitor ok+unk": 23,
+    "static unk / monitor ok+unk+viol": 49,
+    "static unk / monitor ok+viol": 8708,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 219,
+    "static unk / monitor viol": 448,
+    "static viol / monitor ok": 1,
+    "static viol / monitor ok+unk+viol": 1,
+    "static viol / monitor ok+viol": 8,
+    "static viol / monitor viol": 6340
+   },
+   "smallest_counterexample": {
+    "size": 10,
+    "clause": "static ok but monitor ['ok', 'viol']",
+    "site": 2,
+    "program": [
+     {
+      "code": [
+       [
+        "in",
+        "y"
+       ],
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        0,
+        [
+         0
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        1,
+        [
+         "y",
+         0
+        ]
+       ],
+       [
+        "in",
+        "x"
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "br",
+       "x",
+       2,
+       3
+      ]
+     },
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "execute",
+         "A"
+        ],
+        2,
+        [
+         "y"
+        ]
+       ],
+       [
+        "in",
+        "y"
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "ret"
+      ]
+     }
+    ]
+   },
+   "smallest_nonterminating_program": null
+  },
+  "mutant no_fact_kill": {
+   "programs": 20000,
+   "theorem_violations": 231,
+   "most_changes_at_a_point": 15,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 29,
+    "sites that no run reaches": 77,
+    "some partition violated, no run violates": 8,
+    "static mixed / monitor ok": 119,
+    "static mixed / monitor ok+unk": 16,
+    "static mixed / monitor ok+unk+viol": 11,
+    "static mixed / monitor ok+viol": 969,
+    "static mixed / monitor unk+viol": 40,
+    "static mixed / monitor viol": 66,
+    "static ok / monitor ok": 5217,
+    "static ok / monitor ok+unk": 3,
+    "static ok / monitor ok+viol": 91,
+    "static unk / monitor ok": 202,
+    "static unk / monitor ok+unk": 24,
+    "static unk / monitor ok+unk+viol": 50,
+    "static unk / monitor ok+viol": 8806,
+    "static unk / monitor unk": 152,
+    "static unk / monitor unk+viol": 217,
+    "static unk / monitor viol": 489,
+    "static viol / monitor ok+unk+viol": 1,
+    "static viol / monitor ok+viol": 49,
+    "static viol / monitor unk+viol": 2,
+    "static viol / monitor viol": 6225
+   },
+   "smallest_counterexample": {
+    "size": 9,
+    "clause": "static viol but monitor ['ok', 'viol']",
+    "site": 2,
+    "program": [
+     {
+      "code": [
+       [
+        "in",
+        "y"
+       ],
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        0,
+        [
+         "y"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        1,
+        [
+         1,
+         "y"
+        ]
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "br",
+       null,
+       2,
+       3
+      ]
+     },
+     {
+      "code": [
+       [
+        "in",
+        "x"
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "execute",
+         "A"
+        ],
+        2,
+        [
+         "x"
+        ]
+       ]
+      ],
+      "end": [
+       "ret"
+      ]
+     }
+    ]
+   },
+   "smallest_nonterminating_program": null
+  },
+  "mutant sequential_phi": {
+   "programs": 20000,
+   "theorem_violations": 11,
+   "most_changes_at_a_point": 21,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 68,
+    "sites that no run reaches": 223,
+    "some partition violated, no run violates": 18,
+    "static mixed / monitor ok": 178,
+    "static mixed / monitor ok+unk": 14,
+    "static mixed / monitor ok+unk+viol": 6,
+    "static mixed / monitor ok+viol": 889,
+    "static mixed / monitor unk+viol": 38,
+    "static mixed / monitor viol": 131,
+    "static ok / monitor ok": 4633,
+    "static ok / monitor ok+viol": 7,
+    "static unk / monitor ok": 757,
+    "static unk / monitor ok+unk": 29,
+    "static unk / monitor ok+unk+viol": 57,
+    "static unk / monitor ok+viol": 9104,
+    "static unk / monitor unk": 154,
+    "static unk / monitor unk+viol": 224,
+    "static unk / monitor viol": 703,
+    "static viol / monitor viol": 6019
+   },
+   "smallest_counterexample": {
+    "size": 16,
+    "clause": "static ok but monitor ['ok', 'viol']",
+    "site": 4,
+    "program": [
+     {
+      "code": [
+       [
+        "in",
+        "x"
+       ],
+       [
+        "in",
+        "y"
+       ],
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        0,
+        [
+         "x"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        1,
+        [
+         "x",
+         "x"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        2,
+        [
+         "x"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        3,
+        [
+         "y",
+         "x"
+        ]
+       ],
+       [
+        "not",
+        "x",
+        "x"
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "br",
+       null,
+       2,
+       3
+      ]
+     },
+     {
+      "code": [
+       [
+        "cpy",
+        "t",
+        "x"
+       ],
+       [
+        "cpy",
+        "x",
+        "y"
+       ],
+       [
+        "cpy",
+        "y",
+        "t"
+       ],
+       [
+        "ev",
+        [
+         "execute",
+         "A"
+        ],
+        4,
+        [
+         "x"
+        ]
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        5,
+        [
+         1
+        ]
+       ]
+      ],
+      "end": [
+       "ret"
+      ]
+     }
+    ]
+   },
+   "smallest_nonterminating_program": null
+  },
+  "mutant structural_eq": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 30,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 8,
+    "static mixed / monitor ok": 118,
+    "static mixed / monitor ok+unk": 16,
+    "static mixed / monitor ok+unk+viol": 10,
+    "static mixed / monitor ok+viol": 1055,
+    "static mixed / monitor unk+viol": 42,
+    "static mixed / monitor viol": 73,
+    "static ok / monitor ok": 5221,
+    "static unk / monitor ok": 234,
+    "static unk / monitor ok+unk": 27,
+    "static unk / monitor ok+unk+viol": 53,
+    "static unk / monitor ok+viol": 8947,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 220,
+    "static unk / monitor viol": 506,
+    "static viol / monitor viol": 6275
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": null
+  },
+  "mutant unknown_is_ok": {
+   "programs": 20000,
+   "theorem_violations": 572,
+   "most_changes_at_a_point": 30,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 8,
+    "static mixed / monitor ok": 21,
+    "static mixed / monitor ok+unk": 3,
+    "static mixed / monitor ok+unk+viol": 16,
+    "static mixed / monitor ok+viol": 1195,
+    "static mixed / monitor unk": 2,
+    "static mixed / monitor unk+viol": 50,
+    "static mixed / monitor viol": 80,
+    "static ok / monitor ok": 5459,
+    "static ok / monitor ok+unk": 26,
+    "static ok / monitor ok+unk+viol": 9,
+    "static ok / monitor ok+viol": 334,
+    "static ok / monitor unk": 126,
+    "static ok / monitor unk+viol": 13,
+    "static ok / monitor viol": 64,
+    "static unk / monitor ok": 68,
+    "static unk / monitor ok+unk+viol": 30,
+    "static unk / monitor ok+viol": 8283,
+    "static unk / monitor unk": 3,
+    "static unk / monitor unk+viol": 175,
+    "static unk / monitor viol": 392,
+    "static viol / monitor viol": 6241
+   },
+   "smallest_counterexample": {
+    "size": 5,
+    "clause": "static ok but monitor ['unk']",
+    "site": 3,
+    "program": [
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        0,
+        [
+         "y"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        1,
+        [
+         0,
+         "y"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "havoc"
+        ],
+        2,
+        []
+       ],
+       [
+        "ev",
+        [
+         "execute",
+         "A"
+        ],
+        3,
+        [
+         "y"
+        ]
+       ]
+      ],
+      "end": [
+       "ret"
+      ]
+     }
+    ]
+   },
+   "smallest_nonterminating_program": null
+  },
+  "mutant havoc_is_identity": {
+   "programs": 20000,
+   "theorem_violations": 137,
+   "most_changes_at_a_point": 30,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 34,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 10,
+    "static mixed / monitor ok": 118,
+    "static mixed / monitor ok+unk": 8,
+    "static mixed / monitor ok+unk+viol": 11,
+    "static mixed / monitor ok+viol": 1055,
+    "static mixed / monitor unk": 6,
+    "static mixed / monitor unk+viol": 39,
+    "static mixed / monitor viol": 73,
+    "static ok / monitor ok": 5219,
+    "static ok / monitor ok+unk": 19,
+    "static ok / monitor unk": 106,
+    "static unk / monitor ok": 234,
+    "static unk / monitor ok+unk": 7,
+    "static unk / monitor ok+unk+viol": 48,
+    "static unk / monitor ok+viol": 8944,
+    "static unk / monitor unk": 19,
+    "static unk / monitor unk+viol": 196,
+    "static unk / monitor viol": 505,
+    "static viol / monitor unk": 5,
+    "static viol / monitor unk+viol": 7,
+    "static viol / monitor viol": 6267
+   },
+   "smallest_counterexample": {
+    "size": 5,
+    "clause": "static ok but monitor ['unk']",
+    "site": 3,
+    "program": [
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        0,
+        [
+         "y"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        1,
+        [
+         0,
+         "y"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "havoc"
+        ],
+        2,
+        []
+       ],
+       [
+        "ev",
+        [
+         "execute",
+         "A"
+        ],
+        3,
+        [
+         "y"
+        ]
+       ]
+      ],
+      "end": [
+       "ret"
+      ]
+     }
+    ]
+   },
+   "smallest_nonterminating_program": null
+  },
+  "mutant drop_at_cap 2": {
+   "programs": 20000,
+   "theorem_violations": 40,
+   "most_changes_at_a_point": 7,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 0,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 7,
+    "static mixed / monitor ok": 99,
+    "static mixed / monitor ok+unk": 15,
+    "static mixed / monitor ok+unk+viol": 7,
+    "static mixed / monitor ok+viol": 1007,
+    "static mixed / monitor unk+viol": 32,
+    "static mixed / monitor viol": 63,
+    "static ok / monitor ok": 5239,
+    "static ok / monitor ok+unk": 1,
+    "static ok / monitor ok+viol": 15,
+    "static unk / monitor ok": 233,
+    "static unk / monitor ok+unk": 27,
+    "static unk / monitor ok+unk+viol": 55,
+    "static unk / monitor ok+viol": 8946,
+    "static unk / monitor unk": 155,
+    "static unk / monitor unk+viol": 223,
+    "static unk / monitor viol": 502,
+    "static viol / monitor ok+viol": 18,
+    "static viol / monitor unk+viol": 3,
+    "static viol / monitor viol": 6281
+   },
+   "smallest_counterexample": {
+    "size": 15,
+    "clause": "static ok but monitor ['ok', 'unk']",
+    "site": 2,
+    "program": [
+     {
+      "code": [
+       [
+        "in",
+        "y"
+       ],
+       [
+        "ev",
+        [
+         "configure"
+        ],
+        0,
+        [
+         "x"
+        ]
+       ],
+       [
+        "ev",
+        [
+         "init",
+         "A"
+        ],
+        1,
+        [
+         1,
+         "x"
+        ]
+       ]
+      ],
+      "end": [
+       "jmp",
+       1
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "br",
+       null,
+       2,
+       3
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "br",
+       "y",
+       4,
+       5
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "ret"
+      ]
+     },
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "execute",
+         "A"
+        ],
+        2,
+        [
+         1
+        ]
+       ],
+       [
+        "in",
+        "x"
+       ]
+      ],
+      "end": [
+       "jmp",
+       6
+      ]
+     },
+     {
+      "code": [
+       [
+        "ev",
+        [
+         "havoc"
+        ],
+        3,
+        []
+       ],
+       [
+        "cpy",
+        "x",
+        "y"
+       ],
+       [
+        "in",
+        "y"
+       ]
+      ],
+      "end": [
+       "jmp",
+       6
+      ]
+     },
+     {
+      "code": [],
+      "end": [
+       "jmp",
+       1
+      ]
+     }
+    ]
+   },
+   "smallest_nonterminating_program": null
+  },
+  "recompute with cap 2, no accumulation": {
+   "programs": 20000,
+   "theorem_violations": 0,
+   "most_changes_at_a_point": 0,
+   "points_beyond_proved_bound": 0,
+   "nonterminating": 38,
+   "sites": {
+    "definite violation at a site that no run reaches": 33,
+    "sites that no run reaches": 81,
+    "some partition violated, no run violates": 6,
+    "static mixed / monitor ok": 82,
+    "static mixed / monitor ok+unk": 12,
+    "static mixed / monitor ok+unk+viol": 5,
+    "static mixed / monitor ok+viol": 828,
+    "static mixed / monitor unk+viol": 30,
+    "static mixed / monitor viol": 67,
+    "static ok / monitor ok": 5184,
+    "static unk / monitor ok": 293,
+    "static unk / monitor ok+unk": 31,
+    "static unk / monitor ok+unk+viol": 58,
+    "static unk / monitor ok+viol": 9152,
+    "static unk / monitor unk": 154,
+    "static unk / monitor unk+viol": 230,
+    "static unk / monitor viol": 549,
+    "static viol / monitor viol": 6221
+   },
+   "smallest_counterexample": null,
+   "smallest_nonterminating_program": [
+    {
+     "code": [
+      [
+       "in",
+       "x"
+      ],
+      [
+       "ev",
+       [
+        "configure"
+       ],
+       0,
+       [
+        0
+       ]
+      ],
+      [
+       "ev",
+       [
+        "init",
+        "A"
+       ],
+       1,
+       [
+        "y",
+        1
+       ]
+      ]
+     ],
+     "end": [
+      "jmp",
+      1
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "br",
+      null,
+      2,
+      3
+     ]
+    },
+    {
+     "code": [
+      [
+       "in",
+       "y"
+      ],
+      [
+       "cpy",
+       "x",
+       "y"
+      ]
+     ],
+     "end": [
+      "br",
+      "x",
+      4,
+      5
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "ret"
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "jmp",
+      6
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "jmp",
+      6
+     ]
+    },
+    {
+     "code": [],
+     "end": [
+      "jmp",
+      1
+     ]
+    }
+   ]
+  }
+ },
+ "cap": {
+  "programs": 20000,
+  "ok_viol_flips": 0,
+  "site_changes": {
+   "accumulate: mixed -> unk": 318,
+   "accumulate: ok -> mixed": 7,
+   "accumulate: ok -> unk": 23,
+   "accumulate: viol -> mixed": 9,
+   "accumulate: viol -> unk": 29,
+   "sticky: mixed -> unk": 412,
+   "sticky: ok -> mixed": 3,
+   "sticky: ok -> unk": 40,
+   "sticky: unreached -> unk": 1,
+   "sticky: unreached -> viol": 1,
+   "sticky: viol -> mixed": 3,
+   "sticky: viol -> unk": 43
+  },
+  "smallest_created_violation": null
+ },
+ "chain_lemma": [
+  {
+   "fields": 1,
+   "values": 3,
+   "cap": 1,
+   "antichains": 5,
+   "longest_chain": 3,
+   "bound C(h+k+1,k)": 3
+  },
+  {
+   "fields": 2,
+   "values": 2,
+   "cap": 1,
+   "antichains": 10,
+   "longest_chain": 4,
+   "bound C(h+k+1,k)": 4
+  },
+  {
+   "fields": 2,
+   "values": 2,
+   "cap": 2,
+   "antichains": 30,
+   "longest_chain": 7,
+   "bound C(h+k+1,k)": 10
+  },
+  {
+   "fields": 3,
+   "values": 1,
+   "cap": 2,
+   "antichains": 18,
+   "longest_chain": 8,
+   "bound C(h+k+1,k)": 15
+  },
+  {
+   "fields": 3,
+   "values": 2,
+   "cap": 2,
+   "antichains": 281,
+   "longest_chain": 11,
+   "bound C(h+k+1,k)": 15
+  },
+  {
+   "fields": 3,
+   "values": 1,
+   "cap": 3,
+   "antichains": 20,
+   "longest_chain": 9,
+   "bound C(h+k+1,k)": 35
+  }
+ ],
+ "bounds_at_a_point_for_height_8": {
+  "1": {
+   "cap on size C(h+k+1,k)": 10,
+   "cap on insertions k+h+1": 10
+  },
+  "2": {
+   "cap on size C(h+k+1,k)": 55,
+   "cap on insertions k+h+1": 11
+  },
+  "4": {
+   "cap on size C(h+k+1,k)": 715,
+   "cap on insertions k+h+1": 13
+  },
+  "8": {
+   "cap on size C(h+k+1,k)": 24310,
+   "cap on insertions k+h+1": 17
+  }
+ }
+}

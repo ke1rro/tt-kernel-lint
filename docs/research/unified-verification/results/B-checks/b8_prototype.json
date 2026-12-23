@@ -1,0 +1,191 @@
+{
+ "prototype_sources": {
+  "include/ttc/monitor.hpp": "42f9582b310b5415",
+  "include/ttc/rules.hpp": "f1e00655bca54b36",
+  "include/ttc/windows.hpp": "20df59e3468b0bc0",
+  "lowering/llk_assert.h": "4d463c7c90a973e7",
+  "lowering/sanitizer/api.h": "cd104f35329be734",
+  "monitor/sanitizer/api.h": "09cc4d032d0a7fab",
+  "monitor/sanitizer/settings.h": "ad9eb810a88fc91c",
+  "static/dialect.hpp": "0cece8c41ab70224",
+  "static/domain.cpp": "8301fe202609e985",
+  "static/domain.hpp": "451deedd4ef87bd0",
+  "static/events.cpp": "3ec36544f82d646a",
+  "static/events.hpp": "798a1bb43525726a",
+  "static/footprint.cpp": "fbbd062f104b8f81",
+  "static/footprint.hpp": "956b4610f988d844",
+  "static/lowering.cpp": "f0c52b4377bb07ab",
+  "static/lowering.hpp": "2ef474d931b5ab37",
+  "static/main.cpp": "f728fbc2a5b6524e",
+  "static/profiles.cpp": "ee3fba303f17fdcc",
+  "static/profiles.hpp": "303d23a62bf75433",
+  "static/solver.cpp": "199db36fa7e9baa9",
+  "static/solver.hpp": "15ab288855eec22c"
+ },
+ "static": {
+  "growing_window": {
+   "max_partitions": 3,
+   "opaque_calls": 1,
+   "seconds": 0.000319588,
+   "sites": [
+    {
+     "actual": "%2",
+     "expected": "%6",
+     "kind": 10,
+     "last_iteration": true,
+     "satisfied": 2,
+     "undecided": 1,
+     "violated": 0
+    }
+   ]
+  },
+  "recursive_drop": {
+   "max_partitions": 1,
+   "opaque_calls": 1,
+   "seconds": 4.792e-05,
+   "sites": [
+    {
+     "actual": "0",
+     "expected": "0",
+     "kind": 10,
+     "last_iteration": false,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ]
+  },
+  "selects_12": {
+   "max_partitions": 1,
+   "opaque_calls": 12,
+   "seconds": 0.148742379,
+   "sites": [
+    {
+     "actual": "0",
+     "expected": "0",
+     "kind": 14,
+     "last_iteration": false,
+     "satisfied": 4096,
+     "undecided": 0,
+     "violated": 0
+    }
+   ]
+  },
+  "selects_16": {
+   "max_partitions": 1,
+   "opaque_calls": 16,
+   "seconds": 3.608771355,
+   "sites": [
+    {
+     "actual": "0",
+     "expected": "0",
+     "kind": 14,
+     "last_iteration": false,
+     "satisfied": 65536,
+     "undecided": 0,
+     "violated": 0
+    }
+   ]
+  },
+  "selects_4": {
+   "max_partitions": 1,
+   "opaque_calls": 4,
+   "seconds": 0.000230668,
+   "sites": [
+    {
+     "actual": "0",
+     "expected": "0",
+     "kind": 14,
+     "last_iteration": false,
+     "satisfied": 16,
+     "undecided": 0,
+     "violated": 0
+    }
+   ]
+  },
+  "selects_8": {
+   "max_partitions": 1,
+   "opaque_calls": 8,
+   "seconds": 0.005693323,
+   "sites": [
+    {
+     "actual": "0",
+     "expected": "0",
+     "kind": 14,
+     "last_iteration": false,
+     "satisfied": 256,
+     "undecided": 0,
+     "violated": 0
+    }
+   ]
+  },
+  "stale_counter": {
+   "max_partitions": 2,
+   "opaque_calls": 2,
+   "seconds": 0.000680366,
+   "sites": [
+    {
+     "actual": "0",
+     "expected": "0",
+     "kind": 10,
+     "last_iteration": false,
+     "satisfied": 2,
+     "undecided": 0,
+     "violated": 0
+    }
+   ]
+  }
+ },
+ "monitor": {
+  "stale_counter": {
+   "1": {
+    "reports": 0,
+    "undecided": 0
+   },
+   "2": {
+    "reports": 1,
+    "undecided": 0
+   },
+   "3": {
+    "reports": 2,
+    "undecided": 0
+   },
+   "9": {
+    "reports": 8,
+    "undecided": 0
+   },
+   "20": {
+    "reports": 19,
+    "undecided": 0
+   }
+  },
+  "growing_window": {
+   "1": {
+    "reports": 0,
+    "undecided": 0
+   },
+   "2": {
+    "reports": 0,
+    "undecided": 0
+   },
+   "3": {
+    "reports": 0,
+    "undecided": 0
+   },
+   "9": {
+    "reports": 0,
+    "undecided": 0
+   },
+   "20": {
+    "reports": 0,
+    "undecided": 0
+   }
+  },
+  "recursive_drop": {
+   "0": {
+    "reports": 1,
+    "undecided": 0
+   }
+  }
+ }
+}

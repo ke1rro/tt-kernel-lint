@@ -1,0 +1,4243 @@
+{
+ "rules": [
+  "circular_buffer_or_l1_bounds",
+  "configured_state_readback",
+  "destination_bounds",
+  "tile_geometry",
+  "data_format",
+  "mop_replay_or_counter_range",
+  "synchronization",
+  "other_range_or_encoding",
+  "mode_or_option",
+  "other"
+ ],
+ "scopes": {
+  "wormhole_llk_lib": {
+   "total": 157,
+   "by_class": {
+    "tile_geometry": 75,
+    "configured_state_readback": 23,
+    "data_format": 15,
+    "tensor_shape_coverage": 13,
+    "circular_buffer_or_l1_bounds": 9,
+    "destination_bounds": 7,
+    "synchronization": 5,
+    "mop_replay_or_counter_range": 5,
+    "other_range_or_encoding": 4,
+    "mode_or_option": 1
+   },
+   "entries": [
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/ckernel.h",
+     "line": 272,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "index < semaphore::NUM_SEMAPHORES",
+     "message": "Semaphore index out of bounds"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/ckernel.h",
+     "line": 282,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "index < semaphore::NUM_SEMAPHORES",
+     "message": "Semaphore index out of bounds."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/ckernel.h",
+     "line": 283,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "semaphore_read(index) < semaphore::SEMAPHORE_MAX_VALUE",
+     "message": "Semaphore must not be already at max value."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/ckernel.h",
+     "line": 293,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "index < semaphore::NUM_SEMAPHORES",
+     "message": "Semaphore index out of bounds."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/ckernel.h",
+     "line": 294,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "semaphore_read(index) > 0",
+     "message": "Semaphore must not be already at 0."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 373,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 428,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 645,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 646,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_packer_to_L1_conversion_supported(static_cast<DataFormat>(pack_src_format), static_cast<DataFormat>(pack_dst_format))",
+     "message": "Unsupported packer to L1 conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 665,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "is_pack_reads_per_xy_plane(1)",
+     "message": "reconfig_packer_data_format: pack_reads_per_xy_plane counter must be 1 before packer reconfig (invariant violated; reduce mask should have been cleared via _llk_pack_reduce_mask_clear_). Please uncomm"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 761,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 762,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_packer_to_L1_conversion_supported(static_cast<DataFormat>(pack_src_format), static_cast<DataFormat>(pack_dst_format))",
+     "message": "Unsupported packer to L1 conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 873,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(addr)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 898,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(addr)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 1116,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(config.f.in_data_format == expected_src)",
+     "message": "are_packers_configured_correctly: pack_src_format mismatch. Uncomment DEVICE_PRINT #2101 to inspect packer index and expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cpack_common.h",
+     "line": 1126,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(config.f.out_data_format == expected_dst)",
+     "message": "are_packers_configured_correctly: pack_dst_format mismatch. Uncomment DEVICE_PRINT #2102 to inspect packer index and expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 768,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpA_num_faces == 1 || unpA_num_faces == 2 || unpA_num_faces == 4",
+     "message": "unpA_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 769,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_num_faces == 1 || unpB_num_faces == 2 || unpB_num_faces == 4",
+     "message": "unpB_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 771,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpA_src_format), static_cast<DataFormat>(unpA_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 775,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpB_src_format), static_cast<DataFormat>(unpB_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 931,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_r_dim == 1 || face_r_dim == 2 || face_r_dim == 4 || face_r_dim == 8 || face_r_dim == FACE_R_DIM",
+     "message": "face_r_dim must be 1, 2, 4, 8, or FACE_R_DIM"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1116,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_src_format == actual_unpack_src_format",
+     "message": "unp_B_src_format mismatch. Uncomment DEVICE_PRINT #2013 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1122,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_src_format == actual_unpack_src_format",
+     "message": "unp_A_src_format mismatch. Uncomment DEVICE_PRINT #2001 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1134,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_dst_format == actual_unpack_dst_format",
+     "message": "unp_B_dst_format mismatch. Uncomment DEVICE_PRINT #2014 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1140,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_dst_format == actual_unpack_dst_format",
+     "message": "unp_A_dst_format mismatch. Uncomment DEVICE_PRINT #2002 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1153,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td_word0 >> 16) == face_dim",
+     "message": "unp_B_face_r_dim mismatch. Uncomment DEVICE_PRINT #2015 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1162,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(tile_x_dim_cntx0_value == (face_dim | (face_dim << 16)))",
+     "message": "unp_A_face_r_dim mismatch. Uncomment DEVICE_PRINT #2003 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1177,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td_word1 == expected_num_faces)",
+     "message": "unp_B_num_faces mismatch. Uncomment DEVICE_PRINT #2016 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1182,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td_word1 == expected_num_faces)",
+     "message": "unp_A_num_faces mismatch. Uncomment DEVICE_PRINT #2004 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1236,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(expected_unpA_src_format == actual_unpA_src_format)",
+     "message": "unp_A_src_format mismatch. Uncomment DEVICE_PRINT #2005 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1244,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpA_dst_format == actual_unpA_dst_format",
+     "message": "unp_A_dst_format mismatch. Uncomment DEVICE_PRINT #2006 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1252,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpB_src_format == actual_unpB_src_format",
+     "message": "unp_B_src_format mismatch. Uncomment DEVICE_PRINT #2007 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1260,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpB_dst_format == actual_unpB_dst_format",
+     "message": "unp_B_dst_format mismatch. Uncomment DEVICE_PRINT #2008 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1270,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(tile_x_dim_cntx0_value == (face_dim_a | (face_dim_a << 16)))",
+     "message": "unp_A_face_r_dim mismatch. Uncomment DEVICE_PRINT #2009 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1277,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td1_word0 >> 16) == (unpB_face_r_dim * FACE_C_DIM)",
+     "message": "unp_B_face_r_dim mismatch. Uncomment DEVICE_PRINT #2010 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1289,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td0_word1 >> 16) == unpA_num_faces",
+     "message": "unp_A_num_faces mismatch. Uncomment DEVICE_PRINT #2011 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/cunpack_common.h",
+     "line": 1294,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td1_word1 >> 16) == unpB_num_faces",
+     "message": "unp_B_num_faces mismatch. Uncomment DEVICE_PRINT #2012 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 35,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "addr < DEST_REGISTER_HALF_SIZE",
+     "message": "Address overflow in set_dst_write_addr"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 165,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index == 1",
+     "message": "prepare_value_tile_for_pack expects dst tile 0 or 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 202,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index == 3",
+     "message": "move_dest_tile_to_pack_half expects dst tile 0..3"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 360,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index <= 1",
+     "message": "stamp_tile_rank_range expects dst tile 0 or 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 361,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "(rank_base & 31u) == 0u",
+     "message": "stamp_tile_rank_range expects rank_base to be a multiple of 32"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 362,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "rank_base <= TAG_MASK - 31u",
+     "message": "stamp_tile_rank_range expects rank_base + 31 to fit in the tag field"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 461,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index == 1",
+     "message": "strip_rank_tags expects dst tile 0 or 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 1203,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "rank_span <= TAG_MASK",
+     "message": "merge rank span 2K-1 exceeds the tag field"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 59,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 60,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "(eltwise_binary_type == EltwiseBinaryType::ELWADD) || (eltwise_binary_type == EltwiseBinaryType::ELWSUB) || (eltwise_binary_type == EltwiseBinaryType::ELWMUL)",
+     "message": "eltwise_binary_type must be ELWADD, ELWSUB, or ELWMUL"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 96,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 97,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "bcast-col custom: Src zero-substitution flag does not hold the operand-driven value; an op between the init and this call left it at keep, so denormal Src operands would not be flushed"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 176,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "tensor_shape.total_num_faces() == 4",
+     "message": "compensated column broadcast requires 32x32 tiles"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_generalized_moe_gate_eltwise_binary.h",
+     "line": 51,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_generalized_moe_gate_eltwise_binary.h",
+     "line": 72,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_generalized_moe_gate_eltwise_binary.h",
+     "line": 129,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_matmul_custom_no_mop.h",
+     "line": 20,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "in0_tile_r_dim == TILE_R_DIM && in0_tile_c_dim == TILE_C_DIM && in1_tile_r_dim == TILE_R_DIM && in1_tile_c_dim == TILE_C_DIM && !partial_face",
+     "message": "Wormhole custom no-mop matmul currently supports only full 32x32 tiles with partial_face disabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_mul_reduce_scalar.h",
+     "line": 95,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "idst < 8",
+     "message": "mul_reduce_scalar move_dest_to_src: idst must be 0..7"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_mul_reduce_scalar.h",
+     "line": 211,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 111,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 112,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 294,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 295,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_runtime_custom.h",
+     "line": 72,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_runtime_custom.h",
+     "line": 73,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_math_reduce_runtime_custom.h",
+     "line": 274,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_unpack_AB_reduce_custom.h",
+     "line": 71,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_unpack_AB_reduce_custom_runtime.h",
+     "line": 68,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/experimental/llk_unpack_AB_sub_bcast_col_custom.h",
+     "line": 26,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_fp32_dest_acc.h",
+     "line": 56,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "math_done == fp32_dest_acc::MATH_DONE",
+     "message": "Unexpected dest-acc message from math thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_fp32_dest_acc.h",
+     "line": 62,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "math_done == fp32_dest_acc::MATH_DONE",
+     "message": "Unexpected dest-acc message from math thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_fp32_dest_acc.h",
+     "line": 68,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "unpack_ready == fp32_dest_acc::UNPACK_READY",
+     "message": "Unexpected dest-acc message from unpack thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_fp32_dest_acc.h",
+     "line": 69,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "pack_ready == fp32_dest_acc::PACK_READY",
+     "message": "Unexpected dest-acc message from pack thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_common.h",
+     "line": 142,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(srca_data_format)",
+     "message": "Reconfiguring math to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_common.h",
+     "line": 181,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(srcb_data_format)",
+     "message": "Reconfiguring math to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_common.h",
+     "line": 221,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !(is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format))",
+     "message": "Reconfiguring math to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 117,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "eltwise_binary_configure_mop_standard"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 201,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_standard_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 231,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_standard_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 364,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "eltwise_binary_configure_mop_with_dest_reuse"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 447,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_with_dest_reuse_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 541,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_with_dest_reuse_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 684,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "eltwise_binary: Src zero-substitution flag is not in DEFAULT state \u2014 a prior op (copy_init/datacopy) leaked PRESERVE into ELWADD/ELWMUL/ELWSUB without a format-changing reconfig; denormal Src results "
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_binary.h",
+     "line": 856,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "eltwise_binary (SDPA): Src zero-substitution flag is not in DEFAULT state \u2014 a prior op leaked PRESERVE into ELWADD/ELWMUL/ELWSUB without a format-changing reconfig; denormal Src results will differ"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_sfpu_common.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<Dst, DstTileShape::Tile32x32>()), message",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_eltwise_unary_datacopy.h",
+     "line": 486,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_fast_tilize.h",
+     "line": 201,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 2 or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_matmul.h",
+     "line": 49,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!((in0_tile_r_dim == FACE_R_DIM) && (in0_tile_c_dim == FACE_C_DIM) && (in1_tile_r_dim == FACE_R_DIM) && (in1_tile_c_dim == FACE_C_DIM))",
+     "message": "16x16 by 16x16 matmul is not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_matmul.h",
+     "line": 720,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "matmul_throttle_supports_tile(in0_tile_r_dim, in0_tile_c_dim, in1_tile_r_dim, in1_tile_c_dim, partial_face)",
+     "message": "MM throttling only enabled for full 32x32 tile size"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_matmul.h",
+     "line": 828,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(transpose && (in1_tile_r_dim == TILE_R_DIM) && (in1_tile_c_dim == FACE_C_DIM))",
+     "message": "in1=32x16 not supported with transpose (no addr_mod handling)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_matmul.h",
+     "line": 924,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "matmul: Src zero-substitution flag does not hold the operand-driven value \u2014 a prior op (copy_init/datacopy) left a keep flag before MVMUL without a format-changing reconfig; denormal Src results will "
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_reduce.h",
+     "line": 251,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_reduce_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_reduce.h",
+     "line": 254,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!((tensor_shape.num_faces_c_dim < tensor_shape.num_faces_r_dim) && tensor_shape.total_num_faces() == 4)",
+     "message": "Reduce narrow tile requires num_faces 1 or 2; num_faces=4 is full-width 32x32"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_math_welfords_sfpu.h",
+     "line": 85,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 60,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 201,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 202,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_tiles >= 1",
+     "message": "num_tiles must be >= 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 208,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 4",
+     "message": "multi-tile pack currently supports full 4-face tiles"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 209,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!partial_face",
+     "message": "multi-tile pack does not support partial-face tiles"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 210,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!narrow_tile",
+     "message": "multi-tile pack does not support narrow tiles"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 230,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_tiles == 1",
+     "message": "multi-tile partial-face BFP pack is not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 268,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_tiles == 1",
+     "message": "multi-tile pack is only supported for non-untilize mode"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 310,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 346,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack.h",
+     "line": 389,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_fast_tilize.h",
+     "line": 124,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 2 or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_fast_tilize.h",
+     "line": 125,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "pack_dst_format == to_underlying(DataFormat::Float16_b) || pack_dst_format == to_underlying(DataFormat::Float32) || num_faces == 4",
+     "message": "16x32 tiny tiles are only supported with float16_b or float32 output formats"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_fast_tilize.h",
+     "line": 206,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "unit_dim == 1 || unit_dim == 2 || unit_dim == 3",
+     "message": "unit_dim must be 1, 2, or 3"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_fast_tilize.h",
+     "line": 235,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_fast_tilize.h",
+     "line": 271,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 2 or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_rows.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_rows >= 1 && num_rows <= MAX_ROWS",
+     "message": "num_rows must be between 1 and 64"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_untilize.h",
+     "line": 89,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_pack_untilize.h",
+     "line": 181,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 96,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_A_mop_config_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 284,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_A_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 287,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "BType != BroadcastType::COL || num_faces == 4",
+     "message": "Unary Broadcast Column requires num_faces == 4 (32x32 only)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 288,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "transpose_of_faces == 0 || face_r_dim == 16",
+     "message": "Partial faces are not supported for transpose datacopy, face_r_dim must be 16 rows"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 289,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "transpose_of_faces == 0 || num_faces == 4 || num_faces == 1",
+     "message": "Transpose requires num_faces == 4 or 1 (32x32 and 16x16 only)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 290,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_dest(static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), unpack_to_dest)",
+     "message": "Unsupported unpacker format conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_A.h",
+     "line": 356,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 41,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_mop_config_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_r_dim == num_faces_c_dim",
+     "message": "num_faces_r_dim must be equal to num_faces_c_dim when transpose_of_faces is true"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 46,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_c_dim == 1 || num_faces_c_dim == 2",
+     "message": "num_faces_c_dim has to be either 1 or 2 with transpose due to stride limitations in UNPACR instruction,this limitation can be removed when TensorShapes are passed at compile time"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 77,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_c_dim >= num_faces_r_dim",
+     "message": "If num_faces_c_dim is less than num_faces_r_dim (i.e 32x16), then BROADCAST_TYPE::COL is not supported, Can be fixed in the future"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 98,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_c_dim >= num_faces_r_dim",
+     "message": "If num_faces_c_dim is less than num_faces_r_dim (i.e 32x16), then BROADCAST_TYPE::ROW is not supported, Can be fixed in the future"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 111,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!transpose_of_faces",
+     "message": "SrcA transpose is not supported with scalar broadcast"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB.h",
+     "line": 153,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 32,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "tile_size > 0 && tile_size <= 0xffff",
+     "message": "Matmul tile size must fit the SrcA address-step register"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 33,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "stride_tiles > 0 && stride_tiles <= 0xffff / tile_size",
+     "message": "Matmul column stride must fit the SrcA address-step register"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 220,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpA_num_faces == 1 || unpA_num_faces == 2 || unpA_num_faces == 4",
+     "message": "unpA_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 221,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_num_faces == 1 || unpB_num_faces == 2 || unpB_num_faces == 4",
+     "message": "unpB_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 223,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(unpA_num_faces == 1 && unpB_num_faces == 1)",
+     "message": "16x16 by 16x16 matmul is not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_reduce.h",
+     "line": 49,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_reduce_mop_config_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_AB_reduce.h",
+     "line": 118,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_reduce_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpA_num_faces == 1 || unpA_num_faces == 2 || unpA_num_faces == 4",
+     "message": "unpA_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 83,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_num_faces == 1 || unpB_num_faces == 2 || unpB_num_faces == 4",
+     "message": "unpB_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 136,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 175,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 222,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 224,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 237,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(unpack_dst_format)",
+     "message": "Reconfiguring unpack to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 294,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 296,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 309,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(unpack_dst_format)",
+     "message": "Reconfiguring unpack to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 356,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address_a)",
+     "message": "L1 address_a must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 357,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address_b)",
+     "message": "L1 address_b must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_common.h",
+     "line": 383,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 base_address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_reduce.h",
+     "line": 34,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_reduce.h",
+     "line": 75,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 81,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 88,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_dest(static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), unpack_to_dest)",
+     "message": "Unsupported unpacker format conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 193,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 214,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 263,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 317,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 318,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(zero_srcA && narrow_tile && num_faces > 1)",
+     "message": "tilizeA_B with zero_srcA supports a narrow tile only when it has a single face"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 402,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 463,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 764,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 2 or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_wormhole_b0/llk_lib/llk_unpack_tilize.h",
+     "line": 765,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "(unit_dim == 2 && num_faces == 2) || num_faces == 4",
+     "message": "16x32 tiny tiles are only supported for tensors with even-sized tile widths for fast_tilize"
+    }
+   ]
+  },
+  "blackhole_llk_lib": {
+   "total": 226,
+   "by_class": {
+    "tile_geometry": 95,
+    "configured_state_readback": 25,
+    "mop_replay_or_counter_range": 20,
+    "other_range_or_encoding": 17,
+    "data_format": 15,
+    "circular_buffer_or_l1_bounds": 13,
+    "tensor_shape_coverage": 13,
+    "other": 11,
+    "destination_bounds": 10,
+    "synchronization": 5,
+    "mode_or_option": 2
+   },
+   "entries": [
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/ckernel.h",
+     "line": 264,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "index < semaphore::NUM_SEMAPHORES",
+     "message": "Semaphore index out of bounds."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/ckernel.h",
+     "line": 274,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "index < semaphore::NUM_SEMAPHORES",
+     "message": "Semaphore index out of bounds."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/ckernel.h",
+     "line": 275,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "semaphore_read(index) < semaphore::SEMAPHORE_MAX_VALUE",
+     "message": "Semaphore must not be already at max value."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/ckernel.h",
+     "line": 285,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "index < semaphore::NUM_SEMAPHORES",
+     "message": "Semaphore index out of bounds."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/ckernel.h",
+     "line": 286,
+     "macro": "LLK_ASSERT",
+     "class": "synchronization",
+     "condition": "semaphore_read(index) > 0",
+     "message": "Semaphore must not be already at 0."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/ckernel_debug.h",
+     "line": 193,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dbg_dest_fmt_supported(fmt)",
+     "message": "dbg_copy_dest_tile: unsupported DataFormat"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cmath_common.h",
+     "line": 345,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_index < 4",
+     "message": "face_index out of range"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 385,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 483,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 490,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_packer_to_L1_conversion_supported(static_cast<DataFormat>(pack_output_src_format), static_cast<DataFormat>(pack_output_dst_format))",
+     "message": "Unsupported packer to L1 conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 505,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "is_pack_reads_per_xy_plane(1)",
+     "message": "reconfig_packer_data_format: pack_reads_per_xy_plane counter must be 1 before packer reconfig (invariant violated; reduce mask should have been cleared via _llk_pack_reduce_mask_clear_). Please uncomm"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 580,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 581,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_packer_to_L1_conversion_supported(static_cast<DataFormat>(pack_src_format & 0xF), static_cast<DataFormat>(pack_dst_format & 0xF))",
+     "message": "Unsupported packer to L1 conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 695,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(addr)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 876,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(config.in_data_format == pack_hw_src_format)",
+     "message": "are_packers_configured_correctly: pack_src_format mismatch. Uncomment DEVICE_PRINT #1101 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cpack_common.h",
+     "line": 885,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(config.out_data_format == pack_output_dst_format)",
+     "message": "are_packers_configured_correctly: pack_dst_format mismatch. Uncomment DEVICE_PRINT #1102 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 773,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpA_num_faces == 1 || unpA_num_faces == 2 || unpA_num_faces == 4",
+     "message": "unpA_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 774,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_num_faces == 1 || unpB_num_faces == 2 || unpB_num_faces == 4",
+     "message": "unpB_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 776,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpA_src_format), static_cast<DataFormat>(unpA_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 780,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpB_src_format), static_cast<DataFormat>(unpB_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 944,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_r_dim == 1 || face_r_dim == 2 || face_r_dim == 4 || face_r_dim == 8 || face_r_dim == FACE_R_DIM",
+     "message": "face_r_dim must be 1, 2, 4, 8, or FACE_R_DIM"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1124,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_src_format == actual_unpack_src_format",
+     "message": "unp_B_src_format mismatch. Uncomment DEVICE_PRINT #1013 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1130,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_src_format == actual_unpack_src_format",
+     "message": "unp_A_src_format mismatch. Uncomment DEVICE_PRINT #1001 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1142,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_dst_format == actual_unpack_dst_format",
+     "message": "unp_B_dst_format mismatch. Uncomment DEVICE_PRINT #1014 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1148,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpack_dst_format == actual_unpack_dst_format",
+     "message": "unp_A_dst_format mismatch. Uncomment DEVICE_PRINT #1002 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1161,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td_word0 >> 16) == face_dim",
+     "message": "unp_B_face_r_dim mismatch. Uncomment DEVICE_PRINT #1015 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1170,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(tile_x_dim_cntx0_value == (face_dim | (face_dim << 16)))",
+     "message": "unp_A_face_r_dim mismatch. Uncomment DEVICE_PRINT #1003 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1185,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td_word1 == expected_num_faces)",
+     "message": "unp_B_num_faces mismatch. Uncomment DEVICE_PRINT #1016 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1190,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td_word1 == expected_num_faces)",
+     "message": "unp_A_num_faces mismatch. Uncomment DEVICE_PRINT #1004 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1244,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(expected_unpA_src_format == actual_unpA_src_format)",
+     "message": "unp_A_src_format mismatch. Uncomment DEVICE_PRINT #1005 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1252,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpA_dst_format == actual_unpA_dst_format",
+     "message": "unp_A_dst_format mismatch. Uncomment DEVICE_PRINT #1006 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1260,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpB_src_format == actual_unpB_src_format",
+     "message": "unp_B_src_format mismatch. Uncomment DEVICE_PRINT #1007 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1268,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "expected_unpB_dst_format == actual_unpB_dst_format",
+     "message": "unp_B_dst_format mismatch. Uncomment DEVICE_PRINT #1008 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1278,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(tile_x_dim_cntx0_value == (face_dim_a | (face_dim_a << 16)))",
+     "message": "unp_A_face_r_dim mismatch. Uncomment DEVICE_PRINT #1009 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1285,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td1_word0 >> 16) == (unpB_face_r_dim * FACE_C_DIM)",
+     "message": "unp_B_face_r_dim mismatch. Uncomment DEVICE_PRINT #1010 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1297,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td0_word1 >> 16) == unpA_num_faces",
+     "message": "unp_A_num_faces mismatch. Uncomment DEVICE_PRINT #1011 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/cunpack_common.h",
+     "line": 1302,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "(td1_word1 >> 16) == unpB_num_faces",
+     "message": "unp_B_num_faces mismatch. Uncomment DEVICE_PRINT #1012 to inspect expected/actual."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 39,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "addr < DEST_REGISTER_HALF_SIZE",
+     "message": "Address overflow in set_dst_write_addr"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 164,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index == 1",
+     "message": "prepare_value_tile_for_pack expects dst tile 0 or 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 198,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index == 3",
+     "message": "move_dest_tile_to_pack_half expects dst tile 0..3"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 361,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index <= 1",
+     "message": "stamp_tile_rank_range expects dst tile 0 or 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 362,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "(rank_base & 31u) == 0u",
+     "message": "stamp_tile_rank_range expects rank_base to be a multiple of 32"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 363,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "rank_base <= TAG_MASK - 31u",
+     "message": "stamp_tile_rank_range expects rank_base + 31 to fit in the tag field"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 460,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_tile_index == 1",
+     "message": "strip_rank_tags expects dst tile 0 or 1"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/ckernel_sfpu_topk.h",
+     "line": 1225,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "rank_span <= TAG_MASK",
+     "message": "merge rank span 2K-1 exceeds the tag field"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/common/inc/sfpu/experimental/ckernel_sfpu_set_dst_write_addr_offset.h",
+     "line": 23,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "addr < DEST_REGISTER_HALF_SIZE",
+     "message": "Address overflow in set_dst_write_addr_offset"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 43,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "state_id <= 1",
+     "message": "Blackhole cleanup configuration state must be zero or one."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 75,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "configure == UNPACK_CONFIGURE",
+     "message": "Unexpected unpack cleanup configuration grant."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 81,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "configure == PACK_CONFIGURE",
+     "message": "Unexpected pack cleanup configuration grant."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 87,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "unpack_ready == UNPACK_READY",
+     "message": "Unexpected cleanup message from unpack thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 88,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "pack_ready == PACK_READY",
+     "message": "Unexpected cleanup message from pack thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 93,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "configured == UNPACK_CONFIGURED",
+     "message": "Unexpected unpack cleanup configuration completion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 109,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "cfg_state_id == 0",
+     "message": "Blackhole cleanup must exit with configuration state zero selected."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 120,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "done == CLEANUP_DONE",
+     "message": "Unexpected unpack cleanup completion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 126,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "done == CLEANUP_DONE",
+     "message": "Unexpected pack cleanup completion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_hw_cleanup.h",
+     "line": 133,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "configured == PACK_CONFIGURED",
+     "message": "Unexpected pack cleanup configuration completion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_custom_mm.h",
+     "line": 203,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "ct_dim >= 1 && ct_dim <= CUSTOM_MM_MAX_CT_DIM",
+     "message": "custom_mm: ct_dim must be 1 to 34"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_custom_mm.h",
+     "line": 233,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "custom_mm: Src zero-substitution flag does not hold the operand-driven value; an op between the init and this call left it at keep, so denormal Src operands would not be flushed"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_custom_mm.h",
+     "line": 237,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "kt_dim >= 1 && kt_dim <= CUSTOM_MM_MAX_KT_DIM",
+     "message": "custom_mm: kt_dim must be 1 to 256"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_deepseek_moe_gate_eltwise_binary.h",
+     "line": 85,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_deepseek_moe_gate_eltwise_binary.h",
+     "line": 104,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_deepseek_moe_gate_eltwise_binary.h",
+     "line": 154,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 46,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 47,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "(eltwise_binary_type == EltwiseBinaryType::ELWADD) || (eltwise_binary_type == EltwiseBinaryType::ELWSUB) || (eltwise_binary_type == EltwiseBinaryType::ELWMUL)",
+     "message": "eltwise_binary_type must be ELWADD, ELWSUB, or ELWMUL"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 130,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "bcast-col custom: Src zero-substitution flag does not hold the operand-driven value; an op between the init and this call left it at keep, so denormal Src operands would not be flushed"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 135,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_eltwise_binary_custom.h",
+     "line": 281,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "tensor_shape.total_num_faces() == 4",
+     "message": "compensated column broadcast requires 32x32 tiles"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_face_compressed_mm.h",
+     "line": 279,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "false",
+     "message": "Invalid code for math instruction"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_face_compressed_mm.h",
+     "line": 334,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_r_dim == 1 || face_r_dim == 8",
+     "message": "face_compressed_mm (math): unsupported face_r_dim (expected 1 or 8)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_face_compressed_mm.h",
+     "line": 392,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "kt_dim >= 2 && kt_dim <= 256 && kt_dim % 2 == 0",
+     "message": "face_compressed_mm (math): kt_dim must be an even number in [2, 256]"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_face_compressed_mm.h",
+     "line": 393,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_r_dim == 1 || face_r_dim == 8",
+     "message": "face_compressed_mm (math): unsupported face_r_dim (expected 1 or 8)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_fast_untilize.h",
+     "line": 127,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "block_ct_dim >= 2 && block_ct_dim <= FAST_UNTILIZE_MAX_UNIT_DIM",
+     "message": "BH fast-untilize supports block_ct_dim 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_generalized_moe_gate_eltwise_binary.h",
+     "line": 51,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_generalized_moe_gate_eltwise_binary.h",
+     "line": 72,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_generalized_moe_gate_eltwise_binary.h",
+     "line": 131,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_matmul_custom_no_mop.h",
+     "line": 34,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "in0_tile_r_dim == TILE_R_DIM && in0_tile_c_dim == TILE_C_DIM && in1_tile_r_dim == TILE_R_DIM && in1_tile_c_dim == TILE_C_DIM && !partial_face",
+     "message": "Blackhole custom no-mop matmul currently supports only full 32x32 tiles with partial_face disabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_mul_reduce_scalar.h",
+     "line": 95,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "idst < 8",
+     "message": "mul_reduce_scalar move_dest_to_src: idst must be 0..7"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_mul_reduce_scalar.h",
+     "line": 214,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 139,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 140,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 276,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 364,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_custom.h",
+     "line": 365,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_runtime_custom.h",
+     "line": 162,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_runtime_custom.h",
+     "line": 163,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_reduce_runtime_custom.h",
+     "line": 364,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(tensor_shape.num_faces_r_dim == 1 && is_fp32_dest_acc_en)",
+     "message": "16x32 reduce_block_max_row not supported in FP32 dest mode yet"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_rmsnorm_bcast_scalar_dest_reuse.h",
+     "line": 24,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_index < dst_capacity - 1",
+     "message": "product clear must preserve the accumulator"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_rmsnorm_bcast_scalar_dest_reuse.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_rmsnorm_bcast_scalar_dest_reuse.h",
+     "line": 133,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "rmsnorm_bcast_scalar_dest_reuse: Src zero-substitution flag does not hold the operand-driven value; an op between the init and this call left it at keep"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_rmsnorm_bcast_scalar_dest_reuse.h",
+     "line": 251,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_bcast_col_srca_srcb_reuse.h",
+     "line": 21,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2",
+     "message": "num_faces must be 2"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_bcast_col_srca_srcb_reuse.h",
+     "line": 175,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_bcast_col_srcb_reuse.h",
+     "line": 21,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_bcast_col_srcb_reuse.h",
+     "line": 157,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2",
+     "message": "num_faces must be 2 for dense packing"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_bcast_col_srcb_reuse.h",
+     "line": 211,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_custom_mm.h",
+     "line": 159,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "sdpa_custom_mm: Src zero-substitution flag does not hold the operand-driven value; an op between the init and this call left it at keep, so denormal Src operands would not be flushed"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_custom_mm.h",
+     "line": 163,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "ct_dim % signal_granularity == 0",
+     "message": "ct_dim must be divisible by signal_granularity for FPU->SFPU signal counts to balance"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_math_sdpa_custom_mm_reuse_dest_srcb.h",
+     "line": 145,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "nt_dim % output_granularity == 0",
+     "message": "nt_dim must be divisible by output_granularity for FPU->SFPU output signal counts to balance"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_block.h",
+     "line": 56,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_block.h",
+     "line": 57,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "total_pacrs >= 1",
+     "message": "At least 1 PACR required per tile"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_block.h",
+     "line": 58,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "total_pacrs <= 16",
+     "message": "Replay buffer overflow: max 16 PACRs per tile"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_fast_untilize.h",
+     "line": 127,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "unit_dim >= 2 && unit_dim <= 4",
+     "message": "fast_untilize pack supports unit_dim 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_fast_untilize.h",
+     "line": 155,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "unit_dim >= 2 && unit_dim <= 4",
+     "message": "fast_untilize pack supports unit_dim 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_fast_untilize.h",
+     "line": 184,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "unit_dim >= 2 && unit_dim <= 4",
+     "message": "fast_untilize strided pack supports unit_dim 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_fast_untilize.h",
+     "line": 299,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "unit_dim >= 2 && unit_dim <= block_ct_dim",
+     "message": "fast_untilize pack unit_dim must be in [2, block_ct_dim]"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_pack_fast_untilize.h",
+     "line": 366,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "unit_dim >= 2 && unit_dim <= block_ct_dim",
+     "message": "fast_untilize pack unit_dim must be in [2, block_ct_dim]"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_custom_mm.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "ct_dim >= 1 && ct_dim <= CUSTOM_MM_MAX_CT_DIM",
+     "message": "custom_mm: ct_dim must be 1 to 34"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_custom_mm.h",
+     "line": 235,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "kt_dim >= 1 && kt_dim <= CUSTOM_MM_MAX_KT_DIM",
+     "message": "custom_mm: kt_dim must be 1 to 256"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_face_compressed_mm.h",
+     "line": 153,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "false",
+     "message": "Invalid code for unpack instruction"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_face_compressed_mm.h",
+     "line": 196,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_face_r_dim == 1 || unpB_face_r_dim == 8",
+     "message": "face_compressed_mm (unpack): unsupported activation face_r_dim (expected 1 or 8)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_face_compressed_mm.h",
+     "line": 282,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "kt_dim >= 2 && kt_dim <= 256 && kt_dim % 2 == 0",
+     "message": "face_compressed_mm (unpack): kt_dim must be an even number in [2, 256]"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_reduce_custom.h",
+     "line": 71,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_reduce_custom_runtime.h",
+     "line": 68,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_sdpa_custom_mm.h",
+     "line": 39,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "in1_row >= kt_dim",
+     "message": "row_stride must contain the contraction tiles"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_sdpa_custom_mm.h",
+     "line": 57,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "ct_dim * 2 <= 64",
+     "message": "mask_chunk requires ct_dim*2 <= 64 SrcB rows"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_AB_sub_bcast_col_custom.h",
+     "line": 25,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "validate_tensor_shape_tile_dependent_ops_(tensor_shape)",
+     "message": "Invalid tensor shape for tile-dependent op"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_custom.h",
+     "line": 22,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_rmsnorm.h",
+     "line": 35,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_rmsnorm.h",
+     "line": 75,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_tiles == 1",
+     "message": "rmsnorm-style transpose path supports num_tiles==1 only"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_rmsnorm.h",
+     "line": 76,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 4",
+     "message": "rmsnorm-style transpose path supports num_faces==4 only"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_rmsnorm.h",
+     "line": 137,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_sdpa.h",
+     "line": 32,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_sdpa.h",
+     "line": 66,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_A_top32_rm.h",
+     "line": 42,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 28,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "unit_dim >= 1 && unit_dim <= 4",
+     "message": "fast_untilize unpack supports unit_dim 1, 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 72,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 73,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "unit_dim >= 1 && unit_dim <= 4",
+     "message": "fast_untilize unpack supports unit_dim 1, 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 103,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 104,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address + tile_stride_16B * (unit_dim - 1))",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 105,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "tile_stride_16B > 0",
+     "message": "fast_untilize BFP tile stride must be greater than zero"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_fast_untilize.h",
+     "line": 106,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "unit_dim >= 2 && unit_dim <= 4",
+     "message": "fast_untilize BFP unpack supports unit_dim 2, 3, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/experimental/llk_unpack_hadamard.h",
+     "line": 70,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(h16_address)",
+     "message": "H_16 L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/access.h",
+     "line": 199,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "value <= max_value",
+     "message": "value exceeds field width"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/detail/invalid_index.h",
+     "line": 23,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "false",
+     "message": "CFG descriptor index out of range"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/detail/write_backend.h",
+     "line": 36,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "section < F.count",
+     "message": "section index out of range for this register"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/detail/write_backend.h",
+     "line": 37,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "value <= ThreadCfgWordMask",
+     "message": "prepacked thread CFG value exceeds 16 bits"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/detail/write_backend.h",
+     "line": 288,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "transfer.source.index < hal::detail::GprCount",
+     "message": "WRCFG GPR index must be in [0, 63]"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/detail/write_backend.h",
+     "line": 291,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "(transfer.source.index & 0x3u) == 0u",
+     "message": "128-bit WRCFG source GPR must be four-word aligned"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/hal/cfg/detail/write_backend.h",
+     "line": 328,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "operation.value <= (Operation::mask >> Operation::shift)",
+     "message": "value exceeds field width"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_fp32_dest_acc.h",
+     "line": 53,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "math_done == fp32_dest_acc::MATH_DONE",
+     "message": "Unexpected dest-acc message from math thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_fp32_dest_acc.h",
+     "line": 59,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "math_done == fp32_dest_acc::MATH_DONE",
+     "message": "Unexpected dest-acc message from math thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_fp32_dest_acc.h",
+     "line": 65,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "unpack_ready == fp32_dest_acc::UNPACK_READY",
+     "message": "Unexpected dest-acc message from unpack thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_fp32_dest_acc.h",
+     "line": 66,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "pack_ready == fp32_dest_acc::PACK_READY",
+     "message": "Unexpected dest-acc message from pack thread."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_common.h",
+     "line": 191,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(srca_data_format)",
+     "message": "Reconfiguring math to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_common.h",
+     "line": 225,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(srcb_data_format)",
+     "message": "Reconfiguring math to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_common.h",
+     "line": 260,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !(is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format))",
+     "message": "Reconfiguring math to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 120,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "eltwise_binary_configure_mop_standard"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 206,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_standard_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 243,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_standard_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 396,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "eltwise_binary_configure_mop_with_dest_reuse"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 479,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_with_dest_reuse_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 614,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_eltwise_binary_with_dest_reuse_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_binary.h",
+     "line": 754,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "eltwise_binary: Src zero-substitution flag is not in DEFAULT state \u2014 a prior op (copy_init/datacopy) leaked PRESERVE into ELWADD/ELWMUL/ELWSUB without a format-changing reconfig; denormal Src results "
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_sfpu_common.h",
+     "line": 42,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<Dst, DstTileShape::Tile32x32>()), message",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_unary_datacopy.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_eltwise_unary_datacopy.h",
+     "line": 561,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_matmul.h",
+     "line": 48,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!((in0_tile_r_dim == FACE_R_DIM) && (in0_tile_c_dim == FACE_C_DIM) && (in1_tile_r_dim == FACE_R_DIM) && (in1_tile_c_dim == FACE_C_DIM))",
+     "message": "16x16 by 16x16 matmul is not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_matmul.h",
+     "line": 621,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "matmul_throttle_supports_tile(in0_tile_r_dim, in0_tile_c_dim, in1_tile_r_dim, in1_tile_c_dim, partial_face)",
+     "message": "MM throttling only enabled for full 32x32 tile size"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_matmul.h",
+     "line": 724,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(transpose && (in1_tile_r_dim == TILE_R_DIM) && (in1_tile_c_dim == FACE_C_DIM))",
+     "message": "Transpose with input 1 dimensions 32x16 not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_matmul.h",
+     "line": 801,
+     "macro": "LLK_ASSERT",
+     "class": "configured_state_readback",
+     "condition": "math::src_zero_flag_hw == (requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt) ? 1u : 0u)",
+     "message": "matmul: Src zero-substitution flag does not hold the operand-driven value \u2014 a prior op (copy_init/datacopy) left a keep flag before MVMUL without a format-changing reconfig; denormal Src results will "
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_reduce.h",
+     "line": 260,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_MATH",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_math_reduce_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_reduce.h",
+     "line": 263,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!((tensor_shape.num_faces_c_dim < tensor_shape.num_faces_r_dim) && tensor_shape.total_num_faces() == 4)",
+     "message": "Reduce narrow tile requires num_faces 1 or 2; num_faces=4 is full-width 32x32"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_math_welfords_sfpu.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 98,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 171,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2",
+     "message": "Tilize with face_r_dim == 1 supports num_faces == 2 only"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 194,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_r_dim == 2 || face_r_dim == 4 || face_r_dim == 8 || face_r_dim == 16",
+     "message": "face_r_dim must be 2, 4, 8, or 16 for tilize"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 442,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 480,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 533,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 537,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_tiles <= 4",
+     "message": "Max supported num_tiles for FLOAT32 is 4."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack.h",
+     "line": 541,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_tiles <= 8",
+     "message": "Max supported num_tiles for FLOAT16 or FLOAT16_B is 8."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_rows.h",
+     "line": 111,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_rows >= 1 && num_rows <= MAX_ROWS",
+     "message": "num_rows must be between 1 and 64"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_untilize.h",
+     "line": 69,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_untilize.h",
+     "line": 70,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!dense || (num_faces == 2)",
+     "message": "num_faces must be 2 when dense"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_untilize.h",
+     "line": 200,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_untilize.h",
+     "line": 201,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!dense || (num_faces == 2)",
+     "message": "num_faces must be 2 when dense"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_untilize.h",
+     "line": 281,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_pack_untilize.h",
+     "line": 282,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!dense || (num_faces == 2)",
+     "message": "num_faces must be 2 when dense"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 106,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_A_mop_config_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 307,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_A_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 310,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "BType != BroadcastType::COL || num_faces == 4",
+     "message": "Unary Broadcast Column requires num_faces == 4 (32x32 only)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 311,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "transpose_of_faces == 0 || face_r_dim == 16",
+     "message": "Partial faces are not supported for transpose datacopy, face_r_dim must be 16 rows"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 312,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "transpose_of_faces == 0 || num_faces == 4 || num_faces == 1",
+     "message": "Transpose requires num_faces == 4 or 1 (32x32 and 16x16 only)"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 313,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_dest(static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), unpack_to_dest)",
+     "message": "Unsupported unpacker format conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_A.h",
+     "line": 395,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 40,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_mop_config_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_r_dim == num_faces_c_dim",
+     "message": "num_faces_r_dim must be equal to num_faces_c_dim when transpose_of_faces is true"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_c_dim == 1 || num_faces_c_dim == 2",
+     "message": "num_faces_c_dim has to be either 1 or 2 with transpose due to stride limitations in UNPACR instruction,this limitation can be removed when TensorShapes are passed at compile time"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 54,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!transpose_of_faces",
+     "message": "Transpose with Broadcast Scalar not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 60,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(num_faces_c_dim < num_faces_r_dim)",
+     "message": "Broadcast Row with 32x16 narrow tile not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 88,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_c_dim >= num_faces_r_dim",
+     "message": "If num_faces_c_dim is less than num_faces_r_dim (i.e 32x16), then BROADCAST_TYPE::COL is not supported, Can be fixed in the future"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 110,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces_c_dim >= num_faces_r_dim",
+     "message": "If num_faces_c_dim is less than num_faces_r_dim (i.e 32x16), then BROADCAST_TYPE::ROW is not supported, Can be fixed in the future"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 122,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!transpose_of_faces",
+     "message": "SrcA transpose is not supported with scalar broadcast"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB.h",
+     "line": 164,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 30,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "tile_size > 0 && tile_size <= 0xffff",
+     "message": "Matmul tile size must fit the SrcA address-step register"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 31,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "stride_tiles > 0 && stride_tiles <= 0xffff / tile_size",
+     "message": "Matmul column stride must fit the SrcA address-step register"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 252,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpA_num_faces == 1 || unpA_num_faces == 2 || unpA_num_faces == 4",
+     "message": "unpA_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 253,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_num_faces == 1 || unpB_num_faces == 2 || unpB_num_faces == 4",
+     "message": "unpB_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_matmul.h",
+     "line": 255,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!(unpA_num_faces == 1 && unpB_num_faces == 1)",
+     "message": "16x16 by 16x16 matmul is not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_reduce.h",
+     "line": 41,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_reduce_mop_config_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_AB_reduce.h",
+     "line": 116,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_UNPACK",
+     "class": "tensor_shape_coverage",
+     "condition": "",
+     "message": "_llk_unpack_AB_reduce_init_"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 78,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpA_num_faces == 1 || unpA_num_faces == 2 || unpA_num_faces == 4",
+     "message": "unpA_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 79,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpB_num_faces == 1 || unpB_num_faces == 2 || unpB_num_faces == 4",
+     "message": "unpB_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 132,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 171,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 218,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 220,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 233,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(unpack_dst_format)",
+     "message": "Reconfiguring unpack to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 293,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "unpack_num_faces == 1 || unpack_num_faces == 2 || unpack_num_faces == 4",
+     "message": "unpack_num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 295,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_fp32_acc( static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), is_fp32_dest_acc_en)",
+     "message": "Unsupported unpacker to register conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 308,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_fp32_dest_acc_en || !is_int8_or_int32_format(unpack_dst_format)",
+     "message": "Reconfiguring unpack to/from Int8/UInt8/Int32 formats requires FP32 Dest mode enabled"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 363,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address_a)",
+     "message": "L1 address_a must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 364,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address_b)",
+     "message": "L1 address_b must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_common.h",
+     "line": 389,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 base_address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 81,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "face_r_dim == 1 || face_r_dim == 2 || face_r_dim == 4 || face_r_dim == 8 || face_r_dim == 16",
+     "message": "face_r_dim must be 1, 2, 4, 8, or 16 for tilize"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 2 or 4 for tilize"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 111,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "is_unpacker_format_conversion_supported_dest(static_cast<DataFormat>(unpack_src_format), static_cast<DataFormat>(unpack_dst_format), unpack_to_dest)",
+     "message": "Unsupported unpacker format conversion."
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 134,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "!narrow_tile",
+     "message": "8-bit tilize narrow_tile not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 135,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "!unpack_to_dest",
+     "message": "8-bit tilize unpack_to_dest not supported"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 203,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 2 or 4 for tilize"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 237,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 base_address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 308,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "is_valid_L1_address(address)",
+     "message": "L1 base_address must be in valid L1 memory region"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 376,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 416,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 482,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/tt_llk_blackhole/llk_lib/llk_unpack_tilize.h",
+     "line": 536,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be 1, 2, or 4"
+    }
+   ]
+  },
+  "shared_llk": {
+   "total": 4,
+   "by_class": {
+    "data_format": 1,
+    "tile_geometry": 1,
+    "other": 1,
+    "tensor_shape_coverage": 1
+   },
+   "entries": [
+    {
+     "file": "tt_metal/tt-llk/common/llk_assert.h",
+     "line": 69,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "((is_fp32_dest_acc_en) == llk_assert_fp32_dest_acc_en)",
+     "message": "is_fp32_dest_acc_en does not match the configured dest accumulation mode"
+    },
+    {
+     "file": "tt_metal/tt-llk/common/tensor_shape.h",
+     "line": 178,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "num_faces == 1 || num_faces == 2 || num_faces == 4",
+     "message": "num_faces must be one of the valid values: 1, 2, or 4"
+    },
+    {
+     "file": "tt_metal/tt-llk/common/tensor_shape_coverage.h",
+     "line": 57,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "false",
+     "message": "TensorShape not observed before, please add it to the coverage table."
+    },
+    {
+     "file": "tt_metal/tt-llk/common/tensor_shape_coverage.h",
+     "line": 91,
+     "macro": "LLK_VALIDATE_TENSOR_SHAPE_EMIT_",
+     "class": "tensor_shape_coverage",
+     "condition": "fn_name, ts",
+     "message": ""
+    }
+   ]
+  },
+  "wormhole_llk_api": {
+   "total": 44,
+   "by_class": {
+    "destination_bounds": 32,
+    "circular_buffer_or_l1_bounds": 11,
+    "data_format": 1
+   },
+   "entries": [
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/experimental/llk_math_eltwise_binary_custom_api.h",
+     "line": 30,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index + ct_dim <= get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "dst_index + ct_dim out of range"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/experimental/llk_math_eltwise_binary_custom_api.h",
+     "line": 65,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index + ct_dim <= get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "dst range out of bounds"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/experimental/llk_math_reduce_custom_api.h",
+     "line": 55,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/experimental/llk_math_reduce_custom_runtime_api.h",
+     "line": 65,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_binary_api.h",
+     "line": 66,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "llk_math_eltwise_binary: dst index exceeds available dest register capacity. Uncomment the DPRINT block above and enable DPRINT support to inspect the dst index and max dest tile values."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_binary_api.h",
+     "line": 105,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "llk_math_eltwise_binary: dst index exceeds available dest register capacity. Uncomment the DPRINT block above and enable DPRINT support to inspect the dst index and max dest tile values."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_matmul_api.h",
+     "line": 52,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(ckernel::math::get_dest_max_matmul_tiles(dst_index, ct_dim, rt_dim) < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "llk_math_matmul: computed matmul dest tile range exceeds available dest register capacity. Uncomment the DPRINT block below and enable DPRINT support to inspect the calculated and max dest tile values"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_reduce_api.h",
+     "line": 22,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_reduce_api.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_transpose_dest_api.h",
+     "line": 14,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_unary_datacopy_api.h",
+     "line": 22,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_unary_datacopy_api.h",
+     "line": 54,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_math_unary_datacopy_api.h",
+     "line": 120,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_pack_fast_tilize_api.h",
+     "line": 79,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(tile_index < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_pack_rows_api.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_pack_tile_api.h",
+     "line": 70,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(tile_index < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_pack_tile_api.h",
+     "line": 106,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "((start_tile_index + ntiles - 1) < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/ckernel_sfpu_reduce.h",
+     "line": 1908,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "block_ct_dim == 1 && block_rt_dim == 1",
+     "message": "Int32/UInt32 column MAX/MIN reduce is single-tile (block_ct_dim == block_rt_dim == 1)"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_binary_sfpu_macros.h",
+     "line": 31,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in0 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in0 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_binary_sfpu_macros.h",
+     "line": 34,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in1 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in1 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_binary_sfpu_macros.h",
+     "line": 37,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_out < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_out exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 32,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in0 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in0 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 35,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in1 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in1 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 38,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in2 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in2 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 41,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_out < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_out exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_eltwise_unary_sfpu_macros.h",
+     "line": 28,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 101,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 118,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 177,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 196,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 215,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 239,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 2 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass combined statistics require three consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 327,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_AB_api.h",
+     "line": 67,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, tile_index_a, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_AB_api.h",
+     "line": 68,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandB_id, tile_index_b, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_AB_reduce_api.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, tile_index_a, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_AB_reduce_api.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandB_id, tile_index_b, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_A_api.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, tile_index, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_A_api.h",
+     "line": 130,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, start_tile_index, ntiles)",
+     "message": "Block tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_api/llk_unpack_reduce_api.h",
+     "line": 38,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, tile_index, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_io/llk_io_pack.h",
+     "line": 82,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb.fifo_wr_ptr < cb.fifo_limit",
+     "message": "CB push_back: fifo_wr_ptr already at or past fifo_limit"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_io/llk_io_pack.h",
+     "line": 86,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "remaining >= num_words",
+     "message": "CB push_back: fifo_wr_ptr would exceed fifo_limit"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_io/llk_io_unpack.h",
+     "line": 105,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb.fifo_rd_ptr < cb.fifo_limit",
+     "message": "CB pop_front: fifo_rd_ptr already at or past fifo_limit"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/wormhole_b0/metal/llk_io/llk_io_unpack.h",
+     "line": 109,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "remaining >= num_words",
+     "message": "CB pop_front: fifo_rd_ptr would exceed fifo_limit"
+    }
+   ]
+  },
+  "blackhole_llk_api": {
+   "total": 69,
+   "by_class": {
+    "destination_bounds": 40,
+    "circular_buffer_or_l1_bounds": 17,
+    "other_range_or_encoding": 4,
+    "data_format": 4,
+    "tile_geometry": 2,
+    "mop_replay_or_counter_range": 1,
+    "other": 1
+   },
+   "entries": [
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/2_0/llk_pack_tile.h",
+     "line": 94,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_compressed_custom_mm_api.h",
+     "line": 39,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(custom_mm_fits_dest<DST_SYNC_MODE, layout>(dst_index, ct_dim))",
+     "message": "compressed_custom_mm: dst_index + ct_dim output tiles overrun the DEST sync region"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_custom_mm_api.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(custom_mm_fits_dest<DST_SYNC_MODE, layout>(dst_index, ct_dim))",
+     "message": "custom_mm: dst_index + ct_dim output tiles overrun the DEST sync region"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_eltwise_binary_custom_api.h",
+     "line": 46,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index + ct_dim <= get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "dst range out of bounds"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_eltwise_binary_custom_api.h",
+     "line": 73,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index + ct_dim <= get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "dst range out of bounds"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_eltwise_binary_custom_api.h",
+     "line": 114,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index + ct_dim <= get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "dst range out of bounds"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_hadamard_api.h",
+     "line": 20,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_reduce_custom_api.h",
+     "line": 61,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_reduce_custom_runtime_api.h",
+     "line": 65,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_unary_datacopy_custom_api.h",
+     "line": 13,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_math_unary_datacopy_softmax_k_api.h",
+     "line": 17,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_pack_block_api.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "(num_tiles >= 1 && ((tile_index + num_tiles - 1) < get_pack_dest_max_tiles<DST_SYNC_MODE>()))",
+     "message": "num_tiles must be at least 1, and the destination tile range must fit within the packer capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_pack_fast_untilize_api.h",
+     "line": 26,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "get_output_num_faces(output_id) == ckernel::FAST_UNTILIZE_NUM_FACES",
+     "message": "fast_untilize pack requires 4-face output"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_block_max8.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>() == DEST_NUM_TILES_FP16_HALF)",
+     "message": "block_max8 requires runtime BF16 DST accumulation"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_block_max8.h",
+     "line": 48,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "dst_index < DEST_NUM_TILES_FP16_HALF",
+     "message": "DST index exceeds the acquired BF16 half"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_block_max8.h",
+     "line": 49,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "valid_scores <= TILE_R_DIM * TILE_C_DIM",
+     "message": "Valid prefix exceeds one tile"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_eltwise_unary_sfpu_topk_xl.h",
+     "line": 109,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "llk_assert_fp32_dest_acc_en",
+     "message": "supplied-index packing requires runtime FP32 DEST accumulation"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_eltwise_unary_sfpu_topk_xl.h",
+     "line": 118,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "output == scores || (output > scores ? output - scores : scores - output) >= tiles",
+     "message": "output partially overlaps scores"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_eltwise_unary_sfpu_topk_xl.h",
+     "line": 121,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "output == indices || (output > indices ? output - indices : indices - output) >= tiles",
+     "message": "output partially overlaps indices"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_sfpu/llk_math_eltwise_unary_sfpu_topk_xl.h",
+     "line": 124,
+     "macro": "LLK_ASSERT",
+     "class": "other_range_or_encoding",
+     "condition": "score_half == 0 || (K == 512 && score_half == 1)",
+     "message": "invalid score half"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_AB_reduce_custom_api.h",
+     "line": 85,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, row_start_index, block_ct_dim)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_AB_reduce_custom_runtime_api.h",
+     "line": 93,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, row_start_index, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_AB_sub_bcast_col_custom_api.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, tile_index_a, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_AB_sub_bcast_col_custom_api.h",
+     "line": 45,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandB_id, tile_index_b, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_A_custom_api.h",
+     "line": 19,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, tile_index, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_hadamard_api.h",
+     "line": 24,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "get_operand_num_faces(operandA_id) == 1",
+     "message": "Hadamard H128 unpack requires single-face h16 operand"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_hadamard_api.h",
+     "line": 25,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "get_operand_src_format(operandA_id) == (std::uint32_t)DataFormat::Float16_b",
+     "message": "Hadamard H128 math is bf16-only; h16 must be bfloat16"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_hadamard_api.h",
+     "line": 28,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "get_operand_src_format(operandB_id) == get_operand_src_format(operandA_id)",
+     "message": "Hadamard H128 unpack requires the input format to match h16"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/experimental/llk_unpack_hadamard_api.h",
+     "line": 57,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "get_local_cb_interface(operandB_id).fifo_rd_ptr + tile_size_b * tile_index_b + (SCALE_DATUM_SIZE(get_operand_src_format(operandB_id), HADAMARD_H128_INPUT_DATUMS) >> cb_addr_shift) <= get_local_cb_interface(operandB_id).fifo_limit",
+     "message": "Hadamard H128 input read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_binary_api.h",
+     "line": 101,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "llk_math_eltwise_binary: dst index exceeds available dest register capacity. Uncomment the DPRINT block above and enable DPRINT support to inspect the dst index and max dest tile values."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_binary_api.h",
+     "line": 139,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "llk_math_eltwise_binary: dst index exceeds available dest register capacity. Uncomment the DPRINT block above and enable DPRINT support to inspect the dst index and max dest tile values."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_matmul_api.h",
+     "line": 81,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(ckernel::math::get_dest_max_matmul_tiles(dst_index, ct_dim, rt_dim) < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "llk_math_matmul: computed matmul dest tile range exceeds available dest register capacity. Uncomment the DPRINT block above and enable DPRINT support to inspect the calculated and max dest tile values"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_reduce_api.h",
+     "line": 22,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_reduce_api.h",
+     "line": 44,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_transpose_dest_api.h",
+     "line": 14,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_unary_datacopy_api.h",
+     "line": 25,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_math_unary_datacopy_api.h",
+     "line": 87,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": ""
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_pack_rows_api.h",
+     "line": 46,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_pack_tile_api.h",
+     "line": 114,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(tile_index < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_pack_tile_api.h",
+     "line": 139,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "((start_tile_index + ntiles - 1) < get_pack_dest_max_tiles<DST_SYNC_MODE>())",
+     "message": "Dst tile exceeds packer destination capacity for the configured W-stride."
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/ckernel_sfpu_reduce.h",
+     "line": 2027,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "block_ct_dim == 1 && block_rt_dim == 1",
+     "message": "Int32/UInt32 column MAX/MIN reduce is single-tile (block_ct_dim == block_rt_dim == 1)"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_binary_sfpu_macros.h",
+     "line": 31,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in0 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in0 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_binary_sfpu_macros.h",
+     "line": 34,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in1 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in1 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_binary_sfpu_macros.h",
+     "line": 37,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_out < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_out exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 32,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in0 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in0 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 35,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in1 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in1 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 38,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_in2 < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_in2 exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_ternary_sfpu_macros.h",
+     "line": 41,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index_out < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index_out exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_eltwise_unary_sfpu_macros.h",
+     "line": 28,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(dst_index < get_dest_max_tiles_rt<DST_SYNC, DstTileShape::Tile32x32>())",
+     "message": "dst_index exceeds max dest tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_triangle_solve_sfpu_entry.h",
+     "line": 63,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "idst_in != idst_out",
+     "message": "triangle_solve_tile: idst_out must differ from idst_in"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 101,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 118,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 177,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 196,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 215,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 239,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 2 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass combined statistics require three consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_math_welfords_sfpu_entry.h",
+     "line": 327,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "(mean_dst_idx + 1 < get_dest_max_tiles_rt<DST_SYNC_MODE, DstTileShape::Tile32x32>())",
+     "message": "two-pass statistics require two consecutive DST tiles"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_sfpu/llk_triangle_solve_sync.h",
+     "line": 46,
+     "macro": "LLK_ASSERT",
+     "class": "other",
+     "condition": "msg == TRIANGLE_SOLVE_L_RELEASED",
+     "message": "triangle_solve_tile: unexpected MATH -> UNPACK mailbox message"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_AB_api.h",
+     "line": 94,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, tile_index_a, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_AB_api.h",
+     "line": 95,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandB_id, tile_index_b, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_AB_reduce_api.h",
+     "line": 60,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandA_id, tile_index_a, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_AB_reduce_api.h",
+     "line": 61,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operandB_id, tile_index_b, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_A_api.h",
+     "line": 105,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, tile_index, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_A_api.h",
+     "line": 151,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, start_tile_index, ntiles)",
+     "message": "Block tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_api/llk_unpack_reduce_api.h",
+     "line": 38,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, tile_index, 1)",
+     "message": "Indexed tile read exceeds CB boundary"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_io/llk_io_pack.h",
+     "line": 83,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb.fifo_wr_ptr < cb.fifo_limit",
+     "message": "CB push_back: fifo_wr_ptr already at or past fifo_limit"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_io/llk_io_pack.h",
+     "line": 87,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "remaining >= num_words",
+     "message": "CB push_back: fifo_wr_ptr would exceed fifo_limit"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_io/llk_io_unpack.h",
+     "line": 54,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb.fifo_rd_ptr < cb.fifo_limit",
+     "message": "CB pop_front: fifo_rd_ptr already at or past fifo_limit"
+    },
+    {
+     "file": "tt_metal/hw/ckernels/blackhole/metal/llk_io/llk_io_unpack.h",
+     "line": 58,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "remaining >= num_words",
+     "message": "CB pop_front: fifo_rd_ptr would exceed fifo_limit"
+    }
+   ]
+  },
+  "compute_api": {
+   "total": 18,
+   "by_class": {
+    "mode_or_option": 9,
+    "mop_replay_or_counter_range": 3,
+    "tile_geometry": 3,
+    "destination_bounds": 1,
+    "data_format": 1,
+    "circular_buffer_or_l1_bounds": 1
+   },
+   "entries": [
+    {
+     "file": "tt_metal/hw/inc/api/compute/bcast.h",
+     "line": 71,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "!enable_unpack_to_dest",
+     "message": "32-bit unary broadcast (unpack-to-dest) not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/bcast.h",
+     "line": 113,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "!enable_unpack_to_dest",
+     "message": "32-bit unary broadcast (unpack-to-dest) not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/bcast.h",
+     "line": 195,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "bcast_row_idx == 0",
+     "message": "non-default bcast_row_idx not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/bcast.h",
+     "line": 213,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "bcast_row_idx == 0",
+     "message": "non-default bcast_row_idx not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/bcast.h",
+     "line": 231,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "bcast_row_idx == 0",
+     "message": "non-default bcast_row_idx not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/bcast.h",
+     "line": 279,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "bcast_row_idx == 0",
+     "message": "non-default bcast_row_idx not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/experimental/mul_reduce_scalar.h",
+     "line": 61,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "accumulate_in_one_tile || num_tiles <= max_tiles",
+     "message": "mul_reduce_scalar_tile: num_tiles exceeds min(8, DEST capacity); accumulate_in_one_tile has no such limit"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/experimental/sdpa.h",
+     "line": 464,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "ov_kt_dim == chunk_size || exp_signal_granularity == chunk_size",
+     "message": "OV-trim (ov_kt_dim != chunk_size) requires exp_signal_granularity == chunk_size"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/experimental/sum_reduce_scalar.h",
+     "line": 73,
+     "macro": "LLK_ASSERT",
+     "class": "mop_replay_or_counter_range",
+     "condition": "num_tiles <= max_tiles",
+     "message": "sum_reduce_scalar_tile: num_tiles exceeds min(8, DEST capacity)"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/matmul.h",
+     "line": 280,
+     "macro": "LLK_ASSERT",
+     "class": "destination_bounds",
+     "condition": "idst == 0",
+     "message": "non-default idst not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/tile_move_copy.h",
+     "line": 56,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "transpose_within_16x16_face == false",
+     "message": "Transpose within face not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/tile_move_copy.h",
+     "line": 57,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "transpose == 0",
+     "message": "Transpose not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/transpose.h",
+     "line": 77,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "!enable_unpack_to_dest",
+     "message": "32-bit (unpack-to-dest) transpose not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/transpose.h",
+     "line": 131,
+     "macro": "LLK_ASSERT",
+     "class": "mode_or_option",
+     "condition": "!enable_unpack_to_dest",
+     "message": "32-bit (unpack-to-dest) transpose not supported on Quasar"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/triangle_solve.h",
+     "line": 57,
+     "macro": "LLK_ASSERT",
+     "class": "data_format",
+     "condition": "get_operand_src_format(operand_id) == static_cast<uint32_t>(L_FORMAT)",
+     "message": "triangle_solve_tile: cb_l's data format is not L_FORMAT"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/triangle_solve.h",
+     "line": 60,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "get_operand_num_faces(operand_id) == 4",
+     "message": "triangle_solve_tile: cb_l's tiles must have 4 faces"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/triangle_solve.h",
+     "line": 61,
+     "macro": "LLK_ASSERT",
+     "class": "tile_geometry",
+     "condition": "get_operand_face_r_dim(operand_id) == FACE_R_DIM",
+     "message": "triangle_solve_tile: cb_l's faces must be 16 rows"
+    },
+    {
+     "file": "tt_metal/hw/inc/api/compute/triangle_solve.h",
+     "line": 63,
+     "macro": "LLK_ASSERT",
+     "class": "circular_buffer_or_l1_bounds",
+     "condition": "cb_access_within_bounds(operand_id, l_tile_idx, 1)",
+     "message": "triangle_solve_tile: l_tile_idx exceeds cb_l"
+    }
+   ]
+  }
+ }
+}

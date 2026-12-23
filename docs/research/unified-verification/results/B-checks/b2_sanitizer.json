@@ -1,0 +1,1200 @@
+{
+ "event_tuple": [
+  "kind c=configure i=init x=execute u=uninit h=unhooked write",
+  "param declared",
+  "operand declared",
+  "param value",
+  "operand value"
+ ],
+ "model_vs_compiled_headers": {
+  "reachable_states": 4446,
+  "transitions_compared": 1138176,
+  "transition_reports": {
+   "silent": 785808,
+   "reporting": 352368
+  },
+  "mismatches": 0,
+  "first_mismatches": []
+ },
+ "all_writes_hooked": {
+  "joint_states": 400,
+  "sanitizer_truth_vs_report": {
+   "ok/report": 576,
+   "ok/silent": 480,
+   "violated/report": 8504,
+   "violated/silent": 3240
+  },
+  "contract_monitor_truth_vs_verdict": {
+   "ok/ok": 16,
+   "ok/unknown": 1040,
+   "violated/unknown": 5568,
+   "violated/violated": 6176
+  },
+  "off_diagonal_causes": {
+   "ok/report:stale_operand": 16,
+   "ok/report:stale_operand+undeclared_value_not_compared": 132,
+   "ok/report:stale_operand+unknown_record_reported+undeclared_value_not_compared": 68,
+   "ok/report:undeclared_value_not_compared": 58,
+   "ok/report:unknown_record_reported": 16,
+   "ok/report:unknown_record_reported+undeclared_value_not_compared": 286,
+   "violated/silent:stale_operand": 16,
+   "violated/silent:stale_operand+undeclared_value_not_compared": 656,
+   "violated/silent:status_not_checked": 16,
+   "violated/silent:status_not_checked+stale_operand": 8,
+   "violated/silent:status_not_checked+stale_operand+undeclared_value_not_compared": 352,
+   "violated/silent:status_not_checked+undeclared_value_not_compared": 864,
+   "violated/silent:undeclared_value_not_compared": 1328
+  },
+  "shortest_witnesses": {
+   "sanitizer ok/report:stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand+unknown_record_reported+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     false,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:unknown_record_reported": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:unknown_record_reported+undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     false,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     false,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     false,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "2"
+    ]
+   ]
+  }
+ },
+ "unhooked_write_unseen_by_monitor": {
+  "joint_states": 500,
+  "sanitizer_truth_vs_report": {
+   "ok/report": 792,
+   "ok/silent": 528,
+   "violated/report": 10408,
+   "violated/silent": 4272
+  },
+  "contract_monitor_truth_vs_verdict": {
+   "ok/ok": 16,
+   "ok/unknown": 1108,
+   "ok/violated": 196,
+   "violated/ok": 16,
+   "violated/unknown": 6540,
+   "violated/violated": 8124
+  },
+  "off_diagonal_causes": {
+   "ok/report:stale_operand": 32,
+   "ok/report:stale_operand+undeclared_value_not_compared": 264,
+   "ok/report:stale_operand+unknown_record_reported+undeclared_value_not_compared": 136,
+   "ok/report:undeclared_value_not_compared": 58,
+   "ok/report:unknown_record_reported": 16,
+   "ok/report:unknown_record_reported+undeclared_value_not_compared": 286,
+   "violated/silent:stale_operand": 32,
+   "violated/silent:stale_operand+undeclared_value_not_compared": 1312,
+   "violated/silent:status_not_checked": 16,
+   "violated/silent:status_not_checked+stale_operand": 16,
+   "violated/silent:status_not_checked+stale_operand+undeclared_value_not_compared": 704,
+   "violated/silent:status_not_checked+undeclared_value_not_compared": 864,
+   "violated/silent:undeclared_value_not_compared": 1328
+  },
+  "shortest_witnesses": {
+   "contract ok/violated": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "h",
+     false,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "contract violated/ok": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "h",
+     false,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand+unknown_record_reported+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     false,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:unknown_record_reported": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:unknown_record_reported+undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     false,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     false,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     false,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "2"
+    ]
+   ]
+  }
+ },
+ "unhooked_write_as_havoc_in_monitor": {
+  "joint_states": 400,
+  "sanitizer_truth_vs_report": {
+   "ok/report": 576,
+   "ok/silent": 480,
+   "violated/report": 8504,
+   "violated/silent": 3240
+  },
+  "contract_monitor_truth_vs_verdict": {
+   "ok/ok": 16,
+   "ok/unknown": 1040,
+   "violated/unknown": 5568,
+   "violated/violated": 6176
+  },
+  "off_diagonal_causes": {
+   "ok/report:stale_operand": 16,
+   "ok/report:stale_operand+undeclared_value_not_compared": 132,
+   "ok/report:stale_operand+unknown_record_reported+undeclared_value_not_compared": 68,
+   "ok/report:undeclared_value_not_compared": 58,
+   "ok/report:unknown_record_reported": 16,
+   "ok/report:unknown_record_reported+undeclared_value_not_compared": 286,
+   "violated/silent:stale_operand": 16,
+   "violated/silent:stale_operand+undeclared_value_not_compared": 656,
+   "violated/silent:status_not_checked": 16,
+   "violated/silent:status_not_checked+stale_operand": 8,
+   "violated/silent:status_not_checked+stale_operand+undeclared_value_not_compared": 352,
+   "violated/silent:status_not_checked+undeclared_value_not_compared": 864,
+   "violated/silent:undeclared_value_not_compared": 1328
+  },
+  "shortest_witnesses": {
+   "sanitizer ok/report:stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:stale_operand+unknown_record_reported+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     false,
+     true,
+     "1",
+     "2"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "2"
+    ]
+   ],
+   "sanitizer ok/report:undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:unknown_record_reported": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer ok/report:unknown_record_reported+undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     false,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+stale_operand": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     true,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+stale_operand+undeclared_value_not_compared": [
+    [
+     "c",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "c",
+     true,
+     false,
+     "1",
+     "2"
+    ],
+    [
+     "i",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:status_not_checked+undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     false,
+     "1",
+     "1"
+    ],
+    [
+     "u",
+     true,
+     true,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "1"
+    ]
+   ],
+   "sanitizer violated/silent:undeclared_value_not_compared": [
+    [
+     "i",
+     true,
+     false,
+     "1",
+     "1"
+    ],
+    [
+     "x",
+     true,
+     false,
+     "1",
+     "2"
+    ]
+   ]
+  }
+ }
+}

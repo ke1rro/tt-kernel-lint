@@ -1,0 +1,7312 @@
+{
+ "summary": {
+  "lifecycle/wh/static": {
+   "ok->ok": 72,
+   "ok->undecided": 1,
+   "ok->violated": 2,
+   "violated->violated": 24
+  },
+  "lifecycle/wh/monitor": {
+   "ok->ok": 72,
+   "ok->undecided": 1,
+   "ok->violated": 2,
+   "violated->ok": 2,
+   "violated->violated": 22
+  },
+  "lifecycle/wh/sanitizer": {
+   "ok->ok": 73,
+   "ok->violated": 2,
+   "violated->ok": 9,
+   "violated->violated": 15
+  },
+  "lifecycle/wh/checker": {
+   "ok->ok": 54,
+   "ok->undecided": 2,
+   "ok->violated": 19,
+   "violated->ok": 9,
+   "violated->undecided": 1,
+   "violated->violated": 14
+  },
+  "lifecycle/bh/static": {
+   "ok->ok": 72,
+   "ok->undecided": 1,
+   "ok->violated": 2,
+   "violated->violated": 24
+  },
+  "lifecycle/bh/monitor": {
+   "ok->ok": 72,
+   "ok->undecided": 1,
+   "ok->violated": 2,
+   "violated->ok": 2,
+   "violated->violated": 22
+  },
+  "lifecycle/bh/sanitizer": {
+   "ok->ok": 73,
+   "ok->violated": 2,
+   "violated->ok": 11,
+   "violated->violated": 13
+  },
+  "lifecycle/bh/checker": {
+   "ok->unsupported": 75,
+   "violated->unsupported": 24
+  },
+  "windows/wh/static": {
+   "ok->ok": 49,
+   "violated->violated": 14
+  },
+  "windows/wh/monitor": {
+   "ok->ok": 49,
+   "violated->violated": 14
+  },
+  "windows/wh/sanitizer": {
+   "ok->ok": 49,
+   "violated->ok": 14
+  },
+  "windows/wh/checker": {
+   "ok->ok": 47,
+   "ok->violated": 2,
+   "violated->ok": 10,
+   "violated->violated": 4
+  },
+  "windows/bh/static": {
+   "ok->ok": 49,
+   "violated->violated": 14
+  },
+  "windows/bh/monitor": {
+   "ok->ok": 49,
+   "violated->violated": 14
+  },
+  "windows/bh/sanitizer": {
+   "ok->ok": 49,
+   "violated->ok": 14
+  },
+  "windows/bh/checker": {
+   "ok->unsupported": 49,
+   "violated->unsupported": 14
+  }
+ },
+ "rows": [
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "base",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "base",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "base",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "omit",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationUnpackBinary",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@unknown ne 0",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:82",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@omit.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "omit",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@omit.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "omit",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "wrong",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "wrong",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@wrong.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "wrong",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "destructor",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "destructor",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "-128 eq value@firmware_common.h:227",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@destructor.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "destructor",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "direct",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "direct",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "value@firmware_common.h:227 eq -128",
+      "0 eq value@llk_math_common.h:108",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@direct.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "direct",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "dialect",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationUnpackBinary",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:82",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@dialect.cpp:37",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "dialect",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@dialect.cpp:37",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "dialect",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "no_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@no_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:166",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:93",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@no_wait.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "no_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "no_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "no_release",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "no_release",
+   "thread": "math",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "no_release",
+   "thread": "pack",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "balance",
+     "expected": "0",
+     "kind": "exit",
+     "path": [
+      "4 eq value@cpack_common.h:819",
+      "value@llk_io_pack.h:44 ne 0",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "indirect",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "undecided"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "indirect",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "value@firmware_common.h:227 eq -128",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@indirect.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 1,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-some-states"
+    }
+   ],
+   "checker": "undecided"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "indirect",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "undecided"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "same",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "same",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "same",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "sametrue",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "sametrue",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "sametrue",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "samefalse",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "samefalse",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "samefalse",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "inverted",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "inverted",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "value@firmware_common.h:227 eq -128",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@inverted.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "0",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "value@firmware_common.h:227 eq -128",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::mul_tiles<false>@eltwise_binary.h:239",
+      "kernel_main@inverted.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "inverted",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "invertedtrue",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "invertedtrue",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "0",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::mul_tiles<false>@eltwise_binary.h:239",
+      "kernel_main@invertedtrue.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "invertedtrue",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "invertedfalse",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "invertedfalse",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@invertedfalse.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "invertedfalse",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowROWmath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowROWmath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowROWmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowROWunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowROWunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowROWunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowCOLmath",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:82",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowCOLmath",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowCOLmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowCOLunpack",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:82",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowCOLunpack",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rowCOLunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawROWmath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawROWmath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawROWmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawROWunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawROWunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawROWunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawCOLmath",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:82",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawCOLmath",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawCOLmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawCOLunpack",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:82",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawCOLunpack",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "-128 eq value@firmware_common.h:227",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "rawCOLunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "loop1",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "loop1",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "loop1",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "expanded1",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "expanded1",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "expanded1",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "loop2",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "loop2",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@loop2.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 1,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-some-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "loop2",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "expanded2",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "expanded2",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "-128 eq value@firmware_common.h:227",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@expanded2.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "expanded2",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "ema_clear_previous_output",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "ema_clear_previous_output",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "undecided",
+   "sanitizer": "ok",
+   "static": "undecided",
+   "static_detail": [
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "init",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "value@firmware_common.h:227 eq -128",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "void>>@api.h:95",
+      "llk_math_eltwise_binary_init<@llk_math_binary_api.h:41",
+      "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
+      "ckernel::add_init@eltwise_binary.h:89",
+      "kernel_main@ema_clear_previous_output.cpp:25",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    },
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "unknown",
+     "kind": "exit",
+     "path": [
+      "value@firmware_common.h:227 eq -128",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "ema_clear_previous_output",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "ema_tile",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "ema_tile",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "_llk_math_eltwise_sfpu_start_@llk_math_eltwise_sfpu_common.h:20",
+      "ckernel::llk_math_ema_sfpu_tile@llk_math_ema_sfpu_entry.h:30",
+      "ckernel::ema_tile@ema.h:20",
+      "kernel_main@ema_tile.cpp:25",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "init",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "void>>@api.h:95",
+      "llk_math_eltwise_binary_init<@llk_math_binary_api.h:41",
+      "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
+      "ckernel::add_init@eltwise_binary.h:89",
+      "kernel_main@ema_tile.cpp:25",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    },
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "unknown",
+     "kind": "exit",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "ema_tile",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "singlemath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "singlemath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "singlemath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "singleunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "singleunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "singleunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "callbackmath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "callbackmath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "OperationFpuEltwiseUnaryDatacopy",
+     "clause": "seat",
+     "expected": "OperationFpuReduce",
+     "kind": "uninit",
+     "operation": "OperationFpuReduce",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk_math_reduce_uninit@llk_math_reduce_api.h:81",
+      "ckernel::reduce_uninit@reduce.h:115",
+      "kernel_main@callbackmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "callbackmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "callbackunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "callbackunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "OperationFpuEltwiseUnaryDatacopy",
+     "clause": "seat",
+     "expected": "OperationFpuReduce",
+     "kind": "uninit",
+     "operation": "OperationFpuReduce",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk_math_reduce_uninit@llk_math_reduce_api.h:81",
+      "ckernel::reduce_uninit@reduce.h:115",
+      "kernel_main@callbackunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "wh",
+   "case": "callbackunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "base",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "base",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "base",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "omit",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationUnpackBinary",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:109",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@omit.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "omit",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@omit.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "omit",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "wrong",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "wrong",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@wrong.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "wrong",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "destructor",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "destructor",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@destructor.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "destructor",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "direct",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "direct",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@direct.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "direct",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "dialect",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationUnpackBinary",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@unknown ne 0",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:109",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@dialect.cpp:37",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "dialect",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "seat",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@dialect.cpp:37",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "dialect",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "no_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:86",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@no_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 eq value@cunpack_common.h:165",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:42",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@no_wait.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "no_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "no_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "no_release",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "no_release",
+   "thread": "math",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "no_release",
+   "thread": "pack",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "balance",
+     "expected": "0",
+     "kind": "exit",
+     "path": [
+      "value@llk_io_pack.h:45 ne 0",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "indirect",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "indirect",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@indirect.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 1,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-some-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "indirect",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "same",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "same",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "same",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "sametrue",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "sametrue",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "sametrue",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "samefalse",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "samefalse",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "samefalse",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "inverted",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "inverted",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@inverted.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "0",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::mul_tiles<false>@eltwise_binary.h:239",
+      "kernel_main@inverted.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "inverted",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "invertedtrue",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "invertedtrue",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "0",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::mul_tiles<false>@eltwise_binary.h:239",
+      "kernel_main@invertedtrue.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "invertedtrue",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "invertedfalse",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "invertedfalse",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@invertedfalse.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "invertedfalse",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowROWmath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowROWmath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowROWmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowROWunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowROWunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowROWunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowCOLmath",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:109",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowCOLmath",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowCOLmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowCOLunpack",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@unknown ne 0",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:109",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowCOLunpack",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rowCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rowCOLunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawROWmath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawROWmath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawROWmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawROWunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawROWunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawROWunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawCOLmath",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "value@unknown ne 0",
+      "value@unknown ne 0",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:109",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawCOLmath",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawCOLmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawCOLunpack",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationUnpackBinary",
+     "path": [
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:109",
+      "ckernel::any_tiles_bcast<@bcast.h:284",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawCOLunpack",
+   "thread": "math",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "2",
+     "clause": "field",
+     "expected": "1",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "BroadcastType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::any_tiles_bcast<@bcast.h:282",
+      "ckernel::add_tiles_bcast<@bcast.h:331",
+      "kernel_main@rawCOLunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "rawCOLunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "loop1",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "loop1",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "loop1",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "expanded1",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "expanded1",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "expanded1",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "loop2",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "loop2",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@loop2.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 1,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-some-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "loop2",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "expanded2",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "expanded2",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "0",
+     "clause": "field",
+     "expected": "2",
+     "kind": "execute",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "EltwiseBinaryType",
+     "stack": [
+      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@expanded2.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "expanded2",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "ema_clear_previous_output",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "ema_clear_previous_output",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "undecided",
+   "sanitizer": "ok",
+   "static": "undecided",
+   "static_detail": [
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "init",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "void>>@api.h:95",
+      "llk_math_eltwise_binary_init_impl<@llk_math_binary_api.h:28",
+      "llk_math_eltwise_binary_init<@llk_math_binary_api.h:86",
+      "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
+      "ckernel::add_init@eltwise_binary.h:89",
+      "kernel_main@ema_clear_previous_output.cpp:25",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    },
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "unknown",
+     "kind": "exit",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "ema_clear_previous_output",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "ema_tile",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "ema_tile",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "_llk_math_eltwise_sfpu_start_@llk_math_eltwise_sfpu_common.h:20",
+      "ckernel::llk_math_ema_sfpu_tile@llk_math_ema_sfpu_entry.h:31",
+      "ckernel::ema_tile@ema.h:20",
+      "kernel_main@ema_tile.cpp:25",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "OperationFpuEltwiseBinary",
+     "kind": "init",
+     "operation": "OperationFpuEltwiseBinary",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "void>>@api.h:95",
+      "llk_math_eltwise_binary_init_impl<@llk_math_binary_api.h:28",
+      "llk_math_eltwise_binary_init<@llk_math_binary_api.h:86",
+      "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
+      "ckernel::add_init@eltwise_binary.h:89",
+      "kernel_main@ema_tile.cpp:25",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    },
+    {
+     "actual": "unknown",
+     "clause": "teardown",
+     "expected": "unknown",
+     "kind": "exit",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "teardown",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "undecided"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "ema_tile",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "singlemath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "singlemath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "singlemath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "singleunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "singleunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "singleunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "callbackmath",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "callbackmath",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "OperationFpuEltwiseUnaryDatacopy",
+     "clause": "seat",
+     "expected": "OperationFpuReduce",
+     "kind": "uninit",
+     "operation": "OperationFpuReduce",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk_math_reduce_uninit@llk_math_reduce_api.h:88",
+      "ckernel::reduce_uninit@reduce.h:110",
+      "kernel_main@callbackmath.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "callbackmath",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "callbackunpack",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "callbackunpack",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "violated",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "OperationFpuEltwiseUnaryDatacopy",
+     "clause": "seat",
+     "expected": "OperationFpuReduce",
+     "kind": "uninit",
+     "operation": "OperationFpuReduce",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "seat",
+     "stack": [
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk_math_reduce_uninit@llk_math_reduce_api.h:88",
+      "ckernel::reduce_uninit@reduce.h:110",
+      "kernel_main@callbackunpack.cpp:34",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "lifecycle",
+   "target": "bh",
+   "case": "callbackunpack",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "base",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "base",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "base",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_acquire",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_acquire",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "-128 eq value@firmware_common.h:227",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@no_acquire.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "drop",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "-128 eq value@firmware_common.h:227",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_drop<ttc::DestSection>@api.h:133",
+      "llk_math_dest_section_done<false>@llk_math_common_api.h:63",
+      "ckernel::tile_regs_commit<false>@reg_api.h:99",
+      "kernel_main@no_acquire.cpp:35",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_acquire",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_commit",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "violated"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_commit",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "balance",
+     "expected": "0",
+     "kind": "exit",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "-128 eq value@firmware_common.h:227",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_commit",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_regs_wait",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_regs_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_regs_wait",
+   "thread": "pack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@llk_io_pack.h:44",
+      "4 eq value@cpack_common.h:819",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "void llk_pack<false, false, @llk_pack_tile_api.h:70",
+      "false>@pack.h:90",
+      "kernel_main@no_regs_wait.cpp:40",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "drop",
+     "path": [
+      "0 ne value@llk_io_pack.h:44",
+      "4 eq value@cpack_common.h:819",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_drop<ttc::DestSection>@api.h:133",
+      "llk_pack_dest_section_done<false>@llk_pack_common_api.h:140",
+      "ckernel::tile_regs_release<false>@reg_api.h:107",
+      "kernel_main@no_regs_wait.cpp:46",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_release",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_release",
+   "thread": "math",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_release",
+   "thread": "pack",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "balance",
+     "expected": "0",
+     "kind": "exit",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 ne value@llk_io_pack.h:44",
+      "4 eq value@cpack_common.h:819",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "violated"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_cb_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@no_cb_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 eq value@cunpack_common.h:166",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:93",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@no_cb_wait.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_cb_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_cb_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "wrong_cb_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "value@unknown ne 0",
+      "value@unknown ne 0",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@wrong_cb_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "value@unknown ne 0",
+      "value@unknown ne 0",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:166",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:93",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@wrong_cb_wait.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "wrong_cb_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "wrong_cb_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_reserve",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_reserve",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "no_reserve",
+   "thread": "pack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "4 eq value@cpack_common.h:819",
+      "-128 eq value@firmware_common.h:227",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "WritableTiles[16]",
+     "stack": [
+      "llk::san::window_use<ttc::WritableTiles>@api.h:121",
+      "void llk_pack<false, false, @llk_pack_tile_api.h:71",
+      "false>@pack.h:90",
+      "kernel_main@no_reserve.cpp:40",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "4 eq value@cpack_common.h:819",
+      "-128 eq value@firmware_common.h:227",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "WritableTiles[16]",
+     "stack": [
+      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "false>@llk_io_pack.h:78",
+      "ckernel::cb_push_back@cb_api.h:132",
+      "kernel_main@no_reserve.cpp:42",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "pop_too_many",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "1",
+     "clause": "balance",
+     "expected": "2",
+     "kind": "close",
+     "path": [
+      "value@unknown ne 0",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 eq value@cunpack_common.h:166",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@firmware_common.h:227 eq -128",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:93",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@pop_too_many.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "pop_too_many",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "pop_too_many",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "push_too_many",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "push_too_many",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "push_too_many",
+   "thread": "pack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "1",
+     "clause": "balance",
+     "expected": "2",
+     "kind": "close",
+     "path": [
+      "value@llk_io_pack.h:44 ne 0",
+      "4 eq value@cpack_common.h:819",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "WritableTiles[16]",
+     "stack": [
+      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "false>@llk_io_pack.h:78",
+      "ckernel::cb_push_back@cb_api.h:132",
+      "kernel_main@push_too_many.cpp:42",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_index_7",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_index_7",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_index_7",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_index_8",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_index_8",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "window",
+     "expected": "8",
+     "kind": "use",
+     "path": [
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:108",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@dst_index_8.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_index_8",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_loop_8",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_loop_8",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_loop_8",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_loop_9",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_loop_9",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "window",
+     "expected": "symbolic",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:108",
+      "value@firmware_common.h:227 eq -128",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@dst_loop_9.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 1,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "violated-in-last-iteration"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "dst_loop_9",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "cb_index_past_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "1",
+     "clause": "window",
+     "expected": "1",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@cb_index_past_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "cb_index_past_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "cb_index_past_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "block_runtime",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "block_runtime",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "block_runtime",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "block_runtime_off_by_one",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "symbolic",
+     "clause": "window",
+     "expected": "symbolic",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@common.h:91",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 eq value@cunpack_common.h:166",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@llk_io_unpack.h:83",
+      "value@unknown ule value@ckernel.h:450",
+      "value@llk_io_unpack.h:83 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[0]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:58",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@block_runtime_off_by_one.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 2,
+      "violated": 0
+     },
+     "verdict": "violated-in-last-iteration"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "block_runtime_off_by_one",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "block_runtime_off_by_one",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "loop_runtime",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "loop_runtime",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "loop_runtime",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "correlated_wait",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "correlated_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "correlated_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "anticorrelated_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 eq value@common.h:91",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:59",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@anticorrelated_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "anticorrelated_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "anticorrelated_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "split_wait",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "split_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "split_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "base",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "base",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "base",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_acquire",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_acquire",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:136",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@no_acquire.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "drop",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_drop<ttc::DestSection>@api.h:133",
+      "llk_math_dest_section_done<false>@llk_math_common_api.h:64",
+      "ckernel::tile_regs_commit<false>@reg_api.h:99",
+      "kernel_main@no_acquire.cpp:35",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_acquire",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_commit",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_commit",
+   "thread": "math",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "balance",
+     "expected": "0",
+     "kind": "exit",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_commit",
+   "thread": "pack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_regs_wait",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_regs_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "rejected",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_regs_wait",
+   "thread": "pack",
+   "label": "violated",
+   "device": "rejected",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@llk_io_pack.h:45",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "void llk_pack<false, false, @llk_pack_tile_api.h:104",
+      "false>@pack.h:90",
+      "kernel_main@no_regs_wait.cpp:40",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "drop",
+     "path": [
+      "0 ne value@llk_io_pack.h:45",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_drop<ttc::DestSection>@api.h:133",
+      "llk_pack_dest_section_done<false>@llk_pack_common_api.h:124",
+      "ckernel::tile_regs_release<false>@reg_api.h:107",
+      "kernel_main@no_regs_wait.cpp:46",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_release",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_release",
+   "thread": "math",
+   "label": "ok",
+   "device": "hang",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_release",
+   "thread": "pack",
+   "label": "violated",
+   "device": "hang",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "balance",
+     "expected": "0",
+     "kind": "exit",
+     "path": [
+      "0 ne value@llk_io_pack.h:45",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "_start@trisck.cc:98"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_cb_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:86",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@no_cb_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:165",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:42",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@no_cb_wait.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_cb_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_cb_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "wrong_cb_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:86",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@wrong_cb_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "0 eq value@cunpack_common.h:165",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:42",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@wrong_cb_wait.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "wrong_cb_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "wrong_cb_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_reserve",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_reserve",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "no_reserve",
+   "thread": "pack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "WritableTiles[16]",
+     "stack": [
+      "llk::san::window_use<ttc::WritableTiles>@api.h:121",
+      "void llk_pack<false, false, @llk_pack_tile_api.h:105",
+      "false>@pack.h:90",
+      "kernel_main@no_reserve.cpp:40",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    },
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "kind": "close",
+     "path": [
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "WritableTiles[16]",
+     "stack": [
+      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "false>@llk_io_pack.h:79",
+      "ckernel::cb_push_back@cb_api.h:132",
+      "kernel_main@no_reserve.cpp:42",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "pop_too_many",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "1",
+     "clause": "balance",
+     "expected": "2",
+     "kind": "close",
+     "path": [
+      "value@cunpack_common.h:165 eq 0",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk_pop_tiles@llk_io_unpack.h:42",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@pop_too_many.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "pop_too_many",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "pop_too_many",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "push_too_many",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "push_too_many",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "push_too_many",
+   "thread": "pack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "1",
+     "clause": "balance",
+     "expected": "2",
+     "kind": "close",
+     "path": [
+      "0 ne value@llk_io_pack.h:45",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "WritableTiles[16]",
+     "stack": [
+      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "false>@llk_io_pack.h:79",
+      "ckernel::cb_push_back@cb_api.h:132",
+      "kernel_main@push_too_many.cpp:42",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_index_7",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_index_7",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_index_7",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_index_8",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_index_8",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "window",
+     "expected": "8",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:136",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@dst_index_8.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_index_8",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_loop_8",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_loop_8",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_loop_8",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_loop_9",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_loop_9",
+   "thread": "math",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "8",
+     "clause": "window",
+     "expected": "symbolic",
+     "kind": "use",
+     "path": [
+      "0 eq value@llk_math_common.h:155",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "DestSection[0]",
+     "stack": [
+      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk_math_eltwise_binary<@llk_math_binary_api.h:136",
+      "ckernel::add_tiles<false>@eltwise_binary.h:269",
+      "kernel_main@dst_loop_9.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 1,
+      "silenced": 0,
+      "undecided": 1,
+      "violated": 0
+     },
+     "verdict": "violated-in-last-iteration"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "dst_loop_9",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "cb_index_past_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "1",
+     "clause": "window",
+     "expected": "1",
+     "kind": "use",
+     "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:86",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@cb_index_past_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "cb_index_past_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "cb_index_past_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "block_runtime",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "block_runtime",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "block_runtime",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "block_runtime_off_by_one",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "symbolic",
+     "clause": "window",
+     "expected": "symbolic",
+     "kind": "use",
+     "path": [
+      "value@unknown ne 0",
+      "0 ne value@common.h:91",
+      "0 eq value@cunpack_common.h:165",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@unknown ule value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448",
+      "value@unknown ule value@llk_io_unpack.h:34"
+     ],
+     "slot": "ReadableTiles[0]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:85",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@block_runtime_off_by_one.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 2,
+      "violated": 0
+     },
+     "verdict": "violated-in-last-iteration"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "block_runtime_off_by_one",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "block_runtime_off_by_one",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "loop_runtime",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "loop_runtime",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "loop_runtime",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "correlated_wait",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "correlated_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "correlated_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "anticorrelated_wait",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "timing-dependent",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "window",
+     "expected": "0",
+     "kind": "use",
+     "path": [
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "0 ne value@unknown",
+      "0 eq value@common.h:91",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk_unpack_AB<@llk_unpack_AB_api.h:86",
+      "ckernel::add_tiles<false>@eltwise_binary.h:268",
+      "kernel_main@anticorrelated_wait.cpp:33",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 0,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 1
+     },
+     "verdict": "violated-on-all-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "anticorrelated_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "anticorrelated_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "timing-dependent",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "split_wait",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "split_wait",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "split_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  }
+ ]
+}

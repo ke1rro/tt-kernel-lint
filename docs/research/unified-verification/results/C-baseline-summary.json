@@ -1,0 +1,51 @@
+{
+ "ttnn_findings": 170,
+ "groups": {
+  "A broadcast through chain.inl": {
+   "findings": 58,
+   "definite": 58,
+   "not executed": 6,
+   "direct LLK init": 52,
+   "share": 0.341,
+   "direct_inits": {
+    "llk_unpack_AB_init": 26,
+    "llk_math_eltwise_binary_init": 26,
+    "llk_math_reduce_init": 6,
+    "llk_unpack_AB_reduce_init": 6
+   }
+  },
+  "B reduce_helpers_compute.inl": {
+   "findings": 40,
+   "possible": 40,
+   "API inits only": 6,
+   "direct LLK init": 34,
+   "share": 0.235,
+   "direct_inits": {
+    "llk_math_reduce_init": 17,
+    "llk_unpack_AB_reduce_init": 17,
+    "llk_math_eltwise_binary_init": 9,
+    "llk_unpack_AB_init": 9
+   }
+  },
+  "C unary_bcast left initialised, binary_ng": {
+   "findings": 55,
+   "definite": 39,
+   "API inits only": 55,
+   "possible": 16,
+   "share": 0.324,
+   "direct_inits": {}
+  },
+  "D other": {
+   "findings": 17,
+   "definite": 9,
+   "API inits only": 15,
+   "possible": 8,
+   "direct LLK init": 2,
+   "share": 0.1,
+   "direct_inits": {
+    "llk_math_eltwise_unary_datacopy_init": 1,
+    "llk_unpack_A_init": 1
+   }
+  }
+ }
+}

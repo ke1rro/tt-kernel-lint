@@ -1,0 +1,149 @@
+{
+ "frame_audit": {
+  "cases": 8192,
+  "lemma_failures": {
+   "clean audit proves frame": 0,
+   "havoc by support is sound": 0,
+   "observed change outside Mod refutes frame": 0
+  },
+  "expected_gaps": {
+   "clean observed audit, wrong frame": 1016
+  }
+ },
+ "rule_file": {
+  "wh": {
+   "fpu": {
+    "rules": 105,
+    "reachable_states": 35,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "noc_inline_state": {
+    "rules": 2,
+    "reachable_states": 2,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "noc_rd_state": {
+    "rules": 7,
+    "reachable_states": 4,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "noc_wr_state": {
+    "rules": 8,
+    "reachable_states": 5,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "pack": {
+    "rules": 41,
+    "reachable_states": 9,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [
+     "custom_mm_pack"
+    ],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "sfpu": {
+    "rules": 487,
+    "reachable_states": 195,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "sfpu_pack": {
+    "rules": 25,
+    "reachable_states": 13,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "unpack": {
+    "rules": 109,
+    "reachable_states": 34,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   }
+  },
+  "bh": {
+   "fpu": {
+    "rules": 137,
+    "reachable_states": 42,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "noc_inline_state": {
+    "rules": 2,
+    "reachable_states": 2,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "noc_rd_state": {
+    "rules": 7,
+    "reachable_states": 4,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "noc_wr_state": {
+    "rules": 8,
+    "reachable_states": 5,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "pack": {
+    "rules": 68,
+    "reachable_states": 16,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "sfpu": {
+    "rules": 490,
+    "reachable_states": 196,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "sfpu_pack": {
+    "rules": 26,
+    "reachable_states": 13,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   },
+   "unpack": {
+    "rules": 140,
+    "reachable_states": 41,
+    "requirement_never_satisfiable": [],
+    "modes_required_but_never_set": [],
+    "modes_set_but_never_required_by_name": [],
+    "dirty_modes_without_exit": []
+   }
+  }
+ }
+}

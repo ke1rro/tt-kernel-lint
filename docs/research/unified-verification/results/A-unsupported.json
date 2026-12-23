@@ -1,0 +1,1766 @@
+{
+ "wormhole": {
+  "binary_add": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "copy_tile": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "matmul": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "bcast_rows": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "reduce": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "tilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "fast_tilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "pack_untilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "untilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "transpose_folded_16bit": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "transpose_runtime_cb": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "pack_untilize_skip_remap": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "exp": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "relu": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "sfpu_binary_add": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "typecast": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "sfpu_never_called": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "sfpu_behind_runtime_branch": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "pack_relu": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   }
+  },
+  "l1_accumulation": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "dest_section": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "reconfig_format": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  }
+ },
+ "blackhole": {
+  "binary_add": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "copy_tile": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "matmul": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "bcast_rows": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "reduce": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "tilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "fast_tilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   }
+  },
+  "pack_untilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "untilize": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "transpose_folded_16bit": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "transpose_runtime_cb": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "pack_untilize_skip_remap": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "exp": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "relu": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "sfpu_binary_add": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "typecast": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "sfpu_never_called": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "sfpu_behind_runtime_branch": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "pack_relu": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "link",
+     "error_attribute_calls": [
+      "unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    },
+    "sanitizer_no_lto": {
+     "result": "compile",
+     "error_attribute_calls": [
+      "llk::san::detail::unsupported_operation"
+     ],
+     "llk_functions_named_in_diagnostic": [],
+     "other_errors": []
+    }
+   }
+  },
+  "l1_accumulation": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "dest_section": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  },
+  "reconfig_format": {
+   "unpack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "math": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   },
+   "pack": {
+    "plain": {
+     "result": "built"
+    },
+    "sanitizer": {
+     "result": "built"
+    },
+    "sanitizer_no_lto": {
+     "result": "built"
+    }
+   }
+  }
+ }
+}

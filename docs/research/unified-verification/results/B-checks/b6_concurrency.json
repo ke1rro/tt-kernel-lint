@@ -1,0 +1,358 @@
+{
+ "seed": 20261223,
+ "confluence": {
+  "systems": 20000,
+  "population": {
+   "deadlock": 9807,
+   "with race": 7901,
+   "complete": 10193
+  },
+  "failures": {
+   "more than one terminal state": 0,
+   "greedy final state differs": 0,
+   "graph verdict differs": 0,
+   "graph races differ": 0
+  }
+ },
+ "outside_hypotheses": {
+  "two threads take from one counter": {
+   "systems": 20000,
+   "deadlock depends on schedule": 706,
+   "smallest": {
+    "counters": {
+     "c0": 0
+    },
+    "threads": [
+     [
+      [
+       "take",
+       "c0",
+       2
+      ]
+     ],
+     [
+      [
+       "give",
+       "c0",
+       2
+      ]
+     ],
+     [
+      [
+       "wait",
+       "c0",
+       1
+      ]
+     ]
+    ]
+   }
+  },
+  "wait for equality": {
+   "systems": 20000,
+   "deadlock depends on schedule": 1715,
+   "smallest": {
+    "counters": {
+     "c0": 2
+    },
+    "threads": [
+     [
+      [
+       "give",
+       "c0",
+       1
+      ]
+     ],
+     [
+      [
+       "equal",
+       "c0",
+       2
+      ]
+     ]
+    ]
+   }
+  },
+  "non-blocking poll": {
+   "systems": 20000,
+   "deadlock depends on schedule": 174,
+   "smallest": {
+    "counters": {
+     "c0": 0,
+     "c1": 0
+    },
+    "threads": [
+     [
+      [
+       "give",
+       "c0",
+       1
+      ]
+     ],
+     [
+      [
+       "poll",
+       "c0",
+       1,
+       1
+      ],
+      [
+       "wait",
+       "c1",
+       2
+      ]
+     ]
+    ]
+   }
+  }
+ },
+ "periodic": {
+  "bodies": 20000,
+  "iterations": "1..5",
+  "population": {
+   "deadlock": 4636,
+   "complete": 15364
+  },
+  "failures": 0,
+  "unbalanced body": {
+   "1": true,
+   "2": true,
+   "3": true,
+   "4": false,
+   "5": false
+  }
+ },
+ "lockstep": {
+  "systems": 20000,
+  "outcomes": {
+   "source order blocks, free run deadlocks": 9729,
+   "source order completes, free run completes": 7313,
+   "source order blocks, free run completes": 2958
+  }
+ },
+ "networks": {
+  "tree, capacity m+n-gcd": {
+   "networks": 20000,
+   "deadlocks": 0
+  },
+  "tree, capacity one less": {
+   "networks": 20000,
+   "deadlocks": 9780
+  },
+  "one extra link": {
+   "networks": 20000,
+   "deadlocks": 11568
+  },
+  "single link: capacity bound is exact": {
+   "cases": 268,
+   "failures": 0
+  },
+  "parallel links": {
+   "system": {
+    "counters": {
+     "a.free": 1,
+     "a.full": 0,
+     "b.free": 1,
+     "b.full": 0
+    },
+    "threads": [
+     [
+      [
+       "wait",
+       "a.free",
+       1
+      ],
+      [
+       "take",
+       "a.free",
+       1
+      ],
+      [
+       "give",
+       "a.full",
+       1
+      ],
+      [
+       "wait",
+       "a.free",
+       1
+      ],
+      [
+       "take",
+       "a.free",
+       1
+      ],
+      [
+       "give",
+       "a.full",
+       1
+      ],
+      [
+       "wait",
+       "b.free",
+       1
+      ],
+      [
+       "take",
+       "b.free",
+       1
+      ],
+      [
+       "give",
+       "b.full",
+       1
+      ],
+      [
+       "wait",
+       "b.free",
+       1
+      ],
+      [
+       "take",
+       "b.free",
+       1
+      ],
+      [
+       "give",
+       "b.full",
+       1
+      ]
+     ],
+     [
+      [
+       "wait",
+       "b.full",
+       1
+      ],
+      [
+       "take",
+       "b.full",
+       1
+      ],
+      [
+       "give",
+       "b.free",
+       1
+      ],
+      [
+       "wait",
+       "a.full",
+       1
+      ],
+      [
+       "take",
+       "a.full",
+       1
+      ],
+      [
+       "give",
+       "a.free",
+       1
+      ],
+      [
+       "wait",
+       "b.full",
+       1
+      ],
+      [
+       "take",
+       "b.full",
+       1
+      ],
+      [
+       "give",
+       "b.free",
+       1
+      ],
+      [
+       "wait",
+       "a.full",
+       1
+      ],
+      [
+       "take",
+       "a.full",
+       1
+      ],
+      [
+       "give",
+       "a.free",
+       1
+      ]
+     ]
+    ]
+   },
+   "completes": false
+  }
+ },
+ "instruction_queue": {
+  "systems": 20000,
+  "outcomes": {
+   "fused completes, split deadlocks": 0,
+   "fused deadlocks, split completes": 9,
+   "fused completes": 10264,
+   "race only in split model": 34
+  }
+ },
+ "destination_register": {
+  "SyncHalf": {
+   "races": 0,
+   "always completes": true,
+   "states": 129
+  },
+  "SyncFull": {
+   "races": 0,
+   "always completes": true,
+   "states": 49
+  },
+  "SyncHalf without bank flip": {
+   "races": 5,
+   "always completes": true,
+   "states": 129
+  },
+  "release before pack": {
+   "races": 4,
+   "always completes": true,
+   "states": 145
+  },
+  "init after equal sections": {
+   "races": 0,
+   "always completes": true,
+   "states": 58
+  },
+  "init after one unpacked section": {
+   "races": 0,
+   "always completes": false,
+   "states": 53
+  }
+ },
+ "pipeline": {
+  "correct": {
+   "events": 27,
+   "states explored": 61,
+   "races from one graph": 0,
+   "races explored": 0,
+   "kernel threads complete": true
+  },
+  "no read barrier": {
+   "events": 25,
+   "states explored": 581,
+   "races from one graph": 2,
+   "races explored": 2,
+   "kernel threads complete": true
+  },
+  "no write barrier": {
+   "events": 26,
+   "states explored": 76,
+   "races from one graph": 1,
+   "races explored": 1,
+   "kernel threads complete": true
+  },
+  "missing push": {
+   "events": 25,
+   "states explored": 29,
+   "races from one graph": 0,
+   "races explored": 0,
+   "kernel threads complete": false
+  }
+ }
+}

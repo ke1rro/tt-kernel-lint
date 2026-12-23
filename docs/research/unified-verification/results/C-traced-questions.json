@@ -1,0 +1,1239 @@
+{
+ "wh": {
+  "reduce_uninit": {
+   "pack CFG 24": 68,
+   "pack math function False": 538,
+   "pack CFG 25": 68,
+   "pack CFG 26": 67,
+   "pack CFG 27": 67,
+   "pack CFG 20": 67,
+   "pack CFG 21": 67,
+   "pack CFG 16": 67,
+   "pack CFG 17": 67
+  },
+  "reconfigure": {
+   "srca<false, (p_dim_stride_target)1, false>": {
+    "other": 175,
+    "geometry": 150
+   },
+   "srcb<false, (p_dim_stride_target)1, false>": {
+    "other": 85,
+    "geometry": 68
+   },
+   "srca<false, (p_dim_stride_target)0, false>": {
+    "other": 3017
+   },
+   "srcb<false, (p_dim_stride_target)0, false>": {
+    "other": 1805
+   },
+   "srca<true, (p_dim_stride_target)1, false>": {
+    "other": 21,
+    "geometry": 18
+   },
+   "srcb<true, (p_dim_stride_target)1, false>": {
+    "other": 15,
+    "geometry": 12
+   },
+   "srca<true, (p_dim_stride_target)0, false>": {
+    "other": 4767
+   },
+   "srcb<true, (p_dim_stride_target)0, false>": {
+    "other": 2970
+   }
+  },
+  "pack_reconfigure": {
+   "1 0x1e000000": {
+    "count": 486,
+    "fields": [
+     "ALU_FORMAT_SPEC_REG2_Dstacc"
+    ]
+   },
+   "8 0xffffffff": {
+    "count": 486,
+    "fields": [
+     "PCK0_ADDR_CTRL_XY_REG_0_Xstride",
+     "PCK0_ADDR_CTRL_XY_REG_0_Ystride"
+    ]
+   },
+   "9 0xffffffff": {
+    "count": 486,
+    "fields": [
+     "PCK0_ADDR_CTRL_ZW_REG_0_Zstride",
+     "PCK0_ADDR_CTRL_ZW_REG_0_Wstride"
+    ]
+   },
+   "14 0xb": {
+    "count": 487,
+    "fields": [
+     "PCK_DEST_RD_CTRL_Read_32b_data",
+     "PCK_DEST_RD_CTRL_Read_unsigned",
+     "PCK_DEST_RD_CTRL_Round_10b_mant"
+    ]
+   },
+   "56 0xffffffff": {
+    "count": 48,
+    "fields": [
+     "THCON_SEC0_REG1_Row_start_section_size",
+     "THCON_SEC0_REG1_Exp_section_size"
+    ]
+   },
+   "58 0xffffffff": {
+    "count": 487,
+    "fields": [
+     "THCON_SEC0_REG1_Disable_zero_compress",
+     "THCON_SEC0_REG1_Add_l1_dest_addr_offset",
+     "THCON_SEC0_REG1_Addr_cnt_context",
+     "THCON_SEC0_REG1_Out_data_format",
+     "THCON_SEC0_REG1_In_data_format",
+     "THCON_SEC0_REG1_Dis_shared_exp_assembler",
+     "THCON_SEC0_REG1_Force_pack_per_max_xy_plane",
+     "THCON_SEC0_REG1_Enable_out_fifo",
+     "THCON_SEC0_REG1_Sub_l1_tile_header_size",
+     "THCON_SEC0_REG1_Source_interface_selection",
+     "THCON_SEC0_REG1_All_pack_disable_zero_compress",
+     "THCON_SEC0_REG1_All_pack_disable_zero_compress_ovrd",
+     "THCON_SEC0_REG1_Add_tile_header_size",
+     "THCON_SEC0_REG1_L1_source_addr"
+    ]
+   },
+   "59 0x100000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC0_REG1_Exp_threshold_en"
+    ]
+   },
+   "59 0xff000000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC0_REG1_Exp_threshold"
+    ]
+   },
+   "84 0xffffffff": {
+    "count": 48,
+    "fields": [
+     "THCON_SEC0_REG8_Row_start_section_size",
+     "THCON_SEC0_REG8_Exp_section_size"
+    ]
+   },
+   "85 0xffffffff": {
+    "count": 487,
+    "fields": [
+     "THCON_SEC0_REG8_L1_Dest_addr"
+    ]
+   },
+   "86 0xffffffff": {
+    "count": 487,
+    "fields": [
+     "THCON_SEC0_REG8_Disable_zero_compress",
+     "THCON_SEC0_REG8_Add_l1_dest_addr_offset",
+     "THCON_SEC0_REG8_Addr_cnt_context",
+     "THCON_SEC0_REG8_Out_data_format",
+     "THCON_SEC0_REG8_In_data_format",
+     "THCON_SEC0_REG8_Dis_shared_exp_assembler",
+     "THCON_SEC0_REG8_Force_pack_per_max_xy_plane",
+     "THCON_SEC0_REG8_Enable_out_fifo",
+     "THCON_SEC0_REG8_Sub_l1_tile_header_size",
+     "THCON_SEC0_REG8_Source_interface_selection",
+     "THCON_SEC0_REG8_Add_tile_header_size",
+     "THCON_SEC0_REG8_L1_source_addr"
+    ]
+   },
+   "87 0x100000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC0_REG8_Exp_threshold_en"
+    ]
+   },
+   "87 0xff000000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC0_REG8_Exp_threshold"
+    ]
+   },
+   "96 0xffffffff": {
+    "count": 48,
+    "fields": [
+     "THCON_SEC1_REG1_Row_start_section_size",
+     "THCON_SEC1_REG1_Exp_section_size"
+    ]
+   },
+   "97 0xffffffff": {
+    "count": 487,
+    "fields": [
+     "THCON_SEC1_REG1_L1_Dest_addr"
+    ]
+   },
+   "98 0xffffffff": {
+    "count": 487,
+    "fields": [
+     "THCON_SEC1_REG1_Disable_zero_compress",
+     "THCON_SEC1_REG1_Add_l1_dest_addr_offset",
+     "THCON_SEC1_REG1_Addr_cnt_context",
+     "THCON_SEC1_REG1_Out_data_format",
+     "THCON_SEC1_REG1_In_data_format",
+     "THCON_SEC1_REG1_Dis_shared_exp_assembler",
+     "THCON_SEC1_REG1_Force_pack_per_max_xy_plane",
+     "THCON_SEC1_REG1_Enable_out_fifo",
+     "THCON_SEC1_REG1_Sub_l1_tile_header_size",
+     "THCON_SEC1_REG1_Source_interface_selection",
+     "THCON_SEC1_REG1_All_pack_disable_zero_compress",
+     "THCON_SEC1_REG1_All_pack_disable_zero_compress_ovrd",
+     "THCON_SEC1_REG1_Add_tile_header_size",
+     "THCON_SEC1_REG1_L1_source_addr"
+    ]
+   },
+   "99 0x100000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC1_REG1_Exp_threshold_en"
+    ]
+   },
+   "99 0xff000000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC1_REG1_Exp_threshold"
+    ]
+   },
+   "124 0xffffffff": {
+    "count": 48,
+    "fields": [
+     "THCON_SEC1_REG8_Row_start_section_size",
+     "THCON_SEC1_REG8_Exp_section_size"
+    ]
+   },
+   "125 0xffffffff": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC1_REG8_L1_Dest_addr"
+    ]
+   },
+   "126 0xffffffff": {
+    "count": 487,
+    "fields": [
+     "THCON_SEC1_REG8_Disable_zero_compress",
+     "THCON_SEC1_REG8_Add_l1_dest_addr_offset",
+     "THCON_SEC1_REG8_Addr_cnt_context",
+     "THCON_SEC1_REG8_Out_data_format",
+     "THCON_SEC1_REG8_In_data_format",
+     "THCON_SEC1_REG8_Dis_shared_exp_assembler",
+     "THCON_SEC1_REG8_Force_pack_per_max_xy_plane",
+     "THCON_SEC1_REG8_Enable_out_fifo",
+     "THCON_SEC1_REG8_Sub_l1_tile_header_size",
+     "THCON_SEC1_REG8_Source_interface_selection",
+     "THCON_SEC1_REG8_Add_tile_header_size",
+     "THCON_SEC1_REG8_L1_source_addr"
+    ]
+   },
+   "127 0x100000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC1_REG8_Exp_threshold_en"
+    ]
+   },
+   "127 0xff000000": {
+    "count": 486,
+    "fields": [
+     "THCON_SEC1_REG8_Exp_threshold"
+    ]
+   }
+  },
+  "binary_init_unpack": {
+   "distinct_write_sets": {
+    "add": 6,
+    "multiply": 2,
+    "subtract": 1
+   },
+   "sets_not_seen_for_add": {
+    "add": 0,
+    "multiply": 0,
+    "subtract": 0
+   },
+   "write_sets_of_add": [
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583479808
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      36
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      1
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      36
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      1
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      36
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      37
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      38
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      37
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      60,
+      256,
+      38
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ]
+   ]
+  }
+ },
+ "bh": {
+  "reduce_uninit": {
+   "pack CFG 28": 67,
+   "pack math function False": 335,
+   "pack CFG 24": 67,
+   "pack CFG 25": 67,
+   "pack CFG 20": 67,
+   "pack CFG 21": 67
+  },
+  "reconfigure": {
+   "srca<false, (p_dim_stride_target)1, false>": {
+    "other": 1368,
+    "geometry": 1026
+   },
+   "srcb<false, (p_dim_stride_target)1, false>": {
+    "other": 834,
+    "geometry": 556
+   },
+   "srca<true, (p_dim_stride_target)1, false>": {
+    "other": 600,
+    "geometry": 450
+   },
+   "srca<false, (p_dim_stride_target)0, false>": {
+    "other": 3672
+   },
+   "srcb<false, (p_dim_stride_target)0, false>": {
+    "other": 1398
+   },
+   "srcb<true, (p_dim_stride_target)1, false>": {
+    "other": 18,
+    "geometry": 12
+   },
+   "srca<true, (p_dim_stride_target)0, false>": {
+    "other": 5736
+   },
+   "srcb<true, (p_dim_stride_target)0, false>": {
+    "other": 3660
+   }
+  },
+  "pack_reconfigure": {
+   "1 0x1e000000": {
+    "count": 964,
+    "fields": [
+     "ALU_FORMAT_SPEC_REG2_Dstacc"
+    ]
+   },
+   "12 0xffffffff": {
+    "count": 964,
+    "fields": [
+     "PCK0_ADDR_CTRL_XY_REG_0_Xstride",
+     "PCK0_ADDR_CTRL_XY_REG_0_Ystride"
+    ]
+   },
+   "13 0xffffffff": {
+    "count": 964,
+    "fields": [
+     "PCK0_ADDR_CTRL_ZW_REG_0_Zstride",
+     "PCK0_ADDR_CTRL_ZW_REG_0_Wstride"
+    ]
+   },
+   "14 0xffffffff": {
+    "count": 964,
+    "fields": [
+     "PCK0_ADDR_CTRL_XY_REG_1_Xstride",
+     "PCK0_ADDR_CTRL_XY_REG_1_Ystride"
+    ]
+   },
+   "15 0xffffffff": {
+    "count": 964,
+    "fields": [
+     "PCK0_ADDR_CTRL_ZW_REG_1_Zstride",
+     "PCK0_ADDR_CTRL_ZW_REG_1_Wstride"
+    ]
+   },
+   "18 0xb": {
+    "count": 964,
+    "fields": [
+     "PCK_DEST_RD_CTRL_Read_32b_data",
+     "PCK_DEST_RD_CTRL_Read_unsigned",
+     "PCK_DEST_RD_CTRL_Round_10b_mant"
+    ]
+   },
+   "68 0xff0000": {
+    "count": 108,
+    "fields": [
+     "THCON_SEC0_REG1_Exp_section_size"
+    ]
+   },
+   "68 0xff000000": {
+    "count": 108,
+    "fields": [
+     "THCON_SEC0_REG1_Exp_section_size"
+    ]
+   },
+   "68 0xffffffff": {
+    "count": 72,
+    "fields": [
+     "THCON_SEC0_REG1_Row_start_section_size",
+     "THCON_SEC0_REG1_Exp_section_size"
+    ]
+   },
+   "70 0xffffffff": {
+    "count": 964,
+    "fields": [
+     "THCON_SEC0_REG1_Disable_zero_compress",
+     "THCON_SEC0_REG1_Add_l1_dest_addr_offset",
+     "THCON_SEC0_REG1_Disable_pack_zero_flags",
+     "THCON_SEC0_REG1_ovrd_default_throttle_mode",
+     "THCON_SEC0_REG1_Out_data_format",
+     "THCON_SEC0_REG1_In_data_format",
+     "THCON_SEC0_REG1_Dis_shared_exp_assembler",
+     "THCON_SEC0_REG1_Auto_set_last_pacr_intf_sel",
+     "THCON_SEC0_REG1_Enable_out_fifo",
+     "THCON_SEC0_REG1_Sub_l1_tile_header_size",
+     "THCON_SEC0_REG1_Source_interface_selection",
+     "THCON_SEC0_REG1_pack_start_intf_pos",
+     "THCON_SEC0_REG1_All_pack_disable_zero_compress_ovrd",
+     "THCON_SEC0_REG1_Add_tile_header_size",
+     "THCON_SEC0_REG1_pack_dis_y_pos_start_offset",
+     "THCON_SEC0_REG1_L1_source_addr"
+    ]
+   },
+   "71 0x800000": {
+    "count": 964,
+    "fields": [
+     "THCON_SEC0_REG1_Pac_LF8_4b_exp"
+    ]
+   },
+   "71 0x100000": {
+    "count": 964,
+    "fields": [
+     "THCON_SEC0_REG1_Exp_threshold_en"
+    ]
+   },
+   "71 0xff000000": {
+    "count": 964,
+    "fields": [
+     "THCON_SEC0_REG1_Exp_threshold"
+    ]
+   }
+  },
+  "binary_init_unpack": {
+   "distinct_write_sets": {
+    "add": 6,
+    "multiply": 2,
+    "subtract": 1
+   },
+   "sets_not_seen_for_add": {
+    "add": 0,
+    "multiply": 0,
+    "subtract": 0
+   },
+   "write_sets_of_add": [
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583479808
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      36
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      1
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      36
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      1
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      36
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      37
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      38
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      37
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ],
+    [
+     [
+      "ADC",
+      94,
+      0,
+      1583610880
+     ],
+     [
+      "CFG",
+      72,
+      256,
+      38
+     ],
+     [
+      "MOP",
+      0,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      1,
+      4294967295,
+      2
+     ],
+     [
+      "MOP",
+      2,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      3,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      4,
+      4294967295,
+      33554432
+     ],
+     [
+      "MOP",
+      5,
+      4294967295,
+      1107329217
+     ],
+     [
+      "MOP",
+      6,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      7,
+      4294967295,
+      1115717825
+     ],
+     [
+      "MOP",
+      8,
+      4294967295,
+      1115717825
+     ]
+    ]
+   ]
+  }
+ }
+}
