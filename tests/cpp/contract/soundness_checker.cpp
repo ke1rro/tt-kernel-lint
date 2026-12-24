@@ -179,8 +179,7 @@ class Comparison final : public reference::RunObserver {
         found_.push_back({kind, {&site, std::move(obligation)}});
     }
 
-    void CheckViolation(
-        const Instruction& site, const SiteVerdict& verdict, const reference::Obligation& obligation) {
+    void CheckViolation(const Instruction& site, const SiteVerdict& verdict, const reference::Obligation& obligation) {
         if (mentioned_.contains({&site, obligation})) {
             return;
         }
@@ -213,9 +212,7 @@ public:
     }
 
     void Visit(
-        const Instruction& site,
-        const bool is_silent,
-        const llvm::ArrayRef<reference::Obligation> violated) override {
+        const Instruction& site, const bool is_silent, const llvm::ArrayRef<reference::Obligation> violated) override {
         ++visits_;
         const auto* const verdict{verdicts_.lookup(&site)};
         if (verdict == nullptr) {

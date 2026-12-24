@@ -33,6 +33,8 @@ using llvm::Instruction;
 constexpr unsigned kMaxWidth{64};
 constexpr unsigned kAddressShift{32};
 constexpr std::uint64_t kInstructionBuffer{0xffe40000U};
+constexpr std::uint64_t kMacroOperationTemplate{0xffb80000U};
+constexpr unsigned kWordBytes{4};
 
 struct Value {
     std::uint64_t bits{0};
@@ -52,7 +54,8 @@ enum class Action : std::uint8_t {
     kAssume,
     kEvent,
     kUnknownCall,
-    kIssueWord
+    kIssueWord,
+    kStoreTemplate
 };
 
 struct Step {
@@ -82,12 +85,6 @@ struct Block {
     std::optional<unsigned> selector;
     std::map<std::uint64_t, unsigned> cases;
     const Instruction* terminator{nullptr};
-};
-
-struct Marker {
-    Event event;
-    llvm::SmallVector<unsigned, kUnitCount> changed_units;
-    std::optional<unsigned> frame;
 };
 
 std::optional<APInt> Divide(const unsigned opcode, const APInt& left, const APInt& right) {
@@ -209,19 +206,29 @@ std::optional<APInt> EvaluateIntrinsic(const llvm::Intrinsic::ID id, const llvm:
             if (first.isZero() && operands[1].isOne()) {
                 return std::nullopt;
             }
-            return APInt{
-                first.getBitWidth(),
-                id == llvm::Intrinsic::ctlz ? first.countl_zero() : first.countr_zero()};
+            return APInt{first.getBitWidth(), id == llvm::Intrinsic::ctlz ? first.countl_zero() : first.countr_zero()};
         default: return std::nullopt;
     }
 }
 
 bool IsSupportedIntrinsic(const llvm::Intrinsic::ID id) {
     constexpr auto kSupported{std::to_array<llvm::Intrinsic::ID>(
-        {llvm::Intrinsic::umin,     llvm::Intrinsic::umax,     llvm::Intrinsic::smin,       llvm::Intrinsic::smax,
-         llvm::Intrinsic::uadd_sat, llvm::Intrinsic::usub_sat, llvm::Intrinsic::sadd_sat,   llvm::Intrinsic::ssub_sat,
-         llvm::Intrinsic::ctpop,    llvm::Intrinsic::bswap,    llvm::Intrinsic::bitreverse, llvm::Intrinsic::fshl,
-         llvm::Intrinsic::fshr,     llvm::Intrinsic::abs,      llvm::Intrinsic::ctlz,       llvm::Intrinsic::cttz})};
+        {llvm::Intrinsic::umin,
+         llvm::Intrinsic::umax,
+         llvm::Intrinsic::smin,
+         llvm::Intrinsic::smax,
+         llvm::Intrinsic::uadd_sat,
+         llvm::Intrinsic::usub_sat,
+         llvm::Intrinsic::sadd_sat,
+         llvm::Intrinsic::ssub_sat,
+         llvm::Intrinsic::ctpop,
+         llvm::Intrinsic::bswap,
+         llvm::Intrinsic::bitreverse,
+         llvm::Intrinsic::fshl,
+         llvm::Intrinsic::fshr,
+         llvm::Intrinsic::abs,
+         llvm::Intrinsic::ctlz,
+         llvm::Intrinsic::cttz})};
     return llvm::is_contained(kSupported, id);
 }
 
@@ -239,9 +246,7 @@ bool CanProducePoison(const Instruction& instruction) {
 struct Program {
     const llvm::Function* function{nullptr};
     Vocabulary vocabulary;
-    ContractFrames frames;
-    std::vector<Marker> markers;
-    std::vector<llvm::SmallVector<unsigned, 2>> surroundings;
+    std::vector<Event> events;
     std::vector<Block> blocks;
     std::vector<Value> initial_values;
     std::vector<unsigned> argument_widths;
@@ -251,22 +256,23 @@ struct Program {
 };
 
 struct RunMemory {
-    struct Activation {
+    struct Scope {
         const Instruction* site{nullptr};
+        std::uint32_t operation{0};
         bool is_silent{false};
-        std::vector<Obligation> violated;
+        unsigned nested{0};
     };
 
     ProtocolState state;
     RegisterMachine registers;
     std::vector<Value> values;
     std::vector<Value> copied;
-    std::map<unsigned, Activation> activations;
+    std::optional<Scope> scope;
     std::vector<Obligation> violated;
+    std::vector<Obligation> violated_by_scope;
     std::vector<std::uint32_t> arguments;
 
-    explicit RunMemory(const Program& program) :
-        state(program.vocabulary, program.likely_values), registers(state) {}
+    explicit RunMemory(const Program& program) : state(program.vocabulary, program.likely_values) {}
 };
 
 namespace {
@@ -277,7 +283,7 @@ class Translator {
     llvm::DenseMap<const llvm::Value*, unsigned> numbers_;
     llvm::DenseMap<const llvm::BasicBlock*, unsigned> block_numbers_;
     llvm::DenseMap<const llvm::GlobalVariable*, unsigned> tables_;
-    llvm::DenseMap<const Instruction*, unsigned> markers_;
+    llvm::DenseMap<const Instruction*, unsigned> events_;
     std::set<std::uint32_t> likely_values_{0, 1};
     std::unique_ptr<Program> program_{std::make_unique<Program>()};
     std::string failure_;
@@ -311,8 +317,7 @@ class Translator {
     }
 
     std::uint64_t AddressOf(const llvm::GlobalVariable& variable) {
-        const auto [position, inserted]{
-            tables_.try_emplace(&variable, static_cast<unsigned>(program_->tables.size()))};
+        const auto [position, inserted]{tables_.try_emplace(&variable, static_cast<unsigned>(program_->tables.size()))};
         if (inserted) {
             std::string bytes;
             if (variable.isConstant() && variable.hasDefinitiveInitializer()) {
@@ -376,8 +381,9 @@ class Translator {
 
     void NoteLikelyValue(const llvm::Value& value) {
         if (const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(&value)}) {
-            likely_values_.insert(static_cast<std::uint32_t>(number->getValue().extractBitsAsZExtValue(
-                std::min(number->getBitWidth(), 32U), 0)));
+            likely_values_.insert(
+                static_cast<std::uint32_t>(
+                    number->getValue().extractBitsAsZExtValue(std::min(number->getBitWidth(), 32U), 0)));
         }
     }
 
@@ -400,15 +406,10 @@ class Translator {
         step.width = WidthOf(*source.getOperand(0));
     }
 
-    unsigned AddSurroundings(const Instruction& source) {
-        program_->surroundings.push_back(program_->frames.Around(source));
-        return static_cast<unsigned>(program_->surroundings.size() - 1);
-    }
-
     std::optional<Step> TranslateCall(const llvm::CallBase& call) {
-        if (const auto marker{markers_.find(&call)}; marker != markers_.end()) {
+        if (const auto event{events_.find(&call)}; event != events_.end()) {
             auto step{NewStep(Action::kEvent, call)};
-            step.detail = marker->second;
+            step.detail = event->second;
             for (const auto& argument : call.args()) {
                 step.operands.push_back(Operand(*argument.get()));
                 NoteLikelyValue(*argument.get());
@@ -442,13 +443,10 @@ class Translator {
             }
             auto step{NewStep(Action::kIssueWord, call)};
             step.operands.push_back(Operand(*call.getArgOperand(0)));
-            step.detail = AddSurroundings(call);
             return step;
         }
         const bool is_harmless{call.onlyReadsMemory() || call.onlyAccessesArgMemory()};
-        auto step{NewStep(is_harmless ? Action::kChoose : Action::kUnknownCall, call)};
-        step.detail = AddSurroundings(call);
-        return step;
+        return NewStep(is_harmless ? Action::kChoose : Action::kUnknownCall, call);
     }
 
     std::optional<Step> TranslateLoad(const llvm::LoadInst& load) {
@@ -465,14 +463,17 @@ class Translator {
     std::optional<Step> TranslateStore(const llvm::StoreInst& store) {
         const auto* const constant{llvm::dyn_cast<llvm::Constant>(store.getPointerOperand())};
         const auto address{constant != nullptr ? ConstantAddress(*constant) : std::nullopt};
-        if (!store.isVolatile() || address != kInstructionBuffer ||
+        const bool is_template{
+            address && *address >= kMacroOperationTemplate &&
+            *address < kMacroOperationTemplate + kTemplateWordCount * kWordBytes};
+        if (!store.isVolatile() || (address != kInstructionBuffer && !is_template) ||
             !store.getValueOperand()->getType()->isIntegerTy(32)) {
             Fail(store);
             return std::nullopt;
         }
-        auto step{NewStep(Action::kIssueWord, store)};
+        auto step{NewStep(is_template ? Action::kStoreTemplate : Action::kIssueWord, store)};
         step.operands.push_back(Operand(*store.getValueOperand()));
-        step.detail = AddSurroundings(store);
+        step.detail = is_template ? static_cast<unsigned>((*address - kMacroOperationTemplate) / kWordBytes) : 0;
         return step;
     }
 
@@ -572,34 +573,12 @@ class Translator {
 
     void DecodeMarkers() {
         for (const auto& block : function_) {
-            std::vector<unsigned> in_block;
             for (const auto& instruction : block) {
                 const auto* const call{llvm::dyn_cast<llvm::CallInst>(&instruction)};
-                auto event{call != nullptr ? DecodeMarker(*call, program_->vocabulary) : std::nullopt};
-                if (!event) {
-                    continue;
+                if (auto event{call != nullptr ? DecodeMarker(*call, program_->vocabulary) : std::nullopt}) {
+                    events_[call] = static_cast<unsigned>(program_->events.size());
+                    program_->events.push_back(std::move(*event));
                 }
-                program_->frames.Add(*call, event->kind);
-                Marker marker{std::move(*event), {}, std::nullopt};
-                const auto before{[&](const std::size_t distance) -> const Event* {
-                    return in_block.size() < distance
-                               ? nullptr
-                               : &program_->markers[in_block[in_block.size() - distance]].event;
-                }};
-                marker.changed_units.assign(marker.event.units.begin(), marker.event.units.end());
-                if (marker.event.kind == EventKind::kContractPush && before(2) != nullptr &&
-                    before(1)->kind == EventKind::kUnsupported && before(2)->kind == EventKind::kUseRegisters) {
-                    marker.changed_units.assign(before(1)->units.begin(), before(1)->units.end());
-                }
-                in_block.push_back(static_cast<unsigned>(program_->markers.size()));
-                markers_[call] = in_block.back();
-                program_->markers.push_back(std::move(marker));
-            }
-        }
-        for (const auto& [call, number] : markers_) {
-            const auto kind{program_->markers[number].event.kind};
-            if (kind == EventKind::kUseRegisters || kind == EventKind::kLoadRegisters) {
-                program_->markers[number].frame = program_->frames.FrameOfMarker(*call);
             }
         }
     }
@@ -650,8 +629,7 @@ class Run {
     }
 
     [[nodiscard]] bool AnyPoison(const Step& step) const {
-        return llvm::any_of(
-            step.operands, [&](const unsigned operand) { return memory_.values[operand].is_poison; });
+        return llvm::any_of(step.operands, [&](const unsigned operand) { return memory_.values[operand].is_poison; });
     }
 
     [[nodiscard]] Value Chosen(const unsigned width) const {
@@ -678,15 +656,13 @@ class Run {
         if (AnyPoison(step)) {
             return Value{0, true};
         }
-        return Combine(
-            step.operation, Number(step, 0, step.width), Number(step, 1, step.width), FlagsOf(*step.source));
+        return Combine(step.operation, Number(step, 0, step.width), Number(step, 1, step.width), FlagsOf(*step.source));
     }
 
     [[nodiscard]] Value Cast(const Step& step) const {
         const auto source{Number(step, 0, step.width)};
         switch (step.operation) {
-            case Instruction::ZExt:
-                return {source.getZExtValue(), step.source->hasNonNeg() && source.isNegative()};
+            case Instruction::ZExt: return {source.getZExtValue(), step.source->hasNonNeg() && source.isNegative()};
             case Instruction::SExt: return {source.sext(step.result_width).getZExtValue(), false};
             default: break;
         }
@@ -736,11 +712,10 @@ class Run {
     [[nodiscard]] Value Intrinsic(const Step& step) const {
         llvm::SmallVector<APInt, 3> operands;
         for (std::size_t index{0}; index < step.operands.size(); ++index) {
-            const unsigned width{
-                llvm::cast<llvm::CallBase>(step.source)
-                    ->getArgOperand(static_cast<unsigned>(index))
-                    ->getType()
-                    ->getIntegerBitWidth()};
+            const unsigned width{llvm::cast<llvm::CallBase>(step.source)
+                                     ->getArgOperand(static_cast<unsigned>(index))
+                                     ->getType()
+                                     ->getIntegerBitWidth()};
             operands.push_back(Number(step, index, width));
         }
         const auto result{EvaluateIntrinsic(step.operation, operands)};
@@ -755,8 +730,7 @@ class Run {
                 return condition.is_poison ? Value{0, true}
                                            : memory_.values[step.operands[condition.bits != 0 ? 1 : 2]];
             }
-            case Action::kFreeze:
-                return AnyPoison(step) ? Chosen(step.result_width) : memory_.values[step.operands[0]];
+            case Action::kFreeze: return AnyPoison(step) ? Chosen(step.result_width) : memory_.values[step.operands[0]];
             case Action::kChoose: return Chosen(step.result_width);
             case Action::kLoad: return AnyPoison(step) ? std::nullopt : Load(step);
             default: break;
@@ -772,93 +746,82 @@ class Run {
         }
     }
 
-    [[nodiscard]] std::optional<unsigned> ResponsibleContract(const Step& step) const {
-        const auto& around{program_.surroundings[step.detail]};
-        for (const auto frame : llvm::reverse(around)) {
-            if (program_.frames.Get(frame).is_covering) {
-                return frame;
-            }
-        }
-        return around.empty() ? std::nullopt : std::optional{around.front()};
+    [[nodiscard]] RegisterMachine::Operation CurrentOperation() const {
+        return memory_.scope ? std::optional{memory_.scope->operation} : std::nullopt;
     }
 
-    std::vector<Obligation>& ViolationsOf(const std::optional<unsigned> contract) {
-        const auto active{contract ? memory_.activations.find(*contract) : memory_.activations.end()};
-        if (active == memory_.activations.end()) {
-            memory_.violated.clear();
-            return memory_.violated;
-        }
-        return active->second.violated;
-    }
-
-    void Close(const unsigned contract) {
-        if (const auto active{memory_.activations.find(contract)}; active != memory_.activations.end()) {
-            observer_.Visit(*active->second.site, active->second.is_silent, active->second.violated);
-            memory_.activations.erase(active);
-        }
-    }
-
-    void CallUnknown(const Step& step) {
-        const auto contract{ResponsibleContract(step)};
-        const auto for_each_declared{[&](const std::uint32_t mask, const auto& action) {
-            const auto registers{RegistersOfMask(mask)};
-            for (unsigned index{0}; index < kRegisterCount; ++index) {
-                if (((registers >> index) & 1U) != 0) {
-                    action(index);
-                }
-            }
-        }};
-        if (contract && choices_.Pick(2) != 0) {
-            const auto& frame{program_.frames.Get(*contract)};
-            auto& violated{ViolationsOf(contract)};
-            for_each_declared(frame.declared_uses, [&](const unsigned index) {
-                if (!memory_.state.IsOwnedBy(index, frame.owner)) {
-                    violated.push_back({Rule::kOwner, 0, index});
-                }
-            });
-        }
-        memory_.state.HavocUnitsAndWindows(choices_);
-        if (!contract) {
-            memory_.state.HavocRegisters(choices_);
-        } else if (choices_.Pick(2) != 0) {
-            const auto& frame{program_.frames.Get(*contract)};
-            for_each_declared(
-                frame.declared_loads, [&](const unsigned index) { memory_.state.Load(index, frame.owner); });
-        }
-    }
-
-    bool IssueWord(const Step& step) {
-        const auto contract{ResponsibleContract(step)};
+    bool AccessRegisters(const Step& step) {
         const auto& word{memory_.values[step.operands[0]]};
-        return !word.is_poison && memory_.registers.Issue(
-                                      static_cast<std::uint32_t>(word.bits),
-                                      contract ? &program_.frames.Get(*contract) : nullptr,
-                                      ViolationsOf(contract));
+        if (word.is_poison) {
+            return false;
+        }
+        const auto bits{static_cast<std::uint32_t>(word.bits)};
+        return step.action == Action::kStoreTemplate
+                   ? memory_.registers.StoreTemplate(step.detail, bits, CurrentOperation())
+                   : memory_.registers.Issue(bits, CurrentOperation(), memory_.violated_by_scope);
+    }
+
+    bool CallUnknown(const Step& step) {
+        if (memory_.registers.IsRecording()) {
+            return false;
+        }
+        memory_.state.Havoc(choices_);
+        memory_.registers.Havoc(
+            CurrentOperation(),
+            static_cast<std::uint32_t>(program_.vocabulary.owner_count()),
+            choices_,
+            memory_.violated_by_scope);
+        if (step.result) {
+            memory_.values[*step.result] = Chosen(step.result_width);
+        }
+        return true;
+    }
+
+    void ReportScope() { observer_.Visit(*memory_.scope->site, memory_.scope->is_silent, memory_.violated_by_scope); }
+
+    bool EnterScope(const Step& step, const Event& event) {
+        if (memory_.scope) {
+            ++memory_.scope->nested;
+            return true;
+        }
+        memory_.scope = {step.source, event.owner, memory_.state.IsSilent(), 0};
+        memory_.violated_by_scope.clear();
+        return true;
+    }
+
+    bool LeaveScope(const Step& step) {
+        if (!memory_.scope) {
+            return false;
+        }
+        if (memory_.scope->nested != 0) {
+            --memory_.scope->nested;
+            return true;
+        }
+        ReportScope();
+        memory_.scope.reset();
+        observer_.Visit(*step.source, memory_.state.IsSilent(), {});
+        return true;
     }
 
     bool ExecuteMarker(const Step& step) {
-        const auto& marker{program_.markers[step.detail]};
-        if (AnyPoison(step) || !memory_.state.CanLeave(marker.event.kind) || memory_.registers.IsRecording()) {
+        const auto& event{program_.events[step.detail]};
+        const bool is_silent{memory_.state.IsSilent()};
+        if (AnyPoison(step) || memory_.registers.IsRecording() || (event.kind == EventKind::kSilentPop && !is_silent)) {
             return false;
         }
-        const bool is_silent{memory_.state.IsSilent()};
-        memory_.violated.clear();
-        if (marker.frame) {
-            if (marker.event.kind == EventKind::kUseRegisters && memory_.activations.contains(*marker.frame)) {
-                return false;
-            }
-            Close(*marker.frame);
-            if (marker.event.kind == EventKind::kUseRegisters && !memory_.state.IsCovered()) {
-                memory_.activations[*marker.frame] = {step.source, is_silent, {}};
-                return true;
-            }
-        } else {
-            memory_.arguments.clear();
-            for (const auto operand : step.operands) {
-                memory_.arguments.push_back(static_cast<std::uint32_t>(memory_.values[operand].bits));
-            }
-            memory_.state.Apply(marker.event, memory_.arguments, marker.changed_units, choices_, memory_.violated);
+        switch (event.kind) {
+            case EventKind::kRemark: return true;
+            case EventKind::kEnterOperation: return EnterScope(step, event);
+            case EventKind::kLeaveOperation: return LeaveScope(step);
+            case EventKind::kThreadInit: memory_.registers.Reset(); break;
+            default: break;
         }
+        memory_.arguments.clear();
+        for (const auto operand : step.operands) {
+            memory_.arguments.push_back(static_cast<std::uint32_t>(memory_.values[operand].bits));
+        }
+        memory_.violated.clear();
+        memory_.state.Apply(event, memory_.arguments, memory_.violated);
         observer_.Visit(*step.source, is_silent, memory_.violated);
         return true;
     }
@@ -870,16 +833,9 @@ class Run {
                 return !condition.is_poison && condition.bits != 0;
             }
             case Action::kEvent: return ExecuteMarker(step);
-            case Action::kIssueWord: return IssueWord(step);
-            case Action::kUnknownCall:
-                if (memory_.registers.IsRecording()) {
-                    return false;
-                }
-                CallUnknown(step);
-                if (step.result) {
-                    memory_.values[*step.result] = Chosen(step.result_width);
-                }
-                return true;
+            case Action::kIssueWord:
+            case Action::kStoreTemplate: return AccessRegisters(step);
+            case Action::kUnknownCall: return CallUnknown(step);
             default: break;
         }
         const auto value{Evaluate(step)};
@@ -902,26 +858,20 @@ class Run {
     }
 
     void Finish(const Instruction& site) {
-        while (!memory_.activations.empty()) {
-            Close(memory_.activations.begin()->first);
-        }
         memory_.violated.clear();
         Event leave;
         leave.kind = EventKind::kExit;
-        const bool is_silent{memory_.state.IsSilent()};
-        memory_.state.Apply(leave, {}, {}, choices_, memory_.violated);
-        observer_.Visit(site, is_silent, memory_.violated);
+        memory_.state.Apply(leave, {}, memory_.violated);
+        observer_.Visit(site, memory_.state.IsSilent(), memory_.violated);
     }
 
     RunStatus Stop() {
-        constexpr std::size_t kMaxDepth{16};
-        if (memory_.state.ScopeDepth() > kMaxDepth) {
+        constexpr std::uint32_t kMaxDepth{16};
+        if (memory_.state.SilentDepth() > kMaxDepth) {
             return RunStatus::kUndefined;
         }
-        for (const auto& [contract, activation] : memory_.activations) {
-            if (!activation.violated.empty()) {
-                observer_.Visit(*activation.site, activation.is_silent, activation.violated);
-            }
+        if (memory_.scope && !memory_.violated_by_scope.empty()) {
+            ReportScope();
         }
         return RunStatus::kStepLimit;
     }
@@ -931,7 +881,8 @@ public:
         program_(program), memory_(memory), choices_(choices), observer_(observer) {
         memory_.state.Reset();
         memory_.registers.Reset();
-        memory_.activations.clear();
+        memory_.scope.reset();
+        memory_.violated_by_scope.clear();
         memory_.values = program_.initial_values;
         for (std::size_t index{0}; index < program_.argument_widths.size(); ++index) {
             memory_.values[index] = Chosen(program_.argument_widths[index]);
@@ -951,7 +902,7 @@ public:
                 }
             }
             if (block->edges.empty()) {
-                if (llvm::isa<llvm::UnreachableInst>(block->terminator) || memory_.state.ScopeDepth() != 0 ||
+                if (llvm::isa<llvm::UnreachableInst>(block->terminator) || memory_.state.IsSilent() || memory_.scope ||
                     memory_.registers.IsRecording()) {
                     return RunStatus::kUndefined;
                 }

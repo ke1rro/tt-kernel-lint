@@ -27,17 +27,7 @@ public:
 };
 
 /** Requirement that a hook places on one state variable. */
-enum class Rule : std::uint8_t {
-    kSeat,
-    kLive,
-    kField,
-    kSnapshot,
-    kDuty,
-    kWindow,
-    kBalance,
-    kAssertion,
-    kOwner
-};
+enum class Rule : std::uint8_t { kSeat, kLive, kField, kSnapshot, kDuty, kWindow, kBalance, kAssertion, kOwner };
 
 /** A requirement on one state variable. `subject` is a field, a window instance or a register, depending on the rule.
  */
@@ -56,7 +46,7 @@ struct Obligation {
 [[nodiscard]] std::string NameWindowObligation(Rule rule, unsigned window, std::uint32_t instance);
 /** Name that stands for any obligation on any instance of `window`. */
 [[nodiscard]] std::string NameWholeWindow(unsigned window);
-/** Name of the ownership obligation of a register, counted from LReg[12] through the 32 replay slots. */
+/** Name of the ownership obligation of a shared register, numbered as in reference_registers.hpp. */
 [[nodiscard]] std::string NameRegisterObligation(std::uint32_t register_index);
 [[nodiscard]] std::string NameAssertion();
 
@@ -66,19 +56,17 @@ enum class EventKind : std::uint8_t {
     kInit,
     kExecute,
     kUninit,
-    kUnsupported,
-    kForgetRegisters,
+    /** States a gap in the contracts and changes nothing. */
+    kRemark,
     kOpen,
     kUse,
     kCover,
     kClose,
     kDrop,
-    kUseRegisters,
-    kLoadRegisters,
     kSilentPush,
     kSilentPop,
-    kContractPush,
-    kContractPop,
+    kEnterOperation,
+    kLeaveOperation,
     kAssertion,
     kExit
 };
@@ -96,13 +84,15 @@ struct Event {
     bool needs_uninit{false};
     unsigned unit{0};
     unsigned window{0};
-    std::vector<unsigned> units;
+    /** Number of the operation that a scope belongs to. */
+    std::uint32_t owner{0};
     std::vector<EventField> fields;
 };
 
-/** Numbers the operations and fields that occur in the markers of one function. */
+/** Numbers the operations, owners and fields that occur in the markers of one function. */
 class Vocabulary {
     std::map<std::string, std::uint32_t, std::less<>> operations_;
+    std::map<std::string, std::uint32_t, std::less<>> owners_;
     std::map<std::string, std::uint32_t, std::less<>> fields_;
     std::vector<std::string> field_names_;
     std::vector<unsigned> field_units_;
@@ -111,6 +101,7 @@ class Vocabulary {
 
 public:
     std::uint32_t AddOperation(llvm::StringRef name, unsigned unit);
+    std::uint32_t AddOwner(llvm::StringRef name);
     std::uint32_t AddField(llvm::StringRef name, unsigned unit, bool is_parameter);
     [[nodiscard]] const std::string& FieldName(const std::uint32_t field) const { return field_names_[field]; }
     [[nodiscard]] unsigned FieldUnit(const std::uint32_t field) const { return field_units_[field]; }
@@ -119,6 +110,7 @@ public:
     [[nodiscard]] unsigned OperationUnit(const std::uint32_t operation) const { return operation_units_[operation]; }
     [[nodiscard]] std::size_t field_count() const { return field_names_.size(); }
     [[nodiscard]] std::size_t operation_count() const { return operation_units_.size(); }
+    [[nodiscard]] std::size_t owner_count() const { return owners_.size(); }
 };
 
 /** Returns the event that `call` marks, or nullopt if its callee is not a marker. Registers names in `vocabulary`. */
@@ -126,17 +118,15 @@ public:
 
 inline constexpr unsigned kUnitCount{4};
 inline constexpr unsigned kWindowCount{3};
-inline constexpr unsigned kSharedConstantCount{3};
-inline constexpr unsigned kReplaySlotCount{32};
-inline constexpr unsigned kRegisterCount{kSharedConstantCount + kReplaySlotCount};
-/** Registers that one bit of a declared register mask stands for. */
-[[nodiscard]] std::uint64_t RegistersOfMask(std::uint32_t mask);
+
+/** Returns the next number of the generator whose state is `seed`. */
+[[nodiscard]] std::uint64_t NextRandom(std::uint64_t& seed);
 
 /**
- * Concrete state of one thread and the effect of every hook on it.
+ * Concrete state of the execution units and windows of one thread, and the effect of every hook on it.
  *
- * It implements the table in section 4.2 of the formal report. It shares no code with the static analysis, because it
- * is used to find mistakes in that code.
+ * It implements the table in section 4.2 of the formal report. Shared registers are in reference_registers.hpp. It
+ * shares no code with the static analysis, because it is used to find mistakes in that code.
  */
 class ProtocolState {
     struct Unit {
@@ -153,9 +143,7 @@ class ProtocolState {
     std::vector<Field> snapshot_;
     std::vector<Field> parameters_;
     std::array<std::map<std::uint32_t, std::uint32_t>, kWindowCount> held_;
-    std::array<Field, kRegisterCount> owners_;
     std::uint32_t silent_{0};
-    std::vector<llvm::SmallVector<unsigned, kUnitCount>> scopes_;
 
     [[nodiscard]] std::uint32_t Held(unsigned window, std::uint32_t instance) const;
     void SetHeld(unsigned window, std::uint32_t instance, std::uint32_t count);
@@ -164,13 +152,9 @@ class ProtocolState {
     void Initialize(const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
     void RequireSeated(
         const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated) const;
-    void ApplyToWindow(
-        const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
-    void ApplyToRegisters(
-        const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
+    void ApplyToWindow(const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
     void RequireFinished(std::vector<Obligation>& violated) const;
-    [[nodiscard]] bool MayChange(unsigned unit) const;
-    void LeaveContract(Choices& choices);
+    void HavocUnit(unsigned unit, Choices& choices);
 
 public:
     /** `likely_values` are numbers that an unknown effect should store often. It must outlive the state. */
@@ -180,36 +164,16 @@ public:
     void Reset();
     /** Whether violations are currently not reported. */
     [[nodiscard]] bool IsSilent() const { return silent_ != 0; }
-    /** Whether an enclosing contract replaces the effects of the running function. */
-    [[nodiscard]] bool IsCovered() const { return !scopes_.empty(); }
-    /** Number of silent zones and contracts that were entered and not left. */
-    [[nodiscard]] std::size_t ScopeDepth() const { return silent_ + scopes_.size(); }
-    /** Whether an event of kind `kind` has a scope to end. It holds for all events that do not end a scope. */
-    [[nodiscard]] bool CanLeave(EventKind kind) const;
+    /** Number of silent zones that were entered and not left. */
+    [[nodiscard]] std::uint32_t SilentDepth() const { return silent_; }
     /**
      * Executes one hook and appends the requirements that the state violates to `violated`.
      *
-     * `changed_units` are, for a kContractPush, the execution units that the contract allows its function to change.
-     * The state must satisfy CanLeave for the event.
+     * A kSilentPop needs an open silent zone. Operation scopes have no effect here.
      */
-    void Apply(
-        const Event& event,
-        llvm::ArrayRef<std::uint32_t> arguments,
-        llvm::ArrayRef<unsigned> changed_units,
-        Choices& choices,
-        std::vector<Obligation>& violated);
-    /** Lets an unknown effect change `unit`. */
-    void HavocUnit(unsigned unit, Choices& choices);
-    /** Lets an unknown effect change the owner of any register. */
-    void HavocRegisters(Choices& choices);
+    void Apply(const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
     /** Lets an unknown effect change every unit and window. */
-    void HavocUnitsAndWindows(Choices& choices);
-
-    /** Marks register `index` as loaded by `owner`, or by code outside of every contract if there is no owner. */
-    void Load(unsigned index, std::optional<std::uint32_t> owner);
-    [[nodiscard]] bool IsOwnedBy(unsigned index, std::uint32_t owner) const;
-    /** Returns who loaded register `index`, or nullopt if no contract accounts for its content. */
-    [[nodiscard]] std::optional<std::uint32_t> OwnerOf(const unsigned index) const { return owners_[index]; }
+    void Havoc(Choices& choices);
 };
 
 }  // namespace tt::lint::reference

@@ -68,7 +68,9 @@ llvm::SmallVector<StringRef, 8> Parameters(const StringRef type) {
     return result;
 }
 
-StringRef TemplateName(const StringRef type) { return type.take_until([](const char symbol) { return symbol == '<'; }); }
+StringRef TemplateName(const StringRef type) {
+    return type.take_until([](const char symbol) { return symbol == '<'; });
+}
 
 StringRef LastComponent(const StringRef name) { return name.substr(name.rfind(':') + 1); }
 
@@ -87,21 +89,28 @@ std::optional<EventKind> KindOf(const StringRef name) {
         .Case("Init", EventKind::kInit)
         .Case("Execute", EventKind::kExecute)
         .Case("Uninit", EventKind::kUninit)
-        .Case("Unsupported", EventKind::kUnsupported)
-        .Case("RegistersForget", EventKind::kForgetRegisters)
+        .Cases("Unsupported", "WindowUnstated", EventKind::kRemark)
         .Case("WindowOpen", EventKind::kOpen)
         .Case("WindowUse", EventKind::kUse)
         .Case("WindowCover", EventKind::kCover)
         .Case("WindowClose", EventKind::kClose)
         .Case("WindowDrop", EventKind::kDrop)
-        .Case("RegistersUse", EventKind::kUseRegisters)
-        .Case("RegistersLoad", EventKind::kLoadRegisters)
         .Case("SilentPush", EventKind::kSilentPush)
         .Case("SilentPop", EventKind::kSilentPop)
-        .Case("ContractPush", EventKind::kContractPush)
-        .Case("ContractPop", EventKind::kContractPop)
+        .Case("OperationEnter", EventKind::kEnterOperation)
+        .Case("OperationLeave", EventKind::kLeaveOperation)
         .Default(std::nullopt);
 }
+
+std::optional<unsigned> WindowNumber(const StringRef subject) {
+    return llvm::StringSwitch<std::optional<unsigned>>(subject)
+        .Case("llk::san::DestSection", 0)
+        .Case("llk::san::ReadableTiles", 1)
+        .Case("llk::san::WritableTiles", 2)
+        .Default(std::nullopt);
+}
+
+}  // namespace
 
 std::uint64_t NextRandom(std::uint64_t& seed) {
     seed += 0x9e3779b97f4a7c15U;
@@ -111,15 +120,11 @@ std::uint64_t NextRandom(std::uint64_t& seed) {
     return mixed ^ (mixed >> 31U);
 }
 
-}  // namespace
-
 std::string NameUnitObligation(const Rule rule, const unsigned unit) {
     return (RuleName(rule) + ":unit" + llvm::Twine(unit)).str();
 }
 
-std::string NameFieldObligation(const Rule rule, const StringRef field) {
-    return (RuleName(rule) + ":" + field).str();
-}
+std::string NameFieldObligation(const Rule rule, const StringRef field) { return (RuleName(rule) + ":" + field).str(); }
 
 std::string NameWindowObligation(const Rule rule, const unsigned window, const std::uint32_t instance) {
     return (RuleName(rule) + ":" + llvm::Twine(window) + "[" + llvm::Twine(instance) + "]").str();
@@ -141,6 +146,10 @@ std::uint32_t Vocabulary::AddOperation(const StringRef name, const unsigned unit
     return position->second;
 }
 
+std::uint32_t Vocabulary::AddOwner(const StringRef name) {
+    return owners_.try_emplace(name.str(), static_cast<std::uint32_t>(owners_.size())).first->second;
+}
+
 std::uint32_t Vocabulary::AddField(const StringRef name, const unsigned unit, const bool is_parameter) {
     const auto [position, inserted]{fields_.try_emplace(name.str(), field_names_.size())};
     if (inserted) {
@@ -158,13 +167,13 @@ std::optional<Event> DecodeMarker(const llvm::CallBase& call, Vocabulary& vocabu
     }
     const auto demangled{llvm::demangle(callee->getName())};
     const StringRef text{demangled};
-    if (text.ends_with("lowered::Assertion(bool)")) {
+    if (text == "ttkl::marker::Assertion(bool)") {
         Event event;
         event.kind = EventKind::kAssertion;
         return event;
     }
     const auto name{TemplateName(text)};
-    if (!name.starts_with("void ") || !name.ends_with("lowered::Event")) {
+    if (name != "void ttkl::marker::Event") {
         return std::nullopt;
     }
     const auto parameters{Parameters(text)};
@@ -189,13 +198,14 @@ std::optional<Event> DecodeMarker(const llvm::CallBase& call, Vocabulary& vocabu
         }
     } else if (subject_name == "Units") {
         for (const auto group : subject_parameters) {
-            event.units.push_back(*UnitInside(group));
             for (const auto field : Parameters(Parameters(group)[1])) {
-                vocabulary.AddField(field, event.units.back(), false);
+                vocabulary.AddField(field, *UnitInside(group), false);
             }
         }
-    } else if (subject_name == "Window") {
-        subject_parameters.front().take_while(llvm::isDigit).getAsInteger(10, event.window);
+    } else if (subject_name == "Owner") {
+        event.owner = vocabulary.AddOwner(subject);
+    } else if (const auto window{WindowNumber(subject)}) {
+        event.window = *window;
     }
     for (const auto field : llvm::drop_begin(parameters, 2)) {
         const auto field_name{LastComponent(field)};
@@ -205,22 +215,9 @@ std::optional<Event> DecodeMarker(const llvm::CallBase& call, Vocabulary& vocabu
         }
         const auto unit{UnitInside(field)};
         const bool is_parameter{!unit.has_value()};
-        event.fields.push_back(
-            {vocabulary.AddField(field, unit.value_or(event.unit), is_parameter), is_parameter});
+        event.fields.push_back({vocabulary.AddField(field, unit.value_or(event.unit), is_parameter), is_parameter});
     }
     return event;
-}
-
-std::uint64_t RegistersOfMask(const std::uint32_t mask) {
-    constexpr unsigned kSlotsOfCell{8};
-    std::uint64_t registers{0};
-    for (unsigned index{0}; index < kRegisterCount; ++index) {
-        const unsigned cell{
-            index < kSharedConstantCount ? index
-                                         : kSharedConstantCount + (index - kSharedConstantCount) / kSlotsOfCell};
-        registers |= static_cast<std::uint64_t>((mask >> cell) & 1U) << index;
-    }
-    return registers;
 }
 
 ProtocolState::ProtocolState(const Vocabulary& vocabulary, const llvm::ArrayRef<std::uint32_t> likely_values) :
@@ -236,9 +233,7 @@ void ProtocolState::Reset() {
     for (auto& window : held_) {
         window.clear();
     }
-    owners_.fill(std::nullopt);
     silent_ = 0;
-    scopes_.clear();
 }
 
 std::uint32_t ProtocolState::Held(const unsigned window, const std::uint32_t instance) const {
@@ -297,7 +292,8 @@ void ProtocolState::HavocUnit(const unsigned unit, Choices& choices) {
     if (!operations.empty()) {
         units_[unit].seat = operations[NextRandom(seed) % operations.size()];
         units_[unit].is_live = NextRandom(seed) % 4 != 0;
-        units_[unit].duty = NextRandom(seed) % 2 != 0 ? std::nullopt : Field{operations[NextRandom(seed) % operations.size()]};
+        units_[unit].duty =
+            NextRandom(seed) % 2 != 0 ? std::nullopt : Field{operations[NextRandom(seed) % operations.size()]};
     }
     for (std::uint32_t field{0}; field < current_.size(); ++field) {
         if (vocabulary_.FieldUnit(field) == unit) {
@@ -311,23 +307,7 @@ void ProtocolState::HavocUnit(const unsigned unit, Choices& choices) {
     }
 }
 
-void ProtocolState::HavocRegisters(Choices& choices) {
-    constexpr unsigned kEffects{3};
-    const auto effect{choices.Pick(kEffects)};
-    if (effect == 0) {
-        return;
-    }
-    if (effect == 1) {
-        owners_.fill(std::nullopt);
-        return;
-    }
-    std::uint64_t seed{choices.Value(64)};
-    for (auto& owner : owners_) {
-        owner = Scramble(owner, seed);
-    }
-}
-
-void ProtocolState::HavocUnitsAndWindows(Choices& choices) {
+void ProtocolState::Havoc(Choices& choices) {
     for (unsigned unit{0}; unit < kUnitCount; ++unit) {
         HavocUnit(unit, choices);
     }
@@ -338,24 +318,6 @@ void ProtocolState::HavocUnitsAndWindows(Choices& choices) {
     for (unsigned window{0}; window < kWindowCount && effect != 0; ++window) {
         for (std::uint32_t instance{0}; instance < (window == kDestinationWindow ? 1 : kInstances); ++instance) {
             SetHeld(window, instance, effect == 1 ? 0 : Scramble(Held(window, instance), seed).value_or(0));
-        }
-    }
-}
-
-void ProtocolState::Load(const unsigned index, const std::optional<std::uint32_t> owner) { owners_[index] = owner; }
-
-bool ProtocolState::IsOwnedBy(const unsigned index, const std::uint32_t owner) const { return owners_[index] == owner; }
-
-bool ProtocolState::MayChange(const unsigned unit) const {
-    return llvm::all_of(scopes_, [&](const auto& changed_units) { return llvm::is_contained(changed_units, unit); });
-}
-
-void ProtocolState::LeaveContract(Choices& choices) {
-    const auto changed_units{std::move(scopes_.back())};
-    scopes_.pop_back();
-    for (const auto unit : changed_units) {
-        if (MayChange(unit)) {
-            HavocUnit(unit, choices);
         }
     }
 }
@@ -438,22 +400,6 @@ void ProtocolState::ApplyToWindow(
     }
 }
 
-void ProtocolState::ApplyToRegisters(
-    const Event& event, const llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated) {
-    const auto registers{RegistersOfMask(arguments[0])};
-    const std::uint32_t owner{arguments[1]};
-    for (unsigned index{0}; index < kRegisterCount; ++index) {
-        if (((registers >> index) & 1U) == 0) {
-            continue;
-        }
-        if (event.kind == EventKind::kLoadRegisters) {
-            Load(index, owner);
-        } else if (!IsOwnedBy(index, owner)) {
-            violated.push_back({Rule::kOwner, 0, index});
-        }
-    }
-}
-
 void ProtocolState::RequireFinished(std::vector<Obligation>& violated) const {
     for (const auto& [instance, count] : held_[kDestinationWindow]) {
         violated.push_back({Rule::kBalance, kDestinationWindow, instance});
@@ -465,16 +411,8 @@ void ProtocolState::RequireFinished(std::vector<Obligation>& violated) const {
     }
 }
 
-bool ProtocolState::CanLeave(const EventKind kind) const {
-    return (kind != EventKind::kSilentPop || silent_ != 0) && (kind != EventKind::kContractPop || !scopes_.empty());
-}
-
 void ProtocolState::Apply(
-    const Event& event,
-    const llvm::ArrayRef<std::uint32_t> arguments,
-    const llvm::ArrayRef<unsigned> changed_units,
-    Choices& choices,
-    std::vector<Obligation>& violated) {
+    const Event& event, const llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated) {
     switch (event.kind) {
         case EventKind::kThreadInit: Reset(); return;
         case EventKind::kConfigure:
@@ -494,33 +432,16 @@ void ProtocolState::Apply(
             units_[event.unit].is_live = false;
             units_[event.unit].duty.reset();
             return;
-        case EventKind::kUnsupported:
-            for (const auto unit : event.units) {
-                if (MayChange(unit)) {
-                    HavocUnit(unit, choices);
-                }
-            }
-            return;
-        case EventKind::kForgetRegisters:
-            if (!IsCovered()) {
-                HavocRegisters(choices);
-            }
-            return;
         case EventKind::kOpen:
         case EventKind::kUse:
         case EventKind::kCover:
         case EventKind::kClose:
         case EventKind::kDrop: ApplyToWindow(event, arguments, violated); return;
-        case EventKind::kUseRegisters:
-        case EventKind::kLoadRegisters:
-            if (!IsCovered()) {
-                ApplyToRegisters(event, arguments, violated);
-            }
-            return;
         case EventKind::kSilentPush: ++silent_; return;
         case EventKind::kSilentPop: --silent_; return;
-        case EventKind::kContractPush: scopes_.emplace_back(changed_units.begin(), changed_units.end()); return;
-        case EventKind::kContractPop: LeaveContract(choices); return;
+        case EventKind::kRemark:
+        case EventKind::kEnterOperation:
+        case EventKind::kLeaveOperation: return;
         case EventKind::kAssertion:
             if (arguments[0] == 0) {
                 violated.push_back({Rule::kAssertion, 0, 0});

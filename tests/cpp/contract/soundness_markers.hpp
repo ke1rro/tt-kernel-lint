@@ -40,16 +40,15 @@ struct OperationShape {
 [[nodiscard]] llvm::ArrayRef<OperationShape> Operations();
 
 /**
- * Declares the marker functions that the lowering headers emit, with the names that the compiler gives them.
+ * Declares the marker functions of sanitizer_api.h with the names that the compiler gives them.
  *
- * Every marker also has a short name such as `WindowOpen.1`, `Init.OperationPack.0`, `Configure.3.2`, `Unsupported.12`
- * or `SilentPush`. The part after the last dot is the window, the units, or the mask of stated fields.
+ * Every marker also has a short name such as `WindowOpen.1`, `Init.OperationPack.0`, `Configure.3.2`, `ThreadInit.12`,
+ * `OperationEnter.7` or `SilentPush`. The part after the last dot is the window, the units, the number of the owner, or
+ * the mask of stated fields.
  */
 class MarkerFactory {
     llvm::Module& module_;
-    std::string scope_;
 
-    [[nodiscard]] std::string Scoped(llvm::StringRef name) const;
     llvm::Function* Declare(const std::string& name, const std::string& short_name, llvm::ArrayRef<bool> flags);
     llvm::Function* DeclareEvent(
         llvm::StringRef kind,
@@ -59,21 +58,20 @@ class MarkerFactory {
         llvm::ArrayRef<bool> flags);
 
 public:
-    /** `marker_namespace` is the namespace of the markers, for example `ttc::lowered`. */
-    MarkerFactory(llvm::Module& module, llvm::StringRef marker_namespace);
+    explicit MarkerFactory(llvm::Module& module) : module_(module) {}
 
-    /** Hook without subject and arguments, such as `SilentPush`. */
+    /** Hook without subject and arguments, such as `SilentPush` or `Unsupported`. */
     llvm::Function* Plain(llvm::StringRef kind);
-    /** `ThreadInit` or `Unsupported` for the execution units in `units`. */
-    llvm::Function* ForUnits(llvm::StringRef kind, llvm::ArrayRef<unsigned> units);
+    /** `ThreadInit` of a thread with the execution units in `units`. */
+    llvm::Function* ThreadInit(llvm::ArrayRef<unsigned> units);
     /** `Configure` or `Reconfigure` that states the operands of `unit` whose bit in `stated` is set. */
     llvm::Function* Configure(llvm::StringRef kind, unsigned unit, std::uint32_t stated);
     /** `Init`, `Execute` or `Uninit`. The bits of `stated` select the parameters first and then the operands. */
     llvm::Function* ForOperation(llvm::StringRef kind, const OperationShape& operation, std::uint32_t stated);
     /** Hook on window `window` with an instance and, except for `WindowDrop`, a number. */
     llvm::Function* ForWindow(llvm::StringRef kind, unsigned window);
-    /** `RegistersUse` or `RegistersLoad` with a mask and an owner. */
-    llvm::Function* ForRegisters(llvm::StringRef kind);
+    /** `OperationEnter` or `OperationLeave` of a function that belongs to the operation with number `owner`. */
+    llvm::Function* ForScope(llvm::StringRef kind, unsigned owner);
     llvm::Function* Assertion();
     /** Returns the marker with the short name `name`, or nullptr if there is none. */
     llvm::Function* FromShortName(llvm::StringRef name);

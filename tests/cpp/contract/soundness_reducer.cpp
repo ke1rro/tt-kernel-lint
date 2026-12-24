@@ -83,8 +83,8 @@ bool RemoveCase(Function& function, const std::size_t place, const std::size_t v
 }
 
 bool RemoveInstruction(Function& function, const std::size_t place, const std::size_t variant) {
-    auto* const instruction{Nth<Instruction>(
-        function, place, [](const Instruction& candidate) { return !candidate.isTerminator(); })};
+    auto* const instruction{
+        Nth<Instruction>(function, place, [](const Instruction& candidate) { return !candidate.isTerminator(); })};
     if (instruction == nullptr) {
         return false;
     }
@@ -118,16 +118,12 @@ bool ShrinkConstant(Function& function, std::size_t place, const std::size_t var
         for (auto& instruction : block) {
             for (auto& operand : instruction.operands()) {
                 const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(operand)};
-                if (number == nullptr || number->isZero() || llvm::isa<llvm::SwitchInst>(instruction) ||
-                    place-- != 0) {
+                if (number == nullptr || number->isZero() || llvm::isa<llvm::SwitchInst>(instruction) || place-- != 0) {
                     continue;
                 }
                 const auto& value{number->getValue()};
                 const std::array<llvm::APInt, 4> smaller{
-                    llvm::APInt{value.getBitWidth(), 0},
-                    llvm::APInt{value.getBitWidth(), 1},
-                    value.lshr(1),
-                    value - 1};
+                    llvm::APInt{value.getBitWidth(), 0}, llvm::APInt{value.getBitWidth(), 1}, value.lshr(1), value - 1};
                 if (variant >= smaller.size() || !smaller.at(variant).ult(value)) {
                     return false;
                 }

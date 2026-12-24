@@ -5,7 +5,6 @@
 #include <string>
 #include <vector>
 
-#include "llvm/ADT/StringRef.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/Instruction.h"
 #include "llvm/IR/Value.h"
@@ -16,7 +15,6 @@ namespace tt::lint::soundness {
 struct SolverSettings {
     std::size_t partition_limit{64};
     bool is_path_sensitive{true};
-    bool distrusts_unreported{false};
 };
 
 /** What the solver says about one hook, or about a return instruction as the end of the thread. */
@@ -36,8 +34,5 @@ struct SiteVerdict {
 
 /** Runs the solver on `function`. A hook that no abstract state reaches has no verdict in the result. */
 [[nodiscard]] std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings);
-
-/** Returns the namespace of the marker functions that the solver decodes, for example `ttc::lowered`. */
-[[nodiscard]] llvm::StringRef MarkerNamespace();
 
 }  // namespace tt::lint::soundness

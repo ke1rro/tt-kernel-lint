@@ -1,22 +1,31 @@
 #include "reference_registers.hpp"
 
-#include <algorithm>
-
-#include "llvm/IR/Constants.h"
+#include "llvm/ADT/ArrayRef.h"
+#include "llvm/ADT/STLExtras.h"
 
 namespace tt::lint::reference {
 namespace {
 
-constexpr std::uint32_t kFirstSharedConstant{12};
+constexpr unsigned kFirstConstant{11};
+constexpr unsigned kBackdoor{12};
+constexpr unsigned kSequences{4};
+constexpr unsigned kMacroOptions{8};
+constexpr unsigned kLaneConfiguration{15};
+
+constexpr std::uint32_t kNothingWord{0x02000000};
 
 enum class Opcode : std::uint32_t {
+    kMacroOperation = 0x01,
+    kNothing = 0x02,
+    kMacroOperationMask = 0x03,
     kReplay = 0x04,
     kStore = 0x72,
     kMove = 0x7c,
     kMultiplyAdd = 0x84,
     kAdd = 0x85,
     kMultiply = 0x86,
-    kConfigure = 0x91
+    kConfigure = 0x91,
+    kLoadMacro = 0x93
 };
 
 constexpr std::uint32_t Bits(const std::uint32_t word, const unsigned shift, const unsigned width) {
@@ -25,13 +34,11 @@ constexpr std::uint32_t Bits(const std::uint32_t word, const unsigned shift, con
 
 constexpr Opcode OpcodeOf(const std::uint32_t word) { return static_cast<Opcode>(Bits(word, 24, 8)); }
 
-constexpr std::optional<unsigned> SharedConstant(const unsigned local_register) {
-    const bool is_shared{
-        local_register >= kFirstSharedConstant && local_register < kFirstSharedConstant + kSharedConstantCount};
-    return is_shared ? std::optional{local_register - kFirstSharedConstant} : std::nullopt;
-}
+constexpr bool IsNop(const std::uint32_t word) { return OpcodeOf(word) == Opcode::kNothing; }
 
-bool Declares(const std::uint32_t mask, const unsigned index) { return ((RegistersOfMask(mask) >> index) & 1U) != 0; }
+constexpr bool IsShared(const unsigned index) {
+    return index < kLaneConfiguration ? index <= kMacroOptions || index >= kFirstConstant : index >= kSfpuRegisterCount;
+}
 
 struct ReplayWord {
     bool is_recording;
@@ -42,162 +49,241 @@ struct ReplayWord {
     explicit constexpr ReplayWord(const std::uint32_t word) :
         is_recording(Bits(word, 0, 1) != 0),
         is_executing(Bits(word, 1, 1) != 0),
-        length(Bits(word, 4, 10)),
-        first(Bits(word, 14, 10) % kReplaySlotCount) {}
+        length(Bits(word, 4, 6)),
+        first(Bits(word, 14, 5)) {}
+
+    [[nodiscard]] constexpr bool IsDefined() const { return length != 0 && first + length <= kReplaySlotCount; }
 };
 
-bool IsContractMember(const llvm::DILocation& location) {
-    const auto name{location.getScope()->getSubprogram()->getName()};
-    return name.starts_with("Contract") || name.starts_with("~Contract");
-}
+using Expansion = llvm::SmallVector<unsigned, 32>;
 
-const llvm::DILocation* CallOfContractMember(const llvm::Instruction& marker) {
-    const llvm::DILocation* location{marker.getDebugLoc()};
-    while (location != nullptr && !IsContractMember(*location)) {
-        location = location->getInlinedAt();
-    }
-    while (location != nullptr && IsContractMember(*location)) {
-        location = location->getInlinedAt();
-    }
-    return location;
-}
-
-std::uint32_t ConstantArgument(const llvm::CallBase& call, const unsigned index) {
-    const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(call.getArgOperand(index))};
-    return number != nullptr ? static_cast<std::uint32_t>(number->getZExtValue()) : 0;
-}
-
-}  // namespace
-
-unsigned ContractFrames::Number(const Key key) {
-    const auto [position, inserted]{numbers_.try_emplace(key, static_cast<unsigned>(frames_.size()))};
-    if (inserted) {
-        frames_.emplace_back();
-    }
-    return position->second;
-}
-
-void ContractFrames::Add(const llvm::CallBase& marker, const EventKind kind) {
-    const auto* const place{CallOfContractMember(marker)};
-    if (place == nullptr) {
-        return;
-    }
-    auto& frame{frames_[Number({place->getScope()->getSubprogram(), place->getInlinedAt()})]};
-    if (kind == EventKind::kContractPush) {
-        frame.is_covering = true;
-    } else if (kind == EventKind::kUseRegisters || kind == EventKind::kLoadRegisters) {
-        frame.is_stated = true;
-        (kind == EventKind::kUseRegisters ? frame.declared_uses : frame.declared_loads) = ConstantArgument(marker, 0);
-        frame.owner = ConstantArgument(marker, 1);
-    }
-}
-
-std::optional<unsigned> ContractFrames::FrameOfMarker(const llvm::Instruction& marker) const {
-    const auto* const place{CallOfContractMember(marker)};
-    if (place == nullptr) {
-        return std::nullopt;
-    }
-    const auto found{numbers_.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
-    return found != numbers_.end() ? std::optional{found->second} : std::nullopt;
-}
-
-llvm::SmallVector<unsigned, 2> ContractFrames::Around(const llvm::Instruction& instruction) const {
-    llvm::SmallVector<unsigned, 2> result;
-    for (const llvm::DILocation* place{instruction.getDebugLoc()}; place != nullptr; place = place->getInlinedAt()) {
-        const auto found{numbers_.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
-        if (found != numbers_.end() && frames_[found->second].is_stated) {
-            result.push_back(found->second);
+Expansion ExpandMasked(const std::uint32_t word, const std::uint32_t skipped, const std::uint32_t flags) {
+    constexpr unsigned kExtra{2};
+    constexpr unsigned kFirst{3};
+    constexpr unsigned kSkip{7};
+    constexpr unsigned kSkipExtra{8};
+    Expansion result;
+    std::uint32_t mask{(skipped << 16U) | Bits(word, 0, 16)};
+    for (unsigned left{Bits(word, 16, 7) + 1}; left > 0; --left, mask >>= 1U) {
+        const bool is_skipped{(mask & 1U) != 0};
+        result.push_back(is_skipped ? kSkip : kFirst);
+        if (!is_skipped && (flags & 2U) != 0) {
+            result.append({kFirst + 1, kFirst + 2, kFirst + 3});
+        }
+        if ((flags & 1U) != 0) {
+            result.push_back(is_skipped ? kSkipExtra : kExtra);
         }
     }
     return result;
 }
 
-void RegisterMachine::Reset() {
-    recorded_.fill({});
-    next_slot_ = 0;
-    left_to_record_ = 0;
-    is_executing_ = true;
-    recorder_ = nullptr;
+template <class IsIdle>
+Expansion ExpandLoops(const unsigned outer, const unsigned inner, const IsIdle& is_idle) {
+    constexpr unsigned kStart{2};
+    constexpr unsigned kEnd{3};
+    constexpr unsigned kBody{5};
+    constexpr unsigned kLast{7};
+    constexpr unsigned kLastOfOthers{8};
+    const bool alternates{!is_idle(kBody + 1)};
+    const unsigned steps{alternates ? inner * 2 : inner};
+    Expansion result;
+    unsigned emitted{0};
+    for (unsigned round{0}; round < outer; ++round) {
+        if (!is_idle(kStart)) {
+            result.push_back(kStart);
+        }
+        for (unsigned step{0}; step < steps; ++step, ++emitted) {
+            const unsigned last{round + 1 == outer ? kLast : kLastOfOthers};
+            result.push_back(step + 1 == steps ? last : kBody + (alternates ? emitted % 2 : 0));
+        }
+        if (!is_idle(kEnd)) {
+            result.push_back(kEnd);
+            if (!is_idle(kEnd + 1)) {
+                result.push_back(kEnd + 1);
+            }
+        }
+    }
+    return result;
 }
 
-bool RegisterMachine::Read(
-    const unsigned index, const ContractFrame* const contract, std::vector<Obligation>& violated) const {
-    if (contract == nullptr) {
-        return true;
+}  // namespace
+
+RegisterMachine::Loader RegisterMachine::LoaderOf(const Operation operation) {
+    return operation ? Loader{Origin::kOperation, *operation} : Loader{Origin::kUnreported, 0};
+}
+
+void RegisterMachine::Reset() { *this = {}; }
+
+void RegisterMachine::Read(const unsigned index, const Operation operation, std::vector<Obligation>& violated) const {
+    if (!operation || !IsShared(index)) {
+        return;
     }
-    if (!state_.IsOwnedBy(index, contract->owner)) {
+    const auto& loader{loaders_[index]};
+    const bool has_reset_value{index == kFirstConstant && loader.origin == Origin::kReset};
+    if (!has_reset_value && loader != LoaderOf(operation)) {
         violated.push_back({Rule::kOwner, 0, index});
     }
-    return Declares(contract->declared_uses, index);
 }
 
-bool RegisterMachine::Write(const unsigned index, const ContractFrame* const contract) {
-    state_.Load(index, contract != nullptr ? std::optional{contract->owner} : std::nullopt);
-    return contract == nullptr || Declares(contract->declared_loads, index);
-}
+void RegisterMachine::Write(const unsigned index, const Operation operation) { loaders_[index] = LoaderOf(operation); }
 
-bool RegisterMachine::Replay(
-    const std::uint32_t word, const ContractFrame* const contract, std::vector<Obligation>& violated) {
+bool RegisterMachine::ReplaySlots(
+    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
     const ReplayWord replay{word};
-    bool is_declared{true};
-    for (unsigned slot{replay.first}; slot < std::min(replay.first + replay.length, kReplaySlotCount); ++slot) {
-        const unsigned index{kSharedConstantCount + slot};
-        const auto& recorded{recorded_[slot]};
-        const auto owner{state_.OwnerOf(index)};
-        const bool is_known{owner == recorded.owner && (contract == nullptr || owner == contract->owner)};
-        is_declared &= Read(index, contract, violated);
-        if (is_known && OpcodeOf(recorded.word) != Opcode::kReplay) {
-            is_declared &= Execute(recorded.word, contract, violated);
+    for (unsigned slot{replay.first}; slot < replay.first + replay.length; ++slot) {
+        const unsigned index{kSfpuRegisterCount + slot};
+        Read(index, operation, violated);
+        if (operation && loaders_[index] != LoaderOf(operation)) {
+            continue;
+        }
+        if (!recorded_[slot] || !ExecuteOnSfpu(*recorded_[slot], operation, violated)) {
+            return false;
         }
     }
-    return is_declared;
+    return true;
 }
 
-bool RegisterMachine::Execute(
-    const std::uint32_t word, const ContractFrame* const contract, std::vector<Obligation>& violated) {
-    const auto read{[&](const unsigned shift) {
-        const auto index{SharedConstant(Bits(word, shift, 4))};
-        return !index || Read(*index, contract, violated);
+bool RegisterMachine::ExecuteOnSfpu(
+    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    const unsigned first{Bits(word, 16, 4)};
+    const unsigned second{Bits(word, 12, 4)};
+    const unsigned third{Bits(word, 8, 4)};
+    const auto execute{[&](const unsigned destination, const llvm::ArrayRef<unsigned> sources) {
+        if (destination >= kBackdoor) {
+            Write(destination - kBackdoor, operation);
+            return;
+        }
+        for (const auto source : sources) {
+            Read(source, operation, violated);
+        }
     }};
     switch (OpcodeOf(word)) {
-        case Opcode::kConfigure: {
-            const auto index{SharedConstant(Bits(word, 4, 4))};
-            return !index || Write(*index, contract);
+        case Opcode::kNothing: return true;
+        case Opcode::kConfigure:
+            if (const unsigned target{Bits(word, 4, 4)}; IsShared(target)) {
+                Write(target, operation);
+                return true;
+            }
+            return false;
+        case Opcode::kStore: {
+            const unsigned source{Bits(word, 20, 4)};
+            execute(source, source == kFirstConstant ? llvm::ArrayRef{source} : llvm::ArrayRef<unsigned>{});
+            return true;
         }
-        case Opcode::kStore: return read(20);
-        case Opcode::kMove: return read(8);
+        case Opcode::kMove: {
+            const bool is_special{(word & 8U) != 0};
+            execute(
+                Bits(word, 4, 4),
+                is_special == (third < kFirstConstant) ? llvm::ArrayRef{third} : llvm::ArrayRef<unsigned>{});
+            return true;
+        }
         case Opcode::kMultiplyAdd:
         case Opcode::kAdd:
         case Opcode::kMultiply: {
-            const bool first{read(16)};
-            const bool second{read(12)};
-            return read(8) && first && second;
+            llvm::SmallVector<unsigned, 3> sources{first, second, third};
+            llvm::erase_if(sources, [](const unsigned source) { return source < kFirstConstant; });
+            execute(Bits(word, 4, 4), sources);
+            return true;
         }
-        case Opcode::kReplay: return Replay(word, contract, violated);
-        default: return true;
+        case Opcode::kLoadMacro: execute(0, {0, 1, 2, 3, kSequences + Bits(word, 22, 2), kMacroOptions}); return true;
+        default: return false;
     }
 }
 
-bool RegisterMachine::Issue(
-    const std::uint32_t word, const ContractFrame* const contract, std::vector<Obligation>& violated) {
-    if (IsRecording()) {
-        if (contract != recorder_) {
-            return false;
-        }
-        recorded_[next_slot_] = {word, contract != nullptr ? std::optional{contract->owner} : std::nullopt};
-        const bool is_declared{Write(kSharedConstantCount + next_slot_, contract)};
-        next_slot_ = (next_slot_ + 1) % kReplaySlotCount;
-        --left_to_record_;
-        return is_declared && (!is_executing_ || Execute(word, contract, violated));
+bool RegisterMachine::Emit(const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    const ReplayWord replay{word};
+    const bool is_replay{OpcodeOf(word) == Opcode::kReplay};
+    if (is_replay && (IsRecording() || !replay.IsDefined())) {
+        return false;
     }
-    if (const ReplayWord replay{word}; OpcodeOf(word) == Opcode::kReplay && replay.is_recording) {
+    if (IsRecording()) {
+        Write(kSfpuRegisterCount + next_slot_, operation);
+        recorded_[next_slot_] = word;
+        ++next_slot_;
+        --left_to_record_;
+        return !is_executing_ || ExecuteOnSfpu(word, operation, violated);
+    }
+    if (is_replay && replay.is_recording) {
         next_slot_ = replay.first;
         left_to_record_ = replay.length;
         is_executing_ = replay.is_executing;
-        recorder_ = contract;
         return true;
     }
-    return Execute(word, contract, violated);
+    return is_replay ? ReplaySlots(word, operation, violated) : ExecuteOnSfpu(word, operation, violated);
+}
+
+bool RegisterMachine::ExpandMacroOperation(
+    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    constexpr unsigned kCountBits{7};
+    const auto is_usable{[&](const std::optional<Word>& entry) {
+        return entry && (!operation || entry->loader == LoaderOf(operation));
+    }};
+    if (IsRecording() || !llvm::all_of(templates_, is_usable)) {
+        return false;
+    }
+    const auto is_idle{[&](const unsigned index) { return IsNop(templates_[index]->bits); }};
+    Expansion expansion;
+    if (Bits(word, 23, 1) == 0) {
+        expansion = ExpandMasked(word, skip_mask_, templates_[1]->bits);
+    } else {
+        const unsigned outer{Bits(templates_[0]->bits, 0, kCountBits)};
+        const unsigned inner{Bits(templates_[1]->bits, 0, kCountBits)};
+        constexpr std::array<unsigned, 2> kEnds{3, 4};
+        if (inner == 0 && outer != 0 && is_idle(2) && !llvm::all_of(kEnds, is_idle)) {
+            return false;
+        }
+        expansion = ExpandLoops(outer, inner, is_idle);
+    }
+    return llvm::all_of(
+        expansion, [&](const unsigned index) { return Emit(templates_[index]->bits, operation, violated); });
+}
+
+bool RegisterMachine::Issue(const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    switch (OpcodeOf(word)) {
+        case Opcode::kMacroOperation: return ExpandMacroOperation(word, operation, violated);
+        case Opcode::kMacroOperationMask: skip_mask_ = Bits(word, 0, 16); return true;
+        default: return Emit(word, operation, violated);
+    }
+}
+
+bool RegisterMachine::StoreTemplate(const unsigned index, const std::uint32_t word, const Operation operation) {
+    if (index >= kTemplateWordCount) {
+        return false;
+    }
+    templates_[index] = Word{word, LoaderOf(operation)};
+    return true;
+}
+
+void RegisterMachine::Havoc(
+    const Operation operation,
+    const std::uint32_t operation_count,
+    Choices& choices,
+    std::vector<Obligation>& violated) {
+    if (choices.Pick(2) != 0) {
+        for (unsigned index{0}; index < kRegisterCount; ++index) {
+            Read(index, operation, violated);
+        }
+    }
+    constexpr unsigned kEffects{3};
+    const auto effect{choices.Pick(kEffects)};
+    std::uint64_t seed{effect == 2 ? choices.Value(64) : 0};
+    for (unsigned index{0}; index < kRegisterCount && effect != 0; ++index) {
+        const auto random{NextRandom(seed)};
+        const Operation other{
+            operation_count != 0 ? Operation{static_cast<std::uint32_t>((random >> 32U) % operation_count)}
+                                 : std::nullopt};
+        if (effect == 1 || random % 4 == 0) {
+            Write(index, operation);
+        } else if (random % 4 == 1) {
+            Write(index, operation ? operation : other);
+        } else {
+            continue;
+        }
+        if (index >= kSfpuRegisterCount) {
+            recorded_[index - kSfpuRegisterCount] = kNothingWord;
+        }
+    }
+    templates_.fill(std::nullopt);
 }
 
 }  // namespace tt::lint::reference

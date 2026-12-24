@@ -2,55 +2,55 @@
 
 #include <utility>
 
+#include "ttkl/contract/solver.hpp"
+
 #include "reference_semantics.hpp"
-#include "solver.hpp"
 
 namespace tt::lint::soundness {
 namespace {
 
-reference::Rule RuleOf(const ttc::Clause clause) {
+reference::Rule RuleOf(const contract::Clause clause) {
     switch (clause) {
-        case ttc::Clause::kSeat: return reference::Rule::kSeat;
-        case ttc::Clause::kLive: return reference::Rule::kLive;
-        case ttc::Clause::kField: return reference::Rule::kField;
-        case ttc::Clause::kSnapshot: return reference::Rule::kSnapshot;
-        case ttc::Clause::kTeardown: return reference::Rule::kDuty;
-        case ttc::Clause::kWindow: return reference::Rule::kWindow;
-        case ttc::Clause::kBalance: return reference::Rule::kBalance;
-        case ttc::Clause::kAssertion: return reference::Rule::kAssertion;
-        case ttc::Clause::kOwner: return reference::Rule::kOwner;
+        case contract::Clause::kSeat: return reference::Rule::kSeat;
+        case contract::Clause::kLive: return reference::Rule::kLive;
+        case contract::Clause::kField: return reference::Rule::kField;
+        case contract::Clause::kSnapshot: return reference::Rule::kSnapshot;
+        case contract::Clause::kTeardown: return reference::Rule::kDuty;
+        case contract::Clause::kWindow: return reference::Rule::kWindow;
+        case contract::Clause::kBalance: return reference::Rule::kBalance;
+        case contract::Clause::kAssertion: return reference::Rule::kAssertion;
+        case contract::Clause::kOwner: return reference::Rule::kOwner;
     }
     return reference::Rule::kSeat;
 }
 
-std::string NameOf(const ttc::Clause clause, const ttc::Slot slot, const ttc::Names& names) {
+std::string NameOf(const contract::Clause clause, const contract::Slot slot, const contract::Names& names) {
     const auto rule{RuleOf(clause)};
-    switch (slot.bank) {
-        case ttc::Bank::kControl: break;
-        case ttc::Bank::kOperand:
-        case ttc::Bank::kSnapshot:
-        case ttc::Bank::kRecord: return reference::NameFieldObligation(rule, names.Get(slot.field));
-        case ttc::Bank::kWindow:
-            return reference::NameWindowObligation(
-                rule, slot.field / ttc::kWindowInstances, slot.field % ttc::kWindowInstances);
-        case ttc::Bank::kRegister: return reference::NameRegisterObligation(slot.field);
-    }
     if (rule == reference::Rule::kAssertion) {
         return reference::NameAssertion();
     }
-    return slot.unit == ttc::kWindowUnit ? reference::NameWholeWindow(slot.field - ttc::kSomeInstance)
-                                         : reference::NameUnitObligation(rule, slot.unit);
+    switch (slot.bank) {
+        case contract::Bank::kControl: break;
+        case contract::Bank::kOperand:
+        case contract::Bank::kSnapshot:
+        case contract::Bank::kRecord: return reference::NameFieldObligation(rule, names.Get(slot.field));
+        case contract::Bank::kWindow:
+            return reference::NameWindowObligation(
+                rule, slot.field / contract::kWindowInstances, slot.field % contract::kWindowInstances);
+        case contract::Bank::kRegister: return reference::NameRegisterObligation(slot.field);
+    }
+    return slot.unit == contract::kThreadUnit ? reference::NameWholeWindow(slot.field)
+                                              : reference::NameUnitObligation(rule, slot.unit);
 }
 
 }  // namespace
 
 std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings) {
-    ttc::Names names;
-    ttc::SolverOptions options;
+    contract::Names names;
+    contract::SolverOptions options;
     options.partition_limit = settings.partition_limit;
     options.path_sensitive = settings.is_path_sensitive;
-    options.distrust_unreported = settings.distrusts_unreported;
-    const auto solved{ttc::Solve(function, names, options)};
+    const auto solved{contract::Solve(function, {}, names, options)};
     std::vector<SiteVerdict> verdicts;
     verdicts.reserve(solved.sites.size());
     for (const auto& site : solved.sites) {
@@ -73,7 +73,5 @@ std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSetting
     }
     return verdicts;
 }
-
-llvm::StringRef MarkerNamespace() { return "ttc::lowered"; }
 
 }  // namespace tt::lint::soundness

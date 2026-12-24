@@ -13,8 +13,6 @@
 #include "llvm/Support/raw_ostream.h"
 #include "llvm/Transforms/Utils/Cloning.h"
 
-#include "soundness_solver_adapter.hpp"
-
 namespace tt::lint::soundness {
 namespace {
 
@@ -31,15 +29,7 @@ constexpr std::array<FieldShape, 1> kPool{{{"PoolType"}}};
 
 std::string Component(const StringRef name) { return (llvm::Twine(name.size()) + name).str(); }
 
-std::string Components(const StringRef qualified) {
-    llvm::SmallVector<StringRef, 4> parts;
-    qualified.split(parts, "::");
-    std::string result;
-    for (const auto part : parts) {
-        result += Component(part);
-    }
-    return result;
-}
+std::string Marker(const StringRef name) { return "N4ttkl6marker" + Component(name) + "E"; }
 
 std::string UnitLiteral(const unsigned unit) { return ("LN3llk3san3ExuE" + llvm::Twine(unit) + "E").str(); }
 
@@ -89,11 +79,6 @@ llvm::ArrayRef<OperationShape> Operations() {
     return kOperations;
 }
 
-MarkerFactory::MarkerFactory(llvm::Module& module, const StringRef marker_namespace) :
-    module_(module), scope_(Components(marker_namespace)) {}
-
-std::string MarkerFactory::Scoped(const StringRef name) const { return "N" + scope_ + Component(name) + "E"; }
-
 llvm::Function* MarkerFactory::Declare(
     const std::string& name, const std::string& short_name, const llvm::ArrayRef<bool> flags) {
     if (auto* const existing{module_.getFunction(name)}) {
@@ -109,6 +94,7 @@ llvm::Function* MarkerFactory::Declare(
     function->setMemoryEffects(llvm::MemoryEffects::inaccessibleMemOnly());
     function->addFnAttr(llvm::Attribute::WillReturn);
     function->setDoesNotThrow();
+    function->addFnAttr(llvm::Attribute::NoMerge);
     function->addFnAttr(kShortName, short_name);
     return function;
 }
@@ -120,21 +106,20 @@ llvm::Function* MarkerFactory::DeclareEvent(
     const llvm::ArrayRef<std::string> fields,
     const llvm::ArrayRef<bool> flags) {
     const auto name{
-        ("_ZN" + scope_ + "5EventI" + Scoped(kind) + subject + "J" + llvm::join(fields, "") + "EEEvDpNT1_4TypeE")
-            .str()};
+        ("_ZN4ttkl6marker5EventI" + Marker(kind) + subject + "J" + llvm::join(fields, "") + "EEEvDpNT1_4TypeE").str()};
     return Declare(name, short_name, flags);
 }
 
 llvm::Function* MarkerFactory::Plain(const StringRef kind) { return DeclareEvent(kind, "v", kind.str(), {}, {}); }
 
-llvm::Function* MarkerFactory::ForUnits(const StringRef kind, const llvm::ArrayRef<unsigned> units) {
+llvm::Function* MarkerFactory::ThreadInit(const llvm::ArrayRef<unsigned> units) {
     std::string groups;
     std::string digits;
     for (const auto unit : units) {
         groups += OperandsOf(Units()[unit]);
         digits += std::to_string(unit);
     }
-    return DeclareEvent(kind, "N" + scope_ + "5UnitsIJ" + groups + "EEE", (kind + "." + digits).str(), {}, {});
+    return DeclareEvent("ThreadInit", "N4ttkl6marker5UnitsIJ" + groups + "EEE", "ThreadInit." + digits, {}, {});
 }
 
 llvm::Function* MarkerFactory::Configure(const StringRef kind, const unsigned unit, const std::uint32_t stated) {
@@ -146,8 +131,7 @@ llvm::Function* MarkerFactory::Configure(const StringRef kind, const unsigned un
             flags.push_back(operand.is_flag);
         }
     }
-    return DeclareEvent(
-        kind, "v", (kind + "." + llvm::Twine(unit) + "." + llvm::Twine(stated)).str(), fields, flags);
+    return DeclareEvent(kind, "v", (kind + "." + llvm::Twine(unit) + "." + llvm::Twine(stated)).str(), fields, flags);
 }
 
 llvm::Function* MarkerFactory::ForOperation(
@@ -171,36 +155,32 @@ llvm::Function* MarkerFactory::ForOperation(
     }
     const auto qualified{"3llk3san" + Component(operation.name)};
     const auto subject{
-        "N" + scope_ + "9OperationIN" + qualified + "E" + UnitLiteral(operation.unit) +
+        "N4ttkl6marker9OperationIN" + qualified + "E" + UnitLiteral(operation.unit) +
         (operation.needs_uninit ? "Lb1E" : "Lb0E") + Group(qualified, parameters) +
         OperandsOf(Units()[operation.unit]) + "EE"};
-    return DeclareEvent(
-        kind, subject, (kind + "." + operation.name + "." + llvm::Twine(stated)).str(), fields, flags);
+    return DeclareEvent(kind, subject, (kind + "." + operation.name + "." + llvm::Twine(stated)).str(), fields, flags);
 }
 
 llvm::Function* MarkerFactory::ForWindow(const StringRef kind, const unsigned window) {
-    const auto subject{
-        ("N" + scope_ + "6WindowILj" + llvm::Twine(window) + "E" + (window == 0 ? "Lb1E" : "Lb0E") + "EE").str()};
+    constexpr std::array<StringRef, 3> kWindows{"DestSection", "ReadableTiles", "WritableTiles"};
     const std::size_t count{kind == "WindowDrop" ? 1U : 2U};
     return DeclareEvent(
         kind,
-        subject,
+        "N3llk3san" + Component(kWindows.at(window)) + "E",
         (kind + "." + llvm::Twine(window)).str(),
-        std::vector<std::string>(count, Scoped("Number")),
+        std::vector<std::string>(count, Marker("Number")),
         llvm::SmallVector<bool, 2>(count, false));
 }
 
-llvm::Function* MarkerFactory::ForRegisters(const StringRef kind) {
-    return DeclareEvent(kind, "v", kind.str(), std::vector<std::string>(2, Scoped("Number")), {false, false});
+llvm::Function* MarkerFactory::ForScope(const StringRef kind, const unsigned owner) {
+    const auto subject{("N4ttkl6marker5OwnerILj" + llvm::Twine(owner) + "EJEEE").str()};
+    return DeclareEvent(kind, subject, (kind + "." + llvm::Twine(owner)).str(), {}, {});
 }
 
-llvm::Function* MarkerFactory::Assertion() {
-    return Declare("_ZN" + scope_ + "9AssertionEb", "Assertion", {true});
-}
+llvm::Function* MarkerFactory::Assertion() { return Declare("_ZN4ttkl6marker9AssertionEb", "Assertion", {true}); }
 
 llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
-    constexpr std::array<StringRef, 5> kPlain{
-        "RegistersForget", "SilentPush", "SilentPop", "ContractPush", "ContractPop"};
+    constexpr std::array<StringRef, 4> kPlain{"SilentPush", "SilentPop", "Unsupported", "WindowUnstated"};
     llvm::SmallVector<StringRef, 3> parts;
     name.split(parts, '.');
     const auto kind{parts.front()};
@@ -209,23 +189,23 @@ llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
         if (kind == "Assertion") {
             return Assertion();
         }
-        if (kind == "RegistersUse" || kind == "RegistersLoad") {
-            return ForRegisters(kind);
-        }
         return llvm::is_contained(kPlain, kind) ? Plain(kind) : nullptr;
     }
-    if (kind == "ThreadInit" || kind == "Unsupported" || kind.starts_with("Contract")) {
+    if (kind == "ThreadInit") {
         llvm::SmallVector<unsigned, 4> units;
         for (const char digit : parts[1]) {
             units.push_back(static_cast<unsigned>(digit - '0'));
         }
-        return ForUnits(kind, units);
+        return ThreadInit(units);
     }
     if (parts.back().getAsInteger(10, last)) {
         return nullptr;
     }
     if (kind.starts_with("Window")) {
         return ForWindow(kind, last);
+    }
+    if (kind.starts_with("Operation")) {
+        return ForScope(kind, last);
     }
     if (parts.size() != 3) {
         return nullptr;
@@ -245,11 +225,11 @@ std::unique_ptr<llvm::Module> ParseWithShortNames(llvm::LLVMContext& context, co
         problem.print("test", llvm::errs());
         llvm::report_fatal_error("the text is not valid LLVM IR");
     }
-    MarkerFactory markers{*module, MarkerNamespace()};
+    MarkerFactory markers{*module};
     for (auto& function : llvm::make_early_inc_range(*module)) {
         auto* const marker{
             function.isDeclaration() && !function.hasFnAttribute(kShortName) ? markers.FromShortName(function.getName())
-                                                                              : nullptr};
+                                                                             : nullptr};
         if (marker != nullptr) {
             function.replaceAllUsesWith(marker);
             function.eraseFromParent();

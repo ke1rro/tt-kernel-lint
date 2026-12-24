@@ -42,7 +42,6 @@ llvm::cl::opt<std::string> input{
 llvm::cl::opt<unsigned> partition_limit{
     "partition-limit", llvm::cl::desc("Solver option for --input"), llvm::cl::init(64)};
 llvm::cl::opt<bool> path_insensitive{"path-insensitive", llvm::cl::desc("Solver option for --input")};
-llvm::cl::opt<bool> distrust_unreported{"distrust-unreported", llvm::cl::desc("Solver option for --input")};
 llvm::cl::opt<bool> reduce{"reduce", llvm::cl::desc("Shrink each function with a wrong verdict")};
 llvm::cl::opt<bool> print_function{"print", llvm::cl::desc("Print the generated functions and their verdicts")};
 
@@ -64,9 +63,9 @@ ProbeSettings Effort(const std::uint64_t seed) {
 }
 
 void PrintDefect(const std::uint64_t seed, const GeneratedCase& sample, const Defect& defect) {
-    llvm::outs() << "seed " << seed << ": " << Describe(defect.kind) << " " << defect.obligation << "\n  options: partition_limit=" << sample.solver.partition_limit
-                 << " path_sensitive=" << sample.solver.is_path_sensitive
-                 << " distrust_unreported=" << sample.solver.distrusts_unreported << " passes='" << sample.passes
+    llvm::outs() << "seed " << seed << ": " << Describe(defect.kind) << " " << defect.obligation
+                 << "\n  options: partition_limit=" << sample.solver.partition_limit
+                 << " path_sensitive=" << sample.solver.is_path_sensitive << " passes='" << sample.passes
                  << "'\n  choices:";
     constexpr std::size_t kShown{40};
     for (const auto choice : llvm::ArrayRef(defect.choices).take_front(kShown)) {
@@ -113,7 +112,7 @@ GeneratedCase ReadInput() {
     for (auto& function : *sample.module) {
         sample.function = function.isDeclaration() ? sample.function : &function;
     }
-    sample.solver = {partition_limit, !path_insensitive, distrust_unreported};
+    sample.solver = {partition_limit, !path_insensitive};
     return sample;
 }
 
@@ -123,9 +122,8 @@ void CheckSeed(const std::uint64_t seed, Progress& progress) {
     if (print_function) {
         llvm::outs() << PrintWithShortNames(*sample.module);
         for (const auto& verdict : tt::lint::soundness::RunSolver(*sample.function, sample.solver)) {
-            llvm::outs() << *verdict.site << "\n    satisfied " << verdict.satisfied << " violated "
-                         << verdict.violated << " undecided " << verdict.undecided << " silenced "
-                         << verdict.silenced << '\n';
+            llvm::outs() << *verdict.site << "\n    satisfied " << verdict.satisfied << " violated " << verdict.violated
+                         << " undecided " << verdict.undecided << " silenced " << verdict.silenced << '\n';
         }
     }
     auto defects{FindDefects(*sample.function, sample.solver, Effort(seed), &progress.coverage)};
