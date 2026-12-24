@@ -1,0 +1,153 @@
+{
+ "program": "tests/contract/kernels/address_modes.cpp with the edits of tests/contract/kernels/cases.json",
+ "input": "every element 2.0, Float16_b",
+ "tiles": "content of the two output tiles as one word if all words are equal, otherwise first word and checksum",
+ "sfploadmacro": {
+  "wormhole_simulator": false,
+  "blackhole_simulator": false,
+  "blackhole_card": true
+ },
+ "results": {
+  "wormhole_simulator": {
+   "address_modes": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3fff3fff",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_moved": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3fff3fff",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_missing": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "1073758080+851373509"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_of_square": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40003f80"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_of_equal": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x3f803f80"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "address_modes": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3fff3fff",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_moved": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3fff3fff",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_missing": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "1073758080+851373509"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_of_square": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40003f80"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_of_equal": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x3f803f80"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_card": {
+   "address_modes": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3fff3fff",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_moved": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3fff3fff",
+     "1073758208+3895285189"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_missing": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "1073758208+3320229829"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_of_square": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40003f80"
+    ],
+    "every_launch_equal": true
+   },
+   "address_modes_of_equal": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x3f803f80"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

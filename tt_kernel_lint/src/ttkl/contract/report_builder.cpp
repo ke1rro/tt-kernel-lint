@@ -67,6 +67,8 @@ constexpr StringRef ClauseName(const Clause clause) {
         case Clause::kBalance: return "balance";
         case Clause::kAssertion: return "assertion";
         case Clause::kOwner: return "owner";
+        case Clause::kAddressMode: return "address-mode";
+        case Clause::kStartup: return "startup";
     }
     return "unknown";
 }
@@ -77,11 +79,13 @@ constexpr Property PropertyOf(const Clause clause) {
         case Clause::kLive:
         case Clause::kField:
         case Clause::kSnapshot:
-        case Clause::kTeardown: return Property::kConfiguration;
+        case Clause::kTeardown:
+        case Clause::kStartup: return Property::kConfiguration;
         case Clause::kWindow:
         case Clause::kBalance: return Property::kWindows;
         case Clause::kAssertion: return Property::kAssertions;
-        case Clause::kOwner: return Property::kSharedRegisters;
+        case Clause::kOwner:
+        case Clause::kAddressMode: return Property::kSharedRegisters;
     }
     return Property::kConfiguration;
 }
@@ -97,6 +101,8 @@ StringRef DiagnosticId(const Clause clause, const Slot slot) {
         case Clause::kBalance: return "window-balance";
         case Clause::kAssertion: return "library-assertion";
         case Clause::kOwner: return "shared-register-owner";
+        case Clause::kAddressMode: return "address-mode";
+        case Clause::kStartup: return "missing-startup";
     }
     return "unknown";
 }
@@ -202,7 +208,7 @@ public:
 
     [[nodiscard]] std::string Operation(const Hook& hook) const {
         if (hook.kind == HookKind::kRegisterUse) {
-            return OwnerName(names_.Get(hook.registers.owner));
+            return hook.registers.owner == kNoOwner ? "SFPU code" : OwnerName(names_.Get(hook.registers.owner));
         }
         const bool has_operation{
             hook.kind == HookKind::kInit || hook.kind == HookKind::kExecute || hook.kind == HookKind::kUninit};
@@ -219,6 +225,9 @@ public:
                 .str();
         }
         if (slot.bank == Bank::kRegister) {
+            if (slot.field >= kFirstAddressMode) {
+                return "ADDR_MOD_" + std::to_string(slot.field - kFirstAddressMode);
+            }
             if (slot.field >= kFirstDataRegister) {
                 return "LReg[" + std::to_string(slot.field - kFirstDataRegister) + "]";
             }
@@ -227,6 +236,9 @@ public:
             }
             const bool is_constant{slot.field >= kFirstProgrammableConstant};
             return (is_constant ? "LReg[" : "SfpuMacroConfig[") + std::to_string(slot.field) + "]";
+        }
+        if (slot.bank == Bank::kOperand && slot.field == kStartupField) {
+            return "startup";
         }
         if (slot.bank == Bank::kControl) {
             constexpr std::array<StringRef, 3> kControls{"seat", "status", "teardown"};
@@ -287,6 +299,13 @@ std::string ExplainAssertion(const Finding& finding) {
     return text + (finding.verdict == Verdict::kUndecided ? ", which the analysis cannot decide" : ", which is false");
 }
 
+std::string DescribeAddressMode(const StringRef value, const std::string& phrase) {
+    if (value == "unset") {
+        return "is not programmed";
+    }
+    return value == "unknown" ? "may have been programmed by another operation since" : "holds " + phrase;
+}
+
 std::string Explain(const Finding& finding, const Hook& hook, const Clause clause) {
     const bool is_certain{finding.verdict != Verdict::kUndecided};
     const auto expected{Phrase(finding.expected, "nothing")};
@@ -329,6 +348,13 @@ std::string Explain(const Finding& finding, const Hook& hook, const Clause claus
             return finding.operation + " relies on " + finding.slot +
                    (finding.actual == "unknown" ? ", which another operation may have loaded since"
                                                 : ", which was last loaded by " + actual);
+        case Clause::kStartup:
+            return holds + finding.operation + " is used" + (is_certain ? " before " : " after ") +
+                   "compute_kernel_hw_startup or another full configuration of the thread";
+        case Clause::kAddressMode:
+            return finding.operation + " moves through the tile with " + finding.slot + ", but it " +
+                   DescribeAddressMode(finding.actual, actual) +
+                   (finding.expected == "unknown" ? "" : " instead of " + expected);
     }
     return "";
 }

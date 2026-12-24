@@ -53,6 +53,7 @@ llvm::StringRef SpaceName(const StateSpace space) {
         case StateSpace::kReplay: return "replay";
         case StateSpace::kSfpuConfig: return "sfpu";
         case StateSpace::kSfpuData: return "data";
+        case StateSpace::kAddressMode: return "mode";
         case StateSpace::kUnresolved: return "anywhere";
     }
     return "invalid";
@@ -118,7 +119,7 @@ struct MacroCase {
 constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SETC16(2, 5)", "write thread[2]&0000ffff=5"},
     {"TT_OP_SETC16(0, 1)", "write thread[0]&0000ffff=1; write config[*]&ffffffff=?"},
-    {"TT_OP_SETC16(128, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?"},
+    {"TT_OP_SETC16(128, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?; write mode[*]&00001fff=1"},
     {"TT_OP_WRCFG(4, 0, 70)", "write config[70]&ffffffff=?"},
     {"TT_OP_WRCFG(4, 1, 70)",
      "write config[68]&ffffffff=?; write config[69]&ffffffff=?; "
@@ -157,7 +158,6 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SFPCONFIG(0x100, 15, 7)", "write sfpu[15]&00000100=?"},
     {"TT_OP_SFPLOADI(13, 2, 5)", "write sfpu[1]&ffffffff=71d20005"},
     {"TT_OP_SFPLOADI(3, 2, 5)", ""},
-    {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]"},
     {"TT_OP_SFPMAD(11, 12, 14, 2, 0)", "read sfpu[11]; read sfpu[12]; read sfpu[14]"},
     {"TT_OP_SFPMAD(0, 1, 2, 13, 0)", "write sfpu[1]&ffffffff=840012d0"},
     {"TT_OP_SFPMAD(0, 1, 2, 3, 4)", "read sfpu[*]"},
@@ -169,11 +169,16 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SFPSHFT2(12, 0, 1, 3)", ""},
     {"TT_OP_SFP_STOCH_RND(0, 0, 12, 1, 2, 4)", "read sfpu[12]"},
     {"TT_OP_SFP_STOCH_RND(0, 0, 12, 1, 2, 12)", ""},
-    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]"},
 });
 
 constexpr auto kWormholeCases = std::to_array<MacroCase>({
-    {"TT_OP_SETC16(57, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?"},
+    {"TT_OP_SETC16(57, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?; write mode[*]&00001fff=1"},
+    {"TT_OP_SETC16(29, 0x2004)", "write thread[29]&0000ffff=2004; write mode[6]&00001fff=4"},
+    {"TT_OP_SETC16(31, 4)", "write thread[31]&0000ffff=4"},
+    {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]; read mode[7]"},
+    {"TT_OP_SFPLOAD(1, 0, 2, 0)", "read mode[6]"},
+    {"TT_OP_SFPLOAD(12, 0, 2, 0)", "write sfpu[0]&ffffffff=70c08000; read mode[6]"},
+    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]; read mode[7]"},
     {"TT_OP_WRCFG(4, 0, 200)", "write config[*]&ffffffff=?"},
     {"TT_OP_REG2FLOP(1, 0, 0, 0, 20, 3)", "write config[72]&ffffffff=?"},
     {"TT_OP_REG2FLOP(0, 0, 0, 0, 21, 3)",
@@ -187,6 +192,11 @@ constexpr auto kWormholeCases = std::to_array<MacroCase>({
 });
 
 constexpr auto kBlackholeCases = std::to_array<MacroCase>({
+    {"TT_OP_SETC16(34, 0x2004)", "write thread[34]&0000ffff=2004; write mode[6]&00001fff=4"},
+    {"TT_OP_SETC16(23, 4)", "write thread[23]&0000ffff=4"},
+    {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]; read mode[3]"},
+    {"TT_OP_SFPLOAD(1, 0, 6, 0)", "read mode[6]"},
+    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]; read mode[3]"},
     {"TT_OP_SETC16(57, 1)", "write thread[57]&0000ffff=1"},
     {"TT_OP_WRCFG(4, 0, 200)", "write config[200]&ffffffff=?"},
     {"TT_OP_REG2FLOP(1, 0, 0, 0, 20, 3)", "write config[84]&ffffffff=?"},
@@ -281,10 +291,10 @@ TEST(HardwareEffectTest, SfpuInstructionsUseTheDataRegistersOfTheirMode) {
 TEST(HardwareEffectTest, ReportsBothMeaningsOfADestinationThatMayBeATemplate) {
     EXPECT_EQ(
         Decode("TT_OP_SFPSTORE(12, 0, 3, 0)", Architecture::kWormhole),
-        "write sfpu[0]&ffffffff=72c0c000; read sfpu[12]");
+        "write sfpu[0]&ffffffff=72c0c000; read sfpu[12]; read mode[7]");
     EXPECT_EQ(
         Decode("TT_OP_SFPSTORE(12, 0, 3, 0)", Architecture::kBlackhole),
-        "write sfpu[0]&ffffffff=72c06000; read sfpu[12]");
+        "write sfpu[0]&ffffffff=72c06000; read sfpu[12]; read mode[3]");
 }
 
 TEST(HardwareEffectTest, KeepsWhatAPartiallyKnownWordDetermines) {
@@ -295,7 +305,11 @@ TEST(HardwareEffectTest, KeepsWhatAPartiallyKnownWordDetermines) {
     };
     constexpr auto kCases = std::to_array<PartialCase>({
         {"TT_OP_SETC16(2, 5)", 0x1, "write thread[2]&0000ffff=?"},
-        {"TT_OP_SETC16(2, 5)", 0x10000, "write thread[*]&0000ffff=5; write config[*]&ffffffff=?"},
+        {"TT_OP_SETC16(2, 5)",
+         0x10000,
+         "write thread[*]&0000ffff=5; write config[*]&ffffffff=?; write mode[*]&00001fff=5"},
+        {"TT_OP_SETC16(29, 5)", 0x1, "write thread[29]&0000ffff=?; write mode[6]&00001fff=?"},
+        {"TT_OP_SFPLOAD(1, 0, 2, 0)", 0x4000, "read mode[*]"},
         {"TT_OP_WRCFG(4, 0, 70)", 0x3f0000, "write config[70]&ffffffff=?"},
         {"TT_OP_WRCFG(4, 0, 70)",
          0x8000,

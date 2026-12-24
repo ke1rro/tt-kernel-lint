@@ -29,6 +29,12 @@ enum class StateSpace : std::uint8_t {
      * templates, 4 to 7 sequences, 8 macro options, 11 to 14 constants, 15 lane configuration.
      */
     kSfpuConfig,
+    /**
+     * Address mode of the MATH thread that moves the Dst counter. The address is its index, 0 to 7. A write is reported
+     * in addition to the one to kThreadConfig. Reads are reported only for the loads and stores of the SFPU. On
+     * Wormhole they are taken to run while ADDR_MOD_SET_Base is set, which selects the modes 4 to 7.
+     */
+    kAddressMode,
     /** SFPU data registers LReg[0] to LReg[7]. A write may reach only the lanes that are enabled when it executes. */
     kSfpuData,
     /** An access that may touch any of the other spaces. */
@@ -73,11 +79,11 @@ struct InstructionWord {
 /**
  * Appends every access to persistent state that the Tensix instruction `word` can make by itself.
  *
- * Reads are reported for kMacroOperation, kReplay, kSfpuConfig and kSfpuData, which are the spaces whose content one
- * operation can leave behind for another. The lane configuration is an exception: every SFPU instruction depends on it,
- * and only an explicit move from it is reported. Reads of kConfig and kThreadConfig are not reported. Instructions that
- * a macro-operation, a replay or SFPLOADMACRO later issues are not expanded. SFPLOADMACRO is reported as a read of its
- * sequence only. RegistersUsedBySequence() tells what else it depends on.
+ * Reads are reported for kMacroOperation, kReplay, kSfpuConfig, kAddressMode and kSfpuData, which are the spaces whose
+ * content one operation can leave behind for another. The lane configuration is an exception: every SFPU instruction
+ * depends on it, and only an explicit move from it is reported. Reads of kConfig and kThreadConfig are not reported.
+ * Instructions that a macro-operation, a replay or SFPLOADMACRO later issues are not expanded. SFPLOADMACRO is reported
+ * as a read of its sequence only. RegistersUsedBySequence() tells what else it depends on.
  *
  * A write that selects the other configuration bank or resets a bank is reported as a kConfig write without address. An
  * SFPU instruction whose destination is 12 or higher is reported both as a template write and as an executed
