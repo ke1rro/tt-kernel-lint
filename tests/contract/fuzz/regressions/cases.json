@@ -101,5 +101,13 @@
   "role": "math",
   "property": "shared-registers",
   "expected": ["violation", "undecided"]
+ },
+ {
+  "kernel": "pack_beside_reduced_tile",
+  "issue": "K12",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation", "undecided"],
+  "open": {"class": "false negative", "rule": "mask"}
  }
 ]

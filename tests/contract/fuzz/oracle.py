@@ -189,11 +189,15 @@ class Machine:
         self.path = ()
 
     def finish(self):
-        """Report a repeated acquire or wait if a commit or release is missing."""
-        if self.math_section != self.pack_section:
-            role = "math" if self.math_section < self.pack_section else "pack"
-            for self.path in self.reopened[role]:
-                self.report(role, "windows", "section not closed")
+        """Report threads that end different numbers of sections of Dst."""
+        if self.math_section == self.pack_section:
+            return
+        role = "math" if self.math_section < self.pack_section else "pack"
+        for self.path in self.reopened[role]:
+            self.report(role, "windows", "section not closed")
+        self.path = ()
+        for role in ("math", "pack"):
+            self.report(role, "windows", "different numbers of sections", False)
 
     def report(self, role, name, rule, certain=True):
         self.found[self.path, role, name, rule, certain] += 1
