@@ -182,6 +182,8 @@ public:
     [[nodiscard]] bool IsSilent() const { return silent_ != 0; }
     /** Whether an enclosing contract replaces the effects of the running function. */
     [[nodiscard]] bool IsCovered() const { return !scopes_.empty(); }
+    /** Number of silent zones and contracts that were entered and not left. */
+    [[nodiscard]] std::size_t ScopeDepth() const { return silent_ + scopes_.size(); }
     /** Whether an event of kind `kind` has a scope to end. It holds for all events that do not end a scope. */
     [[nodiscard]] bool CanLeave(EventKind kind) const;
     /**
@@ -198,13 +200,16 @@ public:
         std::vector<Obligation>& violated);
     /** Lets an unknown effect change `unit`. */
     void HavocUnit(unsigned unit, Choices& choices);
+    /** Lets an unknown effect change the owner of any register. */
     void HavocRegisters(Choices& choices);
-    /** Lets a call of unknown code change every unit, window and register. */
-    void HavocEverything(Choices& choices);
+    /** Lets an unknown effect change every unit and window. */
+    void HavocUnitsAndWindows(Choices& choices);
 
     /** Marks register `index` as loaded by `owner`, or by code outside of every contract if there is no owner. */
     void Load(unsigned index, std::optional<std::uint32_t> owner);
     [[nodiscard]] bool IsOwnedBy(unsigned index, std::uint32_t owner) const;
+    /** Returns who loaded register `index`, or nullopt if no contract accounts for its content. */
+    [[nodiscard]] std::optional<std::uint32_t> OwnerOf(const unsigned index) const { return owners_[index]; }
 };
 
 }  // namespace tt::lint::reference

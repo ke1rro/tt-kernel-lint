@@ -214,7 +214,7 @@ llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
         }
         return llvm::is_contained(kPlain, kind) ? Plain(kind) : nullptr;
     }
-    if (kind == "ThreadInit" || kind == "Unsupported") {
+    if (kind == "ThreadInit" || kind == "Unsupported" || kind.starts_with("Contract")) {
         llvm::SmallVector<unsigned, 4> units;
         for (const char digit : parts[1]) {
             units.push_back(static_cast<unsigned>(digit - '0'));

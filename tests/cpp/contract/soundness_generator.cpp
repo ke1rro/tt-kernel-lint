@@ -117,7 +117,17 @@ struct OpenLoop {
     std::size_t scopes{0};
 };
 
-enum class Scope : std::uint8_t { kSilence, kContract };
+/** Silent zone or function with a contract that is open at the insertion point. */
+struct OpenScope {
+    bool is_contract{false};
+    bool covers_callees{false};
+    bool forgets_units{false};
+    std::uint32_t owner{0};
+    std::size_t frame_count{0};
+    /** Registers that the instruction words of the function touch, and the markers that have to state them. */
+    std::uint32_t accessed{0};
+    std::vector<llvm::CallInst*> statements{};
+};
 
 class Generator {
     Random random_;
@@ -135,8 +145,7 @@ class Generator {
     std::vector<std::uint64_t> constants_;
     std::vector<Value*> values_;
     std::vector<OpenLoop> loops_;
-    std::vector<Scope> scopes_;
-    std::vector<std::uint32_t*> accessed_;
+    std::vector<OpenScope> scopes_;
     unsigned locked_scopes_{0};
     int budget_{0};
     llvm::GlobalVariable* device_{nullptr};
@@ -467,8 +476,8 @@ class Generator {
     }
 
     void Touch(const std::uint32_t cells) {
-        for (auto* const accessed : accessed_) {
-            *accessed |= cells;
+        for (auto& scope : scopes_) {
+            scope.accessed |= cells;
         }
     }
 
@@ -525,53 +534,65 @@ class Generator {
 
     void SilentZone(const unsigned depth) {
         Mark(markers_.Plain("SilentPush"));
-        scopes_.push_back(Scope::kSilence);
+        scopes_.push_back({.frame_count = frames_.size()});
         Statements(depth, 1 + random_.Below(4));
-        if (!IsFinished()) {
-            CloseScope(Scope::kSilence);
-        }
+        CloseScope(scopes_.back());
         scopes_.pop_back();
     }
 
-    void CloseScope(const Scope scope) {
-        Mark(markers_.Plain(scope == Scope::kSilence ? "SilentPop" : "ContractPop"));
+    void CloseScope(OpenScope& scope) {
+        if (!scope.is_contract) {
+            Mark(markers_.Plain("SilentPop"));
+            return;
+        }
+        const auto frames{frames_};
+        frames_.resize(scope.frame_count);
+        EnterFrame("~Contract");
+        if (scope.covers_callees) {
+            Mark(scope.forgets_units ? markers_.ForUnits("ContractPop", units_) : markers_.Plain("ContractPop"));
+        }
+        scope.statements.push_back(
+            Mark(
+                markers_.ForRegisters("RegistersLoad"),
+                {Constant(kNumberWidth, random_.Below(128)), Constant(kNumberWidth, scope.owner)}));
+        LeaveFrame();
+        frames_ = frames;
+        UseLocation();
+    }
+
+    [[nodiscard]] bool IsInContract() const {
+        return llvm::any_of(scopes_, [](const OpenScope& scope) { return scope.is_contract; });
     }
 
     void ContractedFunction(const unsigned depth) {
-        const auto owner{AnyOwner()};
-        const bool forgets{features_.unsupported && random_.Chance(50)};
-        const bool covers{!accessed_.empty() || random_.Chance(85)};
-        auto* const owner_value{Constant(kNumberWidth, owner)};
-        std::uint32_t accessed{0};
-        EnterFrame("operation" + std::to_string(owner));
+        OpenScope scope{.is_contract = true};
+        scope.owner = AnyOwner();
+        scope.covers_callees = random_.Chance(IsInContract() ? 95 : 80);
+        scope.forgets_units = scope.covers_callees && features_.unsupported && random_.Chance(50);
+        EnterFrame("operation" + std::to_string(scope.owner));
+        scope.frame_count = frames_.size();
         EnterFrame("Contract");
-        auto* const uses{Mark(
-            markers_.ForRegisters("RegistersUse"), {Constant(kNumberWidth, random_.Below(128)), owner_value})};
-        if (forgets) {
+        scope.statements.push_back(
+            Mark(
+                markers_.ForRegisters("RegistersUse"),
+                {Constant(kNumberWidth, random_.Below(128)), Constant(kNumberWidth, scope.owner)}));
+        if (scope.forgets_units) {
             Mark(markers_.ForUnits("Unsupported", units_));
         }
-        if (covers) {
-            Mark(markers_.Plain("ContractPush"));
+        if (scope.covers_callees) {
+            Mark(scope.forgets_units ? markers_.ForUnits("ContractPush", units_) : markers_.Plain("ContractPush"));
         }
         LeaveFrame();
-        accessed_.push_back(&accessed);
-        ++locked_scopes_;
+        scopes_.push_back(std::move(scope));
         Statements(depth, 1 + random_.Below(5));
-        --locked_scopes_;
-        accessed_.pop_back();
-        EnterFrame("~Contract");
-        if (covers) {
-            CloseScope(Scope::kContract);
-        }
-        auto* const loads{Mark(
-            markers_.ForRegisters("RegistersLoad"), {Constant(kNumberWidth, random_.Below(128)), owner_value})};
-        LeaveFrame();
+        CloseScope(scopes_.back());
         LeaveFrame();
         if (features_.raw_words) {
-            for (auto* const marker : {uses, loads}) {
-                marker->setArgOperand(0, Constant(kNumberWidth, accessed));
+            for (auto* const marker : scopes_.back().statements) {
+                marker->setArgOperand(0, Constant(kNumberWidth, scopes_.back().accessed));
             }
         }
+        scopes_.pop_back();
     }
 
     void SplitScope(const unsigned depth) {
@@ -878,7 +899,7 @@ class Generator {
         if (features_.assertions) {
             hooks.push_back(&Generator::AssertionHook);
         }
-        if (features_.raw_words && (!accessed_.empty() || random_.Chance(30))) {
+        if (features_.raw_words && (IsInContract() || random_.Chance(30))) {
             hooks.assign({&Generator::RawWords});
         }
         if (!hooks.empty()) {

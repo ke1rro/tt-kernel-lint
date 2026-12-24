@@ -586,6 +586,7 @@ class Translator {
                                ? nullptr
                                : &program_->markers[in_block[in_block.size() - distance]].event;
                 }};
+                marker.changed_units.assign(marker.event.units.begin(), marker.event.units.end());
                 if (marker.event.kind == EventKind::kContractPush && before(2) != nullptr &&
                     before(1)->kind == EventKind::kUnsupported && before(2)->kind == EventKind::kUseRegisters) {
                     marker.changed_units.assign(before(1)->units.begin(), before(1)->units.end());
@@ -816,30 +817,40 @@ class Run {
                 }
             });
         }
-        memory_.state.HavocEverything(choices_);
-        if (contract && choices_.Pick(2) != 0) {
+        memory_.state.HavocUnitsAndWindows(choices_);
+        if (!contract) {
+            memory_.state.HavocRegisters(choices_);
+        } else if (choices_.Pick(2) != 0) {
             const auto& frame{program_.frames.Get(*contract)};
             for_each_declared(
                 frame.declared_loads, [&](const unsigned index) { memory_.state.Load(index, frame.owner); });
         }
     }
 
-    void IssueWord(const Step& step) {
+    bool IssueWord(const Step& step) {
         const auto contract{ResponsibleContract(step)};
-        const auto owner{contract ? std::optional{program_.frames.Get(*contract).owner} : std::nullopt};
-        memory_.registers.Issue(
-            static_cast<std::uint32_t>(memory_.values[step.operands[0]].bits), owner, ViolationsOf(contract));
+        const auto& word{memory_.values[step.operands[0]]};
+        return !word.is_poison && memory_.registers.Issue(
+                                      static_cast<std::uint32_t>(word.bits),
+                                      contract ? &program_.frames.Get(*contract) : nullptr,
+                                      ViolationsOf(contract));
     }
 
-    void ExecuteMarker(const Step& step) {
+    bool ExecuteMarker(const Step& step) {
         const auto& marker{program_.markers[step.detail]};
+        if (AnyPoison(step) || !memory_.state.CanLeave(marker.event.kind) || memory_.registers.IsRecording()) {
+            return false;
+        }
         const bool is_silent{memory_.state.IsSilent()};
         memory_.violated.clear();
         if (marker.frame) {
+            if (marker.event.kind == EventKind::kUseRegisters && memory_.activations.contains(*marker.frame)) {
+                return false;
+            }
             Close(*marker.frame);
             if (marker.event.kind == EventKind::kUseRegisters && !memory_.state.IsCovered()) {
                 memory_.activations[*marker.frame] = {step.source, is_silent, {}};
-                return;
+                return true;
             }
         } else {
             memory_.arguments.clear();
@@ -849,6 +860,7 @@ class Run {
             memory_.state.Apply(marker.event, memory_.arguments, marker.changed_units, choices_, memory_.violated);
         }
         observer_.Visit(*step.source, is_silent, memory_.violated);
+        return true;
     }
 
     bool ExecuteStep(const Step& step) {
@@ -857,15 +869,12 @@ class Run {
                 const auto& condition{memory_.values[step.operands[0]]};
                 return !condition.is_poison && condition.bits != 0;
             }
-            case Action::kEvent:
-            case Action::kIssueWord:
-                if (AnyPoison(step) || (step.action == Action::kEvent &&
-                                        !memory_.state.CanLeave(program_.markers[step.detail].event.kind))) {
+            case Action::kEvent: return ExecuteMarker(step);
+            case Action::kIssueWord: return IssueWord(step);
+            case Action::kUnknownCall:
+                if (memory_.registers.IsRecording()) {
                     return false;
                 }
-                step.action == Action::kEvent ? ExecuteMarker(step) : IssueWord(step);
-                return true;
-            case Action::kUnknownCall:
                 CallUnknown(step);
                 if (step.result) {
                     memory_.values[*step.result] = Chosen(step.result_width);
@@ -905,6 +914,10 @@ class Run {
     }
 
     RunStatus Stop() {
+        constexpr std::size_t kMaxDepth{16};
+        if (memory_.state.ScopeDepth() > kMaxDepth) {
+            return RunStatus::kUndefined;
+        }
         for (const auto& [contract, activation] : memory_.activations) {
             if (!activation.violated.empty()) {
                 observer_.Visit(*activation.site, activation.is_silent, activation.violated);
@@ -938,7 +951,8 @@ public:
                 }
             }
             if (block->edges.empty()) {
-                if (llvm::isa<llvm::UnreachableInst>(block->terminator)) {
+                if (llvm::isa<llvm::UnreachableInst>(block->terminator) || memory_.state.ScopeDepth() != 0 ||
+                    memory_.registers.IsRecording()) {
                     return RunStatus::kUndefined;
                 }
                 Finish(*block->terminator);

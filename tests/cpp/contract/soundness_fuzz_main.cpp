@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "llvm/Support/CommandLine.h"
+#include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/raw_ostream.h"
 
 #include "soundness_checker.hpp"
@@ -36,6 +37,12 @@ llvm::cl::opt<unsigned> jobs{"jobs", llvm::cl::desc("Parallel processes"), llvm:
 llvm::cl::opt<unsigned> runs{"runs", llvm::cl::desc("Exhaustive and random runs per function"), llvm::cl::init(512)};
 llvm::cl::opt<unsigned> seconds{"seconds-per-seed", llvm::cl::desc("Seconds allowed for one seed"), llvm::cl::init(60)};
 llvm::cl::opt<unsigned> stop_after{"stop-after-defects", llvm::cl::desc("Stop a process after this many defects")};
+llvm::cl::opt<std::string> input{
+    "input", llvm::cl::desc("Check the function in this file instead of generated ones. Markers have short names")};
+llvm::cl::opt<unsigned> partition_limit{
+    "partition-limit", llvm::cl::desc("Solver option for --input"), llvm::cl::init(64)};
+llvm::cl::opt<bool> path_insensitive{"path-insensitive", llvm::cl::desc("Solver option for --input")};
+llvm::cl::opt<bool> distrust_unreported{"distrust-unreported", llvm::cl::desc("Solver option for --input")};
 llvm::cl::opt<bool> reduce{"reduce", llvm::cl::desc("Shrink each function with a wrong verdict")};
 llvm::cl::opt<bool> print_function{"print", llvm::cl::desc("Print the generated functions and their verdicts")};
 
@@ -51,7 +58,10 @@ struct Progress {
     Coverage coverage;
 };
 
-ProbeSettings Effort(const std::uint64_t seed) { return {runs, runs, 4096, seed}; }
+ProbeSettings Effort(const std::uint64_t seed) {
+    constexpr std::size_t kSteps{4096};
+    return {runs, runs, kSteps, seed};
+}
 
 void PrintDefect(const std::uint64_t seed, const GeneratedCase& sample, const Defect& defect) {
     llvm::outs() << "seed " << seed << ": " << Describe(defect.kind) << " " << defect.obligation << "\n  options: partition_limit=" << sample.solver.partition_limit
@@ -67,19 +77,24 @@ void PrintDefect(const std::uint64_t seed, const GeneratedCase& sample, const De
 
 void PrintReduced(const std::uint64_t seed, const GeneratedCase& sample, const DefectKind kind) {
     auto solver{sample.solver};
+    auto effort{Effort(seed)};
+    constexpr std::size_t kFewRuns{64};
+    constexpr std::size_t kFewSteps{512};
     const auto is_wrong{[&](llvm::Function& function) {
-        auto defects{FindDefects(function, solver, Effort(seed))};
+        auto defects{FindDefects(function, solver, effort)};
         if (!defects) {
             llvm::consumeError(defects.takeError());
             return false;
         }
         return llvm::any_of(*defects, [&](const Defect& defect) { return defect.kind == kind; });
     }};
-    for (const auto& simpler : {tt::lint::soundness::SolverSettings{}, sample.solver}) {
-        solver = simpler;
-        if (is_wrong(*sample.function)) {
-            break;
-        }
+    solver = {};
+    if (!is_wrong(*sample.function)) {
+        solver = sample.solver;
+    }
+    effort = {kFewRuns, kFewRuns, kFewSteps, seed};
+    if (!is_wrong(*sample.function)) {
+        effort = Effort(seed);
     }
     const auto reduced{tt::lint::soundness::Reduce(*sample.function, is_wrong)};
     llvm::outs() << "reduced (partition_limit=" << solver.partition_limit
@@ -87,8 +102,23 @@ void PrintReduced(const std::uint64_t seed, const GeneratedCase& sample, const D
                  << PrintWithShortNames(*reduced) << '\n';
 }
 
+GeneratedCase ReadInput() {
+    const auto buffer{llvm::MemoryBuffer::getFileOrSTDIN(input)};
+    if (!buffer) {
+        llvm::report_fatal_error("cannot read the input");
+    }
+    GeneratedCase sample;
+    sample.context = std::make_unique<llvm::LLVMContext>();
+    sample.module = tt::lint::soundness::ParseWithShortNames(*sample.context, (*buffer)->getBuffer());
+    for (auto& function : *sample.module) {
+        sample.function = function.isDeclaration() ? sample.function : &function;
+    }
+    sample.solver = {partition_limit, !path_insensitive, distrust_unreported};
+    return sample;
+}
+
 void CheckSeed(const std::uint64_t seed, Progress& progress) {
-    const auto sample{tt::lint::soundness::Generate(seed)};
+    const auto sample{input.empty() ? tt::lint::soundness::Generate(seed) : ReadInput()};
     ++progress.functions;
     if (print_function) {
         llvm::outs() << PrintWithShortNames(*sample.module);
@@ -159,6 +189,10 @@ void PrintSummary(const Progress& total) {
 
 int main(const int argc, const char* const* const argv) {
     llvm::cl::ParseCommandLineOptions(argc, argv, "Compares the contract solver with a reference interpreter\n");
+    if (!input.empty()) {
+        seeds = 1;
+        jobs = 1;
+    }
     const std::size_t size{sizeof(Progress) * jobs};
     auto* const shared{mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0)};
     if (shared == MAP_FAILED) {

@@ -327,11 +327,10 @@ void ProtocolState::HavocRegisters(Choices& choices) {
     }
 }
 
-void ProtocolState::HavocEverything(Choices& choices) {
+void ProtocolState::HavocUnitsAndWindows(Choices& choices) {
     for (unsigned unit{0}; unit < kUnitCount; ++unit) {
         HavocUnit(unit, choices);
     }
-    HavocRegisters(choices);
     constexpr unsigned kEffects{4};
     constexpr std::uint32_t kInstances{64};
     const auto effect{choices.Pick(kEffects)};

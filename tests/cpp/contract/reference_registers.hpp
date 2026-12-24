@@ -50,30 +50,41 @@ public:
  * word acts when its slot is replayed, on behalf of the function that replays it.
  */
 class RegisterMachine {
-    struct Recorded {
+    ProtocolState& state_;
+    struct RecordedWord {
         std::uint32_t word{0};
+        std::optional<std::uint32_t> owner;
     };
 
-    ProtocolState& state_;
-    std::array<Recorded, kReplaySlotCount> recorded_;
+    std::array<RecordedWord, kReplaySlotCount> recorded_{};
     unsigned next_slot_{0};
     unsigned left_to_record_{0};
     bool is_executing_{true};
-    std::optional<std::uint32_t> recorder_;
+    const ContractFrame* recorder_{nullptr};
 
-    void Execute(std::uint32_t word, std::optional<std::uint32_t> owner, std::vector<Obligation>& violated);
-    void Read(unsigned local_register, std::optional<std::uint32_t> owner, std::vector<Obligation>& violated) const;
+    [[nodiscard]] bool Execute(
+        std::uint32_t word, const ContractFrame* contract, std::vector<Obligation>& violated);
+    [[nodiscard]] bool Read(
+        unsigned index, const ContractFrame* contract, std::vector<Obligation>& violated) const;
+    [[nodiscard]] bool Write(unsigned index, const ContractFrame* contract);
+    [[nodiscard]] bool Replay(std::uint32_t word, const ContractFrame* contract, std::vector<Obligation>& violated);
 
 public:
     explicit RegisterMachine(ProtocolState& state) : state_(state) {}
 
     void Reset();
+    /** Whether the machine still waits for words to record. Nothing else may happen until it has them. */
+    [[nodiscard]] bool IsRecording() const { return left_to_record_ != 0; }
     /**
-     * Issues one instruction word on behalf of `owner`, or of code outside of every contract if there is no owner.
+     * Issues one instruction word on behalf of `contract`, or of code outside of every contract if it is nullptr.
      *
-     * Registers that `owner` reads although it did not load them are appended to `violated`.
+     * Registers that the contract reads although its owner did not load them are appended to `violated`.
+     *
+     * @return False if the word touches a register that the contract does not declare, or belongs to another function
+     * than the recording that it is part of. The contract is wrong then, and the run says nothing about the solver.
      */
-    void Issue(std::uint32_t word, std::optional<std::uint32_t> owner, std::vector<Obligation>& violated);
+    [[nodiscard]] bool Issue(
+        std::uint32_t word, const ContractFrame* contract, std::vector<Obligation>& violated);
 };
 
 }  // namespace tt::lint::reference

@@ -18,8 +18,9 @@ namespace tt::lint::reference {
 /**
  * How a run ended.
  *
- * A run with undefined behaviour says nothing about the function, not even up to that point. Ending a silent zone or a
- * contract that was never entered counts as undefined, because scopes come from constructors and destructors.
+ * A run with undefined behaviour says nothing about the function, not even up to that point. Unbalanced silent
+ * zones and contracts count as undefined, because constructors and destructors always balance them. So does an
+ * instruction word that touches a shared register without a declaration in the contract around it.
  */
 enum class RunStatus : std::uint8_t { kReturned, kStepLimit, kUndefined };
 
