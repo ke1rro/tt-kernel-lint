@@ -180,3 +180,14 @@ cmake --build build-fuzz --target ttkl_input_fuzz
 ```
 
 Clang itself parses the kernels, and it is not a target.
+
+### Native sanitizers
+
+```bash
+cmake -S . -B build-asan -G Ninja -DBUILD_KERNELS=OFF -DTTKL_BUILD_TESTS=ON \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer"
+cmake --build build-asan
+export ASAN_OPTIONS=detect_leaks=1:allow_user_poisoning=0
+```
+
+`allow_user_poisoning=0` is necessary, because the installed LLVM library is built without AddressSanitizer (E6 in [ISSUES.md](ISSUES.md)). It turns off only the marks that a program sets itself. This project sets none. Checks of the heap, the stack, globals, freed memory and leaks stay on.

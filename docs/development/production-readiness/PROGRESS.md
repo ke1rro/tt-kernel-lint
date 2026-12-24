@@ -23,7 +23,7 @@ Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 W
 - The campaign on revision 2ed019e checked 16,000 generated kernels, 1,592 mutants of TTNN kernels and 200 seeds of relations. It led to K8 to K17.
 - Mutating the solver itself shows what the tests can find. Of 59 defects that were put into the engine, 52 fail a unit test, and the fuzzer finds two more. Three got a new test. Two change no answer.
 - Coverage-guided fuzzing of the log, contract and instruction readers found no crash in 13 million runs.
-- Unit tests, 300 solver seeds and 566 real contexts ran without a report of AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer.
+- Unit tests, 300 solver seeds and 283 real contexts, each in both output formats, ran without a report of AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer.
 
 ## 2026-12-24, registers at each instruction
 
