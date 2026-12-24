@@ -209,11 +209,11 @@ void RegisterMachine::UseAddressMode(const unsigned mode, const Operation operat
         return;
     }
     const Obligation obligation{Rule::kAddressMode, 0, mode};
-    if (!content) {
-        found.violated.push_back(obligation);
-    } else if (plan_->HasUnknownWords(operation)) {
+    const bool has_unknown_loads{
+        plan_->HasUnknownCalls(operation) || (mode != kResting && !plan_->LoadsAny(operation, mode))};
+    if (content && plan_->HasUnknownWords(operation)) {
         found.unjudged.push_back(obligation);
-    } else if (plan_->HasUnknownCalls(operation) || (mode != kResting && !plan_->LoadsAny(operation, mode))) {
+    } else if (content && has_unknown_loads) {
         found.undecided.push_back(obligation);
     } else {
         found.violated.push_back(obligation);
