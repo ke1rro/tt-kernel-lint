@@ -1,0 +1,136 @@
+{
+ "program": "reduce_tile and pack_tile, then tilize_block or pack_untilize_block with or without reduce_uninit; and pack_untilize_uninit once, twice and without pack_untilize_init, followed by copy_tile and pack_tile",
+ "input": "tile 2.0, scaler 1.0, Float16_b. A tile whose words differ is given as first word and checksum. uninit_only has one output.",
+ "results": {
+  "wormhole_simulator": {
+   "untilize_under_mask": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "16384+3614934469"
+    ],
+    "every_launch_equal": true
+   },
+   "untilize_after_uninit": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "tilize_under_mask": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "16384+3614934469"
+    ],
+    "every_launch_equal": true
+   },
+   "tilize_after_uninit": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "uninit_once": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "uninit_twice": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "uninit_only": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "untilize_under_mask": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "16384+3614934469"
+    ],
+    "every_launch_equal": true
+   },
+   "untilize_after_uninit": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "tilize_under_mask": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "16384+3614934469"
+    ],
+    "every_launch_equal": true
+   },
+   "tilize_after_uninit": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17024+1582499269",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "uninit_once": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "uninit_twice": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "uninit_only": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

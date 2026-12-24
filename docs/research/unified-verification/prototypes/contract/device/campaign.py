@@ -8,9 +8,9 @@ SAFE_ON_DEVICE.
 With --keep, DIR/NAME.log and DIR/NAME.cache hold the JIT compile commands and the
 generated files of each case.
 A case file yields (name, source) pairs from cases(source). RUNS may give {name:
-{"arguments", "inputs", "outputs"}}:
-the runtime arguments, the first value of each input as Float16_b, and the number of
-output tiles.
+{"arguments", "inputs", "outputs", "buffers"}}:
+the runtime arguments, the first value of each input as Float16_b, the number of output
+tiles, and the data format of each additional circular buffer by its index.
 """
 
 import argparse
@@ -89,6 +89,7 @@ def run(name, source, plan, target, mode, directory):
     runner += [
         ",".join(map(str, plan["arguments"])),
         *(",".join(map(str, s)) for s in SCHEDULES.values()),
+        *(f"--buffer={i},{f}" for i, f in plan.get("buffers", {}).items()),
     ]
     command = [
         sys.executable,

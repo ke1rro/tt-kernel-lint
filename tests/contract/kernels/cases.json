@@ -430,9 +430,81 @@
   "labels": {},
   "evidence": "evidence/reduce-mask-early.json: both simulators give the complete tile."
  },
+ "pack_other_format": {
+  "file": "pack_other_format.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/pack-other-format.json: with another format in buffer 17, the tile is wrong on the Wormhole simulator, and the Blackhole simulator stops at the pack instruction. pack_init programs the distance of the faces for the format of its buffer, but not the format."
+ },
+ "pack_other_format_init_again": {
+  "file": "pack_other_format.cpp",
+  "edits": [
+   ["    pack_init(kOtherFormat);\n",
+    "    pack_init(kOtherFormat);\n    pack_init(kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/pack-other-format.json: both simulators give the right tile."
+ },
+ "pack_other_format_reconfigured": {
+  "file": "pack_other_format.cpp",
+  "edits": [
+   ["    pack_init(kOtherFormat);\n",
+    "    pack_init(kOtherFormat);\n    pack_reconfig_data_format(kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/pack-other-format.json: both simulators give the right tile."
+ },
+ "pack_untilize_uninit_twice": {
+  "file": "pack_untilize_uninit_twice.cpp",
+  "labels": {},
+  "evidence": "evidence/block-functions.json: both simulators give the same tiles with one and with two calls."
+ },
+ "reduce_mask_tilize": {
+  "file": "reduce_mask_tilize.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/block-functions.json: on both simulators the tile of tilize_block is incomplete."
+ },
+ "reduce_mask_tilize_cleared": {
+  "file": "reduce_mask_tilize.cpp",
+  "edits": [
+   ["    tilize_init(0, 1, 16);",
+    "    reduce_uninit();\n    tilize_init(0, 1, 16);"]
+  ],
+  "labels": {},
+  "evidence": "evidence/block-functions.json: both simulators give the complete tile."
+ },
+ "reduce_mask_two_tiles": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-two-tiles.json: on both simulators the second tile is incomplete."
+ },
+ "reduce_mask_two_tiles_cleared": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "edits": [
+   ["    pack_tile(1, 16);\n    tile_regs_release();\n    reduce_uninit();\n",
+    "    reduce_uninit();\n    pack_tile(1, 16);\n    tile_regs_release();\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/reduce-mask-two-tiles.json: both simulators give the complete second tile."
+ },
+ "reduce_mask_copy_first": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::SUM, ReduceDim::REDUCE_SCALAR>(0, 1, 16);\n    tile_regs_acquire();\n",
+    "    copy_init(0);\n    tile_regs_acquire();\n    copy_tile(0, 0, 1);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_SCALAR>(0, 1, 16);\n"],
+   ["    fill_tile_init();\n    fill_tile(1, 2.0f);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-two-tiles.json: on both simulators the second tile is incomplete."
+ },
  "unary_max": {
   "file": "unary_max.cpp",
   "labels": {},
   "evidence": "Device code of both architectures: unary_max_tile reads no data register before it loads it. The copies of a register to itself come from in_use() of SFPI and produce no instruction."
+ },
+ "unmentioned_write": {
+  "file": "unmentioned_write.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "evidence/unmentioned-write.json: both simulators stop at add_tiles, because integer math needs integer formats. With 0 instead of 1 the sum is right."
  }
 }

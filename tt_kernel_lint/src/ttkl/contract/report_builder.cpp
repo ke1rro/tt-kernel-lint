@@ -36,6 +36,7 @@ constexpr StringRef EventName(const HookKind kind) {
         case HookKind::kInit: return "init";
         case HookKind::kExecute: return "execute";
         case HookKind::kUninit: return "uninit";
+        case HookKind::kKeep: return "keep";
         case HookKind::kUnsupported: return "unsupported";
         case HookKind::kThreadInit: return "thread-init";
         case HookKind::kSilentPush: return "silent-push";
