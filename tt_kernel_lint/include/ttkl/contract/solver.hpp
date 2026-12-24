@@ -38,6 +38,10 @@ struct SiteReport {
     std::set<std::pair<Clause, Slot>> failed;
     /** Every requirement that is undecided in some reaching state. */
     std::set<std::pair<Clause, Slot>> unknown;
+    /** For windows: whether every undecided state knows which numbers it compares, although not their order. */
+    bool compares_known_numbers{true};
+    /** For windows: run-time values that some undecided state compares. */
+    std::set<const llvm::Value*> compared_values;
     /** Branch outcomes assumed by the state that produced the witness. */
     std::vector<std::string> path;
 };

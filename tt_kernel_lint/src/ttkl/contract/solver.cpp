@@ -731,6 +731,12 @@ class Solver {
             const bool is_first{report.violated++ == 0};
             OfferWitness(report, *failed, before.facts, is_first);
         } else if (open != nullptr) {
+            for (const auto& number : {open->expected, open->actual}) {
+                if (number.kind == Kind::kSymbol) {
+                    report.compared_values.insert(number.symbol);
+                }
+                report.compares_known_numbers &= number.kind != Kind::kUnknown && number.kind != Kind::kAtLeast;
+            }
             const bool is_first{report.undecided++ == 0};
             if (report.violated == 0) {
                 OfferWitness(report, *open, before.facts, is_first);

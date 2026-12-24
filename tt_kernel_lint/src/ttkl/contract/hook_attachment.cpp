@@ -150,8 +150,9 @@ std::optional<StringRef> FindUnboundName(const StringRef hook, const Definition&
     for (const auto name : Identifiers(hook)) {
         const auto start{static_cast<std::size_t>(name.begin() - hook.begin())};
         const auto rest{hook.substr(start + name.size()).ltrim()};
+        const auto before{hook.take_front(start)};
         const bool is_global{
-            hook.take_front(start).ends_with("::") || rest.starts_with("(") || rest.starts_with("<") ||
+            before.ends_with("::") || before.ends_with(").") || rest.starts_with("(") || rest.starts_with("<") ||
             rest.starts_with("::") || rest.starts_with("[")};
         const bool is_variable{llvm::isLower(name.front()) && !is_global && name != "true" && name != "false"};
         if (is_variable && !llvm::is_contained(parameters, name) && !values.contains(name.str())) {

@@ -192,6 +192,20 @@ inline void window_drop(const std::uint32_t index) {
     Event<WindowDrop, W, Number>(index);
 }
 
+/**
+ * Returns the number of pages that `tiles` tiles take in a buffer of row-major data.
+ *
+ * The host may choose a page of one tile, of one row of datums, or of any other size.
+ *
+ * @param tile_bytes Size of a tile in the format of the buffer.
+ * @param page_size The `fifo_page_size` of the buffer, which counts units of 16 bytes.
+ */
+constexpr std::uint32_t row_major_pages(
+    const std::uint32_t tiles, const std::uint32_t tile_bytes, const std::uint32_t page_size) {
+    constexpr std::uint32_t kUnitBytes{16};
+    return (tiles * (tile_bytes / kUnitBytes) + page_size - 1) / page_size;
+}
+
 /** The enclosing function addresses a buffer, but nothing states which tiles it uses. */
 inline void window_unstated() { ttkl::marker::Event<ttkl::marker::WindowUnstated, void>(); }
 

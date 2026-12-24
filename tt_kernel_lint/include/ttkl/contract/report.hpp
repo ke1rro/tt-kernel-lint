@@ -33,9 +33,10 @@ enum class Verdict : std::uint8_t {
     /** Every requirement holds in every state, provided that the contracts describe the library correctly. */
     kSatisfied,
     /**
-     * Every requirement that the thread determines by itself holds. An assertion of the library depends on data that
-     * the thread receives, and the analysis cannot tell whether it holds. This includes an assertion that fails for
-     * some content of a register that the thread reads back.
+     * Every requirement that the thread determines by itself holds. An assertion of the library, or the number of tiles
+     * that the thread needs or holds, depends on data that the thread receives, and the analysis cannot tell whether
+     * the requirement holds. This includes an assertion that fails for some content of a register that the thread reads
+     * back.
      */
     kConditional,
     /** Every checked requirement holds, but the analysis does not account for some code of the thread. */
@@ -106,7 +107,7 @@ struct Finding {
     /** For assertions: the condition and the message in the source of the library. */
     std::string condition;
     std::string explanation;
-    /** For assertions: names of the data that the thread receives and that the condition depends on. */
+    /** For assertions and windows: names of the data that the thread receives and that the requirement depends on. */
     std::vector<std::string> inputs;
 };
 

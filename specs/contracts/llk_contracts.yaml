@@ -511,6 +511,9 @@ statements:
         window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
       - >-
         window_use<WritableTiles>(output, 0)
+      - >-
+        window_cover<WritableTiles>(output, row_major_pages(block_rt_dim * full_ct_dim, pack_tile_size[get_output_id(output)],
+        get_local_cb_interface(get_output_id(output)).fifo_page_size))
   - header: llk_io_unpack.h
     function: llk_wait_tiles
     hooks:
@@ -569,6 +572,13 @@ statements:
     hooks:
       - >-
         window_use<ReadableTiles>(operand, tile_index)
+  # Row-major data may have pages of any size, so the number of pages depends on what the host configures.
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilize_block
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operand, row_major_pages((input_tile_index / block_c_tiles + 1) * block_c_tiles, unpack_tile_size[get_operand_id(operand)],
+        get_local_cb_interface(get_operand_id(operand)).fifo_page_size))
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_tilize
     hooks:
@@ -653,7 +663,10 @@ statements:
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_tilizeA_B_block
     replaces_unsupported: true
-    hooks: []
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, row_major_pages(block_c_tiles_a, unpack_tile_size[get_operand_id(operandA)],
+        get_local_cb_interface(get_operand_id(operandA)).fifo_page_size))
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_tilizeA_B_uninit
     replaces_unsupported: true
@@ -665,13 +678,16 @@ statements:
     function: llk_unpack_untilize_pass
     hooks:
       - >-
-        window_use<ReadableTiles>(operand, 0)
+        window_cover<ReadableTiles>(operand, block_tile_cols)
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_fast_tilize_block
     architectures: [wormhole]
     hooks:
       - >-
         window_use<ReadableTiles>(operand, 0)
+      - >-
+        window_cover<ReadableTiles>(operand, row_major_pages(full_dim, unpack_tile_size[get_operand_id(operand)],
+        get_local_cb_interface(get_operand_id(operand)).fifo_page_size))
   - header: llk_pack_fast_tilize_api.h
     function: llk_pack_fast_tilize_block
     architectures: [wormhole]
@@ -686,6 +702,9 @@ statements:
     hooks:
       - >-
         window_use<ReadableTiles>(operand, 0)
+      - >-
+        window_cover<ReadableTiles>(operand, row_major_pages(tile_index + col_start + unit_dim, unpack_tile_size[get_operand_id(operand)],
+        get_local_cb_interface(get_operand_id(operand)).fifo_page_size))
   - header: experimental/llk_math_fast_tilize_api.h
     function: llk_math_fast_tilize_block_
     architectures: [blackhole]

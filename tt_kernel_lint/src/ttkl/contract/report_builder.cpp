@@ -310,6 +310,10 @@ std::string DescribeAddressMode(const StringRef value, const std::string& phrase
 }
 
 std::string Explain(const Finding& finding, const Hook& hook, const Clause clause) {
+    if (finding.verdict == Verdict::kConditional && clause != Clause::kAssertion) {
+        return "whether the thread holds enough of " + finding.slot + " here depends on " +
+               llvm::join(finding.inputs, " and ");
+    }
     const bool is_certain{finding.verdict != Verdict::kUndecided};
     const auto expected{Phrase(finding.expected, "nothing")};
     const auto actual{Phrase(finding.actual, "nothing")};
@@ -447,6 +451,28 @@ void DescribeAssertion(const llvm::CallBase& assertion, const OriginTracer& trac
     }
 }
 
+void DescribeWindow(const SiteReport& site, const OriginTracer& tracer, Finding& finding) {
+    if (finding.verdict != Verdict::kUndecided || !site.compares_known_numbers) {
+        return;
+    }
+    std::set<ThreadInput> inputs;
+    for (const auto* const value : site.compared_values) {
+        const auto origin{tracer.Trace(*value)};
+        if (origin.is_partial) {
+            return;
+        }
+        inputs.insert(origin.inputs.begin(), origin.inputs.end());
+    }
+    if (inputs.empty()) {
+        return;
+    }
+    for (const auto input : inputs) {
+        finding.inputs.emplace_back(ThreadInputName(input));
+    }
+    finding.verdict = Verdict::kConditional;
+    finding.detail = "depends-on-input";
+}
+
 void Raise(ThreadReport& report, const Property property, const Verdict verdict) {
     auto& current{report.properties.at(static_cast<std::size_t>(property))};
     current = std::max(current, verdict);
@@ -474,6 +500,8 @@ void DescribeResult(
         std::tie(finding.verdict, finding.detail) = Judge(site);
         if (site.hook->kind == HookKind::kAssertion) {
             DescribeAssertion(*llvm::cast<llvm::CallBase>(site.hook->site), tracer, finding);
+        } else if (IsWindow(site.hook->kind)) {
+            DescribeWindow(site, tracer, finding);
         }
         const auto verdict{finding.verdict};
         for (const auto& requirement : site.failed) {
@@ -482,7 +510,8 @@ void DescribeResult(
         const bool is_assertion{site.hook->kind == HookKind::kAssertion};
         for (const auto& requirement : site.unknown) {
             const bool is_witness{requirement == std::pair{site.witness.clause, site.witness.slot}};
-            const bool has_verdict{is_assertion || (is_witness && site.violated == 0)};
+            const bool has_verdict{
+                is_assertion || verdict == Verdict::kConditional || (is_witness && site.violated == 0)};
             Raise(report, PropertyOf(requirement.first), has_verdict ? verdict : Verdict::kUndecided);
         }
         const auto& witness{site.witness};

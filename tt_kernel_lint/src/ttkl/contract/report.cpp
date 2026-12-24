@@ -72,6 +72,8 @@ llvm::json::Object Describe(const Finding& finding) {
     if (finding.property == Property::kAssertions) {
         result["condition"] = finding.condition;
         result["explanation"] = finding.explanation;
+    }
+    if (finding.property == Property::kAssertions || !finding.inputs.empty()) {
         result["inputs"] = llvm::json::Array(finding.inputs);
     }
     return result;

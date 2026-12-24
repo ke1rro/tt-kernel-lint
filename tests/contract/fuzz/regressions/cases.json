@@ -114,5 +114,12 @@
   "role": "pack",
   "property": "configuration",
   "expected": ["violation"]
+ },
+ {
+  "kernel": "tilize_short_wait",
+  "issue": "K14",
+  "role": "unpack",
+  "property": "windows",
+  "expected": ["conditional", "violation"]
  }
 ]
