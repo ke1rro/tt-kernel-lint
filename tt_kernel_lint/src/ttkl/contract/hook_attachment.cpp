@@ -31,6 +31,7 @@ constexpr const char* kFunctionMessage{
     "{0}: no definition of '{1}' found; the contracts do not fit this TT-Metal tree"};
 constexpr const char* kParameterMessage{"{0}: '{1}' has no parameter '{2}' that its contract uses"};
 constexpr const char* kRepairMessage{"{0}: the text to repair occurs {1} times instead of {2}: {3}"};
+constexpr const char* kSupportedMessage{"{0}: '{1}' does not say that it has no contract"};
 constexpr const char* kArchitectureMessage{
     "no contracts for the architecture of this command; it needs -mcpu=tt-wh-tensix "
     "or -mcpu=tt-bh-tensix"};
@@ -42,6 +43,7 @@ constexpr llvm::StringLiteral kRegisterHeader{"cfg_defines.h"};
 constexpr llvm::StringLiteral kInitSuffix{"_init"};
 constexpr llvm::StringLiteral kIncludeHooks{"#pragma once\n#include \"sanitizer/api.h\"\n"};
 constexpr llvm::StringLiteral kPragmaOnce{"#pragma once\n"};
+constexpr llvm::StringLiteral kUnsupportedHook{"SAN_HOOK(unsupported());"};
 
 bool IsIdentifier(const char character) { return llvm::isAlnum(character) || character == '_'; }
 
@@ -143,8 +145,9 @@ std::optional<StringRef> FindUnboundName(const StringRef hook, const Definition&
     const auto values{TemplateValues(definition)};
     for (const auto name : Identifiers(hook)) {
         const auto rest{hook.substr(static_cast<std::size_t>(name.end() - hook.begin())).ltrim()};
-        const bool is_called{rest.starts_with("(") || rest.starts_with("<") || rest.starts_with("::")};
-        const bool is_variable{llvm::isLower(name.front()) && !is_called && name != "true" && name != "false"};
+        const bool is_global{
+            rest.starts_with("(") || rest.starts_with("<") || rest.starts_with("::") || rest.starts_with("[")};
+        const bool is_variable{llvm::isLower(name.front()) && !is_global && name != "true" && name != "false"};
         if (is_variable && !llvm::is_contained(parameters, name) && !values.contains(name.str())) {
             return name;
         }
@@ -308,9 +311,17 @@ class Attacher {
             return text.takeError();
         }
         std::vector<Insertion> insertions;
+        std::vector<std::size_t> replaced;
         for (const auto& definition : FindDefinitions(*text)) {
             if (definition.name != statement.function || !ContainsWord(definition.specifiers, "inline")) {
                 continue;
+            }
+            if (statement.replaces_unsupported) {
+                const auto hook{text->find(kUnsupportedHook, definition.body)};
+                if (hook == StringRef::npos || hook > FindClosing(*text, definition.body - 1)) {
+                    return MakeError(kSupportedMessage, statement.header, statement.function);
+                }
+                replaced.push_back(hook);
             }
             std::string hooks;
             for (const auto& hook : statement.hooks) {
@@ -323,6 +334,13 @@ class Attacher {
         }
         if (insertions.empty()) {
             return MakeError(kFunctionMessage, statement.header, statement.function);
+        }
+        if (!replaced.empty()) {
+            auto changed{text->str()};
+            for (const auto position : replaced) {
+                changed.replace(position, kUnsupportedHook.size(), kUnsupportedHook.size(), ' ');
+            }
+            headers_.Replace(*path, std::move(changed));
         }
         headers_.Insert(*path, std::move(insertions));
         return llvm::Error::success();
@@ -521,7 +539,19 @@ public:
         if (auto error{AttachOperations()}) {
             return error;
         }
-        if (auto error{ReplaceHeader(kSanitizerHeader, kSanitizerApiHeader)}) {
+        auto hooks{kSanitizerApiHeader.str()};
+        for (const auto& declaration : library_.declarations) {
+            hooks += "\nnamespace llk::san {\n" + declaration + "\n}\n";
+        }
+        for (const auto& entry : library_.restored_at_startup) {
+            if (AppliesTo(entry.architectures, architecture_)) {
+                for (const auto& operation : entry.operations) {
+                    hooks += "\ntemplate <>\ninline constexpr bool ttkl::marker::kMayStayOpen<llk::san::" + operation +
+                             ">{true};\n";
+                }
+            }
+        }
+        if (auto error{ReplaceHeader(kSanitizerHeader, hooks)}) {
             return error;
         }
         return ReplaceHeader(kAssertHeader, kLlkAssertHeader);

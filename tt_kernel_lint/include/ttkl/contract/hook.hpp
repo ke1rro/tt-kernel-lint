@@ -177,6 +177,10 @@ struct Hook {
     /** Interned operation of the lifecycle hooks. */
     std::uint32_t operation{0};
     bool needs_teardown{false};
+    /** Whether the kernel may end before the operation is uninitialized. */
+    bool may_stay_open{false};
+    /** Operations of the thread that may stay open. Set for kExit. */
+    std::vector<std::uint32_t> open_operations;
     Window window{Window::kDestSection};
     std::vector<UnitFields> units;
     std::vector<std::uint32_t> records;

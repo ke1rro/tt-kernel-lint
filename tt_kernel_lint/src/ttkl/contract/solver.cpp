@@ -930,6 +930,7 @@ class Solver {
 
     void BuildSteps(Names& names) {
         std::vector<UnitFields> native_units;
+        std::vector<std::uint32_t> open_operations;
         for (auto& block : function_) {
             for (auto& instruction : block) {
                 if (const auto* const load{llvm::dyn_cast<llvm::LoadInst>(&instruction)}) {
@@ -945,6 +946,9 @@ class Solver {
                 if (auto hook{DecodeHook(*call, names)}) {
                     if (hook->kind == HookKind::kThreadInit) {
                         native_units = hook->units;
+                    }
+                    if (hook->may_stay_open && !llvm::is_contained(open_operations, hook->operation)) {
+                        open_operations.push_back(hook->operation);
                     }
                     result_.hooks.push_back(std::move(*hook));
                 } else if (const auto* const callee{call->getCalledFunction()};
@@ -972,6 +976,9 @@ class Solver {
         for (auto& hook : result_.hooks) {
             if (hook.units.empty()) {
                 hook.units = native_units;
+            }
+            if (hook.kind == HookKind::kExit) {
+                hook.open_operations = open_operations;
             }
             hooks[hook.site].push_back(&hook);
         }

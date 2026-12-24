@@ -16,11 +16,12 @@ The ISA pages are the first authority. They mark some behavior of current silico
 
 ## Rules
 
-- An unknown bit makes an effect wider. It never removes one. The test `UnknownBitsNeverDropAnEffect` checks this for every opcode and every contiguous range of unknown bits.
+- An unknown bit makes an effect wider. It never removes one. The test `UnknownBitsNeitherDropNorPromiseAnEffect` checks this for every opcode and every contiguous range of unknown bits.
 - An absent address means any part of the space, not one unknown word.
 - `value` is present only if the instruction alone determines it. Values that come from GPRs or `LReg[0]` are absent.
 - Undefined behavior gives an unresolved write, unless the ISA names the state it touches.
 - An effect is a "may" effect. The table does not know the lane mask, the lane configuration or the selected configuration bank.
+- `HardwareEffect::is_certain` says that the instruction accesses the address for every value of the unknown bits. The same test checks that an effect which is certain for a partly known word is certain for each exact word.
 
 ## Instructions with an effect
 
@@ -75,6 +76,15 @@ One word cannot tell which case holds, so the table reports the template write a
 | none                                        | LOAD, LOADI, LUT, LUTFP32, PUSHC, POPC, ENCC, COMPC, TRANSP, NOP                                          |
 
 **SFPLOADMACRO.** The sequence has one byte for each sub-unit. Bits 2:0 select what the sub-unit runs, and values 4 to 7 select template 0 to 3. Bits 5:3 are the delay. The options word gives the store mode and the kind of delay, so it matters only if the sequence stores or delays something. `RegistersUsedBySequence()` implements this. The table reports only the read of the sequence, because the word does not determine the rest. The analysis follows the two SFPLOADI that fill `LReg[0]` before SFPCONFIG, so it knows most sequences. Without the content, every template and the options may be used. ISA `SFPLOADMACRO.md`, functional model.
+
+**Data registers.** The table reports which of `LReg[0]` to `LReg[7]` an instruction reads and loads. Operations such as `cumsum_tile` and `ema_tile` keep a result there between calls. Simulators of both architectures confirm that another operation in between destroys it ([Wormhole](evidence/sfpu-data-registers-wormhole-simulator.json), [Blackhole](evidence/sfpu-data-registers-blackhole-simulator.json)). Limits:
+
+- A register counts as loaded even if only the enabled lanes load it.
+- SFPTRANSP and loads of half a register are not reported as reads of the old value.
+- Extra writes that the lane configuration enables (`ENABLE_DEST_INDEX`) are not reported.
+- After SFPLOADMACRO any data register may be loaded, because its templates run later.
+
+**Vector code of SFPI.** The SFPI compiler chooses the data registers, so every SFPI builtin that returns a vector may load any of them. The compiler also records repeated SFPI code in replay slots by itself. It only avoids the slots that the same function records, so an outlined function can overwrite the slots of another operation ([Wormhole](evidence/compiler-recording-wormhole-simulator.json), [Blackhole](evidence/compiler-recording-blackhole-simulator.json)). Such a builtin may therefore load any replay slot. The compiler does not record raw `.ttinsn` words.
 
 **Lane configuration.** Every SFPU instruction depends on it, and so do MOVA2D, MOVB2D, MOVD2A and MOVD2B. The table does not report these reads. A contract for an SFPU operation must name the lane configuration itself.
 

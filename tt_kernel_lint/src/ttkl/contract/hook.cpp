@@ -112,6 +112,7 @@ bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
         const auto parts{SplitTemplateArguments(subject)};
         hook.operation = names.Intern(parts[0].str());
         hook.needs_teardown = parts[2] == "true";
+        hook.may_stay_open = parts.size() > 5 && parts[5] == "true";
         hook.records = StructFields(parts[3], names);
         hook.units.push_back(DescribeUnit(parts[4], names));
         return true;
