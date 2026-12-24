@@ -154,6 +154,8 @@ This plan was written before the final revision was tested. The final campaign r
 
 If a part finds a new confirmed soundness defect, the defect is fixed, and all parts run again on the new revision with the next unused seeds. The holdout split cannot be repeated without tuning. Its first result stays in the report, whatever a second run gives.
 
+The first run of the mutants on the final revision was invalid. An error in `mutate.py` cut the statements (E7 in [ISSUES.md](ISSUES.md)), and 1,033 of 1,196 holdout mutants did not compile. The other 163 gave no wrong answer. Both splits ran again with the corrected script and the same frozen tool. No part of the tool was changed in between, so the holdout split was not used for tuning.
+
 ## Solver campaign
 
 `ttkl_contract_fuzz` generates LLVM functions with the markers that hooks leave behind, runs the solver on them, and compares each answer with a reference interpreter. It needs no TT-Metal and no device.
