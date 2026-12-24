@@ -685,5 +685,21 @@
   "cases": [
    "kernels/address_modes_of_equal"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the flag that keeps the sign of zero",
+  "cases": [
+   "kernels/copy_zero_sign_lost"
+  ]
  }
 ]
