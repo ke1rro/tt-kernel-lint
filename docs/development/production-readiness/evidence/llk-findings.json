@@ -1,0 +1,42 @@
+{
+ "corpus": "402 contexts drawn from the captured LLK tests, and all 64 captured pack threads of reconfig.cpp",
+ "tt_metal": "07fac6de536e",
+ "kernels": [
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/reconfig.cpp",
+   "line": 100,
+   "role": "pack",
+   "class": "defect",
+   "finding": "operand-configuration: the packer still has the format and face stride of buffer 17, which line 104 or 107 sets in the previous block",
+   "reported": {
+    "tt-contract-check": {
+     "wormhole": "32 of 32",
+     "blackhole": "32 of 32"
+    },
+    "tt-init-check": {
+     "wormhole": "0 of 32"
+    }
+   },
+   "evidence": [
+    "reconfig-loop.json",
+    "docs/research/unified-verification/results/C-reconfig-repro.jsonl"
+   ],
+   "effect": "With two blocks, the second tile of buffer 16 is wrong on both simulators and on a Blackhole card. test_reconfig.cpp runs one block (num_tiles = 1), so the test passes."
+  },
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/compute_kernel_sentinel.cpp",
+   "lines": [
+    100,
+    103,
+    107
+   ],
+   "role": "unpack, math, pack",
+   "class": "api-rule",
+   "finding": "missing-uninit, operand-configuration and stale-operand-configuration in a row of inits",
+   "effect": "None. The kernel tests the bookkeeping of the compute API and never computes a tile."
+  }
+ ],
+ "failed": {
+  "sdpa_chunk_compile_limits": "A static_assert of the library fails. TT-Metal uses this kernel to test that it does not compile."
+ }
+}
