@@ -213,5 +213,73 @@
   "file": "polygamma.cpp",
   "labels": {},
   "evidence": "Clang rejects the published header on Blackhole. The kernel checks the header repair in specs/contracts/llk_contracts.yaml."
+ },
+ "pack_in_order": {
+  "file": "pack_in_order.cpp",
+  "labels": {},
+  "evidence": "get_output_tile_address in llk_pack_common_api.h: two tiles go to the two reserved places. llk_push_tiles starts at the front again."
+ },
+ "pack_in_order_over_reserved": {
+  "file": "pack_in_order.cpp",
+  "edits": [
+   ["constexpr std::uint32_t kReserved{2};",
+    "constexpr std::uint32_t kReserved{1};"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "get_output_tile_address in llk_pack_common_api.h: the second pack_tile writes one page behind the reserved tile."
+ },
+ "pack_in_order_pushed_late": {
+  "file": "pack_in_order.cpp",
+  "edits": [
+   ["constexpr std::uint32_t kReserved{2};",
+    "constexpr std::uint32_t kReserved{1};"],
+   ["            pack_tile(tile, kOutput);",
+    "            pack_tile(tile, kOutput);\n            cb_push_back(kOutput, kReserved);\n            cb_reserve_back(kOutput, kReserved);"]
+  ],
+  "labels": {},
+  "evidence": "llk_push_tiles sets fifo_wr_tile_ptr to 0, so each tile goes to the place that was reserved last."
+ },
+ "tilize_reduce": {
+  "file": "tilize_reduce.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is right."
+ },
+ "tilize_reduce_left": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["    unpack_tilizeA_B_uninit(kInput);\n",
+    ""]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the copied tiles are wrong on Wormhole, and the simulator stops on Blackhole."
+ },
+ "tilize_reduce_width": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["tilizeA_B_reduce_init<true>(kInput, kScaler, kWidth);",
+    "tilizeA_B_reduce_init<true>(kInput, kScaler, 2 * kWidth);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is wrong."
+ },
+ "tilize_reduce_without_init": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["    tilizeA_B_reduce_init<true>(kInput, kScaler, kWidth);\n",
+    ""]
+  ],
+  "labels": {"unpack": "violated", "math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the simulator stops."
+ },
+ "tilize_reduce_open_at_end": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["    copy_init(kInput);\n    tile_regs_acquire();\n    for (std::uint32_t tile{0}; tile < kWidth; ++tile) {\n        copy_tile(kInput, tile, tile);\n    }\n    Pack();\n",
+    ""],
+   ["    unpack_tilizeA_B_uninit(kInput);\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is right in every launch. compute_kernel_hw_startup restores the registers for the next kernel."
  }
 }
