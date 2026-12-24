@@ -26,7 +26,8 @@
   "role": "unpack",
   "property": "configuration",
   "expected": ["satisfied"],
-  "open": {"class": "false positive", "finding": "snapshot:InputFormat"}
+  "limit": {"class": "false positive", "finding": "snapshot:InputFormat"},
+  "reason": "The contract requires an init after every change of the format. The device code shows that this operation does not need it."
  },
  {
   "kernel": "format_after_transpose_init",
@@ -34,15 +35,23 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"],
-  "open": {"class": "false positive", "finding": "snapshot:Format"}
+  "limit": {"class": "false positive", "finding": "snapshot:Format"},
+  "reason": "The contract requires an init after every change of the format. The device code shows that this operation does not need it."
  },
  {
   "kernel": "uninit_twice",
   "issue": "K6",
   "role": "math",
   "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "pack_untilize_uninit_twice",
+  "issue": "K6",
+  "role": "pack",
+  "property": "configuration",
   "expected": ["satisfied"],
-  "open": {"class": "false positive", "finding": "uninit OperationFpuReduce"}
+  "open": {"class": "false positive", "finding": "uninit OperationPackUntilize"}
  },
  {
   "kernel": "reduce_without_startup",
@@ -56,8 +65,7 @@
   "issue": "K8",
   "role": "pack",
   "property": "configuration",
-  "expected": ["violation"],
-  "open": {"class": "false negative", "rule": "mask"}
+  "expected": ["violation"]
  },
  {
   "kernel": "zero_flag_same_format",
@@ -78,16 +86,14 @@
   "issue": "K10",
   "role": "pack",
   "property": "windows",
-  "expected": ["violation", "possible-violation"],
-  "open": {"class": "false negative", "rule": "section not closed"}
+  "expected": ["violation", "possible-violation"]
  },
  {
   "kernel": "missing_commit",
   "issue": "K10",
   "role": "math",
   "property": "windows",
-  "expected": ["violation", "possible-violation"],
-  "open": {"class": "false negative", "rule": "section not closed"}
+  "expected": ["violation", "possible-violation"]
  },
  {
   "kernel": "address_mode_of_topk",
