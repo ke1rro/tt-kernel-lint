@@ -56,6 +56,9 @@ inline constexpr std::uint32_t kSeatField{0};
 inline constexpr std::uint32_t kStatusField{1};
 inline constexpr std::uint32_t kTeardownField{2};
 
+/** Operand of each unit that is set once the kernel has configured the unit from scratch. */
+inline constexpr std::uint32_t kStartupField{~0U};
+
 /** Resources of which a thread may use a number of items until it gives them back. */
 enum class Window : std::uint8_t {
     /** Tiles of the acquired section of the destination register. */
@@ -80,8 +83,10 @@ inline constexpr std::uint32_t kWindowInstances{64};
 /**
  * Registers of the MATH thread that one operation loads and later calls of it rely on. The low bits stand for the
  * destinations of SFPCONFIG: 0 to 8 configure SFPLOADMACRO and 11 to 14 are the programmable constants. The bits from
- * kFirstReplayRegister stand for the slots of the replay buffer, and the bits from kFirstDataRegister for the data
- * registers LReg[0] to LReg[7] of the SFPU.
+ * kFirstReplayRegister stand for the slots of the replay buffer, the bits from kFirstDataRegister for the data
+ * registers LReg[0] to LReg[7] of the SFPU, and the bits from kFirstAddressMode for the address modes. Only the modes 4
+ * to 7 are shared, because the initialization of an FPU operation programs the lower ones. What counts for an address
+ * mode is its content and not the operation that loaded it.
  */
 using RegisterSet = std::uint64_t;
 inline constexpr std::uint32_t kFirstProgrammableConstant{11};
@@ -89,15 +94,32 @@ inline constexpr std::uint32_t kFirstReplayRegister{16};
 inline constexpr std::uint32_t kReplaySlots{32};
 inline constexpr std::uint32_t kFirstDataRegister{kFirstReplayRegister + kReplaySlots};
 inline constexpr std::uint32_t kDataRegisters{8};
-inline constexpr std::uint32_t kSharedRegisters{kFirstDataRegister + kDataRegisters};
+inline constexpr std::uint32_t kFirstAddressMode{kFirstDataRegister + kDataRegisters};
+inline constexpr std::uint32_t kAddressModes{8};
+inline constexpr std::uint32_t kSharedRegisters{kFirstAddressMode + kAddressModes};
 inline constexpr RegisterSet kSharedSfpuRegisters{0x79ff};
 inline constexpr RegisterSet kSharedReplaySlots{((RegisterSet{1} << kReplaySlots) - 1) << kFirstReplayRegister};
 inline constexpr RegisterSet kSharedDataRegisters{((RegisterSet{1} << kDataRegisters) - 1) << kFirstDataRegister};
-inline constexpr RegisterSet kAllSharedRegisters{kSharedSfpuRegisters | kSharedReplaySlots | kSharedDataRegisters};
+inline constexpr RegisterSet kSharedAddressModes{RegisterSet{0xf0} << kFirstAddressMode};
+inline constexpr RegisterSet kAllSharedRegisters{
+    kSharedSfpuRegisters | kSharedReplaySlots | kSharedDataRegisters | kSharedAddressModes};
+
+/** The mode that leaves the Dst counter alone from the start of a kernel, unless an operation loads something else. */
+inline constexpr std::uint32_t kRestingAddressMode{7};
+
+/** Stands for instructions outside every operation. They may only use address modes. */
+inline constexpr std::uint32_t kNoOwner{~0U};
+
+/** What an address mode holds, or nullopt if that is not known. */
+struct AddressModeContent {
+    std::uint32_t mode{0};
+    std::optional<std::uint32_t> content;
+    friend auto operator<=>(const AddressModeContent&, const AddressModeContent&) = default;
+};
 
 /** What an instruction does to shared registers on behalf of the operation that runs it. */
 struct RegisterUse {
-    /** Interned operation, with its template arguments. */
+    /** Interned operation, with its template arguments, or kNoOwner. */
     std::uint32_t owner{0};
     /** Registers that it reads, so that the last load of them must come from the same owner. */
     RegisterSet read{0};
@@ -107,10 +129,20 @@ struct RegisterUse {
     RegisterSet loaded{0};
     /** Registers that it may load after it has read. */
     RegisterSet maybe_loaded{0};
+    /** Replay slots and sequences whose content it runs. */
+    RegisterSet content{0};
+    /** Registers that the content reads and loads if the owner loaded all of `content`. Otherwise it may do so. */
+    RegisterSet read_by_content{0};
+    RegisterSet loaded_by_content{0};
+    /** What the owner loads into the address modes that it reads. Empty if it relies on another operation. */
+    std::vector<AddressModeContent> expected_modes;
+    /** What it loads into address modes. The content of other modes in `loaded` is not known. */
+    std::vector<AddressModeContent> loaded_modes;
 
-    [[nodiscard]] constexpr bool IsRelevant() const noexcept {
-        return (read | maybe_read | loaded | maybe_loaded) != 0;
-    }
+    /** Returns every register that it can read. */
+    [[nodiscard]] constexpr RegisterSet Reads() const noexcept { return read | maybe_read | read_by_content; }
+    /** Returns every register that it can load. */
+    [[nodiscard]] constexpr RegisterSet Loads() const noexcept { return loaded | maybe_loaded | loaded_by_content; }
 };
 
 /** One state variable. */

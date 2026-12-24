@@ -35,6 +35,15 @@ public:
      * @param violated Requirements that the concrete state violates.
      */
     virtual void Visit(const llvm::Instruction& site, bool is_silent, llvm::ArrayRef<Obligation> violated) = 0;
+    /** Called when an operation scope starts that is not inside another one. */
+    virtual void EnterOperation() = 0;
+    /**
+     * Called for each instruction word and each unknown call inside an operation scope.
+     *
+     * @param is_silent Whether violations are hidden at this point.
+     * @param violated Shared registers that the instruction read for the operation, although another one loaded them.
+     */
+    virtual void UseRegisters(const llvm::Instruction& site, bool is_silent, llvm::ArrayRef<Obligation> violated) = 0;
     /** Called for each executed branch. */
     virtual void Enter(const llvm::BasicBlock& from, const llvm::BasicBlock& to) = 0;
 };
@@ -53,11 +62,16 @@ class Interpreter {
     std::unique_ptr<const Program> program_;
     std::unique_ptr<RunMemory> memory_;
 
-    explicit Interpreter(std::unique_ptr<const Program> program);
+    Interpreter(std::unique_ptr<const Program> program, bool tracks_data_registers);
 
 public:
-    /** Translates `function`, which must outlive the interpreter. Fails if it contains an unsupported instruction. */
-    [[nodiscard]] static llvm::Expected<Interpreter> Create(const llvm::Function& function);
+    /**
+     * Translates `function`, which must outlive the interpreter. Fails if it contains an unsupported instruction.
+     *
+     * @param tracks_data_registers Whether an operation may only read what it loaded into LReg[0] to LReg[7] itself.
+     */
+    [[nodiscard]] static llvm::Expected<Interpreter> Create(
+        const llvm::Function& function, bool tracks_data_registers = false);
     Interpreter(Interpreter&&) noexcept;
     Interpreter& operator=(Interpreter&&) noexcept;
     ~Interpreter();

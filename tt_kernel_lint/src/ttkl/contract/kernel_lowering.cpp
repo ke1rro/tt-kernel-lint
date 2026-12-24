@@ -15,6 +15,8 @@
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/Instructions.h"
+#include "llvm/IR/Operator.h"
+#include "llvm/IR/ReplaceConstant.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Transforms/IPO/AlwaysInliner.h"
@@ -110,33 +112,44 @@ void ResolveFunctionChoices(llvm::Module& module) {
     }
 }
 
-bool IsPlainAccess(const llvm::User& user, const llvm::GlobalVariable& variable, const llvm::Function& entry) {
+bool IsPlainAccess(
+    const llvm::User& user, const llvm::Value& address, const llvm::Type& scalar, const llvm::Function& entry) {
+    if (const auto* const element{llvm::dyn_cast<llvm::GEPOperator>(&user)}) {
+        return element->getPointerOperand() == &address &&
+               llvm::all_of(element->users(), [&](const auto* const access) {
+                   return !llvm::isa<llvm::GEPOperator>(access) && IsPlainAccess(*access, *element, scalar, entry);
+               });
+    }
     if (const auto* const load{llvm::dyn_cast<llvm::LoadInst>(&user)}) {
-        return load->getFunction() == &entry && !load->isVolatile() && load->getType() == variable.getValueType();
+        return load->getFunction() == &entry && !load->isVolatile() && load->getType() == &scalar;
     }
     const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&user)};
     return store != nullptr && store->getFunction() == &entry && !store->isVolatile() &&
-           store->getPointerOperand() == &variable && store->getValueOperand() != &variable &&
-           store->getValueOperand()->getType() == variable.getValueType();
+           store->getPointerOperand() == &address && store->getValueOperand() != &address &&
+           store->getValueOperand()->getType() == &scalar;
 }
 
-void PromotePrivateScalars(llvm::Module& module, llvm::Function& entry) {
-    std::vector<llvm::GlobalVariable*> scalars;
+void PromotePrivateVariables(llvm::Module& module, llvm::Function& entry) {
+    std::vector<llvm::GlobalVariable*> promoted;
     for (auto& variable : module.globals()) {
+        const auto* scalar{variable.getValueType()};
+        if (const auto* const array{llvm::dyn_cast<llvm::ArrayType>(scalar)}) {
+            scalar = array->getElementType();
+        }
         if (variable.hasLocalLinkage() && variable.hasInitializer() && !variable.isConstant() &&
-            variable.getValueType()->isSingleValueType() &&
-            llvm::all_of(variable.users(), [&](const llvm::User* const user) {
-                return IsPlainAccess(*user, variable, entry);
+            scalar->isSingleValueType() && llvm::all_of(variable.users(), [&](const llvm::User* const user) {
+                return IsPlainAccess(*user, variable, *scalar, entry);
             })) {
-            scalars.push_back(&variable);
+            promoted.push_back(&variable);
         }
     }
     llvm::IRBuilder<> builder{&entry.getEntryBlock(), entry.getEntryBlock().getFirstInsertionPt()};
-    for (auto* const scalar : scalars) {
-        auto* const local{builder.CreateAlloca(scalar->getValueType())};
-        builder.CreateStore(scalar->getInitializer(), local);
-        scalar->replaceAllUsesWith(local);
-        scalar->eraseFromParent();
+    for (auto* const variable : promoted) {
+        llvm::convertUsersOfConstantsToInstructions({variable});
+        auto* const local{builder.CreateAlloca(variable->getValueType())};
+        builder.CreateStore(variable->getInitializer(), local);
+        variable->replaceAllUsesWith(local);
+        variable->eraseFromParent();
     }
 }
 
@@ -186,7 +199,7 @@ void InlineEverything(llvm::Module& module) {
         flatten.run(module, module_analyses);
     }
     if (auto* const entry{module.getFunction("_start")}) {
-        PromotePrivateScalars(module, *entry);
+        PromotePrivateVariables(module, *entry);
     }
     module_analyses.clear();
     llvm::ModulePassManager passes;

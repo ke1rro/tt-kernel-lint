@@ -1,0 +1,231 @@
+{
+ "program": "tests/contract/kernels/tilize_reduce.cpp with the edits of tests/contract/kernels/cases.json",
+ "simulator": "ttsim",
+ "input": "Float16_b, row-major values that repeat every 200 elements; scaler 1",
+ "launches": 3,
+ "cases": {
+  "wh": {
+   "tilize_reduce": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [197.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [198.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [199.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [200.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [122.0]; r1-1 xxxxxxxxxxxxxxxx [123.0]; r2-2 xxxxxxxxxxxxxxxx [124.0]; r3-3 xxxxxxxxxxxxxxxx [125.0]; r4-4 xxxxxxxxxxxxxxxx [126.0]; r5-5 xxxxxxxxxxxxxxxx [127.0]; r6-6 xxxxxxxxxxxxxxxx [128.0]; r7-7 xxxxxxxxxxxxxxxx [129.0]; r8-8 xxxxxxxxxxxxxxxx [130.0]; r9-9 xxxxxxxxxxxxxxxx [131.0]; r10-10 xxxxxxxxxxxxxxxx [132.0]; r11-11 xxxxxxxxxxxxxxxx [133.0]; r12-12 xxxxxxxxxxxxxxxx [134.0]; r13-13 xxxxxxxxxxxxxxxx [135.0]; r14-14 xxxxxxxxxxxxxxxx [136.0]; r15-15 xxxxxxxxxxxxxxxx [137.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [138.0]; r1-1 xxxxxxxxxxxxxxxx [139.0]; r2-2 xxxxxxxxxxxxxxxx [140.0]; r3-3 xxxxxxxxxxxxxxxx [141.0]; r4-4 xxxxxxxxxxxxxxxx [142.0]; r5-5 xxxxxxxxxxxxxxxx [143.0]; r6-6 xxxxxxxxxxxxxxxx [144.0]; r7-7 xxxxxxxxxxxxxxxx [145.0]; r8-8 xxxxxxxxxxxxxxxx [146.0]; r9-9 xxxxxxxxxxxxxxxx [147.0]; r10-10 xxxxxxxxxxxxxxxx [148.0]; r11-11 xxxxxxxxxxxxxxxx [149.0]; r12-12 xxxxxxxxxxxxxxxx [150.0]; r13-13 xxxxxxxxxxxxxxxx [151.0]; r14-14 xxxxxxxxxxxxxxxx [152.0]; r15-15 xxxxxxxxxxxxxxxx [153.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [154.0]; r1-1 xxxxxxxxxxxxxxxx [155.0]; r2-2 xxxxxxxxxxxxxxxx [156.0]; r3-3 xxxxxxxxxxxxxxxx [157.0]; r4-4 xxxxxxxxxxxxxxxx [158.0]; r5-5 xxxxxxxxxxxxxxxx [159.0]; r6-6 xxxxxxxxxxxxxxxx [160.0]; r7-7 xxxxxxxxxxxxxxxx [161.0]; r8-8 xxxxxxxxxxxxxxxx [162.0]; r9-9 xxxxxxxxxxxxxxxx [163.0]; r10-10 xxxxxxxxxxxxxxxx [164.0]; r11-11 xxxxxxxxxxxxxxxx [165.0]; r12-12 xxxxxxxxxxxxxxxx [166.0]; r13-13 xxxxxxxxxxxxxxxx [167.0]; r14-14 xxxxxxxxxxxxxxxx [168.0]; r15-15 xxxxxxxxxxxxxxxx [169.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [170.0]; r1-1 xxxxxxxxxxxxxxxx [171.0]; r2-2 xxxxxxxxxxxxxxxx [172.0]; r3-3 xxxxxxxxxxxxxxxx [173.0]; r4-4 xxxxxxxxxxxxxxxx [174.0]; r5-5 xxxxxxxxxxxxxxxx [175.0]; r6-6 xxxxxxxxxxxxxxxx [176.0]; r7-7 xxxxxxxxxxxxxxxx [177.0]; r8-8 xxxxxxxxxxxxxxxx [178.0]; r9-9 xxxxxxxxxxxxxxxx [179.0]; r10-10 xxxxxxxxxxxxxxxx [180.0]; r11-11 xxxxxxxxxxxxxxxx [181.0]; r12-12 xxxxxxxxxxxxxxxx [182.0]; r13-13 xxxxxxxxxxxxxxxx [183.0]; r14-14 xxxxxxxxxxxxxxxx [184.0]; r15-15 xxxxxxxxxxxxxxxx [185.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [145.0]; r1-1 xxxxxxxxxxxxxxxx [146.0]; r2-2 xxxxxxxxxxxxxxxx [147.0]; r3-3 xxxxxxxxxxxxxxxx [148.0]; r4-4 xxxxxxxxxxxxxxxx [149.0]; r5-5 xxxxxxxxxxxxxxxx [150.0]; r6-6 xxxxxxxxxxxxxxxx [151.0]; r7-7 xxxxxxxxxxxxxxxx [152.0]; r8-8 xxxxxxxxxxxxxxxx [153.0]; r9-9 xxxxxxxxxxxxxxxx [154.0]; r10-10 xxxxxxxxxxxxxxxx [155.0]; r11-11 xxxxxxxxxxxxxxxx [156.0]; r12-12 xxxxxxxxxxxxxxxx [157.0]; r13-13 xxxxxxxxxxxxxxxx [158.0]; r14-14 xxxxxxxxxxxxxxxx [159.0]; r15-15 xxxxxxxxxxxxxxxx [160.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [161.0]; r1-1 xxxxxxxxxxxxxxxx [162.0]; r2-2 xxxxxxxxxxxxxxxx [163.0]; r3-3 xxxxxxxxxxxxxxxx [164.0]; r4-4 xxxxxxxxxxxxxxxx [165.0]; r5-5 xxxxxxxxxxxxxxxx [166.0]; r6-6 xxxxxxxxxxxxxxxx [167.0]; r7-7 xxxxxxxxxxxxxxxx [168.0]; r8-8 xxxxxxxxxxxxxxxx [169.0]; r9-9 xxxxxxxxxxxxxxxx [170.0]; r10-10 xxxxxxxxxxxxxxxx [171.0]; r11-11 xxxxxxxxxxxxxxxx [172.0]; r12-12 xxxxxxxxxxxxxxxx [173.0]; r13-13 xxxxxxxxxxxxxxxx [174.0]; r14-14 xxxxxxxxxxxxxxxx [175.0]; r15-15 xxxxxxxxxxxxxxxx [176.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [177.0]; r1-1 xxxxxxxxxxxxxxxx [178.0]; r2-2 xxxxxxxxxxxxxxxx [179.0]; r3-3 xxxxxxxxxxxxxxxx [180.0]; r4-4 xxxxxxxxxxxxxxxx [181.0]; r5-5 xxxxxxxxxxxxxxxx [182.0]; r6-6 xxxxxxxxxxxxxxxx [183.0]; r7-7 xxxxxxxxxxxxxxxx [184.0]; r8-8 xxxxxxxxxxxxxxxx [185.0]; r9-9 xxxxxxxxxxxxxxxx [186.0]; r10-10 xxxxxxxxxxxxxxxx [187.0]; r11-11 xxxxxxxxxxxxxxxx [188.0]; r12-12 xxxxxxxxxxxxxxxx [189.0]; r13-13 xxxxxxxxxxxxxxxx [190.0]; r14-14 xxxxxxxxxxxxxxxx [191.0]; r15-15 xxxxxxxxxxxxxxxx [192.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [193.0]; r1-1 xxxxxxxxxxxxxxxx [194.0]; r2-2 xxxxxxxxxxxxxxxx [195.0]; r3-3 xxxxxxxxxxxxxxxx [196.0]; r4-4 xxxxxxxxxxxxxxxx [197.0]; r5-5 xxxxxxxxxxxxxxxx [198.0]; r6-6 xxxxxxxxxxxxxxxx [199.0]; r7-7 xxxxxxxxxxxxxxxx [200.0]; r8-8 xxxxxxxxxxxxxxxx [1.0]; r9-9 xxxxxxxxxxxxxxxx [2.0]; r10-10 xxxxxxxxxxxxxxxx [3.0]; r11-11 xxxxxxxxxxxxxxxx [4.0]; r12-12 xxxxxxxxxxxxxxxx [5.0]; r13-13 xxxxxxxxxxxxxxxx [6.0]; r14-14 xxxxxxxxxxxxxxxx [7.0]; r15-15 xxxxxxxxxxxxxxxx [8.0]"
+     ]
+    ]
+   },
+   "tilize_reduce_left": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [197.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [198.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [199.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [200.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [122.0]; r1-1 xxxxxxxxxxxxxxxx [126.0]; r2-2 xxxxxxxxxxxxxxxx [130.0]; r3-3 xxxxxxxxxxxxxxxx [134.0]; r4-4 xxxxxxxxxxxxxxxx [138.0]; r5-5 xxxxxxxxxxxxxxxx [142.0]; r6-6 xxxxxxxxxxxxxxxx [146.0]; r7-7 xxxxxxxxxxxxxxxx [150.0]; r8-8 xxxxxxxxxxxxxxxx [154.0]; r9-9 xxxxxxxxxxxxxxxx [158.0]; r10-10 xxxxxxxxxxxxxxxx [162.0]; r11-11 xxxxxxxxxxxxxxxx [166.0]; r12-12 xxxxxxxxxxxxxxxx [170.0]; r13-13 xxxxxxxxxxxxxxxx [174.0]; r14-14 xxxxxxxxxxxxxxxx [178.0]; r15-15 xxxxxxxxxxxxxxxx [182.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [123.0]; r1-1 xxxxxxxxxxxxxxxx [127.0]; r2-2 xxxxxxxxxxxxxxxx [131.0]; r3-3 xxxxxxxxxxxxxxxx [135.0]; r4-4 xxxxxxxxxxxxxxxx [139.0]; r5-5 xxxxxxxxxxxxxxxx [143.0]; r6-6 xxxxxxxxxxxxxxxx [147.0]; r7-7 xxxxxxxxxxxxxxxx [151.0]; r8-8 xxxxxxxxxxxxxxxx [155.0]; r9-9 xxxxxxxxxxxxxxxx [159.0]; r10-10 xxxxxxxxxxxxxxxx [163.0]; r11-11 xxxxxxxxxxxxxxxx [167.0]; r12-12 xxxxxxxxxxxxxxxx [171.0]; r13-13 xxxxxxxxxxxxxxxx [175.0]; r14-14 xxxxxxxxxxxxxxxx [179.0]; r15-15 xxxxxxxxxxxxxxxx [183.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [124.0]; r1-1 xxxxxxxxxxxxxxxx [128.0]; r2-2 xxxxxxxxxxxxxxxx [132.0]; r3-3 xxxxxxxxxxxxxxxx [136.0]; r4-4 xxxxxxxxxxxxxxxx [140.0]; r5-5 xxxxxxxxxxxxxxxx [144.0]; r6-6 xxxxxxxxxxxxxxxx [148.0]; r7-7 xxxxxxxxxxxxxxxx [152.0]; r8-8 xxxxxxxxxxxxxxxx [156.0]; r9-9 xxxxxxxxxxxxxxxx [160.0]; r10-10 xxxxxxxxxxxxxxxx [164.0]; r11-11 xxxxxxxxxxxxxxxx [168.0]; r12-12 xxxxxxxxxxxxxxxx [172.0]; r13-13 xxxxxxxxxxxxxxxx [176.0]; r14-14 xxxxxxxxxxxxxxxx [180.0]; r15-15 xxxxxxxxxxxxxxxx [184.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [125.0]; r1-1 xxxxxxxxxxxxxxxx [129.0]; r2-2 xxxxxxxxxxxxxxxx [133.0]; r3-3 xxxxxxxxxxxxxxxx [137.0]; r4-4 xxxxxxxxxxxxxxxx [141.0]; r5-5 xxxxxxxxxxxxxxxx [145.0]; r6-6 xxxxxxxxxxxxxxxx [149.0]; r7-7 xxxxxxxxxxxxxxxx [153.0]; r8-8 xxxxxxxxxxxxxxxx [157.0]; r9-9 xxxxxxxxxxxxxxxx [161.0]; r10-10 xxxxxxxxxxxxxxxx [165.0]; r11-11 xxxxxxxxxxxxxxxx [169.0]; r12-12 xxxxxxxxxxxxxxxx [173.0]; r13-13 xxxxxxxxxxxxxxxx [177.0]; r14-14 xxxxxxxxxxxxxxxx [181.0]; r15-15 xxxxxxxxxxxxxxxx [185.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [145.0]; r1-1 xxxxxxxxxxxxxxxx [149.0]; r2-2 xxxxxxxxxxxxxxxx [153.0]; r3-3 xxxxxxxxxxxxxxxx [157.0]; r4-4 xxxxxxxxxxxxxxxx [161.0]; r5-5 xxxxxxxxxxxxxxxx [165.0]; r6-6 xxxxxxxxxxxxxxxx [169.0]; r7-7 xxxxxxxxxxxxxxxx [173.0]; r8-8 xxxxxxxxxxxxxxxx [177.0]; r9-9 xxxxxxxxxxxxxxxx [181.0]; r10-10 xxxxxxxxxxxxxxxx [185.0]; r11-11 xxxxxxxxxxxxxxxx [189.0]; r12-12 xxxxxxxxxxxxxxxx [193.0]; r13-13 xxxxxxxxxxxxxxxx [197.0]; r14-14 xxxxxxxxxxxxxxxx [1.0]; r15-15 xxxxxxxxxxxxxxxx [5.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [146.0]; r1-1 xxxxxxxxxxxxxxxx [150.0]; r2-2 xxxxxxxxxxxxxxxx [154.0]; r3-3 xxxxxxxxxxxxxxxx [158.0]; r4-4 xxxxxxxxxxxxxxxx [162.0]; r5-5 xxxxxxxxxxxxxxxx [166.0]; r6-6 xxxxxxxxxxxxxxxx [170.0]; r7-7 xxxxxxxxxxxxxxxx [174.0]; r8-8 xxxxxxxxxxxxxxxx [178.0]; r9-9 xxxxxxxxxxxxxxxx [182.0]; r10-10 xxxxxxxxxxxxxxxx [186.0]; r11-11 xxxxxxxxxxxxxxxx [190.0]; r12-12 xxxxxxxxxxxxxxxx [194.0]; r13-13 xxxxxxxxxxxxxxxx [198.0]; r14-14 xxxxxxxxxxxxxxxx [2.0]; r15-15 xxxxxxxxxxxxxxxx [6.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [147.0]; r1-1 xxxxxxxxxxxxxxxx [151.0]; r2-2 xxxxxxxxxxxxxxxx [155.0]; r3-3 xxxxxxxxxxxxxxxx [159.0]; r4-4 xxxxxxxxxxxxxxxx [163.0]; r5-5 xxxxxxxxxxxxxxxx [167.0]; r6-6 xxxxxxxxxxxxxxxx [171.0]; r7-7 xxxxxxxxxxxxxxxx [175.0]; r8-8 xxxxxxxxxxxxxxxx [179.0]; r9-9 xxxxxxxxxxxxxxxx [183.0]; r10-10 xxxxxxxxxxxxxxxx [187.0]; r11-11 xxxxxxxxxxxxxxxx [191.0]; r12-12 xxxxxxxxxxxxxxxx [195.0]; r13-13 xxxxxxxxxxxxxxxx [199.0]; r14-14 xxxxxxxxxxxxxxxx [3.0]; r15-15 xxxxxxxxxxxxxxxx [7.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [148.0]; r1-1 xxxxxxxxxxxxxxxx [152.0]; r2-2 xxxxxxxxxxxxxxxx [156.0]; r3-3 xxxxxxxxxxxxxxxx [160.0]; r4-4 xxxxxxxxxxxxxxxx [164.0]; r5-5 xxxxxxxxxxxxxxxx [168.0]; r6-6 xxxxxxxxxxxxxxxx [172.0]; r7-7 xxxxxxxxxxxxxxxx [176.0]; r8-8 xxxxxxxxxxxxxxxx [180.0]; r9-9 xxxxxxxxxxxxxxxx [184.0]; r10-10 xxxxxxxxxxxxxxxx [188.0]; r11-11 xxxxxxxxxxxxxxxx [192.0]; r12-12 xxxxxxxxxxxxxxxx [196.0]; r13-13 xxxxxxxxxxxxxxxx [200.0]; r14-14 xxxxxxxxxxxxxxxx [4.0]; r15-15 xxxxxxxxxxxxxxxx [8.0]"
+     ]
+    ]
+   },
+   "tilize_reduce_width": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [193.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [194.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [195.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [196.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [122.0]; r1-1 xxxxxxxxxxxxxxxx [123.0]; r2-2 xxxxxxxxxxxxxxxx [124.0]; r3-3 xxxxxxxxxxxxxxxx [125.0]; r4-4 xxxxxxxxxxxxxxxx [126.0]; r5-5 xxxxxxxxxxxxxxxx [127.0]; r6-6 xxxxxxxxxxxxxxxx [128.0]; r7-7 xxxxxxxxxxxxxxxx [129.0]; r8-8 xxxxxxxxxxxxxxxx [130.0]; r9-9 xxxxxxxxxxxxxxxx [131.0]; r10-10 xxxxxxxxxxxxxxxx [132.0]; r11-11 xxxxxxxxxxxxxxxx [133.0]; r12-12 xxxxxxxxxxxxxxxx [134.0]; r13-13 xxxxxxxxxxxxxxxx [135.0]; r14-14 xxxxxxxxxxxxxxxx [136.0]; r15-15 xxxxxxxxxxxxxxxx [137.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [138.0]; r1-1 xxxxxxxxxxxxxxxx [139.0]; r2-2 xxxxxxxxxxxxxxxx [140.0]; r3-3 xxxxxxxxxxxxxxxx [141.0]; r4-4 xxxxxxxxxxxxxxxx [142.0]; r5-5 xxxxxxxxxxxxxxxx [143.0]; r6-6 xxxxxxxxxxxxxxxx [144.0]; r7-7 xxxxxxxxxxxxxxxx [145.0]; r8-8 xxxxxxxxxxxxxxxx [146.0]; r9-9 xxxxxxxxxxxxxxxx [147.0]; r10-10 xxxxxxxxxxxxxxxx [148.0]; r11-11 xxxxxxxxxxxxxxxx [149.0]; r12-12 xxxxxxxxxxxxxxxx [150.0]; r13-13 xxxxxxxxxxxxxxxx [151.0]; r14-14 xxxxxxxxxxxxxxxx [152.0]; r15-15 xxxxxxxxxxxxxxxx [153.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [154.0]; r1-1 xxxxxxxxxxxxxxxx [155.0]; r2-2 xxxxxxxxxxxxxxxx [156.0]; r3-3 xxxxxxxxxxxxxxxx [157.0]; r4-4 xxxxxxxxxxxxxxxx [158.0]; r5-5 xxxxxxxxxxxxxxxx [159.0]; r6-6 xxxxxxxxxxxxxxxx [160.0]; r7-7 xxxxxxxxxxxxxxxx [161.0]; r8-8 xxxxxxxxxxxxxxxx [162.0]; r9-9 xxxxxxxxxxxxxxxx [163.0]; r10-10 xxxxxxxxxxxxxxxx [164.0]; r11-11 xxxxxxxxxxxxxxxx [165.0]; r12-12 xxxxxxxxxxxxxxxx [166.0]; r13-13 xxxxxxxxxxxxxxxx [167.0]; r14-14 xxxxxxxxxxxxxxxx [168.0]; r15-15 xxxxxxxxxxxxxxxx [169.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [170.0]; r1-1 xxxxxxxxxxxxxxxx [171.0]; r2-2 xxxxxxxxxxxxxxxx [172.0]; r3-3 xxxxxxxxxxxxxxxx [173.0]; r4-4 xxxxxxxxxxxxxxxx [174.0]; r5-5 xxxxxxxxxxxxxxxx [175.0]; r6-6 xxxxxxxxxxxxxxxx [176.0]; r7-7 xxxxxxxxxxxxxxxx [177.0]; r8-8 xxxxxxxxxxxxxxxx [178.0]; r9-9 xxxxxxxxxxxxxxxx [179.0]; r10-10 xxxxxxxxxxxxxxxx [180.0]; r11-11 xxxxxxxxxxxxxxxx [181.0]; r12-12 xxxxxxxxxxxxxxxx [182.0]; r13-13 xxxxxxxxxxxxxxxx [183.0]; r14-14 xxxxxxxxxxxxxxxx [184.0]; r15-15 xxxxxxxxxxxxxxxx [185.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [145.0]; r1-1 xxxxxxxxxxxxxxxx [146.0]; r2-2 xxxxxxxxxxxxxxxx [147.0]; r3-3 xxxxxxxxxxxxxxxx [148.0]; r4-4 xxxxxxxxxxxxxxxx [149.0]; r5-5 xxxxxxxxxxxxxxxx [150.0]; r6-6 xxxxxxxxxxxxxxxx [151.0]; r7-7 xxxxxxxxxxxxxxxx [152.0]; r8-8 xxxxxxxxxxxxxxxx [153.0]; r9-9 xxxxxxxxxxxxxxxx [154.0]; r10-10 xxxxxxxxxxxxxxxx [155.0]; r11-11 xxxxxxxxxxxxxxxx [156.0]; r12-12 xxxxxxxxxxxxxxxx [157.0]; r13-13 xxxxxxxxxxxxxxxx [158.0]; r14-14 xxxxxxxxxxxxxxxx [159.0]; r15-15 xxxxxxxxxxxxxxxx [160.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [161.0]; r1-1 xxxxxxxxxxxxxxxx [162.0]; r2-2 xxxxxxxxxxxxxxxx [163.0]; r3-3 xxxxxxxxxxxxxxxx [164.0]; r4-4 xxxxxxxxxxxxxxxx [165.0]; r5-5 xxxxxxxxxxxxxxxx [166.0]; r6-6 xxxxxxxxxxxxxxxx [167.0]; r7-7 xxxxxxxxxxxxxxxx [168.0]; r8-8 xxxxxxxxxxxxxxxx [169.0]; r9-9 xxxxxxxxxxxxxxxx [170.0]; r10-10 xxxxxxxxxxxxxxxx [171.0]; r11-11 xxxxxxxxxxxxxxxx [172.0]; r12-12 xxxxxxxxxxxxxxxx [173.0]; r13-13 xxxxxxxxxxxxxxxx [174.0]; r14-14 xxxxxxxxxxxxxxxx [175.0]; r15-15 xxxxxxxxxxxxxxxx [176.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [177.0]; r1-1 xxxxxxxxxxxxxxxx [178.0]; r2-2 xxxxxxxxxxxxxxxx [179.0]; r3-3 xxxxxxxxxxxxxxxx [180.0]; r4-4 xxxxxxxxxxxxxxxx [181.0]; r5-5 xxxxxxxxxxxxxxxx [182.0]; r6-6 xxxxxxxxxxxxxxxx [183.0]; r7-7 xxxxxxxxxxxxxxxx [184.0]; r8-8 xxxxxxxxxxxxxxxx [185.0]; r9-9 xxxxxxxxxxxxxxxx [186.0]; r10-10 xxxxxxxxxxxxxxxx [187.0]; r11-11 xxxxxxxxxxxxxxxx [188.0]; r12-12 xxxxxxxxxxxxxxxx [189.0]; r13-13 xxxxxxxxxxxxxxxx [190.0]; r14-14 xxxxxxxxxxxxxxxx [191.0]; r15-15 xxxxxxxxxxxxxxxx [192.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [193.0]; r1-1 xxxxxxxxxxxxxxxx [194.0]; r2-2 xxxxxxxxxxxxxxxx [195.0]; r3-3 xxxxxxxxxxxxxxxx [196.0]; r4-4 xxxxxxxxxxxxxxxx [197.0]; r5-5 xxxxxxxxxxxxxxxx [198.0]; r6-6 xxxxxxxxxxxxxxxx [199.0]; r7-7 xxxxxxxxxxxxxxxx [200.0]; r8-8 xxxxxxxxxxxxxxxx [1.0]; r9-9 xxxxxxxxxxxxxxxx [2.0]; r10-10 xxxxxxxxxxxxxxxx [3.0]; r11-11 xxxxxxxxxxxxxxxx [4.0]; r12-12 xxxxxxxxxxxxxxxx [5.0]; r13-13 xxxxxxxxxxxxxxxx [6.0]; r14-14 xxxxxxxxxxxxxxxx [7.0]; r15-15 xxxxxxxxxxxxxxxx [8.0]"
+     ]
+    ]
+   },
+   "tilize_reduce_without_init": {
+    "done": [],
+    "message": "ERROR: UnimplementedFunctionality: mop_ingest: outer_loop_len=0"
+   },
+   "tilize_reduce_open_at_end": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [197.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [198.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [199.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [200.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ]
+    ]
+   }
+  },
+  "bh": {
+   "tilize_reduce": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [197.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [198.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [199.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [200.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [122.0]; r1-1 xxxxxxxxxxxxxxxx [123.0]; r2-2 xxxxxxxxxxxxxxxx [124.0]; r3-3 xxxxxxxxxxxxxxxx [125.0]; r4-4 xxxxxxxxxxxxxxxx [126.0]; r5-5 xxxxxxxxxxxxxxxx [127.0]; r6-6 xxxxxxxxxxxxxxxx [128.0]; r7-7 xxxxxxxxxxxxxxxx [129.0]; r8-8 xxxxxxxxxxxxxxxx [130.0]; r9-9 xxxxxxxxxxxxxxxx [131.0]; r10-10 xxxxxxxxxxxxxxxx [132.0]; r11-11 xxxxxxxxxxxxxxxx [133.0]; r12-12 xxxxxxxxxxxxxxxx [134.0]; r13-13 xxxxxxxxxxxxxxxx [135.0]; r14-14 xxxxxxxxxxxxxxxx [136.0]; r15-15 xxxxxxxxxxxxxxxx [137.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [138.0]; r1-1 xxxxxxxxxxxxxxxx [139.0]; r2-2 xxxxxxxxxxxxxxxx [140.0]; r3-3 xxxxxxxxxxxxxxxx [141.0]; r4-4 xxxxxxxxxxxxxxxx [142.0]; r5-5 xxxxxxxxxxxxxxxx [143.0]; r6-6 xxxxxxxxxxxxxxxx [144.0]; r7-7 xxxxxxxxxxxxxxxx [145.0]; r8-8 xxxxxxxxxxxxxxxx [146.0]; r9-9 xxxxxxxxxxxxxxxx [147.0]; r10-10 xxxxxxxxxxxxxxxx [148.0]; r11-11 xxxxxxxxxxxxxxxx [149.0]; r12-12 xxxxxxxxxxxxxxxx [150.0]; r13-13 xxxxxxxxxxxxxxxx [151.0]; r14-14 xxxxxxxxxxxxxxxx [152.0]; r15-15 xxxxxxxxxxxxxxxx [153.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [154.0]; r1-1 xxxxxxxxxxxxxxxx [155.0]; r2-2 xxxxxxxxxxxxxxxx [156.0]; r3-3 xxxxxxxxxxxxxxxx [157.0]; r4-4 xxxxxxxxxxxxxxxx [158.0]; r5-5 xxxxxxxxxxxxxxxx [159.0]; r6-6 xxxxxxxxxxxxxxxx [160.0]; r7-7 xxxxxxxxxxxxxxxx [161.0]; r8-8 xxxxxxxxxxxxxxxx [162.0]; r9-9 xxxxxxxxxxxxxxxx [163.0]; r10-10 xxxxxxxxxxxxxxxx [164.0]; r11-11 xxxxxxxxxxxxxxxx [165.0]; r12-12 xxxxxxxxxxxxxxxx [166.0]; r13-13 xxxxxxxxxxxxxxxx [167.0]; r14-14 xxxxxxxxxxxxxxxx [168.0]; r15-15 xxxxxxxxxxxxxxxx [169.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [170.0]; r1-1 xxxxxxxxxxxxxxxx [171.0]; r2-2 xxxxxxxxxxxxxxxx [172.0]; r3-3 xxxxxxxxxxxxxxxx [173.0]; r4-4 xxxxxxxxxxxxxxxx [174.0]; r5-5 xxxxxxxxxxxxxxxx [175.0]; r6-6 xxxxxxxxxxxxxxxx [176.0]; r7-7 xxxxxxxxxxxxxxxx [177.0]; r8-8 xxxxxxxxxxxxxxxx [178.0]; r9-9 xxxxxxxxxxxxxxxx [179.0]; r10-10 xxxxxxxxxxxxxxxx [180.0]; r11-11 xxxxxxxxxxxxxxxx [181.0]; r12-12 xxxxxxxxxxxxxxxx [182.0]; r13-13 xxxxxxxxxxxxxxxx [183.0]; r14-14 xxxxxxxxxxxxxxxx [184.0]; r15-15 xxxxxxxxxxxxxxxx [185.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [145.0]; r1-1 xxxxxxxxxxxxxxxx [146.0]; r2-2 xxxxxxxxxxxxxxxx [147.0]; r3-3 xxxxxxxxxxxxxxxx [148.0]; r4-4 xxxxxxxxxxxxxxxx [149.0]; r5-5 xxxxxxxxxxxxxxxx [150.0]; r6-6 xxxxxxxxxxxxxxxx [151.0]; r7-7 xxxxxxxxxxxxxxxx [152.0]; r8-8 xxxxxxxxxxxxxxxx [153.0]; r9-9 xxxxxxxxxxxxxxxx [154.0]; r10-10 xxxxxxxxxxxxxxxx [155.0]; r11-11 xxxxxxxxxxxxxxxx [156.0]; r12-12 xxxxxxxxxxxxxxxx [157.0]; r13-13 xxxxxxxxxxxxxxxx [158.0]; r14-14 xxxxxxxxxxxxxxxx [159.0]; r15-15 xxxxxxxxxxxxxxxx [160.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [161.0]; r1-1 xxxxxxxxxxxxxxxx [162.0]; r2-2 xxxxxxxxxxxxxxxx [163.0]; r3-3 xxxxxxxxxxxxxxxx [164.0]; r4-4 xxxxxxxxxxxxxxxx [165.0]; r5-5 xxxxxxxxxxxxxxxx [166.0]; r6-6 xxxxxxxxxxxxxxxx [167.0]; r7-7 xxxxxxxxxxxxxxxx [168.0]; r8-8 xxxxxxxxxxxxxxxx [169.0]; r9-9 xxxxxxxxxxxxxxxx [170.0]; r10-10 xxxxxxxxxxxxxxxx [171.0]; r11-11 xxxxxxxxxxxxxxxx [172.0]; r12-12 xxxxxxxxxxxxxxxx [173.0]; r13-13 xxxxxxxxxxxxxxxx [174.0]; r14-14 xxxxxxxxxxxxxxxx [175.0]; r15-15 xxxxxxxxxxxxxxxx [176.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [177.0]; r1-1 xxxxxxxxxxxxxxxx [178.0]; r2-2 xxxxxxxxxxxxxxxx [179.0]; r3-3 xxxxxxxxxxxxxxxx [180.0]; r4-4 xxxxxxxxxxxxxxxx [181.0]; r5-5 xxxxxxxxxxxxxxxx [182.0]; r6-6 xxxxxxxxxxxxxxxx [183.0]; r7-7 xxxxxxxxxxxxxxxx [184.0]; r8-8 xxxxxxxxxxxxxxxx [185.0]; r9-9 xxxxxxxxxxxxxxxx [186.0]; r10-10 xxxxxxxxxxxxxxxx [187.0]; r11-11 xxxxxxxxxxxxxxxx [188.0]; r12-12 xxxxxxxxxxxxxxxx [189.0]; r13-13 xxxxxxxxxxxxxxxx [190.0]; r14-14 xxxxxxxxxxxxxxxx [191.0]; r15-15 xxxxxxxxxxxxxxxx [192.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [193.0]; r1-1 xxxxxxxxxxxxxxxx [194.0]; r2-2 xxxxxxxxxxxxxxxx [195.0]; r3-3 xxxxxxxxxxxxxxxx [196.0]; r4-4 xxxxxxxxxxxxxxxx [197.0]; r5-5 xxxxxxxxxxxxxxxx [198.0]; r6-6 xxxxxxxxxxxxxxxx [199.0]; r7-7 xxxxxxxxxxxxxxxx [200.0]; r8-8 xxxxxxxxxxxxxxxx [1.0]; r9-9 xxxxxxxxxxxxxxxx [2.0]; r10-10 xxxxxxxxxxxxxxxx [3.0]; r11-11 xxxxxxxxxxxxxxxx [4.0]; r12-12 xxxxxxxxxxxxxxxx [5.0]; r13-13 xxxxxxxxxxxxxxxx [6.0]; r14-14 xxxxxxxxxxxxxxxx [7.0]; r15-15 xxxxxxxxxxxxxxxx [8.0]"
+     ]
+    ]
+   },
+   "tilize_reduce_left": {
+    "done": [],
+    "message": "ERROR: NonContractualBehavior: tensix_unpacr: src_a start_row=15 burst_rows=4 may span 16-row set boundary and drop writes"
+   },
+   "tilize_reduce_width": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [193.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [194.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [195.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [196.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [122.0]; r1-1 xxxxxxxxxxxxxxxx [123.0]; r2-2 xxxxxxxxxxxxxxxx [124.0]; r3-3 xxxxxxxxxxxxxxxx [125.0]; r4-4 xxxxxxxxxxxxxxxx [126.0]; r5-5 xxxxxxxxxxxxxxxx [127.0]; r6-6 xxxxxxxxxxxxxxxx [128.0]; r7-7 xxxxxxxxxxxxxxxx [129.0]; r8-8 xxxxxxxxxxxxxxxx [130.0]; r9-9 xxxxxxxxxxxxxxxx [131.0]; r10-10 xxxxxxxxxxxxxxxx [132.0]; r11-11 xxxxxxxxxxxxxxxx [133.0]; r12-12 xxxxxxxxxxxxxxxx [134.0]; r13-13 xxxxxxxxxxxxxxxx [135.0]; r14-14 xxxxxxxxxxxxxxxx [136.0]; r15-15 xxxxxxxxxxxxxxxx [137.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [138.0]; r1-1 xxxxxxxxxxxxxxxx [139.0]; r2-2 xxxxxxxxxxxxxxxx [140.0]; r3-3 xxxxxxxxxxxxxxxx [141.0]; r4-4 xxxxxxxxxxxxxxxx [142.0]; r5-5 xxxxxxxxxxxxxxxx [143.0]; r6-6 xxxxxxxxxxxxxxxx [144.0]; r7-7 xxxxxxxxxxxxxxxx [145.0]; r8-8 xxxxxxxxxxxxxxxx [146.0]; r9-9 xxxxxxxxxxxxxxxx [147.0]; r10-10 xxxxxxxxxxxxxxxx [148.0]; r11-11 xxxxxxxxxxxxxxxx [149.0]; r12-12 xxxxxxxxxxxxxxxx [150.0]; r13-13 xxxxxxxxxxxxxxxx [151.0]; r14-14 xxxxxxxxxxxxxxxx [152.0]; r15-15 xxxxxxxxxxxxxxxx [153.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [154.0]; r1-1 xxxxxxxxxxxxxxxx [155.0]; r2-2 xxxxxxxxxxxxxxxx [156.0]; r3-3 xxxxxxxxxxxxxxxx [157.0]; r4-4 xxxxxxxxxxxxxxxx [158.0]; r5-5 xxxxxxxxxxxxxxxx [159.0]; r6-6 xxxxxxxxxxxxxxxx [160.0]; r7-7 xxxxxxxxxxxxxxxx [161.0]; r8-8 xxxxxxxxxxxxxxxx [162.0]; r9-9 xxxxxxxxxxxxxxxx [163.0]; r10-10 xxxxxxxxxxxxxxxx [164.0]; r11-11 xxxxxxxxxxxxxxxx [165.0]; r12-12 xxxxxxxxxxxxxxxx [166.0]; r13-13 xxxxxxxxxxxxxxxx [167.0]; r14-14 xxxxxxxxxxxxxxxx [168.0]; r15-15 xxxxxxxxxxxxxxxx [169.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [170.0]; r1-1 xxxxxxxxxxxxxxxx [171.0]; r2-2 xxxxxxxxxxxxxxxx [172.0]; r3-3 xxxxxxxxxxxxxxxx [173.0]; r4-4 xxxxxxxxxxxxxxxx [174.0]; r5-5 xxxxxxxxxxxxxxxx [175.0]; r6-6 xxxxxxxxxxxxxxxx [176.0]; r7-7 xxxxxxxxxxxxxxxx [177.0]; r8-8 xxxxxxxxxxxxxxxx [178.0]; r9-9 xxxxxxxxxxxxxxxx [179.0]; r10-10 xxxxxxxxxxxxxxxx [180.0]; r11-11 xxxxxxxxxxxxxxxx [181.0]; r12-12 xxxxxxxxxxxxxxxx [182.0]; r13-13 xxxxxxxxxxxxxxxx [183.0]; r14-14 xxxxxxxxxxxxxxxx [184.0]; r15-15 xxxxxxxxxxxxxxxx [185.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [145.0]; r1-1 xxxxxxxxxxxxxxxx [146.0]; r2-2 xxxxxxxxxxxxxxxx [147.0]; r3-3 xxxxxxxxxxxxxxxx [148.0]; r4-4 xxxxxxxxxxxxxxxx [149.0]; r5-5 xxxxxxxxxxxxxxxx [150.0]; r6-6 xxxxxxxxxxxxxxxx [151.0]; r7-7 xxxxxxxxxxxxxxxx [152.0]; r8-8 xxxxxxxxxxxxxxxx [153.0]; r9-9 xxxxxxxxxxxxxxxx [154.0]; r10-10 xxxxxxxxxxxxxxxx [155.0]; r11-11 xxxxxxxxxxxxxxxx [156.0]; r12-12 xxxxxxxxxxxxxxxx [157.0]; r13-13 xxxxxxxxxxxxxxxx [158.0]; r14-14 xxxxxxxxxxxxxxxx [159.0]; r15-15 xxxxxxxxxxxxxxxx [160.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [161.0]; r1-1 xxxxxxxxxxxxxxxx [162.0]; r2-2 xxxxxxxxxxxxxxxx [163.0]; r3-3 xxxxxxxxxxxxxxxx [164.0]; r4-4 xxxxxxxxxxxxxxxx [165.0]; r5-5 xxxxxxxxxxxxxxxx [166.0]; r6-6 xxxxxxxxxxxxxxxx [167.0]; r7-7 xxxxxxxxxxxxxxxx [168.0]; r8-8 xxxxxxxxxxxxxxxx [169.0]; r9-9 xxxxxxxxxxxxxxxx [170.0]; r10-10 xxxxxxxxxxxxxxxx [171.0]; r11-11 xxxxxxxxxxxxxxxx [172.0]; r12-12 xxxxxxxxxxxxxxxx [173.0]; r13-13 xxxxxxxxxxxxxxxx [174.0]; r14-14 xxxxxxxxxxxxxxxx [175.0]; r15-15 xxxxxxxxxxxxxxxx [176.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [177.0]; r1-1 xxxxxxxxxxxxxxxx [178.0]; r2-2 xxxxxxxxxxxxxxxx [179.0]; r3-3 xxxxxxxxxxxxxxxx [180.0]; r4-4 xxxxxxxxxxxxxxxx [181.0]; r5-5 xxxxxxxxxxxxxxxx [182.0]; r6-6 xxxxxxxxxxxxxxxx [183.0]; r7-7 xxxxxxxxxxxxxxxx [184.0]; r8-8 xxxxxxxxxxxxxxxx [185.0]; r9-9 xxxxxxxxxxxxxxxx [186.0]; r10-10 xxxxxxxxxxxxxxxx [187.0]; r11-11 xxxxxxxxxxxxxxxx [188.0]; r12-12 xxxxxxxxxxxxxxxx [189.0]; r13-13 xxxxxxxxxxxxxxxx [190.0]; r14-14 xxxxxxxxxxxxxxxx [191.0]; r15-15 xxxxxxxxxxxxxxxx [192.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [193.0]; r1-1 xxxxxxxxxxxxxxxx [194.0]; r2-2 xxxxxxxxxxxxxxxx [195.0]; r3-3 xxxxxxxxxxxxxxxx [196.0]; r4-4 xxxxxxxxxxxxxxxx [197.0]; r5-5 xxxxxxxxxxxxxxxx [198.0]; r6-6 xxxxxxxxxxxxxxxx [199.0]; r7-7 xxxxxxxxxxxxxxxx [200.0]; r8-8 xxxxxxxxxxxxxxxx [1.0]; r9-9 xxxxxxxxxxxxxxxx [2.0]; r10-10 xxxxxxxxxxxxxxxx [3.0]; r11-11 xxxxxxxxxxxxxxxx [4.0]; r12-12 xxxxxxxxxxxxxxxx [5.0]; r13-13 xxxxxxxxxxxxxxxx [6.0]; r14-14 xxxxxxxxxxxxxxxx [7.0]; r15-15 xxxxxxxxxxxxxxxx [8.0]"
+     ]
+    ]
+   },
+   "tilize_reduce_without_init": {
+    "done": [],
+    "message": "ERROR: UndefinedBehavior: tensix_execute_inst: opcode=0x0"
+   },
+   "tilize_reduce_open_at_end": {
+    "done": [
+     true,
+     true,
+     true
+    ],
+    "tiles_of_every_launch": [
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [197.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [198.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ],
+     [
+      "r0-0 xxxxxxxxxxxxxxxx [199.0]; r1-15 ................ [0.0]",
+      "r0-0 xxxxxxxxxxxxxxxx [200.0]; r1-15 ................ [0.0]",
+      "r0-15 ................ [0.0]",
+      "r0-15 ................ [0.0]"
+     ]
+    ]
+   }
+  }
+ }
+}

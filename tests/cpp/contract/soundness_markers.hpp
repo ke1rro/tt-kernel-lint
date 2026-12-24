@@ -34,6 +34,8 @@ struct OperationShape {
     unsigned unit{0};
     bool needs_uninit{false};
     llvm::ArrayRef<FieldShape> parameters;
+    /** Whether a kernel may end before the operation is uninitialized. */
+    bool may_stay_open{false};
 };
 
 /** The four execution units with a few of their operands. */

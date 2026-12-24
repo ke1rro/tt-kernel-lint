@@ -304,8 +304,9 @@ class Collector {
     }
 
     void AddWord(const Instruction& site, const InstructionWord word) {
-        constexpr auto kTouchesSfpu{
-            [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuConfig; }};
+        constexpr auto kTouchesSfpu{[](const HardwareEffect& effect) {
+            return effect.space == StateSpace::kSfpuConfig || effect.space == StateSpace::kAddressMode;
+        }};
         const bool is_recorded{IsRecording()};
         llvm::SmallVector<HardwareEffect, 4> effects;
         static_cast<void>(AppendInstructionEffects(word, architecture_, effects));
@@ -317,7 +318,9 @@ class Collector {
                 effect.value = first_register_.Value();
             }
         }
-        const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
+        const bool has_alternatives{
+            llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front()) &&
+            effects.front().is_certain};
         for (const auto& effect : effects) {
             const auto first{result_.accesses.size()};
             Add(site, effect, std::nullopt, effect.is_certain);
@@ -437,6 +440,17 @@ class Collector {
             Add(call, {StateSpace::kSfpuData, AccessKind::kWrite, std::nullopt, 0, std::nullopt});
             AddCompilerRecording(call);
         }
+        if (name == "sfpload" || name == "sfpstore") {
+            AddAddressModeRead(call, argument(call.arg_size() - 1));
+        }
+    }
+
+    void AddAddressModeRead(const llvm::CallBase& call, const std::optional<std::uint32_t> field) {
+        const std::uint32_t first{architecture_ == Architecture::kWormhole ? 4U : 0U};
+        Add(call,
+            {StateSpace::kAddressMode, AccessKind::kRead, field ? std::optional{first + *field} : std::nullopt, 0},
+            std::nullopt,
+            field.has_value());
     }
 
     void AddCompilerRecording(const llvm::CallBase& call) {

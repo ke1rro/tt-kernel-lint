@@ -113,6 +113,7 @@ using OpenScope = std::optional<unsigned>;
 class Generator {
     Random random_;
     Features features_;
+    bool with_data_registers_;
     llvm::Module& module_;
     llvm::Function& function_;
     MarkerFactory markers_;
@@ -473,7 +474,45 @@ class Generator {
 
     unsigned AnyConstantRegister() { return 11 + random_.Below(random_.Chance(60) ? 2 : 4); }
 
+    unsigned AnyDataRegister() { return random_.Below(random_.Chance(75) ? 2 : 8); }
+
+    unsigned AnySource() {
+        constexpr unsigned kZero{9};
+        const auto style{random_.Below(100)};
+        if (style < 40) {
+            return AnyDataRegister();
+        }
+        return style < 80 ? kZero : AnyConstantRegister();
+    }
+
+    std::uint32_t LoadDataRegister(const unsigned target) {
+        constexpr std::array<std::uint32_t, 6> kLoads{
+            0x70000000, 0x70000000, 0x700e0000, 0x71000000, 0x71020000, 0x71080000};
+        return random_.From(kLoads) | (target << 20U);
+    }
+
+    std::uint32_t DataWord() {
+        constexpr std::uint32_t kStore{0x72000000};
+        constexpr std::uint32_t kMove{0x7c000000};
+        constexpr std::uint32_t kMultiplyAdd{0x84000000};
+        const auto style{random_.Below(100)};
+        if (style < 40) {
+            return LoadDataRegister(AnyDataRegister());
+        }
+        if (style < 60) {
+            return kStore | (AnyDataRegister() << 20U);
+        }
+        if (style < 70) {
+            return kMove | (AnyDataRegister() << 8U) | (AnyDataRegister() << 4U);
+        }
+        return (kMultiplyAdd + (random_.Below(3) << 24U)) | (AnySource() << 16U) | (AnySource() << 12U) |
+               (AnySource() << 8U) | (AnyDataRegister() << 4U);
+    }
+
     std::uint32_t SfpuWord() {
+        if (with_data_registers_ && random_.Chance(50)) {
+            return DataWord();
+        }
         constexpr std::array<std::uint32_t, 13> kTargets{0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13, 14};
         constexpr std::uint32_t kLoadMacro{0x93000000};
         constexpr std::uint32_t kConfigure{0x91000000};
@@ -588,7 +627,29 @@ class Generator {
             kNumberWidth, random_.Chance(60) ? kLoops : kMasked | (random_.Below(3) << 16U) | random_.Below(4)));
     }
 
+    void CompiledCode() {
+        constexpr llvm::StringLiteral kResult{"vector_result"};
+        auto* const pointer{builder_.getPtrTy()};
+        auto* const result{module_.getOrInsertGlobal(kResult, builder_.getInt32Ty())};
+        auto* const callee{llvm::cast<llvm::Function>(
+            module_
+                .getOrInsertFunction(
+                    "__builtin_rvtt_sfpload", llvm::FunctionType::get(builder_.getVoidTy(), {pointer}, false))
+                .getCallee())};
+        const auto returns{llvm::Attribute::getWithStructRetType(module_.getContext(), builder_.getInt32Ty())};
+        callee->setDoesNotThrow();
+        if (!callee->hasStructRetAttr()) {
+            callee->addParamAttr(0, returns);
+        }
+        builder_.CreateCall(callee, {result})->addParamAttr(0, returns);
+    }
+
     void RegisterAccess() {
+        constexpr unsigned kCompiledShare{6};
+        if (with_data_registers_ && random_.Chance(kCompiledShare)) {
+            CompiledCode();
+            return;
+        }
         const auto style{random_.Below(100)};
         if (style < 50) {
             Issue(Constant(kNumberWidth, SfpuWord()));
@@ -630,6 +691,10 @@ class Generator {
         const unsigned owner{1 + random_.Below(2)};
         Mark(markers_.ForScope("OperationEnter", owner));
         scopes_.emplace_back(owner);
+        if (with_data_registers_ && random_.Chance(50)) {
+            constexpr std::uint32_t kLoadFirst{0x70000000};
+            Issue(Constant(kNumberWidth, kLoadFirst));
+        }
         Statements(depth, 1 + random_.Below(5));
         CloseScope(owner);
         scopes_.pop_back();
@@ -1035,9 +1100,10 @@ class Generator {
     }
 
 public:
-    Generator(llvm::Function& function, const std::uint64_t seed) :
+    Generator(llvm::Function& function, const std::uint64_t seed, const bool with_data_registers) :
         random_(seed),
         features_(ChooseFeatures(random_)),
+        with_data_registers_(with_data_registers),
         module_(*function.getParent()),
         function_(function),
         markers_(module_),
@@ -1130,7 +1196,7 @@ void Optimize(llvm::Module& module, const llvm::StringRef passes) {
 
 }  // namespace
 
-GeneratedCase Generate(const std::uint64_t seed) {
+GeneratedCase Generate(const std::uint64_t seed, const bool with_data_registers) {
     GeneratedCase result;
     result.context = std::make_unique<llvm::LLVMContext>();
     result.module = std::make_unique<llvm::Module>("generated", *result.context);
@@ -1140,7 +1206,7 @@ GeneratedCase Generate(const std::uint64_t seed) {
     auto* const type{llvm::FunctionType::get(llvm::Type::getVoidTy(*result.context), {number, number}, false)};
     result.function = llvm::Function::Create(type, llvm::GlobalValue::ExternalLinkage, "kernel", *result.module);
     result.function->setDoesNotThrow();
-    Generator generator{*result.function, seed};
+    Generator generator{*result.function, seed, with_data_registers};
     generator.Run();
     result.solver = generator.ChooseSettings();
     result.passes = generator.ChoosePasses();

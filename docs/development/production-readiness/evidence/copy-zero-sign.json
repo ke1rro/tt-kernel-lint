@@ -1,0 +1,64 @@
+{
+ "program": "tests/contract/kernels/copy_zero_sign.cpp with the edits of tests/contract/kernels/cases.json",
+ "input": "every element -0.0, Float16_b. The kernel produces one output tile; the second listed word is memory that it does not write.",
+ "results": {
+  "wormhole_simulator": {
+   "copy_zero_sign": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_zero_sign_lost": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x0",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_zero_sign_kept": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "copy_zero_sign": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_zero_sign_lost": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x0",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_zero_sign_kept": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

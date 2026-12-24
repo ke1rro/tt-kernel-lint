@@ -37,6 +37,35 @@ statements:
         window_drop<DestSection>(0)
       - >-
         dest_released()
+  - header: cmath_common.h
+    function: _configure_src_zero_flag_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(disable))
+  - header: cmath_common.h
+    function: _configure_default_zero_flag_state_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt)))
+  # A copy keeps -0.0, except from the two 8-bit floating-point formats, whose encodings share the low four bits. See
+  # _configure_copy_zero_flag_state_. A copy that unpacks straight to the destination register does not use the flag.
+  - header: api/compute/tile_move_copy.h
+    function: copy_tile
+    hooks:
+      - >-
+        MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
+        execute<OperationFpuEltwiseUnaryDatacopy>(
+        StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+  - header: api/compute/tile_move_copy.h
+    function: copy_block
+    hooks:
+      - >-
+        MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
+        execute<OperationFpuEltwiseUnaryDatacopy>(
+        StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
   - header: llk_pack_common.h
     function: _llk_pack_reduce_mask_config_
     hooks:
@@ -118,7 +147,7 @@ statements:
       - >-
         window_use<DestSection>(0, tile_index)
       - >-
-        window_use<WritableTiles>(output, output_tile_index)
+        window_use<WritableTiles>(output, out_of_order_output ? output_tile_index : next_pack_position(output, 1))
   - header: llk_pack_tile_api.h
     function: llk_matmul_pack
     hooks:
@@ -127,7 +156,7 @@ statements:
       - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
-        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : ntiles)
+        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : next_pack_position(output, ntiles) + ntiles)
   - header: llk_pack_rows_api.h
     function: llk_pack_rows
     hooks:
@@ -164,6 +193,8 @@ statements:
     hooks:
       - >-
         window_close<WritableTiles>(operand, num_tiles)
+      - >-
+        pack_position_restarts(operand)
   - header: llk_unpack_A_api.h
     function: llk_unpack_A
     hooks:
@@ -437,6 +468,9 @@ fields:
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
       - {name: ALU_ACC_CTRL_INT8_math_enabled}
+  - field: Fpu::KeepsZeroSign
+    registers:
+      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
   - field: Pack::InputFormat
     registers:
       - {name: THCON_SEC0_REG1_In_data_format}
@@ -574,9 +608,6 @@ independent:
     architectures: [wormhole]
     registers:
       - {name: ADDR_MOD_SET_Base, mask: 0xffffffff}
-  - reason: Each FPU operation sets the flag that it needs. See the comment on the flag in cmath_common.h.
-    registers:
-      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
   - reason: The kernel chooses these modes. No operation requires one of them.
     registers:
       - {name: STACC_RELU_ApplyRelu}
@@ -713,6 +744,32 @@ repairs:
           SAN_HOOK(unsupported());
     repaired: |-
       llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+  - header: sanitizer/operation.h
+    reason: The published model has no field for the flag that decides whether the math unit keeps -0.0.
+    count: 1
+    published: |-
+      struct Format : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Fpu>,
+              /* Fields */
+              Format>;
+    repaired: |-
+      struct Format : Field<std::uint32_t>
+          {
+          };
+
+          struct KeepsZeroSign : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Fpu>,
+              /* Fields */
+              Format,
+              KeepsZeroSign>;
   - header: sanitizer/operation.h
     reason: The published model has no field for the datums that the packer replaces by zero.
     count: 1

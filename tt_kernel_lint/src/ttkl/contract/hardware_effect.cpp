@@ -62,6 +62,8 @@ struct Operands {
     NibbleSet implicit_reads{kNoNibble};
     /** Modes in which only LReg[0] to LReg[3] of `implicit_reads` are read. */
     NibbleSet short_lookup_modes{kNoNibble};
+    /** Whether the instruction moves the Dst counter by an address mode. */
+    bool uses_address_mode{false};
 };
 
 constexpr Operands kControl{.result_modes = kNoNibble};
@@ -82,9 +84,14 @@ constexpr Operands kMove{.sources = kSourceC, .source_c_modes = 0x00ff};
 constexpr Operands kRound{.sources = kSourceB | kSourceC, .source_b_modes = 0x0030};
 constexpr Operands kBitwise{.sources = kSourceB | kSourceC, .source_b_modes = 0xaaaa, .merge_modes = kEvenModes};
 constexpr Operands kReciprocal{.sources = kSourceB | kSourceC, .source_b_modes = 0x0002};
-constexpr Operands kLoad{.destination_shift = 20};
+constexpr Operands kLoadImmediate{.destination_shift = 20};
+constexpr Operands kLoad{.destination_shift = 20, .uses_address_mode = true};
 constexpr Operands kStore{
-    .sources = kSourceDestination, .destination_shift = 20, .merge_modes = kEveryNibble, .result_modes = kNoNibble};
+    .sources = kSourceDestination,
+    .destination_shift = 20,
+    .merge_modes = kEveryNibble,
+    .result_modes = kNoNibble,
+    .uses_address_mode = true};
 constexpr Operands kLookup{.destination_shift = 20, .implicit_reads = 0x000f};
 constexpr Operands kWideLookup{.implicit_reads = 0x007f, .short_lookup_modes = 0x0400};
 
@@ -177,7 +184,7 @@ constexpr auto kInstructions = std::to_array<Instruction>({
     {0x67, "STOREREG", Effect::kStoreRegister},
     {0x68, "LOADREG"},
     {0x70, "SFPLOAD", Effect::kSfpu, kLoad},
-    {0x71, "SFPLOADI", Effect::kSfpu, kLoad},
+    {0x71, "SFPLOADI", Effect::kSfpu, kLoadImmediate},
     {0x72, "SFPSTORE", Effect::kSfpu, kStore},
     {0x73, "SFPLUT", Effect::kSfpu, kLookup},
     {0x74, "SFPMULI", Effect::kSfpu, kInPlace},
@@ -269,12 +276,30 @@ struct ConfigurationLayout {
     std::uint32_t thread_words;
     std::uint32_t thcon_base;
     std::uint32_t global_base;
+    std::uint32_t address_modes;
+    unsigned address_mode_shift;
+    std::uint32_t address_mode_mask;
+    std::uint32_t first_sfpu_address_mode;
 };
 
 constexpr ConfigurationLayout kWormholeLayout{
-    .bank_words = 188, .thread_words = 57, .thcon_base = 52, .global_base = 152};
+    .bank_words = 188,
+    .thread_words = 57,
+    .thcon_base = 52,
+    .global_base = 152,
+    .address_modes = 23,
+    .address_mode_shift = 14,
+    .address_mode_mask = 3,
+    .first_sfpu_address_mode = 4};
 constexpr ConfigurationLayout kBlackholeLayout{
-    .bank_words = 224, .thread_words = 68, .thcon_base = 64, .global_base = 180};
+    .bank_words = 224,
+    .thread_words = 68,
+    .thcon_base = 64,
+    .global_base = 180,
+    .address_modes = 28,
+    .address_mode_shift = 13,
+    .address_mode_mask = 7,
+    .first_sfpu_address_mode = 0};
 
 constexpr std::uint32_t kStateResetWord{4};
 constexpr std::uint32_t kBankSelectWord{0};
@@ -284,6 +309,8 @@ constexpr std::uint32_t kReplaySlots{32};
 constexpr std::uint32_t kFirstByteOpcode{0xb3};
 constexpr std::uint32_t kFirstTemplateDestination{12};
 constexpr std::uint32_t kDataRegisterCount{8};
+constexpr std::uint32_t kAddressModes{8};
+constexpr std::uint32_t kDstMovement{0x1fff};
 constexpr NibbleSet kExecutedDestinations{0x0fff};
 constexpr std::uint32_t kFirstSequence{4};
 constexpr std::uint32_t kMacroOptions{8};
@@ -363,6 +390,24 @@ class Decoder {
         if (!address || *address == kBankSelectWord) {
             AppendAccess(StateSpace::kConfig, AccessKind::kWrite);
         }
+        if (!address || (*address >= layout_.address_modes && *address - layout_.address_modes < kAddressModes)) {
+            effects_.push_back(
+                {.space = StateSpace::kAddressMode,
+                 .access = AccessKind::kWrite,
+                 .address = address ? std::optional{*address - layout_.address_modes} : std::nullopt,
+                 .mask = kDstMovement,
+                 .value = word_.Field(0, kDstMovement),
+                 .is_certain = address.has_value()});
+        }
+    }
+
+    void AppendAddressModeRead(const bool is_executed) {
+        const auto field{word_.Field(layout_.address_mode_shift, layout_.address_mode_mask)};
+        AppendAccess(
+            StateSpace::kAddressMode,
+            AccessKind::kRead,
+            field ? std::optional{layout_.first_sfpu_address_mode + *field} : std::nullopt);
+        effects_.back().is_certain = is_executed && field.has_value();
     }
 
     void AppendStreamConfig() {
@@ -524,6 +569,10 @@ class Decoder {
         if (!IsTemplate(operands)) {
             AppendDataOperands(operands);
         }
+        if (operands.uses_address_mode) {
+            const auto destinations{PossibleNibbles(operands.destination_shift)};
+            AppendAddressModeRead((destinations & ~kExecutedDestinations) == 0);
+        }
     }
 
     void AppendSfpuMove() {
@@ -599,6 +648,7 @@ class Decoder {
         const auto high{word_.Field(0, 1)};
         AppendAccess(
             StateSpace::kSfpuData, AccessKind::kWrite, low && high ? std::optional{*low | (*high << 2)} : std::nullopt);
+        AppendAddressModeRead(true);
     }
 
 public:
