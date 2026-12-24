@@ -306,6 +306,32 @@ TEST(Conditions, AreForgottenWherePathsMeet) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(Conditions, AreRememberedInTheFirstIteration) {
+    Kernel kernel{R"(
+        br label %loop
+      loop:
+        %i = phi i32 [ 0, %0 ], [ %next, %use ]
+        %is_last = icmp eq i32 %i, 3
+        %buffer = select i1 %is_last, i32 0, i32 1
+        br i1 %is_last, label %last, label %other
+      last:
+        call void @WindowOpen.1(i32 0, i32 1)
+        br label %use
+      other:
+        call void @WindowOpen.1(i32 1, i32 1)
+        br label %use
+      use:
+        call void @WindowUse.1(i32 %buffer, i32 0)
+        call void @WindowDrop.1(i32 %buffer)
+        %next = add i32 %i, 1
+        br i1 %is_last, label %done, label %loop
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"satisfied"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(Numbers, KeepCountsThatDoNotFitTheOtherOperand) {
     Kernel kernel{R"(
         %narrow = trunc i32 %a to i8

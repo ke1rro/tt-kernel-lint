@@ -438,13 +438,21 @@ class Solver {
         }
     }
 
+    static void Remember(const llvm::ICmpInst& compare, const bool outcome, PathFacts& facts) {
+        const auto [key, polarity]{Normalize(compare)};
+        facts.conditions[key] = outcome == polarity;
+    }
+
     bool Assume(const Value* const condition, const bool outcome, Partition& partition) const {
+        const auto* const compare{llvm::dyn_cast<llvm::ICmpInst>(condition)};
         if (const auto known{Decide(condition, partition.facts)}) {
+            if (compare != nullptr && *known == outcome) {
+                Remember(*compare, outcome, partition.facts);
+            }
             return *known == outcome;
         }
-        if (const auto* const compare{llvm::dyn_cast<llvm::ICmpInst>(condition)}) {
-            const auto [key, polarity]{Normalize(*compare)};
-            partition.facts.conditions[key] = outcome == polarity;
+        if (compare != nullptr) {
+            Remember(*compare, outcome, partition.facts);
             const bool equal{
                 (compare->getPredicate() == CmpInst::ICMP_EQ && outcome) ||
                 (compare->getPredicate() == CmpInst::ICMP_NE && !outcome)};
@@ -613,8 +621,17 @@ class Solver {
 
     [[nodiscard]] std::vector<std::string> DescribePath(const PathFacts& facts) const {
         std::vector<std::string> result;
+        const auto is_number{[&](const Value* const value) {
+            const auto position{facts.values.find(value)};
+            return llvm::isa<llvm::Constant>(value) ||
+                   (position != facts.values.end() && position->second.kind == Kind::kConstant);
+        }};
         for (const auto& [key, outcome] : facts.conditions) {
             const auto& [predicate, left, right]{key};
+            const auto shown{outcome ? predicate : CmpInst::getInversePredicate(predicate)};
+            if (shown != CmpInst::ICMP_EQ && is_number(left) && is_number(right)) {
+                continue;
+            }
             const auto name{[](const Value* const value) -> std::string {
                 if (const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(value)}) {
                     return std::to_string(number->getSExtValue());
@@ -622,7 +639,6 @@ class Solver {
                 const auto* const instruction{llvm::dyn_cast<Instruction>(value)};
                 return instruction != nullptr ? "value@" + Describe(instruction->getDebugLoc()) : "value";
             }};
-            const auto shown{outcome ? predicate : CmpInst::getInversePredicate(predicate)};
             const auto describe{[&](const Value* const first, const auto relation, const Value* const second) {
                 return name(first) + " " + CmpInst::getPredicateName(relation).str() + " " + name(second);
             }};
