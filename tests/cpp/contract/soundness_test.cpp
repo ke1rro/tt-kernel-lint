@@ -98,6 +98,23 @@ public:
     }
 };
 
+TEST(LastIteration, CoversTheWholeWindow) {
+    Kernel kernel{R"(
+        call void @WindowOpen.1(i32 0, i32 %a)
+        br label %loop
+      loop:
+        %i = phi i32 [ 0, %0 ], [ %next, %loop ]
+        %next = add i32 %i, 1
+        call void @WindowCover.1(i32 0, i32 %next)
+        %more = icmp ne i32 %next, %a
+        br i1 %more, label %loop, label %done
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowCover"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(LastIteration, UsesTheItemAfterTheWindow) {
     Kernel kernel{R"(
         call void @WindowOpen.1(i32 0, i32 %a)

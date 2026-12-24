@@ -79,8 +79,11 @@ class ComparisonOracle {
 public:
     virtual ~ComparisonOracle() = default;
     [[nodiscard]] virtual Truth Less(AbstractValue left, AbstractValue right) const = 0;
-    /** True when `left` is a loop counter whose value in the last iteration is not less than `right`. */
-    [[nodiscard]] virtual bool ReachesInLastIteration(AbstractValue left, AbstractValue right) const = 0;
+    /**
+     * True when `number` is a loop counter whose value in the last iteration lies outside a window of `held` items.
+     * The hook decides whether it is an index or a count.
+     */
+    [[nodiscard]] virtual bool LeavesWindowInLastIteration(AbstractValue number, AbstractValue held) const = 0;
 };
 
 /** Value domain of the static analysis for the rules in rules.hpp. */
@@ -108,7 +111,7 @@ public:
             const auto actual{Load(slot)};
             const bool is_last{
                 clause == Clause::kWindow && truth == Truth::kUnknown &&
-                expected.kind == AbstractValue::Kind::kSymbol && oracle_.ReachesInLastIteration(expected, actual)};
+                expected.kind == AbstractValue::Kind::kSymbol && oracle_.LeavesWindowInLastIteration(expected, actual)};
             requirements_->push_back({clause, slot, truth, expected, actual, is_last});
         }
     }

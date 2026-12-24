@@ -178,6 +178,7 @@ public:
     [[nodiscard]] bool ReachesInLastIteration(
         const AbstractValue left,
         const AbstractValue right,
+        const CmpInst::Predicate relation,
         const Instruction& at,
         const Predicate& changes_window) const {
         if (!IsCurrentAt(left, at) || !IsCurrentAt(right, at)) {
@@ -201,8 +202,7 @@ public:
             return false;
         }
         const unsigned common{std::max(last->getType()->getIntegerBitWidth(), bound->getType()->getIntegerBitWidth())};
-        return evolution_.isKnownPredicateAt(
-            CmpInst::ICMP_UGE, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
+        return evolution_.isKnownPredicateAt(relation, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
     }
 };
 
@@ -216,7 +216,7 @@ bool IsTrustedExternal(const llvm::Function* const callee) {
 class SiteOracle final : public ComparisonOracle {
     const LoopNumbers& numbers_;
     const std::vector<Hook>& hooks_;
-    const Instruction& site_;
+    const Hook& hook_;
 
     [[nodiscard]] bool ChangesWindow(const llvm::Loop& loop) const {
         return llvm::any_of(hooks_, [&](const Hook& hook) {
@@ -232,14 +232,16 @@ class SiteOracle final : public ComparisonOracle {
     }
 
 public:
-    SiteOracle(const LoopNumbers& numbers, const std::vector<Hook>& hooks, const Instruction& site) :
-        numbers_(numbers), hooks_(hooks), site_(site) {}
+    SiteOracle(const LoopNumbers& numbers, const std::vector<Hook>& hooks, const Hook& hook) :
+        numbers_(numbers), hooks_(hooks), hook_(hook) {}
     [[nodiscard]] Truth Less(const AbstractValue left, const AbstractValue right) const override {
-        return numbers_.Less(left, right, site_);
+        return numbers_.Less(left, right, *hook_.site);
     }
-    [[nodiscard]] bool ReachesInLastIteration(const AbstractValue left, const AbstractValue right) const override {
+    [[nodiscard]] bool LeavesWindowInLastIteration(
+        const AbstractValue number, const AbstractValue held) const override {
+        const auto relation{hook_.kind == HookKind::kWindowCover ? CmpInst::ICMP_UGT : CmpInst::ICMP_UGE};
         return numbers_.ReachesInLastIteration(
-            left, right, site_, [&](const llvm::Loop& loop) { return ChangesWindow(loop); });
+            number, held, relation, *hook_.site, [&](const llvm::Loop& loop) { return ChangesWindow(loop); });
     }
 };
 
@@ -753,7 +755,7 @@ class Solver {
         }
         std::vector<Requirement> requirements;
         const auto before{recording_ ? std::optional{partition} : std::nullopt};
-        const SiteOracle oracle{numbers_, result_.hooks, *hook.site};
+        const SiteOracle oracle{numbers_, result_.hooks, hook};
         ApplyHook(hook, values, oracle, partition.property, recording_ ? &requirements : nullptr);
         if (recording_) {
             Record(hook, *before, requirements);
