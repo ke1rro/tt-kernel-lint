@@ -9,6 +9,7 @@
 #include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Module.h"
 #include "llvm/Support/Error.h"
+#include "llvm/Transforms/Utils/Local.h"
 
 #include "soundness_checker.hpp"
 #include "soundness_markers.hpp"
@@ -112,6 +113,12 @@ public:
              body + "}\n")
                 .str())),
         function_(module_->getFunction("kernel")) {}
+
+    void FoldConstantBranches() {
+        for (auto& block : *function_) {
+            llvm::ConstantFoldTerminator(&block);
+        }
+    }
 
     [[nodiscard]] Outcomes Verdicts(const llvm::StringRef hook, const SolverSettings& settings = {}) {
         Outcomes result;
@@ -425,6 +432,19 @@ TEST(AddressModes, AreNoViolationIfTheyMayNotBeUsed) {
     Kernel resting{Operation(1, MayUseRestingMode()) + kReturn.str()};
     EXPECT_EQ(resting.RegisterUses(), Outcomes{"satisfied"});
     EXPECT_EQ(resting.Contradictions(), Outcomes{});
+}
+
+TEST(AddressModes, AreNotLoadedByDeadCode) {
+    Kernel kernel{
+        Operation(2, ProgramMode(7, 1)) +
+        Operation(
+            1,
+            "br i1 false, label %dead, label %live\ndead:\n" + ProgramMode(7, 1) + "br label %live\nlive:\n" +
+                UseMode(7)) +
+        kReturn.str()};
+    kernel.FoldConstantBranches();
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(AddressModes, MayBeLoadedByAnOpaqueCall) {

@@ -5,7 +5,9 @@
 #include <string_view>
 #include <utility>
 
+#include "llvm/ADT/PostOrderIterator.h"
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringRef.h"
@@ -14,6 +16,7 @@
 #include "llvm/Analysis/ScalarEvolution.h"
 #include "llvm/Analysis/TargetLibraryInfo.h"
 #include "llvm/Analysis/ValueTracking.h"
+#include "llvm/IR/CFG.h"
 #include "llvm/IR/Dominators.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/IntrinsicInst.h"
@@ -527,7 +530,12 @@ public:
         layout_(function.getParent()->getDataLayout()), words_(function), architecture_(architecture) {}
 
     ThreadAccesses Run(const llvm::Function& function) {
+        const llvm::ReversePostOrderTraversal<const llvm::Function*> order{&function};
+        const llvm::SmallPtrSet<const llvm::BasicBlock*, 32> reachable{order.begin(), order.end()};
         for (const auto& block : function) {
+            if (!reachable.contains(&block)) {
+                continue;
+            }
             first_register_.Forget();
             for (const auto& instruction : block) {
                 if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&instruction)}) {
