@@ -305,7 +305,7 @@ std::string ExplainAssertion(const Finding& finding) {
 
 std::string DescribeAddressMode(const StringRef value, const std::string& phrase) {
     if (value == "unset") {
-        return "is not programmed";
+        return "still holds what the previous kernel left";
     }
     return value == "unknown" ? "may have been programmed by another operation since" : "holds " + phrase;
 }

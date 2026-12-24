@@ -19,7 +19,8 @@ RUNTIME_ARGUMENTS. The evidence for a thread is
   not guarded    a buffer is popped or pushed, but its counters are never checked
 
 RULES says which evidence proves that a mutant is invalid, and why, and which evidence
-in all threads proves that it is equivalent. "code" stands for any other program.
+in all threads proves that it is equivalent. "code" stands for any other program in
+which a run comes to the changed statement.
 
 The exit status is 1 if more than a tenth of the mutants does not compile, because such
 mutants say nothing about the tool, and 0 otherwise. It does not judge the answers.
@@ -397,7 +398,7 @@ def level(original, mutant):
 def is_proof(evidence, wanted):
     """Whether the evidence reaches the level that a rule asks for."""
     if wanted == "code":
-        return evidence != "same code"
+        return evidence not in ("same code", "not reached")
     if wanted == "not guarded":
         return evidence == wanted
     known = wanted and evidence in LEVELS

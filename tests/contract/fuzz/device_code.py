@@ -123,7 +123,7 @@ class Trace:
     holds (word, inputs, digest) for each instruction that unpacks, computes or packs,
     without the SFPU instructions that load constants, because an init has them, too.
     The digest stands for the configuration at that point. `waited` and `released` hold
-    the buffers whose tile counters were read and written.
+    the buffers whose tile counters were read and changed.
     """
 
     events: list = field(default_factory=list)
@@ -272,15 +272,22 @@ class Tensix:
         self.mark = 0
         self.state = {}
         self.half_registers = {}
+        self.tile_counters = {}
 
     def pass_mark(self, number):
         self.mark = number
         self.trace.events.append(("mark", number, dict(self.state)))
 
+    def release(self, buffer, register):
+        total = self.half_registers.get(2 * register, 0)
+        if total != self.tile_counters.get(buffer, 0):
+            self.trace.released.add(buffer)
+        self.tile_counters[buffer] = total
+
     def issue(self, word):
         operation = word >> 24
         if operation == OP_STOREREG and (word << 2) & 0xFFFFF in STREAM_OFFSETS:
-            self.trace.released.add(buffer_of_stream(word << 2))
+            self.release(buffer_of_stream(word << 2), word >> 18 & 0x3F)
         if operation == OP_MOP_CFG:
             self.mask_high = word & 0xFFFF
         elif operation == OP_MOP:

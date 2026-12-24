@@ -283,5 +283,39 @@
   "property": "configuration",
   "formats": {"16": [0, 4096], "17": [5, 2048], "18": [5, 2048], "19": [5, 2048]},
   "expected": ["satisfied"]
+ },
+ {
+  "kernel": "fill_without_init",
+  "issue": "K30",
+  "role": "math",
+  "property": "shared-registers",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "equal_constants",
+  "issue": "K17",
+  "role": "math",
+  "property": "shared-registers",
+  "expected": ["satisfied"],
+  "limit": {"class": "false positive", "finding": "owner:LReg[1"},
+  "reason": "The tool compares which operation loaded a constant, not its value. Both operations load equal constants."
+ },
+ {
+  "kernel": "reduce_after_uninit",
+  "issue": "K32",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "limit": {"class": "false positive", "finding": "execute OperationFpuReduce violated"},
+  "reason": "The tool reports a definite violation that the hardware does not confirm: the library asks for this order, but reduce_uninit has no code in the math thread. The pack thread needs the order."
+ },
+ {
+  "kernel": "reduce_uninit_after_init",
+  "issue": "K32",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "limit": {"class": "false positive", "finding": "uninit OperationFpuReduce violated"},
+  "reason": "The tool reports a definite violation that the hardware does not confirm: the library asks for this order, but reduce_uninit has no code in the math thread. The pack thread needs the order."
  }
 ]

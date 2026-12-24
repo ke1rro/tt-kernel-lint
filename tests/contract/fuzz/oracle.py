@@ -32,6 +32,7 @@ tt-contract-check.
 import collections
 import itertools
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -39,9 +40,10 @@ ROLES = ("unpack", "math", "pack")
 ARGUMENT_VALUES = (0, 1, 2, 3)
 DST_TILES = 8
 ONE = 0x3F800000
-UNUSED_ADDRESS_MODE = "0:0:0"
 EFFECTS = json.loads((Path(__file__).with_name("sfpu_effects.json")).read_text())
 WHOLE_TILE_WRITERS = {"fill_tile", "rand_tile"}
+MIXED = "whole and reduced"
+DST_OPERANDS = re.compile(r"[(,]\s*(\d+)(?=[,)])")
 FORMATS = {0: (5, 2048), 1: (5, 2048), 2: (6, 1088), 3: (6, 1088)}
 FORMATS |= {16: (5, 2048), 17: (6, 1088)}
 
@@ -392,7 +394,6 @@ class Machine:
                 different = True
                 arguments = isinstance(actual, tuple), isinstance(wanted, tuple)
                 equal = all(arguments) or any(arguments) and ONE in (actual, wanted)
-                equal = equal or (actual, wanted) == ("startup", UNUSED_ADDRESS_MODE)
                 self.report("math", "shared-registers", register, not equal)
         if name not in self.initialized and not different:
             for part in ("configuration", "shared-registers"):
@@ -400,8 +401,14 @@ class Machine:
         self.apply(name, "uses")
         self.overwrite_recorded_slots(name)
         self.use_dst(0)
+        operands = {
+            self.reduced.get((self.math_section, int(dst)))
+            for dst in DST_OPERANDS.findall(EFFECTS["calls"][name][2])
+        }
         if name in WHOLE_TILE_WRITERS:
             self.reduced[self.math_section, 0] = ""
+        elif any(operands) and len(operands - {None}) > 1:
+            self.reduced[self.math_section, 0] = MIXED
 
     def do_acquire(self):
         if self.math_owns:

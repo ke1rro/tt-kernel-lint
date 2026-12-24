@@ -509,7 +509,7 @@ TEST(AddressModes, MayRest) {
         EXPECT_EQ(kernel.RegisterUses(), Outcomes{expected.str()});
         EXPECT_EQ(kernel.Contradictions(), Outcomes{});
     }};
-    check("", "satisfied");
+    check("", "violated");
     check(Operation(2, ProgramMode(7, 0)), "satisfied");
     check(Operation(2, ProgramMode(7, 1)), "violated");
     check(Operation(2, ProgramMode(7, 1) + ProgramMode(7, 0)), "satisfied");
@@ -534,9 +534,12 @@ TEST(AddressModes, AreNoViolationIfTheyMayNotBeUsed) {
     Kernel foreign{Operation(2, ProgramMode(7, 1)) + Operation(1, MayUseRestingMode()) + kReturn.str()};
     EXPECT_EQ(foreign.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(foreign.Contradictions(), Outcomes{});
-    Kernel resting{Operation(1, MayUseRestingMode()) + kReturn.str()};
+    Kernel resting{Operation(2, ProgramMode(7, 0)) + Operation(1, MayUseRestingMode()) + kReturn.str()};
     EXPECT_EQ(resting.RegisterUses(), Outcomes{"satisfied"});
     EXPECT_EQ(resting.Contradictions(), Outcomes{});
+    Kernel unset{Operation(1, MayUseRestingMode()) + kReturn.str()};
+    EXPECT_EQ(unset.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(unset.Contradictions(), Outcomes{});
 }
 
 TEST(AddressModes, AreNotLoadedByDeadCode) {
@@ -916,7 +919,7 @@ TEST(MacroOperations, MayIssueAnythingIfAWordIsNotKnown) {
     constexpr unsigned kLoadRegister{0x7000c000};
     Kernel kernel{
         Operation(2, Issue(std::to_string(kLoadRegister))) + Operation(1, MayIssue(kStoreRegister)) + kReturn.str()};
-    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"undecided", "undecided"}));
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 

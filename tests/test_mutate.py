@@ -8,6 +8,7 @@ from pathlib import Path
 TESTS = Path(__file__).resolve().parent
 sys.path[:0] = [str(TESTS / "contract/fuzz"), str(TESTS / "contract")]
 
+import device_code  # noqa: E402
 import mutate  # noqa: E402
 
 KERNEL = """void kernel_main() {
@@ -45,6 +46,22 @@ class MutationTests(unittest.TestCase):
                 with self.subTest(rule=name):
                     self.assertEqual(text.count("("), text.count(")"))
                     self.assertEqual(text.count("{"), text.count("}"))
+
+    def test_proves_nothing_with_a_statement_that_no_run_reaches(self):
+        self.assertTrue(mutate.is_proof("same trace", "code"))
+        self.assertFalse(mutate.is_proof("not reached", "code"))
+        self.assertFalse(mutate.is_proof("same code", "code"))
+
+    def test_releases_a_buffer_only_with_tiles(self):
+        offset = min(device_code.STREAM_OFFSETS)
+        register = 5
+        store = device_code.OP_STOREREG << 24 | register << 18 | offset >> 2
+        for tiles, released in ((0, 0), (1, 1)):
+            trace = device_code.Trace()
+            tensix = device_code.Tensix("wh", trace)
+            tensix.issue(device_code.OP_SETDMAREG << 24 | tiles << 8 | 2 * register)
+            tensix.issue(store)
+            self.assertEqual(released, len(trace.released))
 
     def test_rejects_a_campaign_that_tests_nothing(self):
         broken = {"label": "compile failure"}

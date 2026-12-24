@@ -112,7 +112,10 @@ inline constexpr RegisterSet kSharedAddressModes{RegisterSet{0xf0} << kFirstAddr
 inline constexpr RegisterSet kAllSharedRegisters{
     kSharedSfpuRegisters | kSharedReplaySlots | kSharedDataRegisters | kSharedAddressModes};
 
-/** The mode that leaves the Dst counter alone from the start of a kernel, unless an operation loads something else. */
+/**
+ * The mode that the initialization of almost every SFPU operation sets to zero. Any code may use it with that content,
+ * whichever operation loaded it. At the start of a kernel it holds what the previous kernel on the core left.
+ */
 inline constexpr std::uint32_t kRestingAddressMode{7};
 
 /** Stands for instructions outside every operation. They may only use address modes. */

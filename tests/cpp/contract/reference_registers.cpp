@@ -203,7 +203,7 @@ bool RegisterMachine::ReplaySlots(const std::uint32_t word, const Operation oper
 void RegisterMachine::UseAddressMode(const unsigned mode, const Operation operation, RegisterFindings& found) const {
     constexpr unsigned kResting{7};
     const auto& content{address_modes_.at(mode)};
-    const bool rests{mode == kResting && content.value_or(0) == 0};
+    const bool rests{mode == kResting && content == 0U};
     const bool is_own_unknown{operation && unknown_loaders_.at(mode) == LoaderOf(operation)};
     if (rests || is_own_unknown || (content && plan_->Loads(operation, mode, *content))) {
         return;

@@ -24,6 +24,8 @@ constexpr std::uint32_t LoadImmediate(const unsigned target, const unsigned mode
     return 0x71000000U | (target << 20U) | (mode << 16U);
 }
 
+constexpr std::uint32_t kAddressMode7{30};
+
 constexpr std::uint32_t Store(const unsigned source) { return 0x7200c000U | (source << 20U); }
 
 constexpr std::uint32_t Move(const unsigned source, const unsigned target, const unsigned mode = 0) {
@@ -52,6 +54,8 @@ class DataRegisters : public testing::Test {
     RegisterMachine machine_{true, plan_};
 
 protected:
+    void SetUp() override { machine_.WriteThreadConfiguration(kAddressMode7, 0); }
+
     [[nodiscard]] Registers Issue(const std::uint32_t word, const RegisterMachine::Operation operation) {
         RegisterFindings found;
         EXPECT_TRUE(machine_.Issue(word, operation, found));
@@ -131,6 +135,7 @@ TEST(RegisterMachine, IssuesOnlyTheWordsThatAMaskedLoopEnables) {
     constexpr std::uint32_t kSkipOnce{0x01000001};
     const AddressModePlan plan;
     RegisterMachine machine{true, plan};
+    machine.WriteThreadConfiguration(kAddressMode7, 0);
     for (const auto& [index, word] : llvm::enumerate(kWords)) {
         EXPECT_TRUE(machine.StoreTemplate(static_cast<unsigned>(index), word, kFirst));
     }
@@ -148,6 +153,7 @@ TEST(RegisterMachine, IssuesOnlyTheWordsThatAMaskedLoopEnables) {
 TEST(RegisterMachine, IgnoresDataRegistersUnlessRequested) {
     const AddressModePlan plan;
     RegisterMachine machine{false, plan};
+    machine.WriteThreadConfiguration(kAddressMode7, 0);
     RegisterFindings found;
     EXPECT_TRUE(machine.Issue(Store(3), kFirst, found));
     EXPECT_TRUE(found.violated.empty());
@@ -212,7 +218,7 @@ TEST_F(AddressModeContents, AreUndecidedForAnOperationThatLoadsNone) {
 }
 
 TEST_F(AddressModeContents, MayRest) {
-    EXPECT_EQ(Use(7, kFirst), Outcome::kRight);
+    EXPECT_EQ(Use(7, kFirst), Outcome::kViolated);
     Program(7, 0);
     EXPECT_EQ(Use(7, kFirst), Outcome::kRight);
     Program(7, 1);

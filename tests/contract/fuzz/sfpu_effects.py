@@ -50,7 +50,7 @@ FUNCTION = re.compile(
     r"(?:template\s*<([^;{]*?)>\s*)?(?:\[\[[^\]]*\]\]\s*)?ALWI void (\w+)\s*\(([^)]*)\)"
 )
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
-TYPES = {"uint32_t IN_DTYPE": "5", "uint32_t OUT_DTYPE": "5"}
+TYPES = {"uint32_t IN_DTYPE": "5", "uint32_t OUT_DTYPE": "9"}
 TYPES |= {"bool APPROXIMATION_MODE": "false"}
 ONE = "0x3f800000u"
 

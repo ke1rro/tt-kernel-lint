@@ -273,9 +273,7 @@ void ReadAddressMode(
     const auto held{machine.Load(slot)};
     const bool is_resting{mode == kRestingAddressMode};
     auto expected{is_resting ? AbstractValue::Constant(0) : AbstractValue::Unknown()};
-    auto holds{
-        is_resting ? Or(StaticMachine::IsUnset(held), StaticMachine::Equal(held, expected))
-                   : Not(StaticMachine::IsUnset(held))};
+    auto holds{is_resting ? StaticMachine::Equal(held, expected) : Not(StaticMachine::IsUnset(held))};
     bool has_expectation{is_resting};
     for (const auto& loaded : use.expected_modes) {
         if (loaded.mode == mode) {
