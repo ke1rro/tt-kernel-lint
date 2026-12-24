@@ -10,8 +10,8 @@ With --check the script only reports what it finds. The exit status is 0 if ever
 is there and 1 otherwise. Without it, missing parts are installed and present ones are
 left alone, so the script can run again at any time:
 
-  LLVM, Clang   Debian and Ubuntu packages of apt.llvm.org. Needs root or sudo.
-                --no-packages leaves this part to you
+  LLVM, Clang   Debian and Ubuntu packages of apt.llvm.org, with the zlib and zstd
+                headers. Needs root or sudo. --no-packages leaves this part to you
   CMake, Ninja  Python packages in .venv, which ./setup.sh shares
   TT-Metal      the submodule, without its history
   SFPI          the release archive, checked against the SHA-256 in scripts/compat, in
@@ -43,6 +43,8 @@ import check_sfpi  # noqa: E402
 
 LLVM = "20"
 LLVM_PACKAGES = (f"clang-{LLVM}", f"llvm-{LLVM}-dev", f"libclang-{LLVM}-dev")
+LINKED_PACKAGES = ("zlib1g-dev", "libzstd-dev", "g++")
+LINKED_HEADERS = ("zlib.h", "zstd.h")
 LLVM_KEY_URL = "https://apt.llvm.org/llvm-snapshot.gpg.key"
 LLVM_KEY_SHA256 = "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d"
 PYTHON_TOOLS = ("cmake==4.2.3", "ninja==1.13.0")
@@ -72,6 +74,16 @@ def find_llvm():
     for name in ("llvm/LLVMConfig.cmake", "clang/ClangConfig.cmake"):
         if not (cmake / name).is_file():
             raise Missing(f"{cmake / name} does not exist")
+    for header in LINKED_HEADERS:
+        source = f"#include <{header}>\n#include <vector>\n"
+        child = subprocess.run(
+            [f"clang++-{LLVM}", "-fsyntax-only", "-x", "c++", "-"],
+            input=source,
+            capture_output=True,
+            text=True,
+        )
+        if child.returncode != 0:
+            raise Missing(f"{header} or the C++ library, which LLVM needs")
     return f"{version} in {cmake}, {compiler}"
 
 
@@ -149,7 +161,8 @@ def install_llvm():
     codename = release.get("VERSION_CODENAME")
     if not codename or shutil.which("apt-get") is None:
         raise SystemExit(
-            f"install LLVM {LLVM} with your package manager: {LLVM_PACKAGES}"
+            f"install LLVM {LLVM} with your package manager: "
+            + " ".join((*LLVM_PACKAGES, *LINKED_PACKAGES))
         )
     with tempfile.TemporaryDirectory() as directory:
         key, source = Path(directory, "llvm.asc"), Path(directory, "llvm.list")
@@ -163,9 +176,8 @@ def install_llvm():
         privileged("install", "-D", "-m", "644", str(key), keyring)
         privileged("install", "-D", "-m", "644", str(source), listed)
     privileged("apt-get", "update")
-    privileged(
-        "apt-get", "install", "-y", "--no-install-recommends", *LLVM_PACKAGES, "g++"
-    )
+    packages = (*LLVM_PACKAGES, *LINKED_PACKAGES)
+    privileged("apt-get", "install", "-y", "--no-install-recommends", *packages)
 
 
 def install_python_tools():
