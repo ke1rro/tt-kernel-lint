@@ -128,7 +128,7 @@ def classify(statements, configuration, answers):
 def violated_lines(answer, name):
     """Return the kernel lines of the violations of a property."""
     return {
-        site["location"]["line"] if isinstance(site["location"], dict) else 0
+        (site["location"] or {}).get("line", 0)
         for site in answer.result["sites"]
         if site["property"] == name and site["verdict"].startswith("violated")
     }

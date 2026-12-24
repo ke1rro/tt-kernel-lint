@@ -68,6 +68,15 @@ OP_MOP, OP_NOP, OP_MOP_CFG, OP_REPLAY = 0x01, 0x02, 0x03, 0x04
 OP_SETDMAREG, OP_SETADCXX, OP_WRCFG, OP_SETC16 = 0x45, 0x5E, 0xB0, 0xB2
 OP_RMWCIB = range(0xB3, 0xB7)
 OP_REG2FLOP = 0x48
+EXECUTING = {
+    *range(0x08, 0x0C),
+    *range(0x12, 0x14),
+    *range(0x16, 0x19),
+    *range(0x26, 0x29),
+    0x30,
+    *range(0x33, 0x35),
+    *range(0x41, 0x44),
+}
 THCON_CONFIGURATION = {"wh": 52, "bh": 64}
 OP_LOAD, OP_LOADI, OP_STORE, OP_MOV = 0x70, 0x71, 0x72, 0x7C
 OP_CONFIG, OP_SWAP, OP_LOADMACRO = 0x91, 0x92, 0x93
@@ -103,7 +112,9 @@ class Trace:
     instruction uses. `sfpu_writes` and `replay_writes` map the number of the latest
     mark to the registers and slots that were written after it, `sfpu_reads` and
     `replay_reads` to the ones that were read before they were written.
-    `data_writes` and `data_reads` do the same for the SFPU data registers.
+    `data_writes` and `data_reads` do the same for the SFPU data registers. `executed`
+    holds (word, inputs, digest) for each instruction that unpacks, computes or packs.
+    The digest stands for the configuration at that point.
     """
 
     events: list = field(default_factory=list)
@@ -113,6 +124,7 @@ class Trace:
     sfpu_reads: dict = field(default_factory=dict)
     data_writes: dict = field(default_factory=dict)
     data_reads: dict = field(default_factory=dict)
+    executed: list = field(default_factory=list)
 
     def segments(self, first, last):
         """Yield (state, events) for each time that execution goes from one mark to the
@@ -239,6 +251,7 @@ class Tensix:
         self.count_mask = 0x3FF if arch == "bh" else 0x7F
         self.address_modes = ADDRESS_MODES[arch]
         self.thcon = THCON_CONFIGURATION[arch]
+        self.digest = None
         self.mop = [0] * 9
         self.mask_high = 0
         self.slots = {}
@@ -340,6 +353,12 @@ class Tensix:
             if name not in self.trace.sfpu_writes.get(self.mark, {}):
                 self.trace.sfpu_reads.setdefault(self.mark, {})[name] = value
         self.trace.events.append(("insn", word, inputs))
+        if operation in EXECUTING or operation in SFPU_OPERATIONS:
+            if self.digest is None:
+                self.digest = hash(frozenset(self.state.items()))
+            self.trace.executed.append((word, inputs, self.digest))
+        else:
+            self.digest = None
         if operation in SFPU_OPERATIONS:
             self.update(word)
         else:
@@ -392,6 +411,7 @@ class Tensix:
             self.half_registers[index + 1] = value >> 16
         else:
             self.state["config", (address - CONFIGURATION.start) // 4] = value
+            self.digest = None
 
     def inputs(self, word):
         operation = word >> 24

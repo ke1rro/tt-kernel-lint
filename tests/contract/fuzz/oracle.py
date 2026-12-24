@@ -53,8 +53,8 @@ class Operation:
     configuration. `math_like` is a program that differs only in accumulation or in the
     handling of zeros, so that the effect of a mix-up depends on the data. `slots` are
     the replay slots that the init loads, `mask` is the packer mask it sets. The init of
-    copy changes the zero flag of the sources, and the init of transpose does not
-    restore it.
+    copy sets the zero flag of the sources so that -0.0 survives. A reconfiguration and
+    all other inits except the one of transpose set it back (cmath_common.h).
     """
 
     init: str
@@ -170,7 +170,7 @@ class Machine:
         self.pack_format = None
         self.unpack = self.math = self.math_owner = None
         self.mask = ""
-        self.zero_flag = True
+        self.keeps_zeros = False
         self.registers = {}
         self.initialized = set()
         self.function = ()
@@ -225,23 +225,26 @@ class Machine:
         self.pack_format = FORMATS[out]
         self.mask = ""
 
-    def do_format(self, a, b):
+    def set_format(self, source, buffer):
+        """Apply a reconfiguration, which also restores the default zero flag."""
         for role in ("unpack", "math"):
-            self.formats[role] = {"A": FORMATS[a], "B": FORMATS[b]}
+            self.formats[role][source] = FORMATS[buffer]
+        self.keeps_zeros = False
+
+    def do_format(self, a, b):
+        self.set_format("A", a)
+        self.set_format("B", b)
 
     def do_format_a(self, a):
-        for role in ("unpack", "math"):
-            self.formats[role]["A"] = FORMATS[a]
+        self.set_format("A", a)
 
     def do_format_b(self, b):
-        for role in ("unpack", "math"):
-            self.formats[role]["B"] = FORMATS[b]
+        self.set_format("B", b)
 
     def do_format_from(self, old_a, a, old_b, b):
-        for role in ("unpack", "math"):
-            for source, old, new in (("A", old_a, a), ("B", old_b, b)):
-                if FORMATS[old] != FORMATS[new]:
-                    self.formats[role][source] = FORMATS[new]
+        for source, old, new in (("A", old_a, a), ("B", old_b, b)):
+            if FORMATS[old] != FORMATS[new]:
+                self.set_format(source, new)
 
     def do_pack_format(self, out):
         if self.mask:
@@ -257,7 +260,7 @@ class Machine:
         self.unpack, self.math = operation.unpack, operation.math
         self.math_owner = name
         if name != "transpose":
-            self.zero_flag = name != "copy"
+            self.keeps_zeros = name == "copy"
         for slot in operation.slots:
             self.registers[f"slot{slot}"] = operation.math
             self.recorders[slot] = self.function
@@ -281,8 +284,10 @@ class Machine:
                 or owner.math_like in ("*", operation.math)
             )
             self.report("math", "configuration", "program", not alike)
-        if name == "transpose" and not self.zero_flag:
+        if name == "transpose" and self.keeps_zeros:
             self.report("math", "configuration", "zero flag", False)
+        if name == "copy" and self.math == operation.math and not self.keeps_zeros:
+            self.report("math", "configuration", "zero flag")
         for source, operand in zip("AB", operation.sources):
             if operand == "-":
                 continue

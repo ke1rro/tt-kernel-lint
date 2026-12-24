@@ -53,5 +53,20 @@
   "property": "configuration",
   "expected": ["violation"],
   "open": {"class": "false negative", "rule": "mask"}
+ },
+ {
+  "kernel": "zero_flag_same_format",
+  "issue": "K9",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "open": {"class": "false negative", "rule": "zero flag"}
+ },
+ {
+  "kernel": "zero_flag_other_format",
+  "issue": "K9",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"]
  }
 ]
