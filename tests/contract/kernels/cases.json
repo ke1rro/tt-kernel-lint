@@ -2,12 +2,144 @@
  "reduce_mask_left": {
   "file": "reduce_mask_left.cpp",
   "labels": {"pack": "violated"},
-  "evidence": "reduce.h: the packer keeps the edge masks of the reduction until reduce_uninit, and copy_init has no PACK part. Read in the source, not run on a device. Issue V1."
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile keeps only its first column. copy_init has no PACK part, so the edge masks of the reduction stay until reduce_uninit. Issue V1."
  },
  "reduce_mask_cleared": {
   "file": "reduce_mask_left.cpp",
-  "edits": [["    copy_init(0);", "    reduce_uninit(0);\n    copy_init(0);"]],
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    copy_init(0);"]
+  ],
   "labels": {},
-  "evidence": "The same kernel with the cleanup that reduce.h asks for."
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile is complete after the cleanup that reduce.h asks for."
+ },
+ "reduce_mask_cleared_late": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    cb_pop_front(0, 1);",
+    "    PACK((llk_pack_reduce_mask_clear()));\n    cb_pop_front(0, 1);"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile keeps only its first column, because the cleanup follows its pack."
+ },
+ "reduce_mask_reconfigured": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    pack_reconfig_data_format(16);\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "reconfig_packer_data_format asserts that the reduction was cleaned up. ttsim, Wormhole and Blackhole: the assertion stops the kernel in a build with TT_METAL_LLK_ASSERTS. Without assertions the output is right."
+ },
+ "reduce_mask_cleared_before_reconfiguration": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    pack_reconfig_data_format(16);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the assertion holds and the copied tile is complete."
+ },
+ "reduce_mask_replaced": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_init<PoolType::SUM, ReduceDim::REDUCE_COL>(0, 1, 16);"],
+   ["    copy_tile(0, 0, 0);",
+    "    reduce_tile<PoolType::SUM, ReduceDim::REDUCE_COL>(0, 1, 0, 0, 0);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: another reduction programs all masks again, so its output is the same with and without a cleanup in between."
+ },
+ "reduce_mask_reload": {
+  "file": "reduce_mask_reload.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: a tile that a reduction accumulates into may be copied while the masks are set. reduce_helpers_compute.inl does the same."
+ },
+ "reduce_mask_reload_left": {
+  "file": "reduce_mask_reload.cpp",
+  "edits": [
+   ["    reduce_uninit(kInput);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the same kernel without the cleanup. The copied tile keeps only its first column."
+ },
+ "reduce_mask_untilize_left": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["#include \"api/compute/reduce.h\"\n",
+    "#include \"api/compute/pack_untilize.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    copy_init(0);",
+    "    copy_init(0);\n    pack_untilize_dest_init<1>(16);"],
+   ["    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_tile(0, 16);",
+    "    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_untilize_dest<1>(16);"],
+   ["    cb_pop_front(0, 1);",
+    "    pack_untilize_uninit(16);\n    cb_pop_front(0, 1);"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: pack_untilize_dest obeys the same masks, so the copied tile keeps only its first column."
+ },
+ "reduce_mask_untilize_cleared": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["#include \"api/compute/reduce.h\"\n",
+    "#include \"api/compute/pack_untilize.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    copy_init(0);\n    pack_untilize_dest_init<1>(16);"],
+   ["    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_tile(0, 16);",
+    "    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_untilize_dest<1>(16);"],
+   ["    cb_pop_front(0, 1);",
+    "    pack_untilize_uninit(16);\n    cb_pop_front(0, 1);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile is complete."
+ },
+ "fast_tilize": {
+  "file": "fast_tilize.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, with and without a 32-bit destination register: both outputs are right."
+ },
+ "fast_tilize_left": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["    fast_tilize_uninit(kInput, kOutput, kWidth);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim: without fast_tilize_uninit the next pack mixes rows of two tiles on Blackhole and stops the Wormhole simulator with an empty template. Only the PACK part has an effect with a 16-bit destination register. With a 32-bit one the MATH part is needed too."
+ },
+ "fast_tilize_width": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["    fast_tilize_init(kInput, kWidth, kOutput);",
+    "    fast_tilize_init(kInput, 2 * kWidth, kOutput);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the unpacker steps over rows of the initialized width, so the tiles contain data of other rows."
+ },
+ "fast_tilize_masked": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["#include \"api/compute/pack.h\"\n",
+    "#include \"api/compute/pack.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    cb_wait_front(kInput, kWidth);",
+    "    cb_wait_front(kInput, kWidth);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(kInput, kInput, kOutput);"],
+   ["    fast_tilize_uninit(kInput, kOutput, kWidth);\n",
+    "    fast_tilize_uninit(kInput, kOutput, kWidth);\n    PACK((llk_pack_reduce_mask_clear()));\n"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the edge masks of a reduction leave only the first column of the tiles."
+ },
+ "fast_tilize_mask_cleared": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["#include \"api/compute/pack.h\"\n",
+    "#include \"api/compute/pack.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    cb_wait_front(kInput, kWidth);",
+    "    cb_wait_front(kInput, kWidth);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(kInput, kInput, kOutput);\n    reduce_uninit(kInput);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the output is right after the cleanup of the reduction."
  }
 }

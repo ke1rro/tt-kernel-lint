@@ -2,8 +2,11 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
+#include <tuple>
 #include <utility>
 
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/JSON.h"
 
@@ -87,6 +90,68 @@ void PrintLocation(const std::vector<SourceFrame>& stack, const std::size_t kern
     }
 }
 
+using FindingGroup = std::vector<const Finding*>;
+
+std::vector<FindingGroup> GroupByCause(const std::vector<Finding>& findings) {
+    using Cause = std::tuple<Verdict, llvm::StringRef, llvm::StringRef, std::string>;
+    std::map<Cause, FindingGroup> groups;
+    for (const auto& finding : findings) {
+        const bool has_origin{!finding.related.empty() && !finding.related.front().stack.empty()};
+        const auto origin{
+            has_origin ? Format(finding.related.front().stack[finding.related.front().kernel_frame]) : ""};
+        groups[{finding.verdict, finding.id, finding.message, origin}].push_back(&finding);
+    }
+    std::vector<FindingGroup> result;
+    result.reserve(groups.size());
+    for (auto& [cause, group] : groups) {
+        result.push_back(std::move(group));
+    }
+    llvm::sort(result, [](const FindingGroup& left, const FindingGroup& right) {
+        const auto& first{*left.front()};
+        const auto& second{*right.front()};
+        return first.verdict != second.verdict ? first.verdict > second.verdict : &first < &second;
+    });
+    return result;
+}
+
+void PrintGroup(const FindingGroup& group, llvm::raw_ostream& stream) {
+    constexpr std::size_t kMaxListedPlaces{5};
+    const auto& first{*group.front()};
+    PrintLocation(first.stack, first.kernel_frame, stream);
+    stream << VerdictName(first.verdict) << ": " << first.message << " [" << first.id << "]\n";
+    if (first.verdict != Verdict::kConditional) {
+        PrintStack(first.stack, first.kernel_frame, stream);
+        for (const auto& condition : first.path) {
+            stream << "  if " << condition << '\n';
+        }
+        for (const auto& event : first.related) {
+            PrintLocation(event.stack, event.kernel_frame, stream);
+            stream << "note: " << event.message << '\n';
+            PrintStack(event.stack, event.kernel_frame, stream);
+        }
+    }
+    const auto listed{std::min(group.size(), kMaxListedPlaces + 1)};
+    for (std::size_t i{1}; i < listed; ++i) {
+        PrintLocation(group[i]->stack, group[i]->kernel_frame, stream);
+        stream << "note: the same applies here\n";
+    }
+    if (listed < group.size()) {
+        stream << "  and at " << group.size() - listed << " more places\n";
+    }
+}
+
+void PrintUncovered(const std::vector<UncoveredCode>& uncovered, llvm::raw_ostream& stream) {
+    std::set<std::pair<llvm::StringRef, std::vector<SourceFrame>>> printed;
+    for (const auto& code : uncovered) {
+        const auto callers{code.stack.begin() + (code.stack.size() > 1 ? 1 : 0)};
+        if (printed.emplace(code.id, std::vector(callers, code.stack.end())).second) {
+            PrintLocation(code.stack, code.kernel_frame, stream);
+            stream << "not covered: " << code.message << " [" << code.id << "]\n";
+            PrintStack(code.stack, code.kernel_frame, stream);
+        }
+    }
+}
+
 }  // namespace
 
 std::string_view ArchitectureName(const Architecture architecture) {
@@ -118,38 +183,10 @@ std::string_view VerdictName(const Verdict verdict) {
 Verdict ThreadReport::Overall() const { return *std::max_element(properties.begin(), properties.end()); }
 
 void PrintText(const ThreadReport& report, llvm::raw_ostream& stream) {
-    std::map<std::pair<llvm::StringRef, llvm::StringRef>, std::vector<const Finding*>> conditions;
-    for (const auto& finding : report.findings) {
-        if (finding.verdict == Verdict::kConditional) {
-            conditions[{finding.condition, finding.message}].push_back(&finding);
-            continue;
-        }
-        PrintLocation(finding.stack, finding.kernel_frame, stream);
-        stream << VerdictName(finding.verdict) << ": " << finding.message << " [" << finding.id << "]\n";
-        PrintStack(finding.stack, finding.kernel_frame, stream);
-        for (const auto& condition : finding.path) {
-            stream << "  if " << condition << '\n';
-        }
-        for (const auto& event : finding.related) {
-            PrintLocation(event.stack, event.kernel_frame, stream);
-            stream << "note: " << event.message << '\n';
-            PrintStack(event.stack, event.kernel_frame, stream);
-        }
+    for (const auto& group : GroupByCause(report.findings)) {
+        PrintGroup(group, stream);
     }
-    for (const auto& [text, findings] : conditions) {
-        const auto& first{*findings.front()};
-        PrintLocation(first.stack, first.kernel_frame, stream);
-        stream << VerdictName(first.verdict) << ": " << first.message << " [" << first.id << "]";
-        if (findings.size() > 1) {
-            stream << " (first of " << findings.size() << " places)";
-        }
-        stream << '\n';
-    }
-    for (const auto& code : report.uncovered) {
-        PrintLocation(code.stack, code.kernel_frame, stream);
-        stream << "not covered: " << code.message << " [" << code.id << "]\n";
-        PrintStack(code.stack, code.kernel_frame, stream);
-    }
+    PrintUncovered(report.uncovered, stream);
     stream << report.kernel.name << '/' << report.kernel.variant << ' ' << ThreadRoleName(report.kernel.role) << ' '
            << ArchitectureName(report.architecture) << ": " << VerdictName(report.Overall()) << " (";
     for (const auto property : kAllProperties) {

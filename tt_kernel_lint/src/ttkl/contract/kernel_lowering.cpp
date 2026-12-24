@@ -161,7 +161,7 @@ void InlineEverything(llvm::Module& module) {
     llvm::PipelineTuningOptions tuning;
     tuning.LoopVectorization = false;
     tuning.SLPVectorization = false;
-    tuning.LoopUnrolling = false;
+    tuning.LoopUnrolling = true;
     llvm::PassBuilder builder{nullptr, tuning};
     builder.registerModuleAnalyses(module_analyses);
     builder.registerCGSCCAnalyses(component_analyses);

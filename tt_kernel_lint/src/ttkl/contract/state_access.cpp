@@ -46,6 +46,24 @@ class WordReader {
     llvm::LoopInfo loops_;
     mutable llvm::ScalarEvolution evolution_;
 
+    [[nodiscard]] llvm::KnownBits KnownBitsOf(
+        const Value& value, const Instruction& at, const unsigned nested_unions) const {
+        constexpr unsigned kMaxNestedUnions{4};
+        auto known{llvm::computeKnownBits(&value, layout_, 0, &assumptions_, &at, &dominators_)};
+        if (known.isConstant()) {
+            return known;
+        }
+        const auto range{evolution_.getUnsignedRange(evolution_.getSCEV(const_cast<Value*>(&value)))};
+        auto result{known.unionWith(range.toKnownBits())};
+        const auto* const operation{llvm::dyn_cast<Instruction>(&value)};
+        if (operation != nullptr && operation->getOpcode() == Instruction::Or && nested_unions < kMaxNestedUnions) {
+            result = result.unionWith(
+                KnownBitsOf(*operation->getOperand(0), at, nested_unions + 1) |
+                KnownBitsOf(*operation->getOperand(1), at, nested_unions + 1));
+        }
+        return result.hasConflict() ? known : result;
+    }
+
 public:
     explicit WordReader(llvm::Function& function) :
         layout_(function.getParent()->getDataLayout()),
@@ -60,14 +78,7 @@ public:
         if (!value.getType()->isIntegerTy()) {
             return {};
         }
-        auto known{llvm::computeKnownBits(&value, layout_, 0, &assumptions_, &at, &dominators_)};
-        if (!known.isConstant()) {
-            const auto range{evolution_.getUnsignedRange(evolution_.getSCEV(const_cast<Value*>(&value)))};
-            if (const auto both{known.unionWith(range.toKnownBits())}; !both.hasConflict()) {
-                known = both;
-            }
-        }
-        known = known.zextOrTrunc(kWordBits);
+        const auto known{KnownBitsOf(value, at, 0).zextOrTrunc(kWordBits)};
         return {
             static_cast<std::uint32_t>((known.Zero | known.One).getZExtValue()),
             static_cast<std::uint32_t>(known.One.getZExtValue())};
@@ -241,23 +252,34 @@ class Collector {
     std::uint32_t next_recorded_{0};
     std::uint32_t left_to_record_{0};
     const Instruction* recording_{nullptr};
+    bool is_executing_{false};
     std::vector<std::size_t> alternatives_;
 
     [[nodiscard]] bool IsRecording() const { return left_to_record_ != 0; }
 
+    void AddRecorded(StateAccess access) {
+        result_.accesses.push_back(access);
+        if (is_executing_) {
+            access.recorded_slot.reset();
+            result_.accesses.push_back(access);
+        }
+    }
+
     void Add(
         const Instruction& site,
         const HardwareEffect& effect,
-        const std::optional<InstructionWord> template_word = std::nullopt) {
-        const bool changes_registers{
-            effect.space == StateSpace::kReplay ||
-            (effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite)};
-        result_.accesses.push_back(
-            {&site,
-             IsRecording() && changes_registers ? HardwareEffect{} : effect,
-             !IsRecording() && effect.address.has_value(),
-             IsRecording() ? std::optional{next_recorded_} : std::nullopt,
-             template_word});
+        const std::optional<InstructionWord> template_word = std::nullopt,
+        const bool is_certain = true) {
+        const bool has_place{effect.address.has_value() && is_certain};
+        if (!IsRecording()) {
+            result_.accesses.push_back({&site, effect, has_place, std::nullopt, template_word});
+            return;
+        }
+        if (effect.space == StateSpace::kReplay) {
+            AddRecorded({&site, HardwareEffect{}, false, next_recorded_, template_word});
+        } else {
+            AddRecorded({&site, effect, has_place, next_recorded_, template_word});
+        }
     }
 
     void AddUnresolved(const Instruction& site) { Add(site, HardwareEffect{}); }
@@ -271,14 +293,12 @@ class Collector {
 
     void StartRecording(
         const Instruction& site, const HardwareEffect& buffer, const std::optional<std::uint32_t> is_executing) {
-        if (is_executing == 1U) {
-            return;
-        }
         if (!buffer.address || !buffer.value || !is_executing) {
             AddUnresolved(site);
             return;
         }
         recording_ = &site;
+        is_executing_ = *is_executing != 0;
         next_recorded_ = *buffer.address;
         left_to_record_ = *buffer.value == 0 ? kReplaySlots : *buffer.value;
     }
@@ -299,10 +319,11 @@ class Collector {
         }
         const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
         for (const auto& effect : effects) {
-            if (has_alternatives) {
-                alternatives_.push_back(result_.accesses.size());
+            const auto first{result_.accesses.size()};
+            Add(site, effect, std::nullopt, word.known == ~0U);
+            for (auto index{first}; has_alternatives && index < result_.accesses.size(); ++index) {
+                alternatives_.push_back(index);
             }
-            Add(site, effect);
         }
         for (const auto& effect : effects) {
             if (effect.space == StateSpace::kReplay && effect.access == AccessKind::kWrite) {

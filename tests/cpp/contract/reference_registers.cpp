@@ -1,0 +1,355 @@
+#include "reference_registers.hpp"
+
+#include "llvm/ADT/ArrayRef.h"
+#include "llvm/ADT/STLExtras.h"
+
+namespace tt::lint::reference {
+namespace {
+
+constexpr unsigned kFirstConstant{11};
+constexpr unsigned kBackdoor{12};
+constexpr unsigned kSequences{4};
+constexpr unsigned kMacroOptions{8};
+constexpr unsigned kLaneConfiguration{15};
+
+constexpr std::uint32_t kNothingWord{0x02000000};
+
+enum class Opcode : std::uint32_t {
+    kMacroOperation = 0x01,
+    kNothing = 0x02,
+    kMacroOperationMask = 0x03,
+    kReplay = 0x04,
+    kLoadImmediate = 0x71,
+    kStore = 0x72,
+    kMove = 0x7c,
+    kMultiplyAdd = 0x84,
+    kAdd = 0x85,
+    kMultiply = 0x86,
+    kConfigure = 0x91,
+    kLoadMacro = 0x93
+};
+
+constexpr std::uint32_t Bits(const std::uint32_t word, const unsigned shift, const unsigned width) {
+    return (word >> shift) & ((1U << width) - 1);
+}
+
+constexpr Opcode OpcodeOf(const std::uint32_t word) { return static_cast<Opcode>(Bits(word, 24, 8)); }
+
+constexpr bool IsNop(const std::uint32_t word) { return OpcodeOf(word) == Opcode::kNothing; }
+
+constexpr bool IsShared(const unsigned index) {
+    return index < kLaneConfiguration ? index <= kMacroOptions || index >= kFirstConstant : index >= kSfpuRegisterCount;
+}
+
+struct ReplayWord {
+    bool is_recording;
+    bool is_executing;
+    unsigned length;
+    unsigned first;
+
+    explicit constexpr ReplayWord(const std::uint32_t word) :
+        is_recording(Bits(word, 0, 1) != 0),
+        is_executing(Bits(word, 1, 1) != 0),
+        length(Bits(word, 4, 6)),
+        first(Bits(word, 14, 5)) {}
+
+    [[nodiscard]] constexpr bool IsDefined() const { return length != 0 && first + length <= kReplaySlotCount; }
+};
+
+using Expansion = llvm::SmallVector<unsigned, 32>;
+
+Expansion ExpandMasked(const std::uint32_t word, const std::uint32_t skipped, const std::uint32_t flags) {
+    constexpr unsigned kExtra{2};
+    constexpr unsigned kFirst{3};
+    constexpr unsigned kSkip{7};
+    constexpr unsigned kSkipExtra{8};
+    Expansion result;
+    std::uint32_t mask{(skipped << 16U) | Bits(word, 0, 16)};
+    for (unsigned left{Bits(word, 16, 7) + 1}; left > 0; --left, mask >>= 1U) {
+        const bool is_skipped{(mask & 1U) != 0};
+        result.push_back(is_skipped ? kSkip : kFirst);
+        if (!is_skipped && (flags & 2U) != 0) {
+            result.append({kFirst + 1, kFirst + 2, kFirst + 3});
+        }
+        if ((flags & 1U) != 0) {
+            result.push_back(is_skipped ? kSkipExtra : kExtra);
+        }
+    }
+    return result;
+}
+
+template <class IsIdle>
+Expansion ExpandLoops(const unsigned outer, const unsigned inner, const IsIdle& is_idle) {
+    constexpr unsigned kStart{2};
+    constexpr unsigned kEnd{3};
+    constexpr unsigned kBody{5};
+    constexpr unsigned kLast{7};
+    constexpr unsigned kLastOfOthers{8};
+    const bool alternates{!is_idle(kBody + 1)};
+    const unsigned steps{alternates ? inner * 2 : inner};
+    Expansion result;
+    unsigned emitted{0};
+    for (unsigned round{0}; round < outer; ++round) {
+        if (!is_idle(kStart)) {
+            result.push_back(kStart);
+        }
+        for (unsigned step{0}; step < steps; ++step, ++emitted) {
+            const unsigned last{round + 1 == outer ? kLast : kLastOfOthers};
+            result.push_back(step + 1 == steps ? last : kBody + (alternates ? emitted % 2 : 0));
+        }
+        if (!is_idle(kEnd)) {
+            result.push_back(kEnd);
+            if (!is_idle(kEnd + 1)) {
+                result.push_back(kEnd + 1);
+            }
+        }
+    }
+    return result;
+}
+
+}  // namespace
+
+RegisterMachine::Loader RegisterMachine::LoaderOf(const Operation operation) {
+    return operation ? Loader{Origin::kOperation, *operation} : Loader{Origin::kUnreported, 0};
+}
+
+void RegisterMachine::Reset() { *this = {}; }
+
+void RegisterMachine::Read(const unsigned index, const Operation operation, std::vector<Obligation>& violated) const {
+    if (!operation || !IsShared(index)) {
+        return;
+    }
+    const auto& loader{loaders_[index]};
+    const bool has_reset_value{index == kFirstConstant && loader.origin == Origin::kReset};
+    if (!has_reset_value && loader != LoaderOf(operation)) {
+        violated.push_back({Rule::kOwner, 0, index});
+    }
+}
+
+void RegisterMachine::Write(const unsigned index, const Operation operation) { loaders_[index] = LoaderOf(operation); }
+
+bool RegisterMachine::ReplaySlots(
+    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    const ReplayWord replay{word};
+    for (unsigned slot{replay.first}; slot < replay.first + replay.length; ++slot) {
+        const unsigned index{kSfpuRegisterCount + slot};
+        Read(index, operation, violated);
+        if (operation && loaders_[index] != LoaderOf(operation)) {
+            continue;
+        }
+        if (!recorded_[slot] || !ExecuteOnSfpu(*recorded_[slot], operation, violated)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void RegisterMachine::LoadImmediate(const std::uint32_t word) {
+    constexpr unsigned kUpperHalf{8};
+    constexpr unsigned kLowerHalf{10};
+    constexpr unsigned kUnsignedHalf{2};
+    if (Bits(word, 20, 4) != 0) {
+        return;
+    }
+    const std::uint32_t immediate{Bits(word, 0, 16)};
+    const unsigned mode{Bits(word, 16, 4)};
+    if (mode == kUnsignedHalf) {
+        first_local_ = immediate;
+    } else if (first_local_ && mode == kUpperHalf) {
+        first_local_ = (immediate << 16U) | (*first_local_ & 0xffffU);
+    } else if (first_local_ && mode == kLowerHalf) {
+        first_local_ = (*first_local_ & 0xffff0000U) | immediate;
+    } else {
+        first_local_.reset();
+    }
+}
+
+void RegisterMachine::Configure(const std::uint32_t word, const Operation operation) {
+    const unsigned target{Bits(word, 4, 4)};
+    Write(target, operation);
+    if (target >= kSequences && target < kMacroOptions) {
+        const bool is_immediate{Bits(word, 0, 1) != 0};
+        sequences_.at(target - kSequences) = is_immediate ? std::optional{Bits(word, 8, 16)} : first_local_;
+    }
+}
+
+bool RegisterMachine::RunSequence(
+    const unsigned sequence, const Operation operation, std::vector<Obligation>& violated) {
+    constexpr unsigned kUnits{4};
+    constexpr unsigned kStoreUnit{3};
+    constexpr unsigned kUndefined{1};
+    constexpr unsigned kFirstSelector{4};
+    Read(kSequences + sequence, operation, violated);
+    const auto steps{sequences_.at(sequence)};
+    for (unsigned unit{0}; unit < kUnits && steps; ++unit) {
+        const std::uint32_t step{*steps >> (8U * unit)};
+        const unsigned selector{Bits(step, 0, 3)};
+        if (selector == kUndefined) {
+            return false;
+        }
+        if (selector >= kFirstSelector) {
+            Read(selector - kFirstSelector, operation, violated);
+        }
+        if (selector != 0 && (unit == kStoreUnit || Bits(step, 3, 3) != 0)) {
+            Read(kMacroOptions, operation, violated);
+        }
+    }
+    return true;
+}
+
+bool RegisterMachine::ExecuteOnSfpu(
+    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    const unsigned first{Bits(word, 16, 4)};
+    const unsigned second{Bits(word, 12, 4)};
+    const unsigned third{Bits(word, 8, 4)};
+    const auto execute{[&](const unsigned destination, const llvm::ArrayRef<unsigned> sources) {
+        if (destination >= kBackdoor) {
+            Write(destination - kBackdoor, operation);
+            return;
+        }
+        if (destination == 0) {
+            first_local_.reset();
+        }
+        for (const auto source : sources) {
+            Read(source, operation, violated);
+        }
+    }};
+    switch (OpcodeOf(word)) {
+        case Opcode::kNothing: return true;
+        case Opcode::kConfigure:
+            if (!IsShared(Bits(word, 4, 4))) {
+                return false;
+            }
+            Configure(word, operation);
+            return true;
+        case Opcode::kLoadImmediate:
+            if (Bits(word, 20, 4) >= kBackdoor) {
+                execute(Bits(word, 20, 4), {});
+            } else {
+                LoadImmediate(word);
+            }
+            return true;
+        case Opcode::kStore: {
+            const unsigned source{Bits(word, 20, 4)};
+            execute(source, source == kFirstConstant ? llvm::ArrayRef{source} : llvm::ArrayRef<unsigned>{});
+            return true;
+        }
+        case Opcode::kMove: {
+            const bool is_special{(word & 8U) != 0};
+            execute(
+                Bits(word, 4, 4),
+                is_special == (third < kFirstConstant) ? llvm::ArrayRef{third} : llvm::ArrayRef<unsigned>{});
+            return true;
+        }
+        case Opcode::kMultiplyAdd:
+        case Opcode::kAdd:
+        case Opcode::kMultiply: {
+            llvm::SmallVector<unsigned, 3> sources{first, second, third};
+            llvm::erase_if(sources, [](const unsigned source) { return source < kFirstConstant; });
+            execute(Bits(word, 4, 4), sources);
+            return true;
+        }
+        case Opcode::kLoadMacro: first_local_.reset(); return RunSequence(Bits(word, 22, 2), operation, violated);
+        default: return false;
+    }
+}
+
+bool RegisterMachine::Emit(const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    const ReplayWord replay{word};
+    const bool is_replay{OpcodeOf(word) == Opcode::kReplay};
+    if (is_replay && (IsRecording() || !replay.IsDefined())) {
+        return false;
+    }
+    if (IsRecording()) {
+        Write(kSfpuRegisterCount + next_slot_, operation);
+        recorded_[next_slot_] = word;
+        ++next_slot_;
+        --left_to_record_;
+        return !is_executing_ || ExecuteOnSfpu(word, operation, violated);
+    }
+    if (is_replay && replay.is_recording) {
+        next_slot_ = replay.first;
+        left_to_record_ = replay.length;
+        is_executing_ = replay.is_executing;
+        return true;
+    }
+    return is_replay ? ReplaySlots(word, operation, violated) : ExecuteOnSfpu(word, operation, violated);
+}
+
+bool RegisterMachine::ExpandMacroOperation(
+    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    constexpr unsigned kCountBits{7};
+    const auto is_usable{[&](const std::optional<Word>& entry) {
+        return entry && (!operation || entry->loader == LoaderOf(operation));
+    }};
+    if (IsRecording() || !llvm::all_of(templates_, is_usable)) {
+        return false;
+    }
+    const auto is_idle{[&](const unsigned index) { return IsNop(templates_[index]->bits); }};
+    Expansion expansion;
+    if (Bits(word, 23, 1) == 0) {
+        expansion = ExpandMasked(word, skip_mask_, templates_[1]->bits);
+    } else {
+        const unsigned outer{Bits(templates_[0]->bits, 0, kCountBits)};
+        const unsigned inner{Bits(templates_[1]->bits, 0, kCountBits)};
+        constexpr std::array<unsigned, 2> kEnds{3, 4};
+        if (inner == 0 && outer != 0 && is_idle(2) && !llvm::all_of(kEnds, is_idle)) {
+            return false;
+        }
+        expansion = ExpandLoops(outer, inner, is_idle);
+    }
+    return llvm::all_of(
+        expansion, [&](const unsigned index) { return Emit(templates_[index]->bits, operation, violated); });
+}
+
+bool RegisterMachine::Issue(const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    switch (OpcodeOf(word)) {
+        case Opcode::kMacroOperation: return ExpandMacroOperation(word, operation, violated);
+        case Opcode::kMacroOperationMask: skip_mask_ = Bits(word, 0, 16); return true;
+        default: return Emit(word, operation, violated);
+    }
+}
+
+bool RegisterMachine::StoreTemplate(const unsigned index, const std::uint32_t word, const Operation operation) {
+    if (index >= kTemplateWordCount) {
+        return false;
+    }
+    templates_[index] = Word{word, LoaderOf(operation)};
+    return true;
+}
+
+void RegisterMachine::Havoc(
+    const Operation operation,
+    const std::uint32_t operation_count,
+    Choices& choices,
+    std::vector<Obligation>& violated) {
+    if (choices.Pick(2) != 0) {
+        for (unsigned index{0}; index < kRegisterCount; ++index) {
+            Read(index, operation, violated);
+        }
+    }
+    constexpr unsigned kEffects{3};
+    const auto effect{choices.Pick(kEffects)};
+    std::uint64_t seed{effect == 2 ? choices.Value(64) : 0};
+    for (unsigned index{0}; index < kRegisterCount && effect != 0; ++index) {
+        const auto random{NextRandom(seed)};
+        const Operation other{
+            operation_count != 0 ? Operation{static_cast<std::uint32_t>((random >> 32U) % operation_count)}
+                                 : std::nullopt};
+        if (effect == 1 || random % 4 == 0) {
+            Write(index, operation);
+        } else if (random % 4 == 1) {
+            Write(index, operation ? operation : other);
+        } else {
+            continue;
+        }
+        if (index >= kSfpuRegisterCount) {
+            recorded_[index - kSfpuRegisterCount] = kNothingWord;
+        }
+    }
+    templates_.fill(std::nullopt);
+    sequences_.fill(std::nullopt);
+    first_local_.reset();
+}
+
+}  // namespace tt::lint::reference
