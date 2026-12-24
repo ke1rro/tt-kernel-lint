@@ -75,6 +75,20 @@ statements:
     hooks:
       - >-
         PACK(reduce_init_starts())
+  - header: experimental/llk_unpack_AB_sub_bcast_col_custom_api.h
+    function: llk_unpack_AB_sub_bcast_col_custom
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, tile_index_a + ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: experimental/llk_unpack_AB_reduce_custom_api.h
+    function: llk_unpack_AB_reduce_block_max_row
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, row_start_index + block_ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, 0)
   - header: llk_pack_common.h
     function: _llk_pack_reduce_mask_config_
     hooks:
