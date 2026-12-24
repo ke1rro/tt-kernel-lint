@@ -85,6 +85,15 @@ void PropertyState::Forget(const SlotGroup group) {
     unknown_groups |= 1U << static_cast<unsigned>(group);
 }
 
+void PropertyState::ForgetUnset(const SlotGroup group) {
+    using Kind = AbstractValue::Kind;
+    std::erase_if(slots, [&](const auto& entry) {
+        const auto kind{entry.second.kind};
+        return GroupOf(entry.first) == group && (kind == Kind::kUnset || kind == Kind::kUnknown);
+    });
+    unknown_groups |= 1U << static_cast<unsigned>(group);
+}
+
 void PropertyState::Substitute(const llvm::Value* const symbol, const AbstractValue replacement) {
     std::vector<Slot> stale;
     for (const auto& [slot, value] : slots) {
@@ -305,6 +314,15 @@ void ApplyWrite(const Hook& hook, PropertyState& state) {
         clobber.registers, [&](const Slot slot, std::uint32_t) { state.Set(slot, AbstractValue::Unknown()); });
 }
 
+void ApplyUndescribedFunction(const Hook& hook, PropertyState& state) {
+    for (const auto& unit : hook.units) {
+        state.ForgetUnset(OperandsOf(unit.unit));
+        if (StaticMachine::IsUnset(state.Get(SeatOf(unit.unit))) != Truth::kFalse) {
+            ForgetOperation(state, unit.unit);
+        }
+    }
+}
+
 }  // namespace
 
 void ApplyHook(
@@ -331,8 +349,8 @@ void ApplyHook(
             }
             return;
         }
-        case HookKind::kUnsupported:
         case HookKind::kWindowUnstated: return;
+        case HookKind::kUnsupported: ApplyUndescribedFunction(hook, state); return;
         case HookKind::kWrite: ApplyWrite(hook, state); return;
         case HookKind::kOpaque:
             state.slots.clear();
@@ -374,6 +392,7 @@ bool MayChange(const Hook& hook, const Slot slot) {
             return slot.unit == hook.units.front().unit && slot.bank == Bank::kControl && slot.field != kSeatField;
         case HookKind::kThreadInit:
         case HookKind::kOpaque: return true;
+        case HookKind::kUnsupported: return !is_thread_slot;
         case HookKind::kWindowOpen:
         case HookKind::kWindowClose:
         case HookKind::kWindowDrop:

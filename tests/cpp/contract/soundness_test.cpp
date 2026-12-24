@@ -299,6 +299,35 @@ TEST(UnreportedWrites, MaySeatAnUnknownOperation) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(UndescribedFunctions, MayStateWhatIsUnset) {
+    constexpr llvm::StringLiteral kUndescribed{"call void @Unsupported()\n"};
+    const auto execute{[](const unsigned format) {
+        return "call void @Execute.OperationFpuDatacopy.3(i32 1, i32 " + std::to_string(format) + ")\n";
+    }};
+    Kernel nothing_stated{kUndescribed.str() + execute(1) + kReturn.str()};
+    EXPECT_EQ(nothing_stated.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(nothing_stated.Contradictions(), Outcomes{});
+    const std::string init{"call void @Init.OperationFpuDatacopy.1(i32 1)\n"};
+    Kernel only_seated{init + kUndescribed.str() + execute(1) + kReturn.str()};
+    EXPECT_EQ(only_seated.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(only_seated.Contradictions(), Outcomes{});
+}
+
+TEST(UndescribedFunctions, KeepWhatIsKnown) {
+    Kernel kernel{R"(
+        call void @Configure.1.1(i32 1)
+        call void @Init.OperationFpuDatacopy.1(i32 1)
+        call void @Unsupported()
+        call void @Execute.OperationFpuDatacopy.3(i32 1, i32 1)
+        call void @Execute.OperationFpuDatacopy.3(i32 1, i32 2)
+        call void @WindowUse.1(i32 0, i32 0)
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("Execute"), (Outcomes{"satisfied", "violated"}));
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(SharedRegisters, BelongToTheOutermostOperation) {
     const auto nested{Operation(1, Operation(2, Load(12)))};
     Kernel same{nested + Operation(1, Read(12)) + kReturn.str()};

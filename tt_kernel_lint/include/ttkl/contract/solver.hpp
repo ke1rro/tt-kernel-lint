@@ -47,7 +47,7 @@ struct CoverageGap {
     enum class Kind : std::uint8_t {
         /** A call that could not be inlined. Everything is unknown after it. */
         kOpaqueCall,
-        /** A function of the library that reports to have no contract. */
+        /** A function of the library that reports to have no contract. What was unset before is unknown after it. */
         kNoContract,
         /** A function that addresses a buffer without a contract on its tiles. */
         kUnstatedBufferUse,

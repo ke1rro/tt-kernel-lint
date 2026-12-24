@@ -68,6 +68,8 @@ struct PropertyState {
     void Set(Slot slot, AbstractValue value);
     /** Makes every slot of `group` unknown. */
     void Forget(SlotGroup group);
+    /** Makes every slot of `group` unknown that is unset. */
+    void ForgetUnset(SlotGroup group);
     /** Replaces every occurrence of `symbol`. */
     void Substitute(const llvm::Value* symbol, AbstractValue replacement);
     /**
