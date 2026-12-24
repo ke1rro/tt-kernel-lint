@@ -151,8 +151,7 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SFPSHFT2(12, 0, 1, 3)", ""},
     {"TT_OP_SFP_STOCH_RND(0, 0, 12, 1, 2, 4)", "read sfpu[12]"},
     {"TT_OP_SFP_STOCH_RND(0, 0, 12, 1, 2, 12)", ""},
-    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)",
-     "read sfpu[5]; read sfpu[0]; read sfpu[1]; read sfpu[2]; read sfpu[3]; read sfpu[8]"},
+    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]"},
 });
 
 constexpr auto kWormholeCases = std::to_array<MacroCase>({
@@ -256,6 +255,15 @@ TEST(HardwareEffectTest, KeepsWhatAPartiallyKnownWordDetermines) {
     for (const auto& [macro, unknown, effects] : kCases) {
         EXPECT_EQ(Decode(macro, Architecture::kWormhole, unknown), effects) << macro << ' ' << unknown;
     }
+}
+
+TEST(HardwareEffectTest, SequencesUseTemplatesAndOptions) {
+    static_assert(RegistersUsedBySequence(0x00000000) == 0);
+    static_assert(RegistersUsedBySequence(0x00020202) == 0);
+    static_assert(RegistersUsedBySequence(0x00000084) == 0x001);
+    static_assert(RegistersUsedBySequence(0x00c50084) == 0x003);
+    static_assert(RegistersUsedBySequence(0x0000000f) == 0x108);
+    static_assert(RegistersUsedBySequence(0x03000000) == 0x100);
 }
 
 TEST(HardwareEffectTest, UnknownBitsNeverDropAnEffect) {

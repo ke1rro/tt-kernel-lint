@@ -153,28 +153,75 @@ AssemblyKind Classify(const llvm::CallBase& call, const llvm::InlineAsm& assembl
     return llvm::all_of(statements, IsHarmless) ? AssemblyKind::kHarmless : AssemblyKind::kUnknown;
 }
 
+class FirstLocalRegister {
+    InstructionWord content_;
+
+public:
+    [[nodiscard]] std::optional<std::uint32_t> Value() const { return content_.Field(0, ~0U); }
+
+    void Forget() { content_ = {}; }
+
+    void Execute(const InstructionWord word) {
+        constexpr std::uint32_t kLowHalf{0xffff};
+        constexpr std::uint32_t kLoadUpperHalf{0x8};
+        constexpr std::uint32_t kLoadLowerHalf{0xa};
+        constexpr std::uint32_t kLoadImmediate{0x71};
+        constexpr std::uint32_t kConfigure{0x91};
+        constexpr std::uint32_t kFirstSfpuOpcode{0x70};
+        constexpr std::uint32_t kLastSfpuOpcode{0x99};
+        constexpr std::uint32_t kReplay{0x04};
+        constexpr std::uint32_t kMacroOperation{0x01};
+        const auto opcode{word.Field(24, 0xff)};
+        const bool is_other_unit{
+            opcode && (*opcode < kFirstSfpuOpcode || *opcode > kLastSfpuOpcode) && *opcode != kReplay &&
+            *opcode != kMacroOperation};
+        if (is_other_unit || opcode == kConfigure) {
+            return;
+        }
+        const auto destination{word.Field(20, 0xf)};
+        if (opcode != kLoadImmediate || !destination) {
+            Forget();
+            return;
+        }
+        if (*destination != 0) {
+            return;
+        }
+        const auto mode{word.Field(16, 0xf)};
+        const InstructionWord half{word.known & kLowHalf, word.bits & kLowHalf};
+        if (mode == kLoadLowerHalf) {
+            content_ = {(content_.known & ~kLowHalf) | half.known, (content_.bits & ~kLowHalf) | half.bits};
+        } else if (mode == kLoadUpperHalf) {
+            content_ = {
+                (content_.known & kLowHalf) | (half.known << 16U), (content_.bits & kLowHalf) | (half.bits << 16U)};
+        } else {
+            Forget();
+        }
+    }
+};
+
 class Collector {
     const llvm::DataLayout& layout_;
     Architecture architecture_;
+    FirstLocalRegister first_register_;
     ThreadAccesses result_;
     std::uint32_t next_recorded_{0};
     std::uint32_t left_to_record_{0};
     const Instruction* recording_{nullptr};
+    std::vector<std::size_t> alternatives_;
 
     [[nodiscard]] bool IsRecording() const { return left_to_record_ != 0; }
 
     void Add(
         const Instruction& site,
         const HardwareEffect& effect,
-        const std::optional<InstructionWord> template_word = std::nullopt,
-        const bool is_alternative = false) {
+        const std::optional<InstructionWord> template_word = std::nullopt) {
         const bool changes_registers{
             effect.space == StateSpace::kReplay ||
             (effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite)};
         result_.accesses.push_back(
             {&site,
              IsRecording() && changes_registers ? HardwareEffect{} : effect,
-             !IsRecording() && effect.address.has_value() && !is_alternative,
+             !IsRecording() && effect.address.has_value(),
              IsRecording() ? std::optional{next_recorded_} : std::nullopt,
              template_word});
     }
@@ -208,19 +255,69 @@ class Collector {
         const bool is_recorded{IsRecording()};
         llvm::SmallVector<HardwareEffect, 4> effects;
         static_cast<void>(AppendInstructionEffects(word, architecture_, effects));
+        for (auto& effect : effects) {
+            constexpr std::uint32_t kFirstSequence{4};
+            constexpr std::uint32_t kLastSequence{7};
+            const auto address{effect.space == StateSpace::kSfpuConfig ? effect.address : std::nullopt};
+            if (address >= kFirstSequence && address <= kLastSequence && word.Field(0, 1) == 0U) {
+                effect.value = first_register_.Value();
+            }
+        }
         const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
         for (const auto& effect : effects) {
-            Add(site, effect, std::nullopt, has_alternatives);
+            if (has_alternatives) {
+                alternatives_.push_back(result_.accesses.size());
+            }
+            Add(site, effect);
         }
         for (const auto& effect : effects) {
             if (effect.space == StateSpace::kReplay && effect.access == AccessKind::kWrite) {
                 StartRecording(site, effect, word.Field(1, 1));
             }
         }
+        if (!is_recorded) {
+            first_register_.Execute(word);
+        }
         if (is_recorded && IsRecording()) {
             ++next_recorded_;
             --left_to_record_;
         }
+    }
+
+    [[nodiscard]] bool MayDisableTemplateWrites() const {
+        constexpr std::uint32_t kLaneConfiguration{15};
+        constexpr std::uint32_t kDisableTemplateWrites{2};
+        return llvm::any_of(result_.accesses, [&](const StateAccess& access) {
+            const auto& [space, kind, address, mask, value]{access.effect};
+            return kind == AccessKind::kWrite &&
+                   (space == StateSpace::kUnresolved ||
+                    (space == StateSpace::kSfpuConfig && address.value_or(kLaneConfiguration) == kLaneConfiguration &&
+                     (mask & kDisableTemplateWrites & value.value_or(~0U)) != 0));
+        });
+    }
+
+    void ResolveAlternatives() {
+        if (MayDisableTemplateWrites()) {
+            for (const auto index : alternatives_) {
+                result_.accesses[index].is_certain = false;
+            }
+            return;
+        }
+        std::set<const StateAccess*> impossible;
+        for (const auto index : alternatives_) {
+            const auto& access{result_.accesses[index]};
+            if (access.effect.access == AccessKind::kRead) {
+                impossible.insert(&access);
+            }
+        }
+        std::vector<StateAccess> possible;
+        possible.reserve(result_.accesses.size() - impossible.size());
+        for (const auto& access : result_.accesses) {
+            if (!impossible.contains(&access)) {
+                possible.push_back(access);
+            }
+        }
+        result_.accesses = std::move(possible);
     }
 
     void AddReplay(const llvm::CallBase& call) {
@@ -241,6 +338,7 @@ class Collector {
         const auto argument{
             [&](const unsigned index) { return KnownBitsOf(*call.getArgOperand(index), layout_).Field(0, ~0U); }};
         StopRecording();
+        first_register_.Forget();
         if (name == "ttreplay") {
             AddReplay(call);
         } else if (name == "sfpreadlreg") {
@@ -324,6 +422,7 @@ public:
 
     ThreadAccesses Run(const llvm::Function& function) {
         for (const auto& block : function) {
+            first_register_.Forget();
             for (const auto& instruction : block) {
                 if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&instruction)}) {
                     AddStore(instruction, *store->getPointerOperand(), store->getValueOperand(), store->isVolatile());
@@ -337,6 +436,7 @@ public:
             }
             StopRecording();
         }
+        ResolveAlternatives();
         return std::move(result_);
     }
 };

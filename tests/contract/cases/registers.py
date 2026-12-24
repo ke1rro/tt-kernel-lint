@@ -11,6 +11,11 @@ docs/research/unified-verification/results/P-registers. The matmul_*_once kernel
 hang a device and did not run on the card. Their Blackhole labels come from the
 simulator, which ran them correctly with SFPLOADMACRO disabled.
 
+The labels of the add_max_* kernels on Blackhole are outputs of the same card, in
+docs/development/production-readiness/evidence/sfploadmacro-templates-blackhole.json.
+exp_fast replaces the SFPLOADMACRO templates of max there, and the first tile differs
+even between runs. The simulator cannot run SFPLOADMACRO.
+
 The Wormhole labels agree with the simulator except for add_cumsum_exp_fast_once, which
 that simulator also ran correctly without SFPLOADMACRO. Its label is derived from the
 contracts and matches the card. No Wormhole silicon was available.
@@ -27,6 +32,7 @@ INCLUDES = "\n".join(
         "eltwise_unary/negative",
         "eltwise_unary/rand",
         "cumsum",
+        "binary_max_min",
     )
 )
 OPERATIONS = {
@@ -48,6 +54,7 @@ OPERATIONS = {
     "recip": ("recip_tile_init();", "recip_tile(0);"),
     "negative": ("negative_tile_init();", "negative_tile(0);"),
     "relu_max": ("relu_max_tile_init();", "relu_max_tile(0, 0x40a00000);"),
+    "max": ("binary_max_tile_init();", "binary_max_tile(0, 0, 0);"),
     "rand": ("rand_tile_init(7);", "rand_tile(1, 0, 0x3f800000);"),
 }
 PROGRAMS = {
@@ -59,6 +66,8 @@ PROGRAMS = {
     "add_rand_exp": ("add", "rand", "exp"),
     "add_cumsum": ("add", "cumsum"),
     "add_cumsum_exp_fast": ("add", "cumsum", "exp_fast"),
+    "add_max_negative": ("add", "max", "negative"),
+    "add_max_exp_fast": ("add", "max", "exp_fast"),
     "add_exp_exp_fast_init": ("add", "exp", "exp_fast_init"),
     "matmul_exp": ("matmul", "exp"),
     "matmul_recip": ("matmul", "recip"),
@@ -70,6 +79,7 @@ LABELS = {
     "add_rand_exp_once": {"math": "violated"},
     "matmul_exp_once": {"math": "violated"},
     "add_cumsum_exp_fast_once": {"math": "violated"},
+    "add_max_exp_fast_once": {"math": "violated"},
     "add_exp_exp_fast_init_once": {"math": "violated"},
 }
 BLACKHOLE_LABELS = {

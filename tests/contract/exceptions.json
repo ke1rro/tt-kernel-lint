@@ -365,7 +365,8 @@
   "reason": "allows one initialized SFPU operation, but these do not overwrite registers of each other",
   "cases": [
    "registers/add_negative_exp_once",
-   "registers/add_relu_max_exp_once"
+   "registers/add_relu_max_exp_once",
+   "registers/add_max_negative_once"
   ]
  },
  {
@@ -383,6 +384,24 @@
   "cases": [
    "registers/add_exp_exp_fast_init_once",
    "registers/matmul_exp_once"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied",
+   "undecided"
+  ],
+  "reason": "does not model the templates and sequences of SFPLOADMACRO",
+  "cases": [
+   "registers/add_max_exp_fast_once"
   ]
  }
 ]
