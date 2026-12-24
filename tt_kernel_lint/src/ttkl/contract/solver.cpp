@@ -97,28 +97,6 @@ std::string Describe(const llvm::DebugLoc& location) {
     return (path.substr(path.rfind('/') + 1) + ":" + llvm::Twine(location.getLine())).str();
 }
 
-bool ReadsDevice(const Value& value) {
-    llvm::SmallPtrSet<const Value*, 32> seen;
-    llvm::SmallVector<const Value*, 32> open{&value};
-    while (!open.empty()) {
-        const auto* const next{llvm::dyn_cast<Instruction>(open.pop_back_val())};
-        if (next == nullptr || !seen.insert(next).second) {
-            continue;
-        }
-        const auto* const call{llvm::dyn_cast<llvm::CallBase>(next)};
-        if (next->isVolatile() || (call != nullptr && call->isInlineAsm())) {
-            return true;
-        }
-        open.append(next->value_op_begin(), next->value_op_end());
-        if (const auto* const choice{llvm::dyn_cast<llvm::PHINode>(next)}) {
-            for (const auto* const source : choice->blocks()) {
-                open.push_back(source->getTerminator());
-            }
-        }
-    }
-    return false;
-}
-
 class LoopNumbers {
     llvm::TargetLibraryInfoImpl library_;
     llvm::TargetLibraryInfo library_view_;
@@ -715,9 +693,6 @@ class Solver {
         if (before.property.silent != 0 && !holds) {
             ++report.silenced;
             return;
-        }
-        if (hook.kind == HookKind::kAssertion) {
-            report.reads_device = ReadsDevice(*llvm::cast<llvm::CallBase>(hook.site)->getArgOperand(0));
         }
         const Requirement* failed{nullptr};
         const Requirement* open{nullptr};
