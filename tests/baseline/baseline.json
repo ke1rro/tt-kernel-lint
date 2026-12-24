@@ -1,0 +1,410 @@
+{
+ "versions": {
+  "tt_kernel_lint": "b503b638d2931e179a3add284dd31e10ab9bc056",
+  "tt_metal": "07fac6de536ed428e55db2a700812086bc763ba0",
+  "sfpi": "riscv-tt-elf-g++ (tenstorrent/sfpi:7.90.0[1068]) 15.1.0",
+  "clang": "Ubuntu clang version 20.1.8 (++20250708082409+6fb913d3e2ec-1~exp1~20250708202428.132)",
+  "llvm": "20.1.8",
+  "cmake": "cmake version 4.2.3",
+  "ninja": "1.10.1",
+  "python": "3.10.19",
+  "system": "Linux-6.8.0-149-generic-x86_64-with-glibc2.35",
+  "hardware_threads": 96
+ },
+ "load_at_start": [
+  34.19580078125,
+  31.6943359375,
+  26.93896484375
+ ],
+ "tests": {
+  "registered": {
+   "tt_kernel_lint_tests": "passed",
+   "tt_kernel_lint_kernel_api_tests": "passed",
+   "tt_kernel_lint_dataflow_tests": "passed",
+   "tt_kernel_lint_api_lowering_tests": "passed",
+   "python_check_sfpi": "passed",
+   "python_jit_cli": "passed",
+   "python_parse_ast": "passed",
+   "labelled_kernels_init-check": "passed"
+  },
+  "googletest": {
+   "tt_kernel_lint_api_lowering_tests": {
+    "tests": 17,
+    "failed": 0,
+    "skipped": 0
+   },
+   "tt_kernel_lint_dataflow_tests": {
+    "tests": 29,
+    "failed": 0,
+    "skipped": 0
+   },
+   "tt_kernel_lint_kernel_api_tests": {
+    "tests": 7,
+    "failed": 0,
+    "skipped": 0
+   },
+   "tt_kernel_lint_tests": {
+    "tests": 33,
+    "failed": 0,
+    "skipped": 0
+   }
+  }
+ },
+ "init-check": {
+  "corpus": {
+   "jobs": 24,
+   "wh-ttnn": {
+    "contexts": 489,
+    "outcomes": {
+     "satisfied": 364,
+     "violated": 100,
+     "failed": 23,
+     "undecided": 2
+    },
+    "violated_checks": 170,
+    "undecided_checks": 2,
+    "seconds": {
+     "median": 0.851086,
+     "p95": 1.368145,
+     "max": 1.802372,
+     "sum": 453.961
+    },
+    "max_rss_kib": {
+     "median": 117504,
+     "max": 141312
+    }
+   }
+  },
+  "sample": {
+   "jobs": 1,
+   "wh-ttnn": {
+    "contexts": 51,
+    "outcomes": {
+     "satisfied": 44,
+     "failed": 2,
+     "violated": 5
+    },
+    "violated_checks": 5,
+    "undecided_checks": 0,
+    "seconds": {
+     "median": 1.066978,
+     "p95": 1.724992,
+     "max": 2.05716,
+     "sum": 58.152
+    },
+    "max_rss_kib": {
+     "median": 116736,
+     "max": 139776
+    }
+   }
+  },
+  "failures": [
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "14044710970475724079",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/14044710970475724079 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "17007959963823236332",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/17007959963823236332 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "1883361313234646855",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/1883361313234646855 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "2222729261670100534",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/2222729261670100534 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "2906510921659693397",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/2906510921659693397 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "777873628193918759",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/777873628193918759 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "8387003162002865552",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/8387003162002865552 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "8732054576697741862",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/8732054576697741862 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "8932674524961473918",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/8932674524961473918 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_no_bcast",
+    "variant": "9935898723034035678",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_no_bcast/9935898723034035678 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_col_bcast",
+    "variant": "16183657320692211427",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_col_bcast/16183657320692211427 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_col_bcast",
+    "variant": "17630461457940304365",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_col_bcast/17630461457940304365 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_col_bcast",
+    "variant": "427717494792579124",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_col_bcast/427717494792579124 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_col_bcast",
+    "variant": "4604495201555970567",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_col_bcast/4604495201555970567 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_row_bcast",
+    "variant": "12354859721701521787",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_row_bcast/12354859721701521787 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_row_bcast",
+    "variant": "17786963667356130216",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_row_bcast/17786963667356130216 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_row_bcast",
+    "variant": "7552986030488243802",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_row_bcast/7552986030488243802 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_row_bcast",
+    "variant": "7659790935223643217",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_row_bcast/7659790935223643217 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_row_col_bcast",
+    "variant": "9427626162538730211",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_row_col_bcast/9427626162538730211 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_scalar_bcast",
+    "variant": "13097463247498527501",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_scalar_bcast/13097463247498527501 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_scalar_bcast",
+    "variant": "14146218184383817336",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_scalar_bcast/14146218184383817336 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_scalar_bcast",
+    "variant": "6157791311163065201",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_scalar_bcast/6157791311163065201 math: Clang reported errors in this kernel"
+   },
+   {
+    "arch": "wh",
+    "kernel": "eltwise_binary_sfpu_scalar_bcast",
+    "variant": "625938662177843704",
+    "role": "math",
+    "error": "gcd.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\nlcm.h:34:11: error: no matching function for call to '_llk_math_eltwise_binary_sfpu_params_'\ntt-init-check: eltwise_binary_sfpu_scalar_bcast/625938662177843704 math: Clang reported errors in this kernel"
+   }
+  ],
+  "labelled_kernels": {
+   "exit": 0,
+   "label_by_outcome": {
+    "wh": {
+     "violated": {
+      "violated": 23,
+      "undecided": 1,
+      "satisfied": 22,
+      "failed": 0
+     },
+     "ok": {
+      "violated": 25,
+      "undecided": 2,
+      "satisfied": 176,
+      "failed": 0
+     }
+    }
+   },
+   "known_differences": 48,
+   "unexplained_differences": []
+  }
+ },
+ "prototype": {
+  "corpus": {
+   "jobs": 24,
+   "bh-ttnn": {
+    "contexts": 483,
+    "outcomes": {
+     "satisfied": 98,
+     "undecided": 356,
+     "violated": 29
+    },
+    "violated_checks": 76,
+    "undecided_checks": 4798,
+    "seconds": {
+     "median": 1.325806,
+     "p95": 2.179105,
+     "max": 2.837478,
+     "sum": 694.83
+    },
+    "max_rss_kib": {
+     "median": 142148,
+     "max": 175872
+    }
+   },
+   "wh-ttnn": {
+    "contexts": 489,
+    "outcomes": {
+     "satisfied": 115,
+     "undecided": 348,
+     "violated": 26
+    },
+    "violated_checks": 74,
+    "undecided_checks": 4914,
+    "seconds": {
+     "median": 1.413798,
+     "p95": 2.422765,
+     "max": 4.497801,
+     "sum": 751.281
+    },
+    "max_rss_kib": {
+     "median": 141972,
+     "max": 175872
+    }
+   }
+  },
+  "sample": {
+   "jobs": 1,
+   "bh-ttnn": {
+    "contexts": 51,
+    "outcomes": {
+     "satisfied": 11,
+     "violated": 3,
+     "undecided": 37
+    },
+    "violated_checks": 5,
+    "undecided_checks": 368,
+    "seconds": {
+     "median": 1.219892,
+     "p95": 2.031745,
+     "max": 2.271622,
+     "sum": 66.736
+    },
+    "max_rss_kib": {
+     "median": 142188,
+     "max": 170496
+    }
+   },
+   "wh-ttnn": {
+    "contexts": 51,
+    "outcomes": {
+     "satisfied": 13,
+     "undecided": 36,
+     "violated": 2
+    },
+    "violated_checks": 4,
+    "undecided_checks": 377,
+    "seconds": {
+     "median": 1.495642,
+     "p95": 2.095297,
+     "max": 2.300196,
+     "sum": 76.43
+    },
+    "max_rss_kib": {
+     "median": 141760,
+     "max": 168960
+    }
+   }
+  },
+  "failures": [],
+  "labelled_kernels": {
+   "exit": 0,
+   "label_by_outcome": {
+    "bh": {
+     "violated": {
+      "violated": 43,
+      "undecided": 1,
+      "satisfied": 0,
+      "failed": 0
+     },
+     "ok": {
+      "violated": 2,
+      "undecided": 147,
+      "satisfied": 56,
+      "failed": 0
+     }
+    },
+    "wh": {
+     "violated": {
+      "violated": 45,
+      "undecided": 1,
+      "satisfied": 0,
+      "failed": 0
+     },
+     "ok": {
+      "violated": 2,
+      "undecided": 147,
+      "satisfied": 54,
+      "failed": 0
+     }
+    }
+   },
+   "known_differences": 6,
+   "unexplained_differences": []
+  }
+ }
+}
