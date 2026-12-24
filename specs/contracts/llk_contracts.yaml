@@ -1,6 +1,18 @@
 # Contracts that tt-contract-check attaches to LLK functions. The format is described in
 # docs/development/production-readiness/CONTRACT_DEVELOPER_GUIDE.md.
 #
+# Operations that the published headers do not declare.
+declarations:
+  - |-
+    struct OperationUnpackTilizeAB : Operation<Exu::Unpack, Hoistable::No> {
+        template <typename T>
+        using Field = StateField<OperationUnpackTilizeAB, T>;
+        struct BlockCtDim : Field<std::uint32_t> {};
+        struct NarrowTile : Field<bool> {};
+        struct ZeroA : Field<bool> {};
+        using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
+    };
+
 # The hooks of a statement run at the start of the named function and may use its parameters.
 statements:
   - header: llk_math_common.h
@@ -194,12 +206,92 @@ statements:
       - >-
         window_use<ReadableTiles>(operand, 0)
   - header: llk_unpack_tilize_api.h
-    function: llk_unpack_tilizeA_B
+    function: llk_unpack_tilizeA_B_init
+    architectures: [wormhole]
+    replaces_unsupported: true
     hooks:
+      - >-
+        init<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(get_operand_narrow_tile(get_operand_id(operandA))),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(zero_srcA),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B
+    architectures: [wormhole]
+    replaces_unsupported: true
+    hooks:
+      - >-
+        execute<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(block_ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(get_operand_narrow_tile(get_operand_id(operandA))),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(zero_srcA),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
       - >-
         window_use<ReadableTiles>(operandA, 0)
       - >-
         window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_init
+    architectures: [blackhole]
+    replaces_unsupported: true
+    hooks:
+      - >-
+        init<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(false),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(false),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B
+    architectures: [blackhole]
+    replaces_unsupported: true
+    hooks:
+      - >-
+        execute<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(block_ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(false),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(false),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
+      - >-
+        window_use<ReadableTiles>(operandA, 0)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_block
+    replaces_unsupported: true
+    hooks: []
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_uninit
+    replaces_unsupported: true
+    hooks:
+      - >-
+        uninit<OperationUnpackTilizeAB>(
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operand)]))
   - header: llk_unpack_untilize_api.h
     function: llk_unpack_untilize_pass
     hooks:
@@ -442,7 +534,6 @@ fields:
       - {name: TILE_ROW_SET_MAPPING_0_row_set_mapping_0, mask: 0xffffffff}
       - {name: TILE_ROW_SET_MAPPING_1_row_set_mapping_0, mask: 0xffffffff}
 
-# Registers that no contract has to describe, because no operation relies on a value that another one left there.
 # Operations that read LReg[0] to LReg[7] before they load them, although no result depends on what they read.
 stale_data_reads:
   - operation: exp_tile
@@ -453,6 +544,24 @@ stale_data_reads:
     architectures: [blackhole]
     reason: A template of SFPLOADMACRO loads LReg[1] through the index in LReg[7] before it is read.
 
+# Operations that a kernel may leave initialized when it ends. The library asks for the cleanup only before another
+# operation is initialized. OperationFpuFastTilizeWh needs it on Wormhole: it selects another configuration bank, and
+# nothing selects the first one again when the next kernel starts.
+restored_at_startup:
+  - operations:
+      - OperationUnpackTilize
+      - OperationUnpackTilizeAB
+      - OperationUnpackFastTilizeWh
+      - OperationPackUntilize
+      - OperationPackFastTilizeWh
+    reason: >-
+      After compute_kernel_hw_startup and the next init, all registers have the same content with and without the
+      cleanup.
+  - operations: [OperationFpuFastTilizeWh]
+    architectures: [blackhole]
+    reason: The initialization changes no register that the cleanup restores.
+
+# Registers that no contract has to describe, because no operation relies on a value that another one left there.
 independent:
   - reason: Every use sets the offset into the destination register before it reads it.
     registers:
@@ -919,3 +1028,11 @@ repairs:
     repaired: |-
       SAN_HOOK(execute<OperationPackFastTilizeWh>(
               StateVal<Operand<Exu::Pack>::ReduceMask>(0),
+  - header: ckernel_sfpu_polygamma.h
+    architectures: [blackhole]
+    reason: Clang accepts the attribute of a lambda only after its parameters. The SFPI compiler accepts both places.
+    count: 1
+    published: |-
+      [] __attribute__((always_inline)) (sfpi::vFloat x, int pwr, sfpi::vFloat val = 1.0f) {
+    repaired: |-
+      [](sfpi::vFloat x, int pwr, sfpi::vFloat val = 1.0f) __attribute__((always_inline)) {

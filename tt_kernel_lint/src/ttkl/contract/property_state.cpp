@@ -376,7 +376,7 @@ void ApplyHook(
         case HookKind::kExit:
             RequireClosed(machine, Slot{kThreadUnit, Bank::kWindow, WindowField(Window::kDestSection, 0)});
             for (const auto& unit : hook.units) {
-                Exit(machine, UnitSlots{unit, hook.records});
+                Exit(machine, UnitSlots{unit, hook.records}, hook.open_operations);
             }
             return;
     }

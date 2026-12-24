@@ -208,5 +208,10 @@
   ],
   "labels": {},
   "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
+ },
+ "polygamma": {
+  "file": "polygamma.cpp",
+  "labels": {},
+  "evidence": "Clang rejects the published header on Blackhole. The kernel checks the header repair in specs/contracts/llk_contracts.yaml."
  }
 }

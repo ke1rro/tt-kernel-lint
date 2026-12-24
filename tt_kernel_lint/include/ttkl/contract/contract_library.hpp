@@ -21,6 +21,8 @@ struct HookStatement {
     std::vector<Architecture> architectures;
     /** Hook calls. They may use the parameters of the function. */
     std::vector<std::string> hooks;
+    /** Whether the hooks take the place of the call in the function that says it has no contract. */
+    bool replaces_unsupported{false};
 };
 
 /** Exact text replacement in one header. */
@@ -81,14 +83,26 @@ struct StaleDataReads {
     std::vector<Architecture> architectures;
 };
 
+/** Operations that a kernel may leave initialized when it ends. */
+struct RestoredOperations {
+    /** Names of operation types in namespace llk::san. */
+    std::vector<std::string> operations;
+    std::string reason;
+    /** Every architecture when empty. */
+    std::vector<Architecture> architectures;
+};
+
 /** Contracts to attach to TT-Metal headers, and what they say about the hardware. */
 struct ContractLibrary {
+    /** C++ declarations of operations that the published headers do not have, for namespace llk::san. */
+    std::vector<std::string> declarations;
     std::vector<HookStatement> statements;
     std::vector<HeaderRepair> repairs;
     std::vector<OperationGroup> operations;
     std::vector<FieldRegisters> fields;
     std::vector<IndependentRegisters> independent;
     std::vector<StaleDataReads> stale_data_reads;
+    std::vector<RestoredOperations> restored_at_startup;
 
     /**
      * Parses a contract file. CONTRACT_DEVELOPER_GUIDE.md describes the format.
