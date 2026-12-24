@@ -199,6 +199,12 @@ class Machine:
         self.path = ()
         for role in ("math", "pack"):
             self.report(role, "windows", "different numbers of sections", False)
+        self.doubt("pack", "configuration", "mask")
+
+    def doubt(self, *rule):
+        """Make a broken rule unknown, because the content of Dst is not settled."""
+        for key in [key for key in self.found if key[1:] == (*rule, True)]:
+            self.found[(*key[:-1], False)] += self.found.pop(key)
 
     def report(self, role, name, rule, certain=True):
         self.found[self.path, role, name, rule, certain] += 1
@@ -451,8 +457,7 @@ class Machine:
         content = self.reduced.get((self.pack_section, dst))
         if self.mask != (content or ""):
             whole = content == "" and self.mask
-            in_step = not self.reopened["pack"]
-            self.report("pack", "configuration", "mask", bool(whole and in_step))
+            self.report("pack", "configuration", "mask", bool(whole))
 
 
 def argument_names(statements):
