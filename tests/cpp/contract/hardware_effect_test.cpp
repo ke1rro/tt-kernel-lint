@@ -52,6 +52,7 @@ llvm::StringRef SpaceName(const StateSpace space) {
         case StateSpace::kMacroOperation: return "macro";
         case StateSpace::kReplay: return "replay";
         case StateSpace::kSfpuConfig: return "sfpu";
+        case StateSpace::kSfpuData: return "data";
         case StateSpace::kUnresolved: return "anywhere";
     }
     return "invalid";
@@ -80,7 +81,24 @@ std::string Decode(const std::string_view macro, const Architecture architecture
     Effects effects;
     const InstructionWord word{.known = ~unknown, .bits = Encode(macro, architecture) & ~unknown};
     EXPECT_TRUE(AppendInstructionEffects(word, architecture, effects)) << macro;
+    llvm::erase_if(effects, [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuData; });
     return Describe(effects);
+}
+
+std::string DataRegistersOf(const std::string_view macro, const Architecture architecture) {
+    Effects effects;
+    EXPECT_TRUE(
+        AppendInstructionEffects({.known = kAllBits, .bits = Encode(macro, architecture)}, architecture, effects))
+        << macro;
+    std::string reads{"read"};
+    std::string writes{"write"};
+    for (const auto& effect : effects) {
+        if (effect.space == StateSpace::kSfpuData) {
+            (effect.access == AccessKind::kRead ? reads : writes) +=
+                effect.address ? ' ' + llvm::utostr(*effect.address) : " any";
+        }
+    }
+    return reads + ", " + writes;
 }
 
 bool Covers(const HardwareEffect& wide, const HardwareEffect& exact) {
@@ -113,7 +131,7 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_REG2FLOP(1, 1, 0, 0, 20, 3)", kAnywhere},
     {"TT_OP_XMOV(0, 1)", "write config[*]&ffffffff=?"},
     {"TT_OP_MOP_CFG(0x1234)", "write macro[9]&0000ffff=1234"},
-    {"TT_OP_MOP(1, 0, 0)", "read macro[*]"},
+    {"TT_OP_MOP(1, 0, 0)", "read macro[*]=1"},
     {"TT_OP_REPLAY(16, 4, 0, 1)", "write replay[16]&ffffffff=4"},
     {"TT_OP_REPLAY(16, 4, 0, 0)", "read replay[16]=4"},
     {"TT_OP_REPLAY(20, 16, 0, 0)", "read replay[*]"},
@@ -221,6 +239,45 @@ TEST(HardwareEffectTest, DecodesWordsOfTheTtMetalMacros) {
     ExpectEffects(kBlackholeCases, Architecture::kBlackhole);
 }
 
+TEST(HardwareEffectTest, SfpuInstructionsUseTheDataRegistersOfTheirMode) {
+    constexpr auto kShared = std::to_array<MacroCase>({
+        {"TT_OP_SFPLOAD(2, 0, 3, 0)", "read, write 2"},
+        {"TT_OP_SFPSTORE(2, 0, 3, 0)", "read 2, write"},
+        {"TT_OP_SFPIADD(0, 1, 2, 4)", "read 1 2, write 2"},
+        {"TT_OP_SFPIADD(5, 1, 2, 5)", "read 1, write 2"},
+        {"TT_OP_SFPSHFT(0, 1, 2, 0)", "read 1 2, write 2"},
+        {"TT_OP_SFPSHFT(3, 0, 2, 1)", "read 2, write 2"},
+        {"TT_OP_SFPMAD(0, 1, 2, 3, 0)", "read 0 1 2, write 3"},
+        {"TT_OP_SFPMAD(0, 1, 2, 3, 4)", "read any 1 2, write 3"},
+        {"TT_OP_SFPMAD(0, 1, 2, 3, 8)", "read 0 1 2, write any"},
+        {"TT_OP_SFPMULI(0x3f80, 2, 0)", "read 2, write 2"},
+        {"TT_OP_SFPSWAP(0, 1, 2, 1)", "read 1 2, write 2 1"},
+        {"TT_OP_SFPSWAP(0, 2, 12, 1)", "read, write"},
+        {"TT_OP_SFPSETCC(0, 1, 0, 0)", "read 1, write"},
+        {"TT_OP_SFPSETCC(1, 2, 0, 1)", "read, write"},
+        {"TT_OP_SFPCONFIG(0, 12, 0)", "read 0, write"},
+        {"TT_OP_SFPCONFIG(0x310, 4, 1)", "read, write"},
+        {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read, write 0"},
+        {"TT_OP_SFPLOADMACRO(7, 0, 3, 1)", "read, write 7"},
+        {"TT_OP_SFPLUTFP32(3, 2)", "read 0 1 2 3 4 5 6, write 3"},
+        {"TT_OP_SFPSHFT2(11, 0, 1, 6)", "read, write 1"},
+        {"TT_OP_SFPSHFT2(0, 0, 0, 0)", "read 0 1 2 3, write any"},
+        {"TT_OP_SFPMOV(0, 3, 1, 0)", "read 3, write 1"},
+        {"TT_OP_SFPMOV(0, 9, 4, 0)", "read, write 4"},
+        {"TT_OP_SFPMOV(0, 9, 1, 8)", "read, write 1"},
+        {"TT_OP_SFPTRANSP(0, 0, 0, 0)", "read, write"},
+    });
+    for (const auto architecture : kArchitectures) {
+        for (const auto& [macro, registers] : kShared) {
+            EXPECT_EQ(DataRegistersOf(macro, architecture), registers) << macro;
+        }
+    }
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPAND(12, 1, 2, 1)", Architecture::kWormhole), "read 1 2, write 2");
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPAND(12, 1, 2, 1)", Architecture::kBlackhole), "read 1, write 2");
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPGT(0, 1, 2, 1)", Architecture::kBlackhole), "read 1 2, write");
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPGT(0, 1, 2, 8)", Architecture::kBlackhole), "read 1 2, write 2");
+}
+
 TEST(HardwareEffectTest, ReportsBothMeaningsOfADestinationThatMayBeATemplate) {
     EXPECT_EQ(
         Decode("TT_OP_SFPSTORE(12, 0, 3, 0)", Architecture::kWormhole),
@@ -266,7 +323,7 @@ TEST(HardwareEffectTest, SequencesUseTemplatesAndOptions) {
     static_assert(RegistersUsedBySequence(0x03000000) == 0x100);
 }
 
-TEST(HardwareEffectTest, UnknownBitsNeverDropAnEffect) {
+TEST(HardwareEffectTest, UnknownBitsNeitherDropNorPromiseAnEffect) {
     constexpr auto kPayloads =
         std::to_array<std::uint32_t>({0x000000, 0xffffff, 0xcccccc, 0xbbbbbb, 0x04c0c5, 0x208041});
     for (const auto architecture : kArchitectures) {
@@ -297,6 +354,19 @@ TEST(HardwareEffectTest, UnknownBitsNeverDropAnEffect) {
                                     wide, [&](const HardwareEffect& candidate) { return Covers(candidate, effect); });
                             }))
                         << std::hex << word << " known " << known << ": " << Describe(wide) << " misses "
+                        << Describe(exact);
+                    ASSERT_TRUE(
+                        std::ranges::all_of(
+                            wide,
+                            [&](const HardwareEffect& effect) {
+                                return !effect.is_certain ||
+                                       std::ranges::any_of(exact, [&](const HardwareEffect& candidate) {
+                                           return candidate.is_certain && candidate.space == effect.space &&
+                                                  candidate.access == effect.access &&
+                                                  candidate.address == effect.address;
+                                       });
+                            }))
+                        << std::hex << word << " known " << known << ": " << Describe(wide) << " promises more than "
                         << Describe(exact);
                 }
             }

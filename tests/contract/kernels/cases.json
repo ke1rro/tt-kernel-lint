@@ -141,5 +141,72 @@
   ],
   "labels": {},
   "evidence": "ttsim, Wormhole and Blackhole: the output is right after the cleanup of the reduction."
+ },
+ "running_total": {
+  "file": "running_total.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: the second and third tile are wrong. cumsum_tile keeps its sum in LReg[4] to LReg[7], and mul_int_tile loads them."
+ },
+ "running_total_alone": {
+  "file": "running_total.cpp",
+  "edits": [
+   ["        mul_int_tile_init<DataFormat::Int32>();\n        mul_int_tile<DataFormat::Int32>(2, 2, 2);\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: all tiles are right."
+ },
+ "running_average": {
+  "file": "running_total.cpp",
+  "edits": [
+   ["    for (std::uint32_t tile{0}",
+    "    ema_init(0x3f000000, 0x3f000000);\n    ema_clear_previous_output();\n    for (std::uint32_t tile{0}"],
+   ["        cumsum_tile_init();\n        cumsum_tile(0, tile == 0);\n",
+    "        ema_tile(0);\n"],
+   ["pack_tile(0, kOutput)",
+    "pack_tile(1, kOutput)"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: the second and third tile are wrong. ema_tile keeps its previous output in LReg[4]."
+ },
+ "running_average_alone": {
+  "file": "running_total.cpp",
+  "edits": [
+   ["    for (std::uint32_t tile{0}",
+    "    ema_init(0x3f000000, 0x3f000000);\n    ema_clear_previous_output();\n    for (std::uint32_t tile{0}"],
+   ["        cumsum_tile_init();\n        cumsum_tile(0, tile == 0);\n",
+    "        ema_tile(0);\n"],
+   ["pack_tile(0, kOutput)",
+    "pack_tile(1, kOutput)"],
+   ["        mul_int_tile_init<DataFormat::Int32>();\n        mul_int_tile<DataFormat::Int32>(2, 2, 2);\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: all tiles are right."
+ },
+ "compiler_recording": {
+  "file": "compiler_recording.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: the second product is wrong on Wormhole, and the simulator stops at an invalid instruction on Blackhole. The SFPI compiler records the loop of sqrt_tile in the replay slots of matmul_init, because it only avoids slots that the same function records."
+ },
+ "compiler_recording_inlined": {
+  "file": "compiler_recording.cpp",
+  "edits": [
+   ["[[gnu::noinline]] void Setup()",
+    "ALWI void Setup()"],
+   ["void Multiply()",
+    "ALWI void Multiply()"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
+ },
+ "compiler_recording_restored": {
+  "file": "compiler_recording.cpp",
+  "edits": [
+   ["    tile_regs_release();\n    Multiply();\n",
+    "    tile_regs_release();\n    Setup();\n    Multiply();\n"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
  }
 }

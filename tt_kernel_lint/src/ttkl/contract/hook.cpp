@@ -123,7 +123,7 @@ bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
         return true;
     }
     if (hook.kind == HookKind::kOperationEnter || hook.kind == HookKind::kOperationLeave) {
-        hook.owner = names.Intern(subject.str());
+        hook.registers.owner = names.Intern(subject.str());
         return true;
     }
     if (IsWindow(hook.kind)) {
@@ -135,6 +135,12 @@ bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
 }
 
 }  // namespace
+
+std::optional<std::uint32_t> OperationOfOwner(llvm::StringRef owner) {
+    std::uint32_t operation{0};
+    const bool is_owner{owner.consume_front("ttkl::marker::Owner<") && !owner.consumeInteger(10, operation)};
+    return is_owner ? std::optional{operation} : std::nullopt;
+}
 
 std::uint32_t Names::Intern(const std::string& name) {
     const auto [position, inserted]{ids_.try_emplace(name, static_cast<std::uint32_t>(names_.size()))};

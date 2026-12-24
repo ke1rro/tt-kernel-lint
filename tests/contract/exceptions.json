@@ -219,7 +219,8 @@
   ],
   "reason": "requires a held Dst, but the call only writes SFPU registers",
   "cases": [
-   "lifecycle/ema_clear_previous_output"
+   "lifecycle/ema_clear_previous_output",
+   "kernels/running_average_alone"
   ]
  },
  {
@@ -431,7 +432,9 @@
   "reason": "has no rule for shared SFPU constants and replay slots",
   "cases": [
    "registers/add_exp_exp_fast_init_once",
-   "registers/matmul_exp_once"
+   "registers/matmul_exp_once",
+   "kernels/running_total",
+   "kernels/compiler_recording"
   ]
  },
  {
@@ -583,6 +586,40 @@
   "reason": "The contracts of the prototype do not describe fast tilize on Blackhole",
   "cases": [
    "kernels/fast_tilize_width"
+  ]
+ },
+ {
+  "backends": [
+   "contract"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The SFPI compiler or a macro-operation chooses the registers that mul_int_tile loads, so the tool names the operation but does not claim that the sum is lost",
+  "cases": [
+   "kernels/running_total"
+  ]
+ },
+ {
+  "backends": [
+   "contract"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "Which replay slots the SFPI compiler takes depends on what it inlines, so the tool only says that they may be overwritten",
+  "cases": [
+   "kernels/compiler_recording"
   ]
  }
 ]

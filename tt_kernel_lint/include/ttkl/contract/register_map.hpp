@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -26,6 +27,8 @@ struct RegisterMap {
     std::map<std::string, std::vector<RegisterBits>> fields;
     /** Registers whose content no operation takes over from another one. */
     std::vector<RegisterBits> independent;
+    /** Numbers of the operations whose reads of stale SFPU data registers have no effect. */
+    std::set<std::uint32_t> ignores_stale_data;
 
     /**
      * Looks up the registers that `library` names.
