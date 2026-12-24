@@ -24,6 +24,7 @@
 #include "llvm/Transforms/Utils/CallPromotionUtils.h"
 #include "llvm/Transforms/Utils/Mem2Reg.h"
 
+#include "ttkl/contract/hook.hpp"
 #include "ttkl/frontend.hpp"
 #include "ttkl/sfpi_toolchain.hpp"
 #include "ttkl/translator.hpp"
@@ -190,6 +191,19 @@ void InlineEverything(llvm::Module& module) {
     passes.run(module, module_analyses);
 }
 
+void AssumeAssertions(llvm::Module& module) {
+    for (auto& function : module) {
+        for (auto& block : function) {
+            for (auto& instruction : llvm::make_early_inc_range(block)) {
+                const auto* const call{llvm::dyn_cast<llvm::CallInst>(&instruction)};
+                if (call != nullptr && IsAssertion(*call) && !llvm::isa<llvm::Constant>(call->getArgOperand(0))) {
+                    llvm::IRBuilder<>{instruction.getNextNode()}.CreateAssumption(call->getArgOperand(0));
+                }
+            }
+        }
+    }
+}
+
 }  // namespace
 
 llvm::Expected<LoweredThread> LowerThread(const Context& context, const std::span<const FileOverlay> headers) {
@@ -237,6 +251,7 @@ llvm::Expected<LoweredThread> LowerThread(const Context& context, const std::spa
     result.parse_seconds = parsing.Seconds();
     const Stopwatch optimizing;
     InlineEverything(*result.module);
+    AssumeAssertions(*result.module);
     result.optimize_seconds = optimizing.Seconds();
     return result;
 }

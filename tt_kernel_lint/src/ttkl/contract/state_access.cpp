@@ -9,7 +9,12 @@
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringRef.h"
+#include "llvm/Analysis/AssumptionCache.h"
+#include "llvm/Analysis/LoopInfo.h"
+#include "llvm/Analysis/ScalarEvolution.h"
+#include "llvm/Analysis/TargetLibraryInfo.h"
 #include "llvm/Analysis/ValueTracking.h"
+#include "llvm/IR/Dominators.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/IntrinsicInst.h"
 #include "llvm/IR/Module.h"
@@ -32,27 +37,55 @@ constexpr std::size_t kMaximumTargets{8};
 constexpr unsigned kWordBits{32};
 constexpr llvm::StringLiteral kBuiltinPrefix{"__builtin_rvtt_"};
 
-InstructionWord KnownBitsOf(const Value& value, const llvm::DataLayout& layout) {
-    if (!value.getType()->isIntegerTy()) {
-        return {};
-    }
-    const auto known{llvm::computeKnownBits(&value, layout).zextOrTrunc(kWordBits)};
-    return {
-        static_cast<std::uint32_t>((known.Zero | known.One).getZExtValue()),
-        static_cast<std::uint32_t>(known.One.getZExtValue())};
-}
+class WordReader {
+    const llvm::DataLayout& layout_;
+    llvm::TargetLibraryInfoImpl library_;
+    llvm::TargetLibraryInfo library_view_;
+    mutable llvm::AssumptionCache assumptions_;
+    llvm::DominatorTree dominators_;
+    llvm::LoopInfo loops_;
+    mutable llvm::ScalarEvolution evolution_;
 
-InstructionWord InstructionWordOf(const Value& value, const llvm::DataLayout& layout) {
-    constexpr std::uint32_t kLowHalf{0xffff};
-    const auto* const call{llvm::dyn_cast<llvm::CallBase>(&value)};
-    const auto* const assembly{call != nullptr ? llvm::dyn_cast<llvm::InlineAsm>(call->getCalledOperand()) : nullptr};
-    if (assembly == nullptr || !assembly->getAsmString().starts_with("pack ") || call->arg_size() != 2) {
-        return KnownBitsOf(value, layout);
+public:
+    explicit WordReader(llvm::Function& function) :
+        layout_(function.getParent()->getDataLayout()),
+        library_(llvm::Triple(function.getParent()->getTargetTriple())),
+        library_view_(library_),
+        assumptions_(function),
+        dominators_(function),
+        loops_(dominators_),
+        evolution_(function, library_view_, assumptions_, dominators_, loops_) {}
+
+    [[nodiscard]] InstructionWord Read(const Value& value, const Instruction& at) const {
+        if (!value.getType()->isIntegerTy()) {
+            return {};
+        }
+        auto known{llvm::computeKnownBits(&value, layout_, 0, &assumptions_, &at, &dominators_)};
+        if (!known.isConstant()) {
+            const auto range{evolution_.getUnsignedRange(evolution_.getSCEV(const_cast<Value*>(&value)))};
+            if (const auto both{known.unionWith(range.toKnownBits())}; !both.hasConflict()) {
+                known = both;
+            }
+        }
+        known = known.zextOrTrunc(kWordBits);
+        return {
+            static_cast<std::uint32_t>((known.Zero | known.One).getZExtValue()),
+            static_cast<std::uint32_t>(known.One.getZExtValue())};
     }
-    const auto low{KnownBitsOf(*call->getArgOperand(0), layout)};
-    const auto high{KnownBitsOf(*call->getArgOperand(1), layout)};
-    return {(low.known & kLowHalf) | (high.known << 16U), (low.bits & kLowHalf) | (high.bits << 16U)};
-}
+
+    [[nodiscard]] InstructionWord ReadInstruction(const Value& value, const Instruction& at) const {
+        constexpr std::uint32_t kLowHalf{0xffff};
+        const auto* const call{llvm::dyn_cast<llvm::CallBase>(&value)};
+        const auto* const assembly{
+            call != nullptr ? llvm::dyn_cast<llvm::InlineAsm>(call->getCalledOperand()) : nullptr};
+        if (assembly == nullptr || !assembly->getAsmString().starts_with("pack ") || call->arg_size() != 2) {
+            return Read(value, at);
+        }
+        const auto low{Read(*call->getArgOperand(0), at)};
+        const auto high{Read(*call->getArgOperand(1), at)};
+        return {(low.known & kLowHalf) | (high.known << 16U), (low.bits & kLowHalf) | (high.bits << 16U)};
+    }
+};
 
 class PointerTargets {
     const llvm::DataLayout& layout_;
@@ -201,6 +234,7 @@ public:
 
 class Collector {
     const llvm::DataLayout& layout_;
+    WordReader words_;
     Architecture architecture_;
     FirstLocalRegister first_register_;
     ThreadAccesses result_;
@@ -323,7 +357,7 @@ class Collector {
     void AddReplay(const llvm::CallBase& call) {
         constexpr std::uint32_t kReplayOpcode{0x04};
         const auto field{[&](const unsigned index, const std::uint32_t mask, const unsigned shift) {
-            const auto word{KnownBitsOf(*call.getArgOperand(index), layout_)};
+            const auto word{words_.Read(*call.getArgOperand(index), call)};
             return InstructionWord{(word.known & mask) << shift, (word.bits & mask) << shift};
         }};
         InstructionWord word{~((0x1fU << 14) | (0x3fU << 4) | 3U), kReplayOpcode << 24};
@@ -336,7 +370,7 @@ class Collector {
 
     void AddBuiltin(const llvm::CallBase& call, const llvm::StringRef name) {
         const auto argument{
-            [&](const unsigned index) { return KnownBitsOf(*call.getArgOperand(index), layout_).Field(0, ~0U); }};
+            [&](const unsigned index) { return words_.Read(*call.getArgOperand(index), call).Field(0, ~0U); }};
         StopRecording();
         first_register_.Forget();
         if (name == "ttreplay") {
@@ -360,7 +394,7 @@ class Collector {
         const bool is_word{stored != nullptr && stored->getType()->isIntegerTy(kWordBits)};
         const auto add_instruction{[&] {
             if (is_word) {
-                AddWord(site, InstructionWordOf(*stored, layout_));
+                AddWord(site, words_.ReadInstruction(*stored, site));
             } else {
                 AddUnresolved(site);
             }
@@ -384,7 +418,7 @@ class Collector {
                 places.emplace(StateSpace::kMacroOperation, place(index));
             }
         }
-        const auto word{is_word ? KnownBitsOf(*stored, layout_) : InstructionWord{}};
+        const auto word{is_word ? words_.Read(*stored, site) : InstructionWord{}};
         for (const auto& [space, address] : places) {
             Add(site,
                 {space, AccessKind::kWrite, address, ~0U, word.Field(0, ~0U)},
@@ -395,7 +429,7 @@ class Collector {
     void AddAssembly(const llvm::CallBase& call, const llvm::InlineAsm& assembly) {
         switch (Classify(call, assembly)) {
             case AssemblyKind::kInstructionWord:
-                AddWord(call, InstructionWordOf(*call.getArgOperand(0), layout_));
+                AddWord(call, words_.ReadInstruction(*call.getArgOperand(0), call));
                 return;
             case AssemblyKind::kStore: AddStore(call, *call.getArgOperand(0), call.getArgOperand(1), true); return;
             case AssemblyKind::kHarmless: return;
@@ -417,8 +451,8 @@ class Collector {
     }
 
 public:
-    Collector(const llvm::DataLayout& layout, const Architecture architecture) :
-        layout_(layout), architecture_(architecture) {}
+    Collector(llvm::Function& function, const Architecture architecture) :
+        layout_(function.getParent()->getDataLayout()), words_(function), architecture_(architecture) {}
 
     ThreadAccesses Run(const llvm::Function& function) {
         for (const auto& block : function) {
@@ -443,8 +477,8 @@ public:
 
 }  // namespace
 
-ThreadAccesses CollectAccesses(const llvm::Function& function, const Architecture architecture) {
-    return Collector{function.getParent()->getDataLayout(), architecture}.Run(function);
+ThreadAccesses CollectAccesses(llvm::Function& function, const Architecture architecture) {
+    return Collector{function, architecture}.Run(function);
 }
 
 }  // namespace tt::lint::contract

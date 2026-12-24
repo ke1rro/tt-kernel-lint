@@ -172,4 +172,7 @@ struct Hook {
 /** Returns the hook that `call` marks, or nullopt when it calls something else. */
 [[nodiscard]] std::optional<Hook> DecodeHook(const llvm::CallBase& call, Names& names);
 
+/** Returns true if `call` marks an assertion of the library. Its first operand is the asserted condition. */
+[[nodiscard]] bool IsAssertion(const llvm::CallBase& call);
+
 }  // namespace tt::lint::contract

@@ -26,6 +26,9 @@ struct LoweredThread {
 /**
  * Compiles a captured JIT context to IR.
  *
+ * Code that follows an assertion of the library is analyzed under the assumption that the assertion holds, which the IR
+ * states with `llvm.assume`. The assertion itself keeps a verdict of its own.
+ *
  * @param headers Headers with contracts attached, which replace the installed ones.
  * @return An error when the command cannot be translated, Clang rejects the translation unit or it has no entry point.
  */
