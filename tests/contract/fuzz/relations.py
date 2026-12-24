@@ -49,7 +49,11 @@ INDEPENDENT = (
 def rename(_, statements):
     text, _ = generate.render(statements)
     names = {"n0": "tiles", "n1": "blocks", "i0": "outer", "i2": "inner"}
-    return re.sub(r"\b(n0|n1|i0|i2)\b", lambda match: names[match[1]], text)
+    return re.sub(
+        r"(?m)^#.*|\b(?:n0|n1|i0|i2)\b",
+        lambda match: names.get(match[0], match[0]),
+        text,
+    )
 
 
 def add_arithmetic(rng, statements):

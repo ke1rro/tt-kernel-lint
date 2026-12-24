@@ -50,7 +50,7 @@ BUFFER_USE = re.compile(rf"\w*init\w*\s*(?:<[^;{{}}]*>)?\(\s*({BUFFER})\s*[,)]")
 LOOP = re.compile(r"\bfor\s*\([^{}]*\)\s*\{")
 TIMEOUT = 60
 PROPERTIES = ("configuration", "windows", "shared-registers")
-DEFINITION = re.compile(r"\bvoid\s+(\w+)\s*\(")
+DEFINITION = re.compile(r"\b(?:void\s+(?=\w+\s*\()|auto\s+(?=\w+\s*=\s*\[))(\w+)")
 SECTION = "reg_api.h: a section of Dst needs acquire, commit, wait and release"
 PROGRAMS = "the unit executes other instructions than in the original kernel"
 FORMATS = "the unit uses another configuration than in the original kernel"
@@ -196,7 +196,9 @@ def move_into_loop(text, _):
 SAME_CODE = frozenset({"same code"})
 SAME_TRACE = frozenset({"same code", "same trace"})
 Rule = collections.namedtuple("Rule", "mutants roles proof argument equivalent")
-ARGUMENT_VALUES = (1, 2, 3)
+MIXED = random.Random("arguments")
+ARGUMENTS = [(value,) * 64 for value in (1, 2, 3)]
+ARGUMENTS += [tuple(MIXED.choices((0, 1, 2), k=64)) for _ in range(4)]
 COMPUTE = ("unpack", "math")
 RULES = {
     "delete init": Rule(delete(INIT), COMPUTE, "instructions", PROGRAMS, SAME_TRACE),
@@ -275,7 +277,8 @@ class Observation:
     """The answer for one thread, and hashes of what SFPI GCC makes of it.
 
     `code` is None if the compiler rejects the kernel. `trace` and `inputs` are None if
-    it cannot be interpreted. `inputs` leaves out the configuration. `unguarded` holds
+    it cannot be interpreted. `inputs` leaves out the configuration. `ended` tells for
+    each of the ARGUMENTS whether the run came to an end. `unguarded` holds
     the buffers that are popped or pushed although their counters are never read. The
     hashes are only comparable between processes that were forked from the same parent.
     """
@@ -284,6 +287,7 @@ class Observation:
     code: int | None = None
     trace: int | None = None
     inputs: int | None = None
+    ended: tuple = ()
     unguarded: frozenset = frozenset()
 
 
@@ -308,15 +312,20 @@ class Campaign:
             except device_code.CompileError:
                 return Observation(answer)
             code = hash(repr(device_code.load_elf(linked)))
-            try:
-                traces = list(self.runs(context, linked))
-            except device_code.ExecutionError:
+            runs = list(self.runs(context, linked))
+            traces = [trace for trace in runs if trace]
+            if not traces:
                 return Observation(answer, code)
-            executed = tuple(entry for trace in traces for entry in trace.executed)
-            inputs = hash(tuple(entry[:2] for entry in executed))
+            executed = tuple(tuple(trace.executed) for trace in traces)
+            inputs = tuple(tuple(entry[:2] for entry in run) for run in executed)
             unguarded = (trace.released - trace.waited for trace in traces)
             return Observation(
-                answer, code, hash(executed), inputs, frozenset().union(*unguarded)
+                answer,
+                code,
+                hash(executed),
+                hash(inputs),
+                tuple(trace is not None for trace in runs),
+                frozenset().union(*unguarded),
             )
         finally:
             shutil.rmtree(directory)
@@ -330,7 +339,7 @@ class Campaign:
             return any(
                 event[0] == "mark"
                 for trace in self.runs(context, linked)
-                for event in trace.events
+                for event in (trace.events if trace else ())
             )
         except device_code.CompileError:
             return False
@@ -338,10 +347,13 @@ class Campaign:
             shutil.rmtree(directory)
 
     def runs(self, context, linked):
-        """Yield the trace of the program for each argument value."""
-        for value in ARGUMENT_VALUES:
-            core = device_code.Processor(context["arch"], linked, (value,) * 64)
-            yield core.run(context["role"])
+        """Yield the trace of the program for each of the ARGUMENTS, or None."""
+        for arguments in ARGUMENTS:
+            core = device_code.Processor(context["arch"], linked, arguments)
+            try:
+                yield core.run(context["role"])
+            except device_code.ExecutionError:
+                yield None
 
     def write(self, context, text, directory):
         """Copy the generated files of a context for another kernel text."""
@@ -353,7 +365,10 @@ class Campaign:
         kernel = directory / "kernel.cpp"
         kernel.write_text(INCLUDE.sub(lambda m: absolute(m, source.parent), text))
         for path in copied.glob("chlkc_*.cpp"):
-            path.write_text(path.read_text().replace(str(source), str(kernel)))
+            generated = path.read_text()
+            if str(source) not in generated:
+                raise ValueError(f"{path.name} of {context['log']} has no {source}")
+            path.write_text(generated.replace(str(source), str(kernel)))
         target = directory / "jit.log"
         target.write_text(log.replace(original, str(copied)))
         return target
@@ -368,7 +383,7 @@ def level(original, mutant):
     """Return the evidence for one role from two observations."""
     if original.code == mutant.code:
         return "same code"
-    if original.trace is None or mutant.trace is None:
+    if original.trace is None or original.ended != mutant.ended:
         return "not interpreted"
     if original.trace == mutant.trace:
         return "same trace"
