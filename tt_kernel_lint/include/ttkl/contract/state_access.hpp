@@ -16,9 +16,12 @@ namespace tt::lint::contract {
 struct StateAccess {
     const llvm::Instruction* site{nullptr};
     HardwareEffect effect;
-    /** Whether the access happens at `effect.address` whenever the site runs. */
+    /** Whether the access happens at `effect.address` whenever the instruction runs. */
     bool is_certain{false};
-    /** Replay slot of the instruction, when it is only recorded here and runs when the slot is replayed. */
+    /**
+     * Replay slot of the instruction, when it is recorded here and runs when the slot is replayed. An instruction that
+     * is recorded and runs at once has two accesses.
+     */
     std::optional<std::uint32_t> recorded_slot;
     /** The stored word, when the access writes a template of the macro-operation expander. */
     std::optional<InstructionWord> template_word;

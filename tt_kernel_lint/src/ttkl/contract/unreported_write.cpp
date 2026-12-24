@@ -258,8 +258,8 @@ void AddUnreportedWrites(
             clobbers[access->site].Merge(clobber);
         }
     }
-    for (const auto* const access : scopes.unscoped_writes) {
-        clobbers[access->site].registers |= SharedRegistersOf(access->effect);
+    for (const auto& [site, registers_loaded] : scopes.unscoped_writes) {
+        clobbers[site].registers |= registers_loaded;
     }
     for (auto& [site, clobber] : clobbers) {
         Hook write;

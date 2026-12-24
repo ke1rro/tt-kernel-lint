@@ -40,7 +40,19 @@ std::string Record(const unsigned first, const std::vector<std::string>& instruc
 
 std::string WriteConfiguration(const unsigned address) { return Issue(std::to_string(0xb2000000U | (address << 16U))); }
 
-std::string Nop() { return Issue(std::to_string(0x02000000U)); }
+constexpr unsigned kNopWord{0x02000000};
+
+std::string Nop() { return Issue(std::to_string(kNopWord)); }
+
+std::string Template(const std::vector<unsigned>& words) {
+    constexpr unsigned kTemplate{0xffb80000};
+    std::string result;
+    for (std::size_t index{0}; index < words.size(); ++index) {
+        result += "store volatile i32 " + std::to_string(words[index]) + ", ptr inttoptr (i32 " +
+                  std::to_string(kTemplate + 4 * index) + " to ptr)\n";
+    }
+    return result;
+}
 
 std::string Operation(const unsigned owner, const std::string& body) {
     const auto suffix{std::to_string(owner) + "()\n"};
@@ -394,6 +406,52 @@ TEST(SharedRegisters, AreReadWhenTheRecordingRuns) {
     Kernel wrong{init + Operation(2, Load(12)) + execute + kReturn.str()};
     EXPECT_EQ(wrong.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated"}));
     EXPECT_EQ(wrong.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, MaySkipTheirTemplate) {
+    constexpr unsigned kRunLoops{0x01800000};
+    const auto program{[](const unsigned count) {
+        return Template({count, count, kNopWord, kNopWord, kNopWord, 0x840c0000, kNopWord, 0x840c0000, 0x840c0000});
+    }};
+    for (const unsigned count : {0U, 1U}) {
+        Kernel kernel{Operation(1, program(count) + Issue(std::to_string(kRunLoops))) + kReturn.str()};
+        EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }
+}
+
+TEST(MacroOperations, LoadRegisters) {
+    constexpr unsigned kLoad{0x910000c0};
+    Kernel kernel{
+        Operation(1, Load(12)) + Template({1, 1, kNopWord, kNopWord, kNopWord, kLoad, kNopWord, kLoad, kLoad}) +
+        Issue(std::to_string(0x01800000)) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Replays, LoadRegistersWhenTheyRun) {
+    const auto record{Operation(2, Record(0, {Load(12)}))};
+    Kernel by_operation{
+        record + Operation(1, Load(12)) + Operation(2, Replay(0, 1)) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(by_operation.Verdicts("OperationEnter").back(), "undecided");
+    EXPECT_EQ(by_operation.Contradictions(), Outcomes{});
+    Kernel by_kernel{record + Operation(1, Load(12)) + Replay(0, 1) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(by_kernel.Verdicts("OperationEnter").back(), "undecided");
+    EXPECT_EQ(by_kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Replays, MayLoadWhatTheyReadLater) {
+    Kernel kernel{Operation(1, Record(0, {Load(12), Read(12)}) + Replay(0, 2)) + kReturn.str()};
+    EXPECT_NE(kernel.Verdicts("OperationEnter"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Recordings, KeepWordsThatAlsoRunAtOnce) {
+    constexpr unsigned kRecordAndExecute{0x04000013};
+    const auto init{Load(12) + Issue(std::to_string(kRecordAndExecute)) + Read(12)};
+    Kernel kernel{Operation(1, init) + Operation(2, Load(12)) + Operation(1, Replay(0, 1)) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 }  // namespace
