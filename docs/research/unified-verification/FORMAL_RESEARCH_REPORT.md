@@ -11,8 +11,8 @@
 The four results that matter most:
 
 1. **Detection.** On 24 seeded lifecycle violations the shared contracts find 24 statically and 22 at run time. The sanitizer finds 15 on Wormhole and 13 on Blackhole, the current linter 14 with 19 false alarms. On 15 seeded window violations both new backends find 15, the sanitizer 0.
-2. **Hardware evidence.** All 69 verdicts about shared SFPU registers agree with the output of the simulators and the card. One defect is visible **only** on the card and in the static analysis, because simulator builds leave out the responsible instructions.
-3. **Agreement proves little.** The review found 12 defects that made a wrong kernel look right. Three were errors in contracts, on which both backends agreed. The production corpus revealed none of the twelve.
+2. **Hardware evidence.** All 69 verdicts about shared SFPU registers agree with the output of the simulators and the card. One kernel computes wrong values **only** on the card, because simulator builds leave out the responsible instructions. The static analysis reports it.
+3. **Agreement proves little.** The review found 12 defects that made a wrong kernel look right. In five cases the monitor was silent as well, in two of them because the shared contract itself was wrong. The production corpus revealed none of the twelve.
 4. **Most kernels stay partly undecided.** Of 489 TTNN contexts on Wormhole, 115 are proved clean, 26 have a reported violation, and 348 keep at least one open check.
 
 ### 1.1 Evidence labels
@@ -46,7 +46,7 @@ The four results that matter most:
 | 10  | Can both sides share semantics without duplication? | **Yes.** Rules, windows, field types and hooks are the same files. Only value operators exist twice.                                                                                                                                                                                   | 6.1                                                       |
 | 11  | How do LLK developers extend it?                    | State hooks in the new function, add a contract for windows and registers, add conformance kernels. No engine changes for a new operation. A new rule family needs a rule, a hook and a slot in each backend.                                                                          | [11](11-developer-workflow.md)                            |
 | 12  | How are drift and missing support detected?         | The generator stops on changed text, footprints are compared at each analysis, functions without contracts are listed, unknown effects become unknown state. Wrong values in hooks are **not** detected.                                                                               | 12.4                                                      |
-| 13  | Cost for other architectures?                       | Blackhole needed a target profile, one more repaired hook repaired hooks and its own derived register contracts. Rules and solver did not change. Quasar was not tried. Its semaphores wait where Wormhole's overflow, so its contracts differ and not only its values.                | 13.8                                                      |
+| 13  | Cost for other architectures?                       | Blackhole needed a target profile, one more repaired hook and its own derived register contracts. Rules and solver did not change. Quasar was not tried. Its semaphores wait where Wormhole's overflow, so its contracts differ and not only its values.                               | 13.8                                                      |
 | 14  | What stays outside?                                 | Numerical accuracy, NoC memory order, timing, host configuration, deadlock between kernels, and state left by earlier programs.                                                                                                                                                        | sections 10, 11                                           |
 | 15  | Smallest useful production version?                 | The IR backend with published hooks and window rules for Wormhole, behind a flag of tt-kernel-lint. No change in TT-LLK.                                                                                                                                                               | [15](15-migration-roadmap.md)                             |
 | 16  | Which experiments must precede a replacement?       | A run on Wormhole silicon, a monitor not larger than the sanitizer, one release of parallel runs, a held-out set of kernels labelled by others, hook read-back.                                                                                                                        | section 16                                                |
@@ -54,6 +54,8 @@ The four results that matter most:
 | 18  | Established or new?                                 | Typestate, property simulation, abstract interpretation, residual monitors and dataflow graphs are established. Candidates for a contribution are the shared rule text with refinement from decoded instructions, and the evidence on what agreement hides. **No novelty is claimed.** | [09](09-related-work.md), [16](16-research-directions.md) |
 
 ## 3. Notation
+
+Theorems, lemmas and propositions keep the numbers of the working notes in `working/`, also used by [04](04-formal-foundations.md) and [08](08-concurrent-protocol-verification.md). Missing numbers belong to results that this report does not need.
 
 | Symbol                                              | Meaning                                                                              |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -543,16 +545,16 @@ No code generator is involved. The static backend includes the rule header as C+
 
 ### 13.1 Questions and method
 
-| ID  | Question                                               | Hypothesis                    | Truth                         | Result                                           |
-| --- | ------------------------------------------------------ | ----------------------------- | ----------------------------- | ------------------------------------------------ |
-| E1  | Do shared contracts find more than the existing tools? | yes                           | labels of 57 kernels          | confirmed, on seeded defects                     |
-| E2  | Are the register contracts right?                      | yes, for the operations tried | device output                 | confirmed in 69 of 69 runs                       |
-| E3  | Do both backends agree?                                | yes, by Theorem 3             | each other                    | confirmed, weak evidence                         |
-| E4  | Does agreement show that contracts are right?          | no                            | library source, device output | **refuted by three examples**                    |
-| E5  | Can the static side decide production kernels?         | mostly                        | none                          | **not confirmed**, about a quarter fully decided |
-| E6  | Is path sensitivity worth its cost?                    | yes                           | ablation                      | confirmed                                        |
-| E7  | Is the disabled framework free?                        | yes                           | byte comparison               | confirmed                                        |
-| E8  | Is the monitor as cheap as the sanitizer?              | yes                           | same kernels, same simulator  | **refuted**                                      |
+| ID  | Question                                               | Hypothesis                    | Truth                         | Result                                                                            |
+| --- | ------------------------------------------------------ | ----------------------------- | ----------------------------- | --------------------------------------------------------------------------------- |
+| E1  | Do shared contracts find more than the existing tools? | yes                           | labels of 57 kernels          | confirmed, on seeded defects                                                      |
+| E2  | Are the register contracts right?                      | yes, for the operations tried | device output                 | confirmed in 69 of 69 runs                                                        |
+| E3  | Do both backends agree?                                | yes, by Theorem 3             | each other                    | confirmed, weak evidence                                                          |
+| E4  | Does agreement show that contracts are right?          | no                            | library source, device output | **confirmed**, three wrong contracts, see [13](13-validation-and-benchmarking.md) |
+| E5  | Can the static side decide production kernels?         | mostly                        | none                          | **not confirmed**, about a quarter fully decided                                  |
+| E6  | Is path sensitivity worth its cost?                    | yes                           | ablation                      | confirmed                                                                         |
+| E7  | Is the disabled framework free?                        | yes                           | byte comparison               | confirmed                                                                         |
+| E8  | Is the monitor as cheap as the sanitizer?              | yes                           | same kernels, same simulator  | **refuted**                                                                       |
 
 The complete protocol, all tables and the negative results are in [12](12-experimental-results.md) and [13](13-validation-and-benchmarking.md). All clocks on the host are read between sequentially consistent fences.
 
@@ -584,7 +586,9 @@ The two false alarms are the missing MATH part of `reduce_uninit`, whose body is
 | BH simulator | 24   | 3            | **24**               | 22            |
 | Card (BH)    | 21   | 4            | **21**               | 21            |
 
-**One kernel separates simulator and silicon.** `add`, `cumsum` and fast `exp`, each initialized once, compute right values on both simulators and wrong ones on the card. Fast `exp` records 32 replay slots and overwrites the program of `cumsum`. Simulator builds define `DISABLE_SFPLOADMACRO`, so the recording never happens there. The static backend analyzes the silicon configuration and reports the lost owner. No test on the simulator can find this.
+**One kernel separates simulator and silicon.** `add`, `cumsum` and fast `exp`, each initialized once, compute right values on both simulators and wrong ones on the card. Fast `exp` records 32 replay slots and overwrites the program of `cumsum`. Simulator builds define `DISABLE_SFPLOADMACRO`, so the recording never happens there. The static backend analyzes the silicon configuration and reports the lost owner. **Comparing outputs on the simulator cannot find this.**
+
+The monitor reports this kernel on the simulators too, because its contracts cover all template instances. Measured against the simulator output, that is one of its two false alarms on each simulator. The other is `matmul` with `rand`.
 
 ### 13.4 Production kernels (E3, E5)
 
@@ -620,7 +624,7 @@ exp_tile_init<true, 0x3F800000, InputClamping::None>();  // loads the constants 
 exp_tile(0);                                             // reads LReg[12] as a constant of the exact mode
 ```
 
-Both backends saw `exp` as the owner and accepted. After the fix the owner includes the shared template arguments, and both report it. Two simulators and the card confirm wrong output.
+Both backends saw `exp` as the owner and accepted. After the fix the owner includes the shared template arguments, and both report it. Both simulators and the card compute wrong values for it.
 
 **Conclusion.** A framework with one source of truth needs an oracle outside of it. This study uses device output, register traces and footprints.
 
@@ -730,7 +734,7 @@ flowchart LR
 | Claim                                                | Kind           | Source                                                                                                   |
 | ---------------------------------------------------- | -------------- | -------------------------------------------------------------------------------------------------------- |
 | Both backends use one rule text                      | implementation | `prototypes/contract/include/ttc/rules.hpp`, `static/domain.cpp`, `include/ttc/monitor.hpp`              |
-| Theorems 1 to 16, C1 to C6                           | proof          | sections 4 to 11, model checks in `results/B-checks/`                                                    |
+| Theorems 1 to 9, 11, 13, 15, 16, C1 to C6            | proof          | sections 4 to 11, model checks in `results/B-checks/`                                                    |
 | Detection numbers                                    | experiment     | `results/P-join.json`, `results/P-metrics.json`                                                          |
 | Register verdicts                                    | experiment     | `results/P-registers/`                                                                                   |
 | PACK defect                                          | experiment     | `results/C-reconfig-repro.jsonl`                                                                         |
