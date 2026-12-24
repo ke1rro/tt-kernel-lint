@@ -58,6 +58,7 @@ FIRMWARE = {
 STACK = 0x00400000
 MOP_CONFIG = 0xFFB80000
 STREAMS = range(0xFFB40000, 0xFFB80000)
+STREAM_OFFSETS = range(0x40000, 0x80000)
 REGISTER_FILE = range(0xFFE00000, 0xFFE40000)
 INSTRUCTION_BUFFER = range(0xFFE40000, 0xFFE80000)
 SEMAPHORES = range(0xFFE80000, 0xFFEC0000)
@@ -67,7 +68,7 @@ TILES_AVAILABLE = 0x4000
 OP_MOP, OP_NOP, OP_MOP_CFG, OP_REPLAY = 0x01, 0x02, 0x03, 0x04
 OP_SETDMAREG, OP_SETADCXX, OP_WRCFG, OP_SETC16 = 0x45, 0x5E, 0xB0, 0xB2
 OP_RMWCIB = range(0xB3, 0xB7)
-OP_REG2FLOP = 0x48
+OP_REG2FLOP, OP_STOREREG = 0x48, 0x67
 THCON_CONFIGURATION = {"wh": 52, "bh": 64}
 OP_LOAD, OP_LOADI, OP_STORE, OP_MOV = 0x70, 0x71, 0x72, 0x7C
 OP_CONFIG, OP_SWAP, OP_LOADMACRO = 0x91, 0x92, 0x93
@@ -97,6 +98,11 @@ class CompileError(Exception):
     """SFPI GCC rejects the kernel. The text holds its messages."""
 
 
+def buffer_of_stream(address):
+    """Return the buffer whose counters are in a stream register."""
+    return address >> 12 & 0x3F
+
+
 class ExecutionError(Exception):
     """The kernel does not end, or uses something that the interpreter does not have."""
 
@@ -116,7 +122,8 @@ class Trace:
     `data_writes` and `data_reads` do the same for the SFPU data registers. `executed`
     holds (word, inputs, digest) for each instruction that unpacks, computes or packs,
     without the SFPU instructions that load constants, because an init has them, too.
-    The digest stands for the configuration at that point.
+    The digest stands for the configuration at that point. `waited` and `released` hold
+    the buffers whose tile counters were read and written.
     """
 
     events: list = field(default_factory=list)
@@ -127,6 +134,8 @@ class Trace:
     data_writes: dict = field(default_factory=dict)
     data_reads: dict = field(default_factory=dict)
     executed: list = field(default_factory=list)
+    waited: set = field(default_factory=set)
+    released: set = field(default_factory=set)
 
     def segments(self, first, last):
         """Yield (state, events) for each time that execution goes from one mark to the
@@ -270,6 +279,8 @@ class Tensix:
 
     def issue(self, word):
         operation = word >> 24
+        if operation == OP_STOREREG and (word << 2) & 0xFFFFF in STREAM_OFFSETS:
+            self.trace.released.add(buffer_of_stream(word << 2))
         if operation == OP_MOP_CFG:
             self.mask_high = word & 0xFFFF
         elif operation == OP_MOP:
@@ -587,6 +598,7 @@ class Processor:
 
     def load(self, address, size):
         if address in STREAMS:
+            self.trace.waited.add(buffer_of_stream(address))
             return TILES_AVAILABLE if self.receives(address) else 0
         if address in SEMAPHORES:
             return 0

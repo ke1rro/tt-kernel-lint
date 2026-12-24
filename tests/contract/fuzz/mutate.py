@@ -11,14 +11,15 @@ SFPI GCC compiles the original and the mutant, and both are interpreted with the
 1, 2 and 3 for all runtime arguments. The evidence for a thread is
 
   same code      the compiler produces the same program, so the mutant is equivalent
+  not reached    another program, but no run comes to the changed statement
   same trace     another program that unpacks, computes and packs with the same
                  instructions and the same configuration in these runs
   configuration  the same instructions with another configuration
   instructions   the unit executes other instructions
+  not guarded    a buffer is popped or pushed, but its counters are never checked
 
-RULES says which evidence proves that a mutant is invalid, and why. A mutant is
-equivalent if all threads have the same code, or if the rule only affects the
-configuration and all threads have the same trace.
+RULES says which evidence proves that a mutant is invalid, and why, and which evidence
+in all threads proves that it is equivalent. "code" stands for any other program.
 """
 
 import argparse
@@ -49,6 +50,7 @@ BUFFER_USE = re.compile(rf"\w*init\w*\s*(?:<[^;{{}}]*>)?\(\s*({BUFFER})\s*[,)]")
 LOOP = re.compile(r"\bfor\s*\([^{}]*\)\s*\{")
 TIMEOUT = 60
 PROPERTIES = ("configuration", "windows", "shared-registers")
+DEFINITION = re.compile(r"\bvoid\s+(\w+)\s*\(")
 SECTION = "reg_api.h: a section of Dst needs acquire, commit, wait and release"
 PROGRAMS = "the unit executes other instructions than in the original kernel"
 FORMATS = "the unit uses another configuration than in the original kernel"
@@ -149,10 +151,11 @@ def change_template(text, rng):
 
 
 def change_dst(text, _):
-    """Replace the Dst index of an operation or of pack_tile with 16."""
+    """Replace the Dst index of an operation of the library with 16."""
+    own = set(DEFINITION.findall(text))
     for match in statements(text, r"(?:\w+_tiles|copy_tile|reduce_tile)"):
         head, comma, last = match["text"].rpartition(",")
-        if comma:
+        if comma and re.match(r"\w+", head)[0] not in own:
             yield match, substitute(text, match, f"{head}, 16);")
 
 
@@ -190,42 +193,78 @@ def move_into_loop(text, _):
             yield match, substitute(changed, match, ";")
 
 
-Rule = collections.namedtuple("Rule", "mutants roles proof argument")
+SAME_CODE = frozenset({"same code"})
+SAME_TRACE = frozenset({"same code", "same trace"})
+Rule = collections.namedtuple("Rule", "mutants roles proof argument equivalent")
 ARGUMENT_VALUES = (1, 2, 3)
 COMPUTE = ("unpack", "math")
 RULES = {
-    "delete init": Rule(delete(INIT), COMPUTE, "instructions", PROGRAMS),
-    "swap inits": Rule(swap_inits, COMPUTE, "instructions", PROGRAMS),
-    "init: other buffer": Rule(change_buffer, COMPUTE, "instructions", PROGRAMS),
-    "init: other template": Rule(change_template, COMPUTE, "instructions", PROGRAMS),
-    "init out of loop": Rule(move_out_of_loop, COMPUTE, "instructions", PROGRAMS),
-    "init into loop": Rule(move_into_loop, COMPUTE, "instructions", PROGRAMS),
+    "delete init": Rule(delete(INIT), COMPUTE, "instructions", PROGRAMS, SAME_TRACE),
+    "swap inits": Rule(swap_inits, COMPUTE, "instructions", PROGRAMS, SAME_TRACE),
+    "init: other buffer": Rule(
+        change_buffer, COMPUTE, "instructions", PROGRAMS, SAME_TRACE
+    ),
+    "init: other template": Rule(
+        change_template, COMPUTE, "instructions", PROGRAMS, SAME_TRACE
+    ),
+    "init out of loop": Rule(
+        move_out_of_loop, COMPUTE, "instructions", PROGRAMS, SAME_TRACE
+    ),
+    "init into loop": Rule(
+        move_into_loop, COMPUTE, "instructions", PROGRAMS, SAME_TRACE
+    ),
     "delete reconfiguration": Rule(
-        delete(r"\w*reconfig\w*"), backends.ROLES, "configuration", FORMATS
+        delete(r"\w*reconfig\w*"), backends.ROLES, "configuration", FORMATS, SAME_TRACE
     ),
     "delete uninit": Rule(
-        delete(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS
+        delete(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS, SAME_CODE
     ),
     "duplicate uninit": Rule(
-        duplicate(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS
+        duplicate(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS, SAME_TRACE
     ),
-    "delete acquire": Rule(delete("tile_regs_acquire"), ("math",), "code", SECTION),
-    "delete commit": Rule(delete("tile_regs_commit"), ("math",), "code", SECTION),
-    "delete wait": Rule(delete("tile_regs_wait"), ("pack",), "code", SECTION),
-    "delete release": Rule(delete("tile_regs_release"), ("pack",), "code", SECTION),
-    "duplicate acquire": Rule(duplicate("tile_regs_acquire"), ("math",), "", ""),
-    "duplicate commit": Rule(duplicate("tile_regs_commit"), ("math",), "code", SECTION),
+    "delete acquire": Rule(
+        delete("tile_regs_acquire"), ("math",), "code", SECTION, SAME_CODE
+    ),
+    "delete commit": Rule(
+        delete("tile_regs_commit"), ("math",), "code", SECTION, SAME_CODE
+    ),
+    "delete wait": Rule(
+        delete("tile_regs_wait"), ("pack",), "code", SECTION, SAME_CODE
+    ),
+    "delete release": Rule(
+        delete("tile_regs_release"), ("pack",), "code", SECTION, SAME_CODE
+    ),
+    "duplicate acquire": Rule(
+        duplicate("tile_regs_acquire"), ("math",), "", "", SAME_CODE
+    ),
+    "duplicate commit": Rule(
+        duplicate("tile_regs_commit"), ("math",), "code", SECTION, SAME_CODE
+    ),
     "delete the only wait_front": Rule(
-        delete_only_call(method("wait_front")), ("unpack",), "code", TILES
+        delete_only_call(method("wait_front")),
+        ("unpack",),
+        "not guarded",
+        TILES,
+        SAME_CODE,
     ),
     "delete the only reserve_back": Rule(
-        delete_only_call(method("reserve_back")), ("pack",), "code", TILES
+        delete_only_call(method("reserve_back")),
+        ("pack",),
+        "not guarded",
+        TILES,
+        SAME_CODE,
     ),
-    "duplicate pop_front": Rule(duplicate(method("pop_front")), ("unpack",), "", ""),
-    "duplicate push_back": Rule(duplicate(method("push_back")), ("pack",), "", ""),
-    "Dst index 16": Rule(change_dst, ("math",), "code", "Dst has 16 tiles at most"),
+    "duplicate pop_front": Rule(
+        duplicate(method("pop_front")), ("unpack",), "", "", SAME_CODE
+    ),
+    "duplicate push_back": Rule(
+        duplicate(method("push_back")), ("pack",), "", "", SAME_CODE
+    ),
+    "Dst index 16": Rule(
+        change_dst, ("math",), "code", "Dst has 16 tiles at most", SAME_CODE
+    ),
     "packed Dst index 16": Rule(
-        change_packed_dst, ("pack",), "code", "Dst has 16 tiles at most"
+        change_packed_dst, ("pack",), "code", "Dst has 16 tiles at most", SAME_CODE
     ),
 }
 LEVELS = ("same code", "same trace", "configuration", "instructions")
@@ -236,14 +275,16 @@ class Observation:
     """The answer for one thread, and hashes of what SFPI GCC makes of it.
 
     `code` is None if the compiler rejects the kernel. `trace` and `inputs` are None if
-    it cannot be interpreted. `inputs` leaves out the configuration. The hashes are only
-    comparable between processes that were forked from the same parent.
+    it cannot be interpreted. `inputs` leaves out the configuration. `unguarded` holds
+    the buffers that are popped or pushed although their counters are never read. The
+    hashes are only comparable between processes that were forked from the same parent.
     """
 
     answer: backends.Answer
     code: int | None = None
     trace: int | None = None
     inputs: int | None = None
+    unguarded: frozenset = frozenset()
 
 
 class Campaign:
@@ -267,18 +308,40 @@ class Campaign:
             except device_code.CompileError:
                 return Observation(answer)
             code = hash(repr(device_code.load_elf(linked)))
-            executed = []
             try:
-                for value in ARGUMENT_VALUES:
-                    arguments = (value,) * 64
-                    core = device_code.Processor(context["arch"], linked, arguments)
-                    executed += core.run(role).executed
+                traces = list(self.runs(context, linked))
             except device_code.ExecutionError:
                 return Observation(answer, code)
+            executed = tuple(entry for trace in traces for entry in trace.executed)
             inputs = hash(tuple(entry[:2] for entry in executed))
-            return Observation(answer, code, hash(tuple(executed)), inputs)
+            unguarded = (trace.released - trace.waited for trace in traces)
+            return Observation(
+                answer, code, hash(executed), inputs, frozenset().union(*unguarded)
+            )
         finally:
             shutil.rmtree(directory)
+
+    def reaches(self, context, text):
+        """Whether a run comes to the mark in the text."""
+        directory = Path(tempfile.mkdtemp(dir=self.work))
+        try:
+            log = self.write(context, text, directory)
+            linked = device_code.compile_role(log, context["role"], self.sfpi)
+            return any(
+                event[0] == "mark"
+                for trace in self.runs(context, linked)
+                for event in trace.events
+            )
+        except device_code.CompileError:
+            return False
+        finally:
+            shutil.rmtree(directory)
+
+    def runs(self, context, linked):
+        """Yield the trace of the program for each argument value."""
+        for value in ARGUMENT_VALUES:
+            core = device_code.Processor(context["arch"], linked, (value,) * 64)
+            yield core.run(context["role"])
 
     def write(self, context, text, directory):
         """Copy the generated files of a context for another kernel text."""
@@ -316,6 +379,8 @@ def is_proof(evidence, wanted):
     """Whether the evidence reaches the level that a rule asks for."""
     if wanted == "code":
         return evidence != "same code"
+    if wanted == "not guarded":
+        return evidence == wanted
     known = wanted and evidence in LEVELS
     return bool(known) and LEVELS.index(evidence) >= LEVELS.index(wanted)
 
@@ -336,22 +401,30 @@ def reaction(original, mutant):
     return "not decided" if changed else "satisfied"
 
 
-def judge(rule, originals, mutants):
-    """Return (label, evidence, reactions) for a mutant from the results by role."""
+def collect_evidence(rule, originals, mutants):
+    """Return the evidence by role, or None if a thread does not compile."""
     if any(mutant.code is None for mutant in mutants.values()):
-        return "compile failure", {}, {}
+        return None
     evidence = {role: level(originals[role], mutants[role]) for role in mutants}
+    if rule.proof == "not guarded":
+        for role in rule.roles:
+            if mutants[role].unguarded - originals[role].unguarded:
+                evidence[role] = "not guarded"
+    return evidence
+
+
+def judge(rule, evidence, originals, mutants):
+    """Return (label, reactions) for a mutant from the results by role."""
+    if evidence is None:
+        return "compile failure", {}
     reactions = {
         role: reaction(originals[role].answer, mutants[role].answer) for role in mutants
     }
-    alike = {"same code"}
-    if rule.proof in ("instructions", "configuration"):
-        alike.add("same trace")
-    if alike.issuperset(evidence.values()):
-        return "equivalent", evidence, reactions
+    if rule.equivalent.issuperset(evidence.values()):
+        return "equivalent", reactions
     if any(is_proof(evidence[role], rule.proof) for role in rule.roles):
-        return "invalid", evidence, reactions
-    return "unknown", evidence, reactions
+        return "invalid", reactions
+    return "unknown", reactions
 
 
 def verdict(label, rule, evidence, reactions):
@@ -389,15 +462,23 @@ def contexts_of(manifest, split):
     return grouped
 
 
+def mark(text, match):
+    marked = f"{{{device_code.mark(1)} {match['text']}}}"
+    return substitute(text, match, marked)
+
+
 def draw(rule, name, arch, grouped, metal, seed, limit):
-    """Yield up to `limit` (source, variant, line, statement, text), one per source."""
+    """Yield up to `limit` mutants, evenly over the sources.
+
+    A mutant is (source, variant, line, statement, text, original text with a mark).
+    """
     rng = random.Random(f"{seed} {name} {arch}")
     queues = []
     for (found_arch, source), variants in grouped.items():
         if found_arch == arch:
             text = (Path(metal) / source).read_text()
             sites = [
-                (source, variant, text.count("\n", 0, m.start("text")) + 1, m, changed)
+                (source, variant, m, changed, mark(text, m))
                 for variant in range(len(variants))
                 for m, changed in rule.mutants(text, rng)
             ]
@@ -407,8 +488,9 @@ def draw(rule, name, arch, grouped, metal, seed, limit):
     while limit and any(queues):
         for sites in filter(None, queues):
             if limit:
-                source, variant, line, match, changed = sites.pop()
-                yield source, variant, line, " ".join(match["text"].split()), changed
+                source, variant, match, *texts = sites.pop()
+                line = match.string.count("\n", 0, match.start("text")) + 1
+                yield source, variant, line, " ".join(match["text"].split()), *texts
                 limit -= 1
 
 
@@ -434,15 +516,21 @@ def run(campaign, pool, args):
     first = [(*key, role, text) for key, text in zip(used, texts) for role in roles]
     second = [
         (arch, source, variant, role, text)
-        for _, arch, source, variant, _, _, text in jobs
+        for _, arch, source, variant, _, _, text, _ in jobs
         for role in roles
     ]
     originals = {job[:4]: seen for job, seen in zip(first, observe(first))}
     seen = observe(second)
-    for name, arch, source, variant, line, statement, _ in jobs:
+    results = []
+    for name, arch, source, variant, *_ in jobs:
         mutants = {role: next(seen) for role in roles}
         before = {role: originals[arch, source, variant, role] for role in roles}
-        label, evidence, reactions = judge(RULES[name], before, mutants)
+        evidence = collect_evidence(RULES[name], before, mutants)
+        results.append((before, mutants, evidence))
+    check_reached(campaign, pool, grouped, jobs, [result[2] for result in results])
+    for job, (before, mutants, evidence) in zip(jobs, results):
+        name, arch, source, variant, line, statement, *_ = job
+        label, reactions = judge(RULES[name], evidence, before, mutants)
         yield {
             "rule": name,
             "arch": arch,
@@ -452,8 +540,13 @@ def run(campaign, pool, args):
             "statement": statement,
             "label": label,
             "class": verdict(label, RULES[name], evidence, reactions),
-            "evidence": evidence,
+            "evidence": evidence or {},
             "reactions": reactions,
+            "errors": {
+                role: mutant.answer.error
+                for role, mutant in mutants.items()
+                if mutant.answer.outcome == "failed"
+            },
             "findings": {
                 role: sorted(
                     set(mutants[role].answer.findings)
@@ -462,6 +555,22 @@ def run(campaign, pool, args):
                 for role in roles
             },
         }
+
+
+def check_reached(campaign, pool, grouped, jobs, evidence):
+    """Replace "same trace" with "not reached" if no run comes to the statement."""
+    unsure = [
+        (found, role, grouped[arch, source][variant][role], marked)
+        for (_, arch, source, variant, _, _, _, marked), found in zip(jobs, evidence)
+        for role in found or ()
+        if found[role] == "same trace"
+    ]
+    reached = pool.map(
+        campaign.reaches, [job[2] for job in unsure], [job[3] for job in unsure]
+    )
+    for (found, role, *_), is_reached in zip(unsure, reached):
+        if not is_reached:
+            found[role] = "not reached"
 
 
 def main():

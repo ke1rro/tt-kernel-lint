@@ -23,7 +23,7 @@ TARGETS = (
     ("math", "windows", "dst not acquired"),
     ("pack", "windows", None),
     ("math", "shared-registers", "replay slot"),
-    ("math", "configuration", "address6"),
+    ("math", "shared-registers", "address6"),
 )
 MUTATIONS_PER_KERNEL = 150
 BLOCKS = ("loop", "if", "outline")

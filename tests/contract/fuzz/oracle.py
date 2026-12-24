@@ -375,10 +375,7 @@ class Machine:
                 arguments = isinstance(actual, tuple), isinstance(wanted, tuple)
                 equal = all(arguments) or any(arguments) and ONE in (actual, wanted)
                 equal = equal or (actual, wanted) == ("startup", UNUSED_ADDRESS_MODE)
-                part = "shared-registers"
-                if register.startswith("address"):
-                    part = "configuration"
-                self.report("math", part, register, not equal)
+                self.report("math", "shared-registers", register, not equal)
         if name not in self.initialized and not different:
             for part in ("configuration", "shared-registers"):
                 self.report("math", part, "init of an equal operation", False)
