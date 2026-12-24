@@ -97,6 +97,7 @@ class EffectMap {
     std::map<Operation, Footprint> operations_;
     std::set<Slot> unstated_;
     llvm::DenseMap<CallFrame, llvm::SmallVector<Report, 2>> reports_;
+    llvm::DenseSet<CallFrame> startup_;
     Footprint independent_;
 
     [[nodiscard]] bool Learn(const StateAccess& access) {
@@ -178,6 +179,11 @@ public:
             for (const auto slot : report.stated) {
                 unstated_.erase(slot);
             }
+            if (hook.kind == HookKind::kConfigure) {
+                ForEachFrame(*hook.site, [&](const CallFrame& frame) {
+                    return IsLibraryFile(frame.first->getFilename()) && startup_.insert(frame).second;
+                });
+            }
             if (const auto frame{ReportingFrame(*hook.site)}) {
                 reports_[*frame].push_back(std::move(report));
             }
@@ -191,6 +197,17 @@ public:
             return !is_reported;
         });
         return is_reported;
+    }
+
+    [[nodiscard]] bool IsStartup(const llvm::Instruction& site) const {
+        bool is_startup{false};
+        bool is_in_kernel{!site.getDebugLoc()};
+        ForEachFrame(site, [&](const CallFrame& frame) {
+            is_startup = startup_.contains(frame);
+            is_in_kernel |= !IsLibraryFile(frame.first->getFilename());
+            return !is_startup;
+        });
+        return is_startup || !is_in_kernel;
     }
 
     [[nodiscard]] UntrustedWrites LearnFrom(const ThreadAccesses& accesses) {
@@ -297,6 +314,7 @@ void AddUnreportedWrites(
         const bool is_scoped{scopes.owners.contains(access->site)};
         clobber.is_uncovered &= clobber.is_unresolved || !is_scoped || contested.Contains(access->effect);
         if (clobber.HasEffect()) {
+            clobber.is_outside_startup = !effects.IsStartup(*access->site);
             clobbers[access->site].Merge(clobber);
         }
     }

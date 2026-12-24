@@ -123,6 +123,17 @@ struct InstructionWord {
     return registers;
 }
 
+/**
+ * Whether `word` drives the SFPU, synchronizes, moves counters or writes configuration.
+ *
+ * False for instructions that use the FPU, the unpackers or the packers, for macro-operations, and if the opcode is not
+ * known.
+ */
+[[nodiscard]] bool BelongsToSfpuCode(InstructionWord word, Architecture architecture);
+
+/** Whether `word` is an SFPU load or store of the destination register, with the address in its lowest bits. */
+[[nodiscard]] bool AccessesDestFromSfpu(InstructionWord word);
+
 /** Returns the TT-Metal mnemonic of `opcode`, or an empty view when it is unassigned on `architecture`. */
 [[nodiscard]] std::string_view InstructionMnemonic(std::uint8_t opcode, Architecture architecture);
 

@@ -27,6 +27,13 @@ struct StateAccess {
     std::optional<InstructionWord> template_word;
 };
 
+/** An SFPU load or store of the destination register whose address lies beyond the first tile. */
+struct FarDestAccess {
+    llvm::Instruction* site{nullptr};
+    /** Number of whole tiles in the address. */
+    std::uint32_t tiles{0};
+};
+
 /** Everything that the inlined code of a thread does to persistent state, as far as it could be decoded. */
 struct ThreadAccesses {
     std::vector<StateAccess> accesses;
@@ -34,6 +41,10 @@ struct ThreadAccesses {
     std::vector<const llvm::CallBase*> unknown_assembly;
     /** Volatile stores whose address could not be traced to a memory region. */
     std::vector<const llvm::Instruction*> untraced_stores;
+    /** Instructions that BelongsToSfpuCode() rejects. */
+    std::vector<const llvm::Instruction*> beyond_sfpu;
+    /** Without the ones that are only recorded, and the ones whose address is not known. */
+    std::vector<FarDestAccess> far_dest_accesses;
 };
 
 /**

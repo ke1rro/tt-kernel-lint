@@ -29,7 +29,10 @@ struct ScopedAccesses {
     llvm::SetVector<const llvm::Instruction*> unscoped_reads;
     /** Shared registers that an instruction outside every scope may load, if a scope reads them. */
     llvm::MapVector<const llvm::Instruction*, RegisterSet> unscoped_writes;
-    /** Hooks of functions without a contract for which a scope states the owner of what they load. */
+    /**
+     * Hooks of functions without a contract in scopes that contain nothing but SFPU code. The scope states the owner of
+     * everything that such code leaves behind.
+     */
     llvm::DenseSet<const llvm::Instruction*> scoped_undescribed;
 };
 

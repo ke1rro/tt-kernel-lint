@@ -91,6 +91,7 @@ std::size_t FindClosing(const StringRef text, const std::size_t open) {
 
 struct Definition {
     StringRef name;
+    bool returns_number;
     StringRef specifiers;
     StringRef parameters;
     std::size_t body;
@@ -98,11 +99,17 @@ struct Definition {
 
 std::vector<Definition> FindDefinitions(const StringRef text) {
     constexpr llvm::StringLiteral kVoid{"void "};
+    constexpr llvm::StringLiteral kNumber{"uint32_t "};
     std::vector<Definition> result;
-    for (auto position{text.find(kVoid)}; position != StringRef::npos; position = text.find(kVoid, position + 1)) {
-        const auto after{text.substr(position + kVoid.size())};
-        const auto name{after.take_while(IsIdentifier)};
-        const auto open{position + kVoid.size() + name.size()};
+    for (std::size_t position{0}; position < text.size(); ++position) {
+        const auto rest{text.substr(position)};
+        const bool returns_number{rest.starts_with(kNumber)};
+        if (!returns_number && !rest.starts_with(kVoid)) {
+            continue;
+        }
+        const auto start_of_name{position + (returns_number ? kNumber : kVoid).size()};
+        const auto name{text.substr(start_of_name).take_while(IsIdentifier)};
+        const auto open{start_of_name + name.size()};
         if (name.empty() || open >= text.size() || text[open] != '(') {
             continue;
         }
@@ -112,7 +119,11 @@ std::vector<Definition> FindDefinitions(const StringRef text) {
         if (body != StringRef::npos && text[body] == '{') {
             const auto start{before.find_last_of(";{}")};
             result.push_back(
-                {name, before.substr(start == StringRef::npos ? 0 : start + 1), text.slice(open + 1, close), body + 1});
+                {name,
+                 returns_number,
+                 before.substr(start == StringRef::npos ? 0 : start + 1),
+                 text.slice(open + 1, close),
+                 body + 1});
         }
     }
     return result;
@@ -475,7 +486,51 @@ class Attacher {
         if (!paths) {
             return paths.takeError();
         }
-        return AttachGroups("", *paths, true);
+        if (auto error{AttachGroups("", *paths, true)}) {
+            return error;
+        }
+        return DescribeDestination(*paths);
+    }
+
+    [[nodiscard]] llvm::Error DescribeDestination(const std::vector<std::string>& paths) {
+        std::map<std::string, std::vector<Insertion>> insertions;
+        std::set<std::pair<std::string, std::size_t>> described;
+        for (const auto& effect : library_.dest_effects) {
+            for (const auto& pattern : effect.functions) {
+                auto glob{llvm::GlobPattern::create(pattern)};
+                if (!glob) {
+                    return glob.takeError();
+                }
+                bool is_found{false};
+                for (const auto& path : paths) {
+                    auto text{headers_.Read(path)};
+                    if (!text) {
+                        return text.takeError();
+                    }
+                    for (const auto& definition : FindDefinitions(*text)) {
+                        if (!IsInline(definition) || !glob->match(definition.name)) {
+                            continue;
+                        }
+                        is_found = true;
+                        if (!described.emplace(path, definition.body).second) {
+                            continue;
+                        }
+                        if (const auto name{FindUnboundName(effect.hook, definition)}) {
+                            return MakeError(kParameterMessage, path, definition.name, *name);
+                        }
+                        const auto hook{effect.hook.empty() ? "" : "\n    PACK(SAN_HOOK(" + effect.hook + "));"};
+                        insertions[path].push_back({definition.body, "\n    LLK_DESCRIBED_MATH();" + hook});
+                    }
+                }
+                if (!is_found) {
+                    return MakeError(kFunctionMessage, kComputeApi, pattern);
+                }
+            }
+        }
+        for (auto& [path, hooks] : insertions) {
+            headers_.Insert(path, std::move(hooks));
+        }
+        return llvm::Error::success();
     }
 
     [[nodiscard]] llvm::Error ReplaceHeader(const StringRef header, const StringRef contents) {
@@ -508,7 +563,7 @@ class Attacher {
                 const auto body{text->slice(definition.body, FindClosing(*text, definition.body - 1))};
                 const bool addresses_buffer{
                     llvm::any_of(kBufferAddresses, [&](const StringRef name) { return body.contains(name); })};
-                if (addresses_buffer && !body.contains("SAN_HOOK(window_")) {
+                if (addresses_buffer && !definition.returns_number && !body.contains("SAN_HOOK(window_")) {
                     insertions.push_back({definition.body, "\n    SAN_HOOK(window_unstated());"});
                 }
             }

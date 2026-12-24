@@ -92,11 +92,26 @@ struct RestoredOperations {
     std::vector<Architecture> architectures;
 };
 
+/**
+ * What functions of the compute API do to the tiles of the destination register.
+ *
+ * A function without such an entry may write any tile.
+ */
+struct DestinationEffect {
+    std::string reason;
+    /** Hook call for the pack thread. It may use the parameters of the functions. They write no tile when it is empty.
+     */
+    std::string hook;
+    /** Function names. A `*` matches any text. The first entry that names a function counts. */
+    std::vector<std::string> functions;
+};
+
 /** Contracts to attach to TT-Metal headers, and what they say about the hardware. */
 struct ContractLibrary {
     /** C++ declarations of operations that the published headers do not have, for namespace llk::san. */
     std::vector<std::string> declarations;
     std::vector<HookStatement> statements;
+    std::vector<DestinationEffect> dest_effects;
     std::vector<HeaderRepair> repairs;
     std::vector<OperationGroup> operations;
     std::vector<FieldRegisters> fields;

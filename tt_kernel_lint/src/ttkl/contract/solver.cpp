@@ -31,6 +31,7 @@
 #include "ttkl/contract/register_scope.hpp"
 #include "ttkl/contract/state_access.hpp"
 #include "ttkl/contract/unreported_write.hpp"
+#include "ttkl/contract/dest_reach.hpp"
 
 namespace tt::lint::contract {
 namespace {
@@ -688,7 +689,8 @@ class Solver {
             case HookKind::kWrite:
                 if (hook.clobber.is_unresolved) {
                     AddGap(GapKind::kUndecodedWrite, *hook.site);
-                } else if (hook.clobber.is_uncovered && MayHaveConfiguration(before)) {
+                } else if (
+                    hook.clobber.is_uncovered && (hook.clobber.is_outside_startup || MayHaveConfiguration(before))) {
                     AddGap(GapKind::kUncoveredWrite, *hook.site);
                 }
                 return;
@@ -938,6 +940,20 @@ class Solver {
         }
     }
 
+    [[nodiscard]] const BasicBlock* FindEndlessBlock() const {
+        const BasicBlock* last{nullptr};
+        for (const auto& block : function_) {
+            if (!states_.contains(&block)) {
+                continue;
+            }
+            if (llvm::isa<llvm::ReturnInst>(block.getTerminator())) {
+                return nullptr;
+            }
+            last = &block;
+        }
+        return last;
+    }
+
     void FindCycles() {
         unsigned id{0};
         for (auto component{llvm::scc_begin(&function_)}; !component.isAtEnd(); ++component) {
@@ -1022,6 +1038,7 @@ class Solver {
 
     void AddHardwareEffects(const Names& names) {
         const auto accesses{CollectAccesses(function_, options_.architecture)};
+        AddReachedTiles(function_, accesses, result_.hooks);
         const auto ignores_stale_data{[&](const std::uint32_t owner) {
             const auto operation{OperationOfOwner(names.Get(owner))};
             return operation && registers_.ignores_stale_data.contains(*operation);
@@ -1119,6 +1136,9 @@ public:
             if (const auto found{reports_.find(&hook)}; found != reports_.end()) {
                 result_.sites.push_back(found->second);
             }
+        }
+        if (const auto* const end{FindEndlessBlock()}) {
+            AddGap(CoverageGap::Kind::kEndlessKernel, *end->getTerminator());
         }
         return std::move(result_);
     }

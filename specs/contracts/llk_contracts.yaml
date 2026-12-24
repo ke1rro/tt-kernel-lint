@@ -13,6 +13,122 @@ declarations:
         using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
     };
 
+# What the compute API does to the tiles of the destination register. The packer needs it to judge the edge masks of a
+# reduction. A function that is not listed may write any tile.
+dest_effects:
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(idst, 1)
+    functions: [
+      add_tiles, add_tiles_bcast_cols, add_tiles_bcast_rows, add_tiles_bcast_scalar, any_tiles_bcast, fill_tile,
+      fill_tile_bitcast, fill_tile_int, matmul_tiles, mul_tiles, mul_tiles_bcast_cols, mul_tiles_bcast_rows,
+      mul_tiles_bcast_scalar, rand_tile, sub_tiles, sub_tiles_bcast_cols, sub_tiles_bcast_rows,
+      sub_tiles_bcast_scalar, transpose_tile]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(dst_tile_index, 1)
+    functions: [
+      binary_reuse_dest_tiles, copy_tile, unary_bcast]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(start_dst_tile_index, ntiles)
+    functions: [
+      copy_block]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(idst, ct_dim * rt_dim)
+    functions: [
+      matmul_block, matmul_block_math_dynamic_throttle]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(idst, ct_dim)
+    functions: [
+      sub_tiles_bcast_cols_custom, mul_tiles_bcast_cols_custom]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(0, 1)
+    functions: [
+      tilize_block]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(0, block_ct_dim)
+    functions: [
+      pack_untilize_block]
+  - reason: Copies a tile.
+    hook: dest_combines_tiles(idst_out, idst_in)
+    functions: [
+      copy_dest_values]
+  - reason: Only the datums that the edge masks of this dimension keep are a result.
+    hook: dest_receives_reduction(idst, 1, 1 + to_underlying(reduce_dim))
+    functions: [
+      reduce_tile, reduce_tile_math]
+  - reason: Only the datums that the edge masks of this dimension keep are a result.
+    hook: dest_receives_reduction(idst, ct_dim * rt_dim, 1 + to_underlying(reduce_dim))
+    functions: [
+      sfpu_reduce]
+  - reason: Reduces the tiles of the section into tile 0. A repair states the result where the reduction ends.
+    functions: [
+      mul_reduce_scalar_tile, mul_reduce_scalar_tile_fidelity, mul_reduce_scalar_tile_impl, sum_reduce_scalar_tile]
+  - reason: Only the datums that the edge masks of a row reduction keep are a result.
+    hook: dest_receives_reduction(idst, 1, 1 + to_underlying(ReduceDim::REDUCE_ROW))
+    functions: [
+      reduce_block_max_row, reduce_block_max_row_runtime]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_in)
+    functions: [
+      copy_dest_values]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_in0, idst_in1)
+    functions: [
+      logsigmoid_tile]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_x, idst_alpha, idst_beta)
+    functions: [
+      snake_beta_tile]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(odst, idst0, idst1)
+    functions: [
+      add_binary_tile, add_int_tile, atan2_binary_tile, binary_left_shift_tile, binary_logical_right_shift_tile,
+      binary_max_int32_tile, binary_max_tile, binary_max_uint32_tile, binary_min_int32_tile, binary_min_tile,
+      binary_min_uint32_tile, binary_right_shift_tile, bitwise_and_binary_tile, bitwise_or_binary_tile,
+      bitwise_xor_binary_tile, clamped_silu_glu_tile, dequant_int8_tile, dequant_tile, div_binary_tile,
+      div_int32_floor_tile, div_int32_tile, div_int32_trunc_tile, eq_binary_tile, eq_int_tile, fmod_binary_tile,
+      fmod_int32_tile, gcd_tile, ge_binary_tile, ge_int_tile, gt_binary_tile, gt_int_tile, isclose_binary_tile,
+      lcm_tile, le_binary_tile, le_int_tile, logaddexp2_binary_tile, logaddexp_binary_tile, lt_binary_tile,
+      lt_int_tile, mul_binary_tile, mul_int_tile, ne_binary_tile, ne_int_tile, nextafter_bf16_binary_tile,
+      nextafter_binary_tile, power_binary_tile, quant_int8_tile, quant_tile, remainder_binary_tile,
+      remainder_int32_tile, remainder_uint32_tile, requant_int8_in_int8_out_tile, requant_int8_in_tile,
+      requant_int8_tile, requant_tile, rsub_binary_tile, rsub_int_tile, situ_glu_tile, sub_binary_tile, sub_int_tile,
+      xlogy_binary_tile]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(odst, idst0, idst1, idst2)
+    functions: [
+      addcdiv_tile, addcmul_tile, lerp_tile, mac_tile, where_tile]
+  - reason: Computes each datum in place, or combines it with a broadcast of another tile.
+    functions: [
+      abs_tile, abs_tile_int32, acos_tile, acosh_tile, add_unary_tile, add_unary_tile_int32, asin_tile, asinh_tile,
+      atan_tile, atanh_tile, bitwise_and_tile, bitwise_not_tile, bitwise_or_tile, bitwise_xor_tile, cbrt_tile,
+      ceil_tile, celu_tile, clamp_tile, clamp_tile_int32, cos_tile, cosh_tile, digamma_tile, div_unary_tile,
+      dropout_tile, elu_tile, eqz_tile, eqz_tile_int32, eqz_tile_uint16, eqz_tile_uint32, erf_tile, erfc_tile,
+      erfinv_tile, exp2_tile, exp_tile, expm1_tile, fill_tile, fill_tile_bitcast, fill_tile_int, floor_tile,
+      fmod_tile, frac_tile, gelu_derivative_tile, gelu_tanh_tile, gelu_tile, gez_tile, gez_tile_int32, gtz_tile,
+      gtz_tile_int32, hardmish_tile, hardshrink_tile, hardsigmoid_tile, hardtanh_tile, heaviside_tile, i0_tile,
+      i1_tile, identity_tile, identity_tile_uint32, isinf_tile, isnan_tile, isneginf_tile, isposinf_tile,
+      leaky_relu_tile, left_shift_tile, lez_tile, lez_tile_int32, lgamma_stirling_tile, log1p_tile, log_tile,
+      log_with_base_tile, logical_not_tile, ltz_tile, ltz_tile_int32, mask_posinf_tile, mask_tile, mish_tile,
+      mul_unary_tile, negative_tile, negative_tile_int32, nez_tile, nez_tile_int32, nez_tile_uint16, nez_tile_uint32,
+      polygamma_tile, power_iterative_tile, power_tile, prelu_tile, rand_tile, rdiv_tile, recip_tile,
+      reduce_tile_math, relu_max_tile, relu_max_tile_int32, relu_max_tile_uint16, relu_max_tile_uint32, relu_min_tile,
+      relu_min_tile_int32, relu_min_tile_uint16, relu_min_tile_uint32, relu_tile, relu_tile_int32, remainder_tile,
+      remainder_tile_uint32, right_shift_tile, round_tile, rpow_tile, rsqrt_tile, rsub_tile, rsub_unary_int32_tile,
+      rsub_unary_tile, selu_tile, sfpu_add_bcast_col, sfpu_add_bcast_row, sfpu_mul_bcast_col, sfpu_mul_bcast_row,
+      sfpu_normalize_bcast_col, sfpu_normalize_bcast_col_two_tiles, sfpu_normalize_bcast_scalar, sfpu_reduce,
+      sfpu_residual_normalize_bcast_col, sfpu_sub_bcast_col, sfpu_sub_bcast_row, sigmoid_tile, sign_tile,
+      signbit_tile, signbit_tile_int32, silu_tile, sin_tile, sinh_tile, softcap_tile, softplus_tile, softshrink_tile,
+      softsign_tile, sqrt_tile, square_tile, stochastic_round_tile, sub_unary_tile, sub_unary_tile_int32, tan_tile,
+      tanh_derivative_tile, tanh_tile, tanhshrink_tile, threshold_tile, trunc_tile, typecast_tile, unary_eq_tile,
+      unary_eq_tile_int32, unary_ge_tile, unary_ge_tile_int32, unary_gt_tile, unary_gt_tile_int32, unary_le_tile,
+      unary_le_tile_int32, unary_lt_tile, unary_lt_tile_int32, unary_max_int32_tile, unary_max_tile,
+      unary_max_uint32_tile, unary_min_int32_tile, unary_min_tile, unary_min_uint32_tile, unary_ne_tile,
+      unary_ne_tile_int32, xielu_tile]
+  - reason: Configures units, moves pointers or waits.
+    functions: [
+      "*init*", "*reconfig*", "compute_kernel_hw_*", "tile_regs_*", acquire_dst, release_dst, "cb_*",
+      get_tile_address, read_tile_value, "*fp32_dest_acc"]
+
 # The hooks of a statement run at the start of the named function and may use its parameters.
 statements:
   - header: llk_math_common.h
@@ -239,162 +355,16 @@ statements:
       - >-
         execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
         datum_size_in_bytes(pack_src_format[get_output_id(output)])))
-  # The math thread writes the destination register, but the packer has to know which of its tiles are reductions.
-  - header: api/compute/tile_move_copy.h
-    function: copy_tile
+  - header: api/compute/cb_api.h
+    function: get_tile_address
     hooks:
       - >-
-        PACK(dest_receives_tiles(dst_tile_index, 1))
-  - header: api/compute/tile_move_copy.h
-    function: copy_block
+        UNPACK(window_use<ReadableTiles>(cb_id, tile_index))
+  - header: api/compute/cb_api.h
+    function: read_tile_value
     hooks:
       - >-
-        PACK(dest_receives_tiles(start_dst_tile_index, ntiles))
-  - header: api/compute/eltwise_binary.h
-    function: add_tiles
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/eltwise_binary.h
-    function: sub_tiles
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/eltwise_binary.h
-    function: mul_tiles
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/eltwise_binary.h
-    function: binary_reuse_dest_tiles
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(dst_tile_index, 1))
-  - header: api/compute/bcast.h
-    function: unary_bcast
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(dst_tile_index, 1))
-  - header: api/compute/bcast.h
-    function: add_tiles_bcast_rows
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: add_tiles_bcast_cols
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: add_tiles_bcast_scalar
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: sub_tiles_bcast_rows
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: sub_tiles_bcast_cols
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: sub_tiles_bcast_scalar
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: mul_tiles_bcast_rows
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: mul_tiles_bcast_cols
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: mul_tiles_bcast_scalar
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/bcast.h
-    function: any_tiles_bcast
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/matmul.h
-    function: matmul_tiles
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/matmul.h
-    function: matmul_block
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, ct_dim * rt_dim))
-  - header: api/compute/matmul.h
-    function: matmul_block_math_dynamic_throttle
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, ct_dim * rt_dim))
-  - header: api/compute/transpose.h
-    function: transpose_tile
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/tilize.h
-    function: tilize_block
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(0, 1))
-  - header: api/compute/pack_untilize.h
-    function: pack_untilize_block
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(0, block_ct_dim))
-  - header: api/compute/eltwise_unary/fill.h
-    function: fill_tile
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/eltwise_unary/fill.h
-    function: fill_tile_int
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/eltwise_unary/fill.h
-    function: fill_tile_bitcast
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/copy_dest_values.h
-    function: copy_dest_values
-    hooks:
-      - >-
-        PACK(dest_copies_tile(idst_in, idst_out))
-  - header: api/compute/eltwise_unary/rand.h
-    function: rand_tile
-    hooks:
-      - >-
-        PACK(dest_receives_tiles(idst, 1))
-  - header: api/compute/reduce.h
-    function: reduce_tile
-    hooks:
-      - >-
-        PACK(dest_receives_reduction(idst, 1))
-  - header: api/compute/reduce.h
-    function: reduce_tile_math
-    hooks:
-      - >-
-        PACK(dest_receives_reduction(idst, 1))
-  - header: api/compute/compute_kernel_api.h
-    function: sfpu_reduce
-    hooks:
-      - >-
-        PACK(dest_receives_reduction(idst, ct_dim * rt_dim))
+        UNPACK(window_use<ReadableTiles>(cb_id, tile_index))
   - header: api/compute/reduce.h
     function: reduce_init
     hooks:
@@ -473,6 +443,8 @@ statements:
     hooks:
       - >-
         window_use<DestSection>(0, dst_index)
+      - >-
+        window_base<DestSection>(0, dst_index)
   - header: llk_math_eltwise_binary_sfpu_params.h
     function: _llk_math_eltwise_binary_sfpu_params_
     hooks:
@@ -497,7 +469,7 @@ statements:
     function: llk_pack
     hooks:
       - >-
-        if (dest_may_hold_tiles(tile_index, 1)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask()))
+        if (needs_reduce_mask(tile_index, 1)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask(tile_index, 1)))
       - >-
         window_use<DestSection>(0, tile_index)
       - >-
@@ -506,7 +478,7 @@ statements:
     function: llk_matmul_pack
     hooks:
       - >-
-        if (dest_may_hold_tiles(start_tile_index, ntiles)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask()))
+        if (needs_reduce_mask(start_tile_index, ntiles)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask(start_tile_index, ntiles)))
       - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
@@ -522,7 +494,7 @@ statements:
     function: llk_pack_untilize
     hooks:
       - >-
-        if (dest_may_hold_tiles(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask()))
+        if (needs_reduce_mask(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)))
       - >-
         window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
       - >-
@@ -996,6 +968,46 @@ independent:
 
 # Corrections of published headers, as exact text. A header that no longer contains the text is an error.
 repairs:
+  - header: api/compute/experimental/mul_reduce_scalar.h
+    reason: Only the first datum of tile 0 is a result. The tiles behind it are used up.
+    count: 1
+    published: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+    repaired: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+          PACK(SAN_HOOK(dest_receives_reduction(0, 1, 1 + to_underlying(ReduceDim::REDUCE_SCALAR))));
+  - header: api/compute/experimental/sum_reduce_scalar.h
+    reason: Only the first datum of tile 0 is a result. The tiles behind it are used up.
+    count: 1
+    published: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+    repaired: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+          PACK(SAN_HOOK(dest_receives_reduction(0, 1, 1 + to_underlying(ReduceDim::REDUCE_SCALAR))));
+  - header: api/compute/common_globals.h
+    reason: The pack thread has to know where the math thread runs code. The published macro drops it.
+    count: 1
+    published: |-
+      #else
+      #define MATH(...)
+      #endif
+    repaired: |-
+      #else
+      #include "sanitizer/api.h"
+      #define MATH(...) llk::san::math_runs<llk::san::only_configures(#__VA_ARGS__)>();
+      #endif
+  - header: api/compute/compute_kernel_api.h
+    reason: The pack thread has to know where the math thread runs code. The published macro drops it.
+    count: 1
+    published: |-
+      #else
+      #define MATH(...)
+      #endif
+    repaired: |-
+      #else
+      #include "sanitizer/api.h"
+      #define MATH(...) llk::san::math_runs<llk::san::only_configures(#__VA_ARGS__)>();
+      #endif
   - header: llk_unpack_common_api.h
     reason: The library programs the face geometry for FACE_ROW_MAJOR, but the published hook discards it.
     count: 1

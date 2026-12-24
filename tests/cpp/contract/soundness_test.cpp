@@ -647,12 +647,12 @@ TEST(UnreportedWrites, MaySeatAnUnknownOperation) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
-TEST(UnreportedWrites, AreReportedAfterTheStateWasForgotten) {
+TEST(UnreportedWrites, AreReportedInEveryState) {
     constexpr unsigned kSetMacroMask{0x03000000};
     Kernel nothing_configured{WriteConfiguration(5) + kReturn.str()};
-    EXPECT_EQ(nothing_configured.UncoveredWrites(), 0U);
+    EXPECT_EQ(nothing_configured.UncoveredWrites(), 1U);
     Kernel forgotten{Issue(std::to_string(kSetMacroMask)) + WriteConfiguration(5) + kReturn.str()};
-    EXPECT_EQ(forgotten.UncoveredWrites(), 1U);
+    EXPECT_EQ(forgotten.UncoveredWrites(), 2U);
 }
 
 TEST(UndescribedFunctions, MayStateWhatIsUnset) {

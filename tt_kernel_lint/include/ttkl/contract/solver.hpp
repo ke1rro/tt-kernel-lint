@@ -67,6 +67,8 @@ struct CoverageGap {
         kUntracedStore,
         /** Silent zones that are not balanced, or nested too deeply. */
         kUnbalancedSilentZone,
+        /** No path reaches the end of the kernel, where open operations and sections are checked. */
+        kEndlessKernel,
     };
     Kind kind{};
     const llvm::Instruction* site{nullptr};

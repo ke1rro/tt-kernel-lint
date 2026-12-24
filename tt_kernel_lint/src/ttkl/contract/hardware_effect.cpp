@@ -1,5 +1,6 @@
 #include "ttkl/contract/hardware_effect.hpp"
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -726,6 +727,40 @@ bool AppendInstructionEffects(
         effect.is_certain |= word.known == ~0U && effect.address.has_value();
     }
     return true;
+}
+
+bool AccessesDestFromSfpu(const InstructionWord word) {
+    constexpr std::uint32_t kLoadOpcode{0x70};
+    constexpr std::uint32_t kStoreOpcode{0x72};
+    constexpr std::uint32_t kLoadMacroOpcode{0x93};
+    const auto opcode{word.Field(24, 0xff)};
+    return opcode == kLoadOpcode || opcode == kStoreOpcode || opcode == kLoadMacroOpcode;
+}
+
+bool BelongsToSfpuCode(const InstructionWord word, const Architecture architecture) {
+    constexpr auto kHelpers = std::to_array<std::string_view>(
+        {"NOP",
+         "DMANOP",
+         "SETRWC",
+         "INCRWC",
+         "SETC16",
+         "REPLAY",
+         "STALLWAIT",
+         "SEMINIT",
+         "SEMPOST",
+         "SEMGET",
+         "SEMWAIT",
+         "SETDMAREG",
+         "WRCFG",
+         "RDCFG",
+         "RMWCIB0",
+         "RMWCIB1",
+         "RMWCIB2",
+         "RMWCIB3"});
+    const auto opcode{word.Field(24, 0xff)};
+    const auto mnemonic{
+        opcode ? InstructionMnemonic(static_cast<std::uint8_t>(*opcode), architecture) : std::string_view{}};
+    return mnemonic.starts_with("SFP") || std::ranges::find(kHelpers, mnemonic) != kHelpers.end();
 }
 
 std::string_view InstructionMnemonic(const std::uint8_t opcode, const Architecture architecture) {

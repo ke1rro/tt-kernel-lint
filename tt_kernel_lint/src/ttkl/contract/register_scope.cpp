@@ -681,9 +681,15 @@ public:
                 uses_[access.site].Then(may_record_what_follows ? use.WithoutCertainty() : use);
             }
         }
+        llvm::DenseSet<std::uint32_t> beyond_sfpu;
+        for (const auto* const site : accesses.beyond_sfpu) {
+            if (const auto owner{OwnerOf(*site)}) {
+                beyond_sfpu.insert(*owner);
+            }
+        }
         for (const auto& hook : hooks) {
             const auto owner{OwnerOf(*hook.site)};
-            if (owner && hook.kind == HookKind::kUnsupported) {
+            if (owner && hook.kind == HookKind::kUnsupported && !beyond_sfpu.contains(*owner)) {
                 result.scoped_undescribed.insert(hook.site);
             } else if (hook.kind == HookKind::kThreadInit) {
                 borders_.insert(hook.site);

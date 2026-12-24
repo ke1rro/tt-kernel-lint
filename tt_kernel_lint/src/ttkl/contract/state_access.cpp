@@ -258,6 +258,7 @@ class Collector {
     const Instruction* recording_{nullptr};
     bool is_executing_{false};
     std::vector<std::size_t> alternatives_;
+    Instruction* current_{nullptr};
 
     [[nodiscard]] bool IsRecording() const { return left_to_record_ != 0; }
 
@@ -354,6 +355,14 @@ class Collector {
         return true;
     }
 
+    void AddDestAccess(const std::optional<std::uint32_t> address) {
+        constexpr std::uint32_t kRowsPerTile{64};
+        const auto tiles{address.value_or(0) / kRowsPerTile};
+        if (tiles != 0 && (!IsRecording() || is_executing_)) {
+            result_.far_dest_accesses.push_back({current_, tiles});
+        }
+    }
+
     void AddIssuedWord(const Instruction& site, const Value& word) {
         if (!AddChoiceOfConfigurationWrites(site, word)) {
             AddWord(site, words_.ReadInstruction(word, site));
@@ -366,6 +375,12 @@ class Collector {
         const bool is_recorded{IsRecording()};
         llvm::SmallVector<HardwareEffect, 4> effects;
         static_cast<void>(AppendInstructionEffects(word, architecture_, effects));
+        if (AccessesDestFromSfpu(word)) {
+            AddDestAccess(word.Field(0, architecture_ == Architecture::kWormhole ? 0x3fff : 0x1fff));
+        }
+        if (!BelongsToSfpuCode(word, architecture_)) {
+            result_.beyond_sfpu.push_back(&site);
+        }
         for (auto& effect : effects) {
             constexpr std::uint32_t kFirstSequence{4};
             constexpr std::uint32_t kLastSequence{7};
@@ -514,6 +529,8 @@ class Collector {
             AddCompilerRecording(call);
         }
         if (name == "sfpload" || name == "sfpstore") {
+            constexpr unsigned kAddressOperand{2};
+            AddDestAccess(argument(kAddressOperand));
             AddAddressModeRead(call, argument(call.arg_size() - 1));
         }
     }
@@ -597,15 +614,16 @@ public:
     Collector(llvm::Function& function, const Architecture architecture) :
         layout_(function.getParent()->getDataLayout()), words_(function), architecture_(architecture) {}
 
-    ThreadAccesses Run(const llvm::Function& function) {
+    ThreadAccesses Run(llvm::Function& function) {
         const llvm::ReversePostOrderTraversal<const llvm::Function*> order{&function};
         const llvm::SmallPtrSet<const llvm::BasicBlock*, 32> reachable{order.begin(), order.end()};
-        for (const auto& block : function) {
+        for (auto& block : function) {
             if (!reachable.contains(&block)) {
                 continue;
             }
             first_register_.Forget();
-            for (const auto& instruction : block) {
+            for (auto& instruction : block) {
+                current_ = &instruction;
                 if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&instruction)}) {
                     AddStore(instruction, *store->getPointerOperand(), store->getValueOperand(), store->isVolatile());
                 } else if (const auto* const update{llvm::dyn_cast<llvm::AtomicRMWInst>(&instruction)}) {

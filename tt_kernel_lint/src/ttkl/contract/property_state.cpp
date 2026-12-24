@@ -398,7 +398,8 @@ void ApplyHook(
             return;
         }
         case HookKind::kKeep:
-        case HookKind::kWindowUnstated: return;
+        case HookKind::kWindowUnstated:
+        case HookKind::kWindowBase: return;
         case HookKind::kUnsupported: ApplyUndescribedFunction(hook, state); return;
         case HookKind::kWrite: ApplyWrite(hook, state); return;
         case HookKind::kOpaque:

@@ -13,6 +13,7 @@
 
 using tt::lint::contract::Architecture;
 using tt::lint::contract::ContractLibrary;
+using tt::lint::contract::DestinationEffect;
 using tt::lint::contract::FieldRegisters;
 using tt::lint::contract::HeaderRepair;
 using tt::lint::contract::HookStatement;
@@ -24,6 +25,7 @@ using tt::lint::contract::StaleDataReads;
 
 LLVM_YAML_IS_FLOW_SEQUENCE_VECTOR(Architecture)
 LLVM_YAML_IS_SEQUENCE_VECTOR(HookStatement)
+LLVM_YAML_IS_SEQUENCE_VECTOR(DestinationEffect)
 LLVM_YAML_IS_SEQUENCE_VECTOR(HeaderRepair)
 LLVM_YAML_IS_SEQUENCE_VECTOR(OperationGroup)
 LLVM_YAML_IS_SEQUENCE_VECTOR(RegisterReference)
@@ -50,6 +52,15 @@ struct MappingTraits<HookStatement> {
         io.mapOptional("architectures", statement.architectures);
         io.mapRequired("hooks", statement.hooks);
         io.mapOptional("replaces_unsupported", statement.replaces_unsupported);
+    }
+};
+
+template <>
+struct MappingTraits<DestinationEffect> {
+    static void mapping(IO& io, DestinationEffect& effect) {
+        io.mapRequired("reason", effect.reason);
+        io.mapOptional("hook", effect.hook);
+        io.mapRequired("functions", effect.functions);
     }
 };
 
@@ -127,6 +138,7 @@ struct MappingTraits<ContractLibrary> {
     static void mapping(IO& io, ContractLibrary& library) {
         io.mapOptional("declarations", library.declarations);
         io.mapOptional("statements", library.statements);
+        io.mapOptional("dest_effects", library.dest_effects);
         io.mapOptional("operations", library.operations);
         io.mapOptional("fields", library.fields);
         io.mapOptional("independent", library.independent);
@@ -172,6 +184,7 @@ void ContractLibrary::Append(ContractLibrary other) {
     MoveAppend(declarations, other.declarations);
     MoveAppend(statements, other.statements);
     MoveAppend(repairs, other.repairs);
+    MoveAppend(dest_effects, other.dest_effects);
     MoveAppend(operations, other.operations);
     MoveAppend(fields, other.fields);
     MoveAppend(independent, other.independent);

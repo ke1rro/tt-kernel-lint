@@ -26,7 +26,10 @@
   "role": "unpack",
   "property": "configuration",
   "expected": ["satisfied"],
-  "limit": {"class": "false positive", "finding": "snapshot:InputFormat"},
+  "limit": {
+   "class": "false positive",
+   "finding": "snapshot:InputFormat"
+  },
   "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
  },
  {
@@ -35,7 +38,10 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"],
-  "limit": {"class": "false positive", "finding": "snapshot:Format"},
+  "limit": {
+   "class": "false positive",
+   "finding": "snapshot:Format"
+  },
   "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
  },
  {
@@ -141,6 +147,76 @@
   "issue": "K16",
   "role": "pack",
   "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "pack_binary_beside_reduction",
+  "issue": "K18",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "pack_under_mask_of_other_dimension",
+  "issue": "K19",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "pack_custom_result_under_mask",
+  "issue": "K18",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "read_value_without_wait",
+  "issue": "K20",
+  "role": "unpack",
+  "property": "windows",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "block_reduction_with_stale_init",
+  "issue": "K21",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "write_before_startup",
+  "issue": "K22",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "endless_kernel",
+  "issue": "K23",
+  "role": "math",
+  "property": "windows",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "mask_tile_beyond_section",
+  "issue": "K24",
+  "role": "math",
+  "property": "windows",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "sort_beyond_section",
+  "issue": "K24",
+  "role": "math",
+  "property": "windows",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "average_beyond_section",
+  "issue": "K24",
+  "role": "math",
+  "property": "windows",
   "expected": ["violation"]
  }
 ]

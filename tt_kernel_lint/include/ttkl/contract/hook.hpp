@@ -34,6 +34,8 @@ enum class HookKind : std::uint8_t {
     kWindowDrop,
     /** The enclosing function addresses a buffer without saying which tiles. */
     kWindowUnstated,
+    /** The caller of the enclosing function addresses the items of the window relative to this one. */
+    kWindowBase,
     /** Entry of a function that uses shared registers. */
     kOperationEnter,
     /** Exit of a function that uses shared registers. */
@@ -193,6 +195,8 @@ struct Clobber {
     bool is_uncovered{false};
     /** The write could not be decoded, so it may change everything that instructions can change. */
     bool is_unresolved{false};
+    /** The write happens outside of the library functions that start the units. */
+    bool is_outside_startup{false};
 
     [[nodiscard]] bool HasEffect() const {
         return !operands.empty() || !operations.empty() || registers != 0 || may_seat || is_uncovered || is_unresolved;
@@ -205,6 +209,7 @@ struct Clobber {
         may_seat |= other.may_seat;
         is_uncovered |= other.is_uncovered;
         is_unresolved |= other.is_unresolved;
+        is_outside_startup |= other.is_outside_startup;
     }
 };
 

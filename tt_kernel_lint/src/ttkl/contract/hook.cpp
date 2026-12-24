@@ -92,6 +92,7 @@ std::optional<HookKind> KindOf(StringRef name) {
         {"WindowSet", HookKind::kWindowSet},
         {"WindowDrop", HookKind::kWindowDrop},
         {"WindowUnstated", HookKind::kWindowUnstated},
+        {"WindowBase", HookKind::kWindowBase},
         {"OperationEnter", HookKind::kOperationEnter},
         {"OperationLeave", HookKind::kOperationLeave},
     })};
@@ -109,6 +110,8 @@ std::optional<Window> WindowOf(StringRef name) {
     name.consume_front(kLibraryScope);
     return Find(kWindows, name);
 }
+
+constexpr bool NamesWindow(const HookKind kind) { return IsWindow(kind) || kind == HookKind::kWindowBase; }
 
 bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
     if (subject.consume_front("ttkl::marker::Operation<")) {
@@ -130,7 +133,7 @@ bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
         hook.registers.owner = names.Intern(subject.str());
         return true;
     }
-    if (IsWindow(hook.kind)) {
+    if (NamesWindow(hook.kind)) {
         const auto window{WindowOf(subject)};
         hook.window = window.value_or(Window::kDestSection);
         return window.has_value();
@@ -185,7 +188,7 @@ std::optional<Hook> DecodeHook(const llvm::CallBase& call, Names& names) {
     if (!DecodeSubject(arguments[1], hook, names)) {
         return std::nullopt;
     }
-    if (IsWindow(hook.kind)) {
+    if (NamesWindow(hook.kind)) {
         for (const auto& argument : call.args()) {
             hook.numbers.push_back(argument.get());
         }

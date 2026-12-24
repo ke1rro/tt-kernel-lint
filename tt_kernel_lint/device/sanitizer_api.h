@@ -28,6 +28,7 @@ struct WindowCover;
 struct WindowSet;
 struct WindowDrop;
 struct WindowUnstated;
+struct WindowBase;
 struct OperationEnter;
 struct OperationLeave;
 
@@ -164,6 +165,13 @@ inline void window_use(const std::uint32_t index, const std::uint32_t item) {
     Event<WindowUse, W, Number, Number>(index, item);
 }
 
+/** The function that calls the enclosing one addresses the items relative to item `item` from now on. */
+template <class W>
+inline void window_base(const std::uint32_t index, const std::uint32_t item) {
+    using namespace ttkl::marker;
+    Event<WindowBase, W, Number, Number>(index, item);
+}
+
 /** Uses the first `count` items. */
 template <class W>
 inline void window_cover(const std::uint32_t index, const std::uint32_t count) {
@@ -209,14 +217,26 @@ constexpr std::uint32_t row_major_pages(
 /** The enclosing function addresses a buffer, but nothing states which tiles it uses. */
 inline void window_unstated() { ttkl::marker::Event<ttkl::marker::WindowUnstated, void>(); }
 
-/** Tiles of the current section, one bit for each. Only the pack thread keeps them up to date. */
+/** Tiles of the section that need all of their datums, one bit for each. Only the pack thread keeps them up to date. */
 inline std::uint32_t ordinary_tiles{0};
 
-/** Whether the section holds a tile of which every datum counts. */
+/**
+ * Edge masks that keep the meaningful datums of each tile, two bits for each. Zero if the tile is not the result of a
+ * reduction.
+ */
+inline std::uint64_t reduction_masks{0};
+
+/** Whether the section holds a tile that needs all of its datums. */
 inline bool has_ordinary_tile{false};
 
-/** Whether the section holds the result of a reduction, which leaves the other datums of its tile without meaning. */
+/** Whether the section holds the result of a reduction. */
 inline bool has_reduced_tile{false};
+
+/** Whether math code ran in the section that no contract describes. It may have written any tile. */
+inline bool has_undescribed_math{false};
+
+/** Number of open functions whose effect on the tiles is described. */
+inline std::int32_t described_functions{0};
 
 /** Value of pack_reads_per_xy_plane that the thread programmed last. */
 inline std::uint32_t pack_reads_per_plane{1};
@@ -224,6 +244,18 @@ inline std::uint32_t pack_reads_per_plane{1};
 /** Returns the bits of `count` tiles from `first`. */
 constexpr std::uint32_t tile_bits(const std::uint32_t first, const std::uint32_t count) {
     return (count < 32 ? (1U << count) - 1 : ~0U) << (first % 32);
+}
+
+/** Returns `mask` in the place of each of `count` tiles from `first`. */
+constexpr std::uint64_t mask_bits(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
+    constexpr std::uint64_t kOnePerTile{0x5555555555555555U};
+    const std::uint64_t tiles{count < 32 ? (std::uint64_t{1} << (2 * count)) - 1 : ~std::uint64_t{0}};
+    return (tiles & (kOnePerTile * mask)) << (2 * (first % 32));
+}
+
+/** Returns the edge masks of the tile `index`, or zero if it is not the result of a reduction. */
+inline std::uint32_t reduction_mask_of(const std::uint32_t index) {
+    return (reduction_masks >> (2 * (index % 32))) & 3;
 }
 
 /** How many more sections of the destination register the other thread ended than this one. */
@@ -245,29 +277,90 @@ inline bool writes_section_of_packer() {
     return unmatched_sections == 0;
 }
 
+/** Something else is in `count` tiles from `first` now. */
+inline void dest_loses_tiles(const std::uint32_t first, const std::uint32_t count) {
+    ordinary_tiles &= ~tile_bits(first, count);
+    reduction_masks &= ~mask_bits(first, count, 3);
+}
+
 /** An operation wrote all datums of `count` tiles from `first`. */
 inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t count) {
     if (writes_section_of_packer()) {
+        dest_loses_tiles(first, count);
         has_ordinary_tile = true;
         ordinary_tiles |= tile_bits(first, count);
     }
 }
 
-/** A reduction used `count` tiles from `first` for its result. */
-inline void dest_receives_reduction(const std::uint32_t first, const std::uint32_t count) {
+/** A reduction whose result needs the edge masks `mask` used `count` tiles from `first` for it. */
+inline void dest_receives_reduction(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
     if (writes_section_of_packer()) {
+        dest_loses_tiles(first, count);
         has_reduced_tile = true;
-        ordinary_tiles &= ~tile_bits(first, count);
+        reduction_masks |= mask_bits(first, count, mask);
     }
 }
 
-/** An operation copied the tile `from` over the tile `to`. */
-inline void dest_copies_tile(const std::uint32_t from, const std::uint32_t to) {
+/**
+ * Each datum of the tile `to` was computed from the datums at the same place of the tiles `from`.
+ *
+ * It has a meaning only where all of them have one.
+ */
+template <class... Tiles>
+inline void dest_combines_tiles(const std::uint32_t to, const Tiles... from) {
     if (writes_section_of_packer()) {
-        const bool is_ordinary{(ordinary_tiles & tile_bits(from, 1)) != 0};
-        ordinary_tiles = is_ordinary ? ordinary_tiles | tile_bits(to, 1) : ordinary_tiles & ~tile_bits(to, 1);
+        const bool is_ordinary{(((ordinary_tiles & tile_bits(from, 1)) != 0) && ...)};
+        const std::uint32_t mask{(reduction_mask_of(from) | ...)};
+        const bool is_reduced{((reduction_mask_of(from) == 0 || reduction_mask_of(from) == mask) && ...)};
+        dest_loses_tiles(to, 1);
+        ordinary_tiles |= is_ordinary ? tile_bits(to, 1) : 0;
+        reduction_masks |= is_reduced ? mask_bits(to, 1, mask) : 0;
     }
 }
+
+/**
+ * Whether `code`, the argument of MATH(), is a single call of an LLK function that initializes or reconfigures.
+ *
+ * Such functions write no tile.
+ */
+constexpr bool only_configures(const char* code) {
+    const auto matches{[](const char* text, const char* word) {
+        while (*word != '\0' && *text == *word) {
+            ++text;
+            ++word;
+        }
+        return *word == '\0';
+    }};
+    while (*code == '(' || *code == ' ') {
+        ++code;
+    }
+    if (!matches(code, "llk_math_")) {
+        return false;
+    }
+    bool names_configuration{false};
+    for (; *code != '\0' && *code != '<' && *code != '('; ++code) {
+        names_configuration |= matches(code, "_init") || matches(code, "_reconfig");
+    }
+    while (*code != '\0' && *code != ';') {
+        ++code;
+    }
+    return names_configuration && (*code == '\0' || code[1] == '\0');
+}
+
+/** The math thread runs code at this point of the kernel, which writes no tile if `IsConfiguration`. */
+template <bool IsConfiguration>
+inline void math_runs() {
+    if (!IsConfiguration && described_functions == 0 && writes_section_of_packer()) {
+        has_undescribed_math = true;
+    }
+}
+
+/** Spans a function whose effect on the tiles of the destination register is described. */
+class DescribedMath {
+public:
+    DescribedMath() { ++described_functions; }
+    ~DescribedMath() { --described_functions; }
+};
 
 /** Whether reduce_init prepares the packer, which leaves the content of the section to a later reduce_tile. */
 inline bool reduce_tile_follows{false};
@@ -278,6 +371,8 @@ inline void reduce_init_starts() { reduce_tile_follows = true; }
 /** The section holds no tile that a hook described. */
 inline void dest_is_empty() {
     ordinary_tiles = 0;
+    reduction_masks = 0;
+    has_undescribed_math = false;
     has_ordinary_tile = false;
     has_reduced_tile = false;
 }
@@ -309,23 +404,34 @@ inline bool packer_is_masked{false};
 inline void reduce_mask_set(const bool is_masked) { packer_is_masked = is_masked; }
 
 /** Whether the hooks describe all tiles of the section that the packer reads next. */
-inline bool knows_tiles_of_packer() {
-    return sections_with_unknown_tiles == 0 && (unmatched_sections > 0 || has_ordinary_tile || has_reduced_tile);
+inline bool knows_tiles_of_packer() { return sections_with_unknown_tiles == 0 && !has_undescribed_math; }
+
+/** Whether the packer needs every datum of one of `count` tiles from `first`. */
+inline bool packs_ordinary_tile(const std::uint32_t first, const std::uint32_t count) {
+    return knows_tiles_of_packer() && has_ordinary_tile &&
+           (!has_reduced_tile || (ordinary_tiles & tile_bits(first, count)) != 0);
 }
 
-/** Whether the packer may need every datum of one of `count` tiles from `first`. */
-inline bool dest_may_hold_tiles(const std::uint32_t first, const std::uint32_t count) {
-    if (!knows_tiles_of_packer()) {
-        return packer_is_masked;
-    }
-    return has_ordinary_tile && (!has_reduced_tile || (ordinary_tiles & tile_bits(first, count)) != 0);
+/** Whether the edge masks matter for `count` tiles from `first`. */
+inline bool needs_reduce_mask(const std::uint32_t first, const std::uint32_t count) {
+    return packer_is_masked || packs_ordinary_tile(first, count);
 }
 
 /** A number that the analyzer cannot know. */
 inline volatile std::uint32_t any_number{0};
 
-/** Returns the edge masks that the packer needs if dest_may_hold_tiles() is true. */
-inline std::uint32_t needed_reduce_mask() { return knows_tiles_of_packer() ? 0 : any_number; }
+/** Returns the edge masks that the packer needs for `count` tiles from `first` if needs_reduce_mask() is true. */
+inline std::uint32_t needed_reduce_mask(const std::uint32_t first, const std::uint32_t count) {
+    if (packs_ordinary_tile(first, count)) {
+        return 0;
+    }
+    const std::uint32_t mask{reduction_mask_of(first)};
+    if (knows_tiles_of_packer() && mask != 0 &&
+        (reduction_masks & mask_bits(first, count, 3)) == mask_bits(first, count, mask)) {
+        return mask;
+    }
+    return any_number;
+}
 
 /**
  * The other one of the math and pack threads ends a section at this point of the kernel.
@@ -389,6 +495,7 @@ public:
 #define LLK_OPERATION(...) \
     [[maybe_unused]] const llk::san::OperationScope<ttkl::marker::Owner<__VA_ARGS__>> _operation_scope_
 #define LLK_SAN_FUNCTION() ((void)0)
+#define LLK_DESCRIBED_MATH() [[maybe_unused]] const llk::san::DescribedMath _described_math_
 #define LLK_SAN_SILENT_ZONE() [[maybe_unused]] llk::san::SilentZone _silent_zone_
 #define SAN_HOOK(...)             \
     do {                          \

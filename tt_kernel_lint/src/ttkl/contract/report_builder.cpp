@@ -19,6 +19,7 @@
 #include "llvm/Support/Path.h"
 
 #include "ttkl/contract/thread_input.hpp"
+#include "call_frame.hpp"
 
 namespace tt::lint::contract {
 namespace {
@@ -48,6 +49,7 @@ constexpr StringRef EventName(const HookKind kind) {
         case HookKind::kWindowSet: return "set";
         case HookKind::kWindowDrop: return "drop";
         case HookKind::kWindowUnstated: return "unstated-use";
+        case HookKind::kWindowBase: return "base";
         case HookKind::kOperationEnter: return "enter";
         case HookKind::kOperationLeave: return "leave";
         case HookKind::kRegisterUse: return "register-use";
@@ -122,7 +124,7 @@ GapDescription DescribeGap(const CoverageGap::Kind kind) {
         case GapKind::kOpaqueCall:
             return {"opaque-call", "a call that cannot be analyzed may change any state", {true, true, true, true}};
         case GapKind::kNoContract:
-            return {"no-contract", "the library reports no contract for this function", {true, false, false, false}};
+            return {"no-contract", "the library reports no contract for this function", {true, true, false, false}};
         case GapKind::kUnstatedBufferUse:
             return {
                 "unstated-buffer-use",
@@ -148,6 +150,11 @@ GapDescription DescribeGap(const CoverageGap::Kind kind) {
                 "untraced-store",
                 "a volatile store whose address is not known at compile time",
                 {true, false, false, false}};
+        case GapKind::kEndlessKernel:
+            return {
+                "endless-kernel",
+                "the kernel never ends, so what it leaves open is not checked",
+                {true, true, false, false}};
         case GapKind::kUnbalancedSilentZone:
             return {"unbalanced-silent-zone", "silent zones are not balanced", {true, true, true, true}};
     }
@@ -155,12 +162,6 @@ GapDescription DescribeGap(const CoverageGap::Kind kind) {
 }
 
 std::string ShortName(const StringRef name) { return name.substr(name.rfind(':') + 1).str(); }
-
-bool IsLibraryFile(const StringRef path) {
-    constexpr std::array<StringRef, 6> kLibraryDirectories{
-        "/tt_metal/hw/", "/tt_metal/tt-llk/", "/tt_metal/api/", "/tt_metal/third_party/", "/sfpi/", "/built/"};
-    return llvm::any_of(kLibraryDirectories, [&](const StringRef directory) { return path.contains(directory); });
-}
 
 std::vector<SourceFrame> StackOf(const llvm::Instruction& site) {
     std::vector<SourceFrame> stack;
