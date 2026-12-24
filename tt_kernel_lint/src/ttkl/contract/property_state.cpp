@@ -261,23 +261,18 @@ void ForEachRegister(const RegisterSet registers, const F& f) {
     }
 }
 
-void EnterOperation(const Hook& hook, StaticMachine& machine) {
-    const auto owner{AbstractValue::Constant(hook.owner)};
-    ForEachRegister(hook.registers | hook.maybe_registers, [&](const Slot slot, const std::uint32_t bit) {
+void UseRegisters(const RegisterUse& use, StaticMachine& machine) {
+    const auto owner{AbstractValue::Constant(use.owner)};
+    ForEachRegister(use.read | use.maybe_read, [&](const Slot slot, const std::uint32_t bit) {
         const auto held{machine.Load(slot)};
         const auto has_reset_value{bit == kFirstProgrammableConstant ? StaticMachine::IsUnset(held) : Truth::kFalse};
         const auto holds{Or(has_reset_value, StaticMachine::Equal(held, owner))};
-        const bool is_certain{((hook.registers >> bit) & 1U) != 0};
+        const bool is_certain{((use.read >> bit) & 1U) != 0};
         machine.Require(Clause::kOwner, slot, is_certain || holds == Truth::kTrue ? holds : Truth::kUnknown, owner);
     });
-}
-
-void LeaveOperation(const Hook& hook, StaticMachine& machine) {
-    ForEachRegister(hook.registers, [&](const Slot slot, std::uint32_t) {
-        machine.Assign(slot, AbstractValue::Constant(hook.owner));
-    });
-    ForEachRegister(hook.maybe_registers, [&](const Slot slot, std::uint32_t) {
-        if (machine.Load(slot) != AbstractValue::Constant(hook.owner)) {
+    ForEachRegister(use.loaded, [&](const Slot slot, std::uint32_t) { machine.Assign(slot, owner); });
+    ForEachRegister(use.maybe_loaded, [&](const Slot slot, std::uint32_t) {
+        if (machine.Load(slot) != owner) {
             machine.Forget(slot);
         }
     });
@@ -359,8 +354,9 @@ void ApplyHook(
         case HookKind::kThreadInit: state = {}; return;
         case HookKind::kSilentPush: state.silent += state.silent < kMaxSilentDepth ? 1 : 0; return;
         case HookKind::kSilentPop: state.silent -= state.silent > 0 ? 1 : 0; return;
-        case HookKind::kOperationEnter: EnterOperation(hook, machine); return;
-        case HookKind::kOperationLeave: LeaveOperation(hook, machine); return;
+        case HookKind::kOperationEnter:
+        case HookKind::kOperationLeave: return;
+        case HookKind::kRegisterUse: UseRegisters(hook.registers, machine); return;
         case HookKind::kWindowOpen:
         case HookKind::kWindowUse:
         case HookKind::kWindowCover:
@@ -398,8 +394,9 @@ bool MayChange(const Hook& hook, const Slot slot) {
         case HookKind::kWindowDrop:
             return slot.bank == Bank::kWindow &&
                    slot.field / kWindowInstances == static_cast<std::uint32_t>(hook.window);
-        case HookKind::kOperationLeave:
-            return slot.bank == Bank::kRegister && (((hook.registers | hook.maybe_registers) >> slot.field) & 1U) != 0;
+        case HookKind::kRegisterUse:
+            return slot.bank == Bank::kRegister &&
+                   (((hook.registers.loaded | hook.registers.maybe_loaded) >> slot.field) & 1U) != 0;
         case HookKind::kWrite:
             if (slot.bank == Bank::kRegister) {
                 return ((hook.clobber.registers >> slot.field) & 1U) != 0;

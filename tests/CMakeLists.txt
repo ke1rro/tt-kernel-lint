@@ -52,10 +52,16 @@ ttkl_add_cpp_test(tt_kernel_lint_api_lowering_tests tt_kernel_lint_api_lowering
 
 file(GLOB contract_tests CONFIGURE_DEPENDS cpp/contract/*_test.cpp)
 file(GLOB contract_support CONFIGURE_DEPENDS cpp/contract/*.cpp)
-list(REMOVE_ITEM contract_support ${contract_tests})
-if(contract_tests)
-  ttkl_add_cpp_test(tt_kernel_lint_contract_tests tt_kernel_lint_contract
-                    ${contract_tests} ${contract_support})
+set(contract_fuzz_main
+    "${CMAKE_CURRENT_SOURCE_DIR}/cpp/contract/soundness_fuzz_main.cpp")
+list(REMOVE_ITEM contract_support ${contract_tests} ${contract_fuzz_main})
+ttkl_add_cpp_test(tt_kernel_lint_contract_tests tt_kernel_lint_contract
+                  ${contract_tests} ${contract_support})
+if(TARGET tt_kernel_lint_contract)
+  add_executable(ttkl_contract_fuzz ${contract_fuzz_main} ${contract_support})
+  target_link_libraries(ttkl_contract_fuzz PRIVATE tt_kernel_lint_contract)
+  add_test(NAME contract_fuzz_smoke COMMAND ttkl_contract_fuzz --seeds=2000
+                                            --jobs=4 --runs=128)
 endif()
 
 foreach(name check_sfpi jit_cli parse_ast)

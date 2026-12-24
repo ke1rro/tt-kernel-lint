@@ -181,7 +181,10 @@ void InlineEverything(llvm::Module& module) {
     llvm::ModulePassManager flatten;
     flatten.addPass(llvm::AlwaysInlinerPass(false));
     flatten.addPass(llvm::GlobalDCEPass());
-    flatten.run(module, module_analyses);
+    for (auto remaining{module.size() + 1}; module.size() < remaining;) {
+        remaining = module.size();
+        flatten.run(module, module_analyses);
+    }
     if (auto* const entry{module.getFunction("_start")}) {
         PromotePrivateScalars(module, *entry);
     }

@@ -968,19 +968,21 @@ class Solver {
             }
         }
         AddHardwareEffects(names);
-        llvm::DenseMap<const Instruction*, const Hook*> hooks;
+        llvm::DenseMap<const Instruction*, llvm::SmallVector<const Hook*, 1>> hooks;
         for (auto& hook : result_.hooks) {
             if (hook.units.empty()) {
                 hook.units = native_units;
             }
-            hooks[hook.site] = &hook;
+            hooks[hook.site].push_back(&hook);
         }
         const auto relevant{RelevantValues()};
         for (const auto& block : function_) {
             auto& steps{steps_[&block]};
             for (const auto& instruction : block) {
                 if (const auto position{hooks.find(&instruction)}; position != hooks.end()) {
-                    steps.push_back({nullptr, position->second});
+                    for (const auto* const hook : position->second) {
+                        steps.push_back({nullptr, hook});
+                    }
                 }
                 if (IsRepeated(&block) && !llvm::isa<llvm::PHINode>(instruction) && relevant.contains(&instruction)) {
                     steps.push_back({&instruction, nullptr});
@@ -991,11 +993,16 @@ class Solver {
 
     void AddHardwareEffects(const Names& names) {
         const auto accesses{CollectAccesses(function_, options_.architecture)};
-        auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
+        const auto ignores_stale_data{[&](const std::uint32_t owner) {
+            const auto operation{OperationOfOwner(names.Get(owner))};
+            return operation && registers_.ignores_stale_data.contains(*operation);
+        }};
+        auto scopes{
+            ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture, ignores_stale_data)};
         AddUnreportedWrites(accesses, scopes, registers_, names, result_.hooks);
         scoped_undescribed_ = std::move(scopes.scoped_undescribed);
         for (const auto* const read : scopes.unscoped_reads) {
-            AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read->site);
+            AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read);
         }
         for (const auto* const assembly : accesses.unknown_assembly) {
             AddGap(CoverageGap::Kind::kUnknownAssembly, *assembly);

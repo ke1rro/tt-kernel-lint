@@ -443,6 +443,16 @@ fields:
       - {name: TILE_ROW_SET_MAPPING_1_row_set_mapping_0, mask: 0xffffffff}
 
 # Registers that no contract has to describe, because no operation relies on a value that another one left there.
+# Operations that read LReg[0] to LReg[7] before they load them, although no result depends on what they read.
+stale_data_reads:
+  - operation: exp_tile
+    reason: >-
+      The first two SFPSHFT2 of the recorded sequence only keep the timing of SFPLOADMACRO. The next ones overwrite
+      their result. See the comment in exp_init.
+  - operation: recip_tile
+    architectures: [blackhole]
+    reason: A template of SFPLOADMACRO loads LReg[1] through the index in LReg[7] before it is read.
+
 independent:
   - reason: Every use sets the offset into the destination register before it reads it.
     registers:

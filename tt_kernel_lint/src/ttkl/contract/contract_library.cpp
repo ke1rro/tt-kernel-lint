@@ -19,6 +19,7 @@ using tt::lint::contract::HookStatement;
 using tt::lint::contract::IndependentRegisters;
 using tt::lint::contract::OperationGroup;
 using tt::lint::contract::RegisterReference;
+using tt::lint::contract::StaleDataReads;
 
 LLVM_YAML_IS_FLOW_SEQUENCE_VECTOR(Architecture)
 LLVM_YAML_IS_SEQUENCE_VECTOR(HookStatement)
@@ -27,6 +28,7 @@ LLVM_YAML_IS_SEQUENCE_VECTOR(OperationGroup)
 LLVM_YAML_IS_SEQUENCE_VECTOR(RegisterReference)
 LLVM_YAML_IS_SEQUENCE_VECTOR(FieldRegisters)
 LLVM_YAML_IS_SEQUENCE_VECTOR(IndependentRegisters)
+LLVM_YAML_IS_SEQUENCE_VECTOR(StaleDataReads)
 
 namespace llvm::yaml {
 
@@ -100,12 +102,22 @@ struct MappingTraits<IndependentRegisters> {
 };
 
 template <>
+struct MappingTraits<StaleDataReads> {
+    static void mapping(IO& io, StaleDataReads& entry) {
+        io.mapRequired("operation", entry.operation);
+        io.mapRequired("reason", entry.reason);
+        io.mapOptional("architectures", entry.architectures);
+    }
+};
+
+template <>
 struct MappingTraits<ContractLibrary> {
     static void mapping(IO& io, ContractLibrary& library) {
         io.mapOptional("statements", library.statements);
         io.mapOptional("operations", library.operations);
         io.mapOptional("fields", library.fields);
         io.mapOptional("independent", library.independent);
+        io.mapOptional("stale_data_reads", library.stale_data_reads);
         io.mapOptional("repairs", library.repairs);
     }
 };

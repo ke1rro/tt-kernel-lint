@@ -30,10 +30,12 @@ enum class HookKind : std::uint8_t {
     kWindowDrop,
     /** The enclosing function addresses a buffer without saying which tiles. */
     kWindowUnstated,
-    /** Entry of a function that relies on shared registers. */
+    /** Entry of a function that uses shared registers. */
     kOperationEnter,
-    /** Exit of a function that loads shared registers. */
+    /** Exit of a function that uses shared registers. */
     kOperationLeave,
+    /** An instruction that reads or loads shared registers for the operation around it. */
+    kRegisterUse,
     kAssertion,
     /** A write to persistent state that no enclosing function reports. */
     kWrite,
@@ -78,16 +80,38 @@ inline constexpr std::uint32_t kWindowInstances{64};
 /**
  * Registers of the MATH thread that one operation loads and later calls of it rely on. The low bits stand for the
  * destinations of SFPCONFIG: 0 to 8 configure SFPLOADMACRO and 11 to 14 are the programmable constants. The bits from
- * kFirstReplayRegister stand for the slots of the replay buffer.
+ * kFirstReplayRegister stand for the slots of the replay buffer, and the bits from kFirstDataRegister for the data
+ * registers LReg[0] to LReg[7] of the SFPU.
  */
 using RegisterSet = std::uint64_t;
 inline constexpr std::uint32_t kFirstProgrammableConstant{11};
 inline constexpr std::uint32_t kFirstReplayRegister{16};
 inline constexpr std::uint32_t kReplaySlots{32};
-inline constexpr std::uint32_t kSharedRegisters{kFirstReplayRegister + kReplaySlots};
+inline constexpr std::uint32_t kFirstDataRegister{kFirstReplayRegister + kReplaySlots};
+inline constexpr std::uint32_t kDataRegisters{8};
+inline constexpr std::uint32_t kSharedRegisters{kFirstDataRegister + kDataRegisters};
 inline constexpr RegisterSet kSharedSfpuRegisters{0x79ff};
 inline constexpr RegisterSet kSharedReplaySlots{((RegisterSet{1} << kReplaySlots) - 1) << kFirstReplayRegister};
-inline constexpr RegisterSet kAllSharedRegisters{kSharedSfpuRegisters | kSharedReplaySlots};
+inline constexpr RegisterSet kSharedDataRegisters{((RegisterSet{1} << kDataRegisters) - 1) << kFirstDataRegister};
+inline constexpr RegisterSet kAllSharedRegisters{kSharedSfpuRegisters | kSharedReplaySlots | kSharedDataRegisters};
+
+/** What an instruction does to shared registers on behalf of the operation that runs it. */
+struct RegisterUse {
+    /** Interned operation, with its template arguments. */
+    std::uint32_t owner{0};
+    /** Registers that it reads, so that the last load of them must come from the same owner. */
+    RegisterSet read{0};
+    /** Registers that it may read. A violation of such a read is never certain. */
+    RegisterSet maybe_read{0};
+    /** Registers that it loads after it has read. */
+    RegisterSet loaded{0};
+    /** Registers that it may load after it has read. */
+    RegisterSet maybe_loaded{0};
+
+    [[nodiscard]] constexpr bool IsRelevant() const noexcept {
+        return (read | maybe_read | loaded | maybe_loaded) != 0;
+    }
+};
 
 /** One state variable. */
 struct Slot {
@@ -159,18 +183,17 @@ struct Hook {
     std::vector<HookArgument> arguments;
     /** Window instance and item count or index, or the asserted condition. */
     std::vector<const llvm::Value*> numbers;
-    /** Interned owner of the registers that an operation scope uses or loads. */
-    std::uint32_t owner{0};
-    /** Registers that the scope uses or loads whenever it runs. */
-    RegisterSet registers{0};
-    /** Registers that it may use or load. A violation of such a use is never certain. */
-    RegisterSet maybe_registers{0};
+    /** Set for kRegisterUse. The borders of an operation scope set only the owner. */
+    RegisterUse registers;
     /** Set for kWrite. */
     Clobber clobber;
 };
 
 /** Returns the hook that `call` marks, or nullopt when it calls something else. */
 [[nodiscard]] std::optional<Hook> DecodeHook(const llvm::CallBase& call, Names& names);
+
+/** Returns the number of the operation that the marker type `owner` names, or nullopt if it is not an owner. */
+[[nodiscard]] std::optional<std::uint32_t> OperationOfOwner(llvm::StringRef owner);
 
 /** Returns true if `call` marks an assertion of the library. Its first operand is the asserted condition. */
 [[nodiscard]] bool IsAssertion(const llvm::CallBase& call);

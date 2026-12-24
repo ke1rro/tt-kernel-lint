@@ -72,6 +72,15 @@ struct IndependentRegisters {
     std::vector<RegisterReference> registers;
 };
 
+/** Operation whose results never depend on what an earlier call left in LReg[0] to LReg[7], although it reads them. */
+struct StaleDataReads {
+    /** Name of an operation group, or of the compute API function of a pair. */
+    std::string operation;
+    std::string reason;
+    /** Every architecture when empty. */
+    std::vector<Architecture> architectures;
+};
+
 /** Contracts to attach to TT-Metal headers, and what they say about the hardware. */
 struct ContractLibrary {
     std::vector<HookStatement> statements;
@@ -79,6 +88,7 @@ struct ContractLibrary {
     std::vector<OperationGroup> operations;
     std::vector<FieldRegisters> fields;
     std::vector<IndependentRegisters> independent;
+    std::vector<StaleDataReads> stale_data_reads;
 
     /**
      * Parses a contract file. CONTRACT_DEVELOPER_GUIDE.md describes the format.

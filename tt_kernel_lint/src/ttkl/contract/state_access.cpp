@@ -320,7 +320,7 @@ class Collector {
         const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
         for (const auto& effect : effects) {
             const auto first{result_.accesses.size()};
-            Add(site, effect, std::nullopt, word.known == ~0U);
+            Add(site, effect, std::nullopt, effect.is_certain);
             for (auto index{first}; has_alternatives && index < result_.accesses.size(); ++index) {
                 alternatives_.push_back(index);
             }
@@ -343,7 +343,7 @@ class Collector {
         constexpr std::uint32_t kLaneConfiguration{15};
         constexpr std::uint32_t kDisableTemplateWrites{2};
         return llvm::any_of(result_.accesses, [&](const StateAccess& access) {
-            const auto& [space, kind, address, mask, value]{access.effect};
+            const auto& [space, kind, address, mask, value, is_certain]{access.effect};
             return kind == AccessKind::kWrite &&
                    (space == StateSpace::kUnresolved ||
                     (space == StateSpace::kSfpuConfig && address.value_or(kLaneConfiguration) == kLaneConfiguration &&
@@ -361,7 +361,7 @@ class Collector {
         std::set<const StateAccess*> impossible;
         for (const auto index : alternatives_) {
             const auto& access{result_.accesses[index]};
-            if (access.effect.access == AccessKind::kRead) {
+            if (access.effect.access != AccessKind::kWrite) {
                 impossible.insert(&access);
             }
         }
@@ -389,6 +389,37 @@ class Collector {
         AddWord(call, word);
     }
 
+    void AddRegisterRead(const llvm::CallBase& call, const std::optional<std::uint32_t> index) {
+        if (index.value_or(kFirstProgrammableConstant) >= kFirstProgrammableConstant) {
+            Add(call, {StateSpace::kSfpuConfig, AccessKind::kRead, index, 0, std::nullopt});
+        }
+        if (index.value_or(0) < kDataRegisters && !KeepsRegister(call, index)) {
+            Add(call, {StateSpace::kSfpuData, AccessKind::kRead, index, 0, std::nullopt});
+        }
+    }
+
+    void AddRegisterWrite(const llvm::CallBase& call, const std::optional<std::uint32_t> index) {
+        if (index.value_or(0) < kDataRegisters && !KeepsRegister(call, index)) {
+            Add(call, {StateSpace::kSfpuData, AccessKind::kWrite, index, ~0U, std::nullopt});
+        }
+    }
+
+    [[nodiscard]] bool KeepsRegister(const llvm::CallBase& call, const std::optional<std::uint32_t> index) {
+        const auto* const variable{llvm::dyn_cast<llvm::AllocaInst>(call.getArgOperand(0)->stripPointerCasts())};
+        return variable != nullptr && index && llvm::all_of(variable->users(), [&](const llvm::User* const user) {
+                   const auto* const other{llvm::dyn_cast<llvm::CallBase>(user)};
+                   const auto* const callee{other != nullptr ? other->getCalledFunction() : nullptr};
+                   if (callee == nullptr || callee->isIntrinsic()) {
+                       return callee != nullptr && other->isLifetimeStartOrEnd();
+                   }
+                   const auto name{callee->getName()};
+                   const bool is_register_move{
+                       name == "__builtin_rvtt_sfpreadlreg" || name == "__builtin_rvtt_sfpwritelreg"};
+                   return is_register_move &&
+                          words_.Read(*other->getArgOperand(other->arg_size() - 1), *other).Field(0, ~0U) == index;
+               });
+    }
+
     void AddBuiltin(const llvm::CallBase& call, const llvm::StringRef name) {
         const auto argument{
             [&](const unsigned index) { return words_.Read(*call.getArgOperand(index), call).Field(0, ~0U); }};
@@ -397,12 +428,13 @@ class Collector {
         if (name == "ttreplay") {
             AddReplay(call);
         } else if (name == "sfpreadlreg") {
-            const auto source{argument(call.arg_size() - 1)};
-            if (!source || *source >= kFirstProgrammableConstant) {
-                Add(call, {StateSpace::kSfpuConfig, AccessKind::kRead, source, 0, std::nullopt});
-            }
+            AddRegisterRead(call, argument(call.arg_size() - 1));
+        } else if (name == "sfpwritelreg") {
+            AddRegisterWrite(call, argument(call.arg_size() - 1));
         } else if (name.contains("config")) {
             Add(call, {StateSpace::kSfpuConfig, AccessKind::kWrite, argument(call.arg_size() - 1), ~0U, std::nullopt});
+        } else if (name.starts_with("sfp") && call.hasStructRetAttr()) {
+            Add(call, {StateSpace::kSfpuData, AccessKind::kWrite, std::nullopt, 0, std::nullopt});
         }
     }
 
