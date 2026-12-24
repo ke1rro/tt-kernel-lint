@@ -441,9 +441,6 @@ public:
             }
         }
         std::erase_if(hooks, [&](const Hook& hook) { return IsScopeHook(hook) && nested.contains(hook.site); });
-        std::erase_if(hooks, [&](const Hook& hook) {
-            return hook.kind == HookKind::kUnsupported && OutermostAround(*hook.site) != nullptr;
-        });
         for (auto& hook : hooks) {
             if (IsScopeHook(hook)) {
                 if (auto* const scope{OutermostAround(*hook.site)}) {
@@ -472,8 +469,10 @@ public:
             }
         }
         for (const auto& hook : hooks) {
-            auto* const scope{hook.kind == HookKind::kOpaque ? OutermostAround(*hook.site) : nullptr};
-            if (scope != nullptr) {
+            auto* const scope{OutermostAround(*hook.site)};
+            if (scope != nullptr && hook.kind == HookKind::kUnsupported) {
+                result.scoped_undescribed.insert(hook.site);
+            } else if (scope != nullptr && hook.kind == HookKind::kOpaque) {
                 scope->reads.push_back({hook.site, 0, kAllSharedRegisters});
                 scope->writes.push_back({hook.site, 0, kAllSharedRegisters});
             }

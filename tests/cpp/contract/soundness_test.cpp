@@ -496,5 +496,13 @@ TEST(Recordings, KeepWordsThatAlsoRunAtOnce) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(UndescribedFunctions, MayStateWhatIsUnsetInsideAnOperation) {
+    Kernel kernel{
+        Operation(1, "call void @Unsupported()\n") + "call void @Execute.OperationFpuDatacopy.3(i32 1, i32 1)\n" +
+        kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 }  // namespace
 }  // namespace tt::lint::soundness

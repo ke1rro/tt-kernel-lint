@@ -267,6 +267,7 @@ class Solver {
     std::map<const Hook*, SiteReport> reports_;
     std::set<CoverageGap> gap_index_;
     llvm::DenseMap<const Value*, TableLoad> tables_;
+    llvm::DenseSet<const Instruction*> scoped_undescribed_;
     bool recording_{false};
 
     [[nodiscard]] bool IsRepeated(const BasicBlock* const block) const { return cycle_.contains(block); }
@@ -663,7 +664,11 @@ class Solver {
         switch (hook.kind) {
             case HookKind::kOpaque: AddGap(GapKind::kOpaqueCall, *hook.site); return;
             case HookKind::kWindowUnstated: AddGap(GapKind::kUnstatedBufferUse, *hook.site); return;
-            case HookKind::kUnsupported: AddGap(GapKind::kNoContract, *hook.site); return;
+            case HookKind::kUnsupported:
+                if (!scoped_undescribed_.contains(hook.site)) {
+                    AddGap(GapKind::kNoContract, *hook.site);
+                }
+                return;
             case HookKind::kWrite:
                 if (hook.clobber.is_unresolved) {
                     AddGap(GapKind::kUndecodedWrite, *hook.site);
@@ -986,8 +991,9 @@ class Solver {
 
     void AddHardwareEffects(const Names& names) {
         const auto accesses{CollectAccesses(function_, options_.architecture)};
-        const auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
+        auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
         AddUnreportedWrites(accesses, scopes, registers_, names, result_.hooks);
+        scoped_undescribed_ = std::move(scopes.scoped_undescribed);
         for (const auto* const read : scopes.unscoped_reads) {
             AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read->site);
         }
