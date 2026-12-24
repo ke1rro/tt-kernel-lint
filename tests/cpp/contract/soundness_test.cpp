@@ -408,6 +408,26 @@ TEST(SharedRegisters, AreReadWhenTheRecordingRuns) {
     EXPECT_EQ(wrong.Contradictions(), Outcomes{});
 }
 
+TEST(RegisterUses, MayFollowALoadOnOnePath) {
+    Kernel kernel{
+        "%is_set = icmp eq i32 %a, 0\n" +
+        Operation(
+            1, "br i1 %is_set, label %load, label %use\nload:\n" + Load(12) + "br label %use\nuse:\n" + Read(12)) +
+        kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(RegisterUses, MayBelongToALaterActivation) {
+    Kernel kernel{
+        "br label %loop\nloop:\n%is_last = load volatile i1, ptr inttoptr (i32 64 to ptr)\n"
+        "call void @OperationEnter.1()\nbr i1 %is_last, label %use, label %skip\nskip:\n"
+        "call void @OperationLeave.1()\nbr label %loop\nuse:\n" +
+        Read(12) + "call void @OperationLeave.1()\n" + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(MacroOperations, MaySkipTheirTemplate) {
     constexpr unsigned kRunLoops{0x01800000};
     const auto program{[](const unsigned count) {

@@ -8,8 +8,11 @@
 
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/MapVector.h"
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/Analysis/PostDominators.h"
+#include "llvm/IR/CFG.h"
 #include "llvm/IR/Dominators.h"
 
 #include "call_frame.hpp"
@@ -191,6 +194,40 @@ RegisterUse UseOf(const InstructionWord word, const Architecture architecture) {
     return result;
 }
 
+bool MayPassBetween(
+    const llvm::Instruction& from, const llvm::Instruction& to, const std::vector<const llvm::Instruction*>& barriers) {
+    const auto is_blocked{[&](const llvm::BasicBlock& block, const auto& concerns) {
+        return llvm::any_of(barriers, [&](const llvm::Instruction* const barrier) {
+            return barrier->getParent() == &block && concerns(*barrier);
+        });
+    }};
+    const auto is_before_target{[&](const llvm::Instruction& barrier) { return barrier.comesBefore(&to); }};
+    const auto is_after_source{[&](const llvm::Instruction& barrier) { return from.comesBefore(&barrier); }};
+    if (from.getParent() == to.getParent() && from.comesBefore(&to)) {
+        return !is_blocked(*from.getParent(), [&](const llvm::Instruction& barrier) {
+            return is_after_source(barrier) && is_before_target(barrier);
+        });
+    }
+    if (is_blocked(*from.getParent(), is_after_source)) {
+        return false;
+    }
+    llvm::SmallPtrSet<const llvm::BasicBlock*, 16> seen;
+    llvm::SmallVector<const llvm::BasicBlock*, 16> open{llvm::successors(from.getParent())};
+    while (!open.empty()) {
+        const auto* const block{open.pop_back_val()};
+        if (!seen.insert(block).second) {
+            continue;
+        }
+        if (block == to.getParent() && !is_blocked(*block, is_before_target)) {
+            return true;
+        }
+        if (!is_blocked(*block, [](const llvm::Instruction&) { return true; })) {
+            open.append(llvm::succ_begin(block), llvm::succ_end(block));
+        }
+    }
+    return false;
+}
+
 struct Scope {
     std::uint32_t owner{0};
     std::vector<Hook*> entries;
@@ -207,14 +244,39 @@ struct Scope {
         return loaded;
     }
 
+    [[nodiscard]] RegisterSet PossiblyLoadedBefore(
+        const llvm::Instruction& site, const std::vector<const llvm::Instruction*>& starts) const {
+        RegisterSet loaded{0};
+        for (const auto& write : writes) {
+            const bool adds{(write.possible & ~loaded) != 0};
+            loaded |= adds && MayPassBetween(*write.site, site, starts) ? write.possible : 0;
+        }
+        return loaded;
+    }
+
+    [[nodiscard]] bool AlwaysPasses(
+        const llvm::Instruction& entry,
+        const llvm::Instruction& site,
+        const llvm::PostDominatorTree& post_dominators) const {
+        return post_dominators.dominates(&site, &entry) && llvm::none_of(exits, [&](const Hook* const exit) {
+                   return MayPassBetween(entry, *exit->site, {&site});
+               });
+    }
+
     void Resolve(const llvm::DominatorTree& dominators, const llvm::PostDominatorTree& post_dominators) const {
+        std::vector<const llvm::Instruction*> starts;
+        starts.reserve(entries.size());
+        for (const auto* const entry : entries) {
+            starts.push_back(entry->site);
+        }
         for (auto* const entry : entries) {
             RegisterSet possible{0};
             RegisterSet certain{0};
             for (const auto& read : reads) {
-                const auto open{~LoadedBefore(*read.site, dominators)};
-                possible |= read.possible & open;
-                certain |= post_dominators.dominates(read.site, entry->site) ? read.certain & open : 0;
+                possible |= read.possible & ~LoadedBefore(*read.site, dominators);
+                if ((read.certain & ~certain) != 0 && AlwaysPasses(*entry->site, *read.site, post_dominators)) {
+                    certain |= read.certain & ~PossiblyLoadedBefore(*read.site, starts);
+                }
             }
             entry->registers = certain;
             entry->maybe_registers = possible & ~certain;
