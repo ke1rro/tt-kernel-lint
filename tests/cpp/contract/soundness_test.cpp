@@ -536,6 +536,18 @@ TEST(MacroOperations, MaySkipTheirTemplate) {
     EXPECT_EQ(certain.Contradictions(), Outcomes{});
 }
 
+TEST(MacroOperations, MayIssueWordsThatBecomeTemplates) {
+    constexpr unsigned kReadIntoTemplate{0x8400d9f0};
+    Kernel kernel{
+        Operation(
+            1,
+            Load(12) + Template({1, 1, kReadIntoTemplate, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
+                Issue(std::to_string(0x01800000))) +
+        kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(MacroOperations, RunTheSecondEndOnlyAfterTheFirst) {
     constexpr unsigned kRead{0x840c9900};
     constexpr unsigned kOtherEnd{0x84099900};

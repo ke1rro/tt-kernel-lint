@@ -6,6 +6,7 @@
 #include <optional>
 #include <utility>
 
+#include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/PostOrderIterator.h"
@@ -114,6 +115,14 @@ Use UseOf(const HardwareEffect& effect, const bool is_certain) {
     return {};
 }
 
+bool MayBecomeTemplate(const llvm::ArrayRef<HardwareEffect> effects) {
+    constexpr std::uint32_t kTemplates{4};
+    return llvm::any_of(effects, [](const HardwareEffect& effect) {
+        return effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite &&
+               effect.address.value_or(0) < kTemplates;
+    });
+}
+
 Use UseOf(const InstructionWord word, const Architecture architecture) {
     llvm::SmallVector<HardwareEffect, 4> effects;
     static_cast<void>(AppendInstructionEffects(word, architecture, effects));
@@ -121,7 +130,7 @@ Use UseOf(const InstructionWord word, const Architecture architecture) {
     for (const auto& effect : effects) {
         result.Then(UseOf(effect, effect.is_certain));
     }
-    return result;
+    return effects.size() > 1 && MayBecomeTemplate(effects) ? result.WithoutCertainty() : result;
 }
 
 template <class F>
