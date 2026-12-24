@@ -65,9 +65,11 @@ SolverReport RunSolver(llvm::Function& function, const SolverSettings& settings)
     registers.independent.push_back({contract::StateSpace::kThreadConfig, kIndependentWord, ~0U});
     const auto solved{contract::Solve(function, registers, names, options)};
     SolverReport report;
-    report.has_undecoded_words = llvm::any_of(solved.gaps, [](const contract::CoverageGap& gap) {
-        return gap.kind == contract::CoverageGap::Kind::kUndecodedWrite;
-    });
+    using GapKind = contract::CoverageGap::Kind;
+    report.has_undecoded_words = llvm::any_of(
+        solved.gaps, [](const contract::CoverageGap& gap) { return gap.kind == GapKind::kUndecodedWrite; });
+    report.uncovered_writes = llvm::count_if(
+        solved.gaps, [](const contract::CoverageGap& gap) { return gap.kind == GapKind::kUncoveredWrite; });
     report.sites.reserve(solved.sites.size());
     for (const auto& site : solved.sites) {
         SiteVerdict verdict;

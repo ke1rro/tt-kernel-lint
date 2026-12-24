@@ -41,6 +41,8 @@ struct SolverReport {
     std::vector<SiteVerdict> sites;
     /** Whether the solver reports an instruction word that it cannot decode. */
     bool has_undecoded_words{false};
+    /** Number of writes that the solver reports because no contract describes what they change. */
+    std::size_t uncovered_writes{0};
 };
 
 /** Returns whether the solver checks who loaded the data registers LReg[0] to LReg[7]. */

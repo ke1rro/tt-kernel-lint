@@ -117,6 +117,8 @@ public:
         return result;
     }
 
+    [[nodiscard]] std::size_t UncoveredWrites() { return RunSolver(*function_, {}).uncovered_writes; }
+
     [[nodiscard]] Outcomes Contradictions(const SolverSettings& settings = {}) {
         Outcomes result;
         for (const auto& defect : llvm::cantFail(FindDefects(*function_, settings, {}))) {
@@ -376,6 +378,14 @@ TEST(UnreportedWrites, MaySeatAnUnknownOperation) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(UnreportedWrites, AreReportedAfterTheStateWasForgotten) {
+    constexpr unsigned kSetMacroMask{0x03000000};
+    Kernel nothing_configured{WriteConfiguration(5) + kReturn.str()};
+    EXPECT_EQ(nothing_configured.UncoveredWrites(), 0U);
+    Kernel forgotten{Issue(std::to_string(kSetMacroMask)) + WriteConfiguration(5) + kReturn.str()};
+    EXPECT_EQ(forgotten.UncoveredWrites(), 1U);
+}
+
 TEST(UndescribedFunctions, MayStateWhatIsUnset) {
     constexpr llvm::StringLiteral kUndescribed{"call void @Unsupported()\n"};
     const auto execute{[](const unsigned format) {
@@ -492,6 +502,19 @@ TEST(RegisterUses, MayFollowALoadOnOnePath) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(RegisterUses, AreCheckedAfterAPathWithoutACheck) {
+    const std::string checked{"checked:\n" + Read(12) + "br label %use\n"};
+    const std::string unchecked{"unchecked:\nbr label %use\n"};
+    for (const std::string targets : {"label %checked, label %unchecked", "label %unchecked, label %checked"}) {
+        Kernel kernel{
+            "%is_first = icmp eq i32 %a, 0\n" +
+            Operation(1, "br i1 %is_first, " + targets + "\n" + checked + unchecked + "use:\n" + Read(12)) +
+            kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"violated", "violated"}));
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }
+}
+
 TEST(RegisterUses, MayBelongToALaterActivation) {
     Kernel kernel{
         "br label %loop\nloop:\n%is_last = load volatile i1, ptr inttoptr (i32 64 to ptr)\n"
@@ -568,6 +591,26 @@ TEST(MacroOperations, MaySkipTheirTemplate) {
     }
     Kernel certain{run(1, 1)};
     EXPECT_EQ(certain.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(certain.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, MayLoadWhatIsReadLater) {
+    constexpr unsigned kRunLoops{0x01800000};
+    constexpr unsigned kLoad{0x910000c1};
+    constexpr unsigned kNoIterations{0x80};
+    const auto run{[](const unsigned count) {
+        return Operation(1, Load(12)) +
+               Operation(
+                   2,
+                   Template({count, 1, kNopWord, kNopWord, kNopWord, kLoad, kNopWord, kLoad, kLoad}) +
+                       Issue(std::to_string(kRunLoops)) + Read(12)) +
+               kReturn.str();
+    }};
+    Kernel uncertain{run(kNoIterations)};
+    EXPECT_EQ(uncertain.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(uncertain.Contradictions(), Outcomes{});
+    Kernel certain{run(1)};
+    EXPECT_EQ(certain.RegisterUses(), Outcomes{});
     EXPECT_EQ(certain.Contradictions(), Outcomes{});
 }
 
