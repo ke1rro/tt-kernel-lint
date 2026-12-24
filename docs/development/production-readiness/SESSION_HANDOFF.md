@@ -8,7 +8,7 @@ Read this file first when the work continues. Then check `git status`, `git work
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                          |
 | Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                               |
-| Agents        | R1 (review) checks the fixes of its own findings. No other agent runs, and the user wants few of them                                                               |
+| Agents        | none runs. The review R1 is finished, and all its findings are fixed. The user wants few agents                                                                     |
 | Not committed | documents of the user in `docs/` (`01-*` to `09-*`, `README.md`, `claude-research/`, `pipeline.py`, `probe.py`), `tt-isa-documentation/`, the zip. Leave them alone |
 | Not ours      | `docs/research/unified-verification/09-related-work.md` has a change that nobody of us made (a character in a link). Do not commit or restore it                    |
 
@@ -33,10 +33,21 @@ python3 tests/contract/fuzz/fuzz.py --executable build/tt-contract-check --seeds
 build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 ```
 
+## Final campaign
+
+It runs on the frozen tool of `42ba8b7`. Later commits only reject deeply nested contract files, shorten the text report, and correct test scripts. The JSON answers for 972 TTNN and 402 LLK contexts are identical. Results are in `/home/user/ttkl-env/tmp/campaign/final/` (`log.txt` first).
+
+| Part                                  | State                                                                                                      |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Solver, input readers, sanitizers     | done, see the validation report                                                                            |
+| Generated kernels, seeds 2001 to 4000 | running since 18:49                                                                                        |
+| Mutants, both splits                  | running again since 19:10 with corrected scripts. The first run was invalid (E7 in [ISSUES.md](ISSUES.md)) |
+| Relations, seeds 201 to 300           | starts when the mutants are done                                                                           |
+
 ## Next
 
-1. Finish the check of the review fixes, then freeze the revision.
-2. Final campaign as planned in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md), with seeds that no run has used.
+1. Compare the results with the pass criteria in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md). Look at the compile failures first, not only at the exit status. K5 and K17 are open, so criterion 1 is not fully met. Say so in the report.
+2. CTest and all labelled kernels on the last revision.
 3. Performance numbers on an idle machine, `BENCHMARK_RESULTS.md`.
-4. `VALIDATION_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`.
-5. Pull request into `feat/unified-verification`.
+4. `VALIDATION_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`. Drafts: `/home/user/ttkl-env/tmp/validation_draft.md` and `readiness_draft.md`.
+5. Pull request from `wip/register-uses` into `feat/unified-verification`. The user merges it.
