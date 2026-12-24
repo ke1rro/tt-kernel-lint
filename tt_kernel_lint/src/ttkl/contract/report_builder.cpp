@@ -390,7 +390,10 @@ void DescribeAssertion(const llvm::CallBase& assertion, const OriginTracer& trac
     for (const auto input : origin.inputs) {
         finding.inputs.emplace_back(ThreadInputName(input));
     }
-    if (finding.verdict == Verdict::kUndecided && !origin.inputs.empty() && !origin.is_partial) {
+    const bool is_open{
+        finding.verdict == Verdict::kUndecided ||
+        (finding.verdict == Verdict::kPossibleViolation && origin.inputs.contains(ThreadInput::kHardware))};
+    if (is_open && !origin.inputs.empty() && !origin.is_partial) {
         finding.verdict = Verdict::kConditional;
         finding.detail = "depends-on-input";
     }
@@ -428,12 +431,11 @@ void DescribeResult(
         for (const auto& requirement : site.failed) {
             Raise(report, PropertyOf(requirement.first), verdict);
         }
+        const bool is_assertion{site.hook->kind == HookKind::kAssertion};
         for (const auto& requirement : site.unknown) {
             const bool is_witness{requirement == std::pair{site.witness.clause, site.witness.slot}};
-            Raise(
-                report,
-                PropertyOf(requirement.first),
-                is_witness && site.violated == 0 ? verdict : Verdict::kUndecided);
+            const bool has_verdict{is_assertion || (is_witness && site.violated == 0)};
+            Raise(report, PropertyOf(requirement.first), has_verdict ? verdict : Verdict::kUndecided);
         }
         const auto& witness{site.witness};
         finding.id = DiagnosticId(witness.clause, witness.slot);

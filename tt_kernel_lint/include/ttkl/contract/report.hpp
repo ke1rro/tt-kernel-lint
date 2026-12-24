@@ -33,7 +33,8 @@ enum class Verdict : std::uint8_t {
     kSatisfied,
     /**
      * Every requirement that the thread determines by itself holds. An assertion of the library depends on data that
-     * the thread receives, and the analysis cannot tell whether it holds.
+     * the thread receives, and the analysis cannot tell whether it holds. This includes an assertion that fails for
+     * some content of a register that the thread reads back.
      */
     kConditional,
     /** Every checked requirement holds, but the analysis does not account for some code of the thread. */
