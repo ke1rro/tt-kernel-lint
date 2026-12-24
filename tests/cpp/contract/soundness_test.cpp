@@ -481,6 +481,23 @@ TEST(RegisterUses, MayBelongToALaterActivation) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(RegisterUses, AreCheckedAgainAfterASilentZone) {
+    const std::string silent{"call void @SilentPush()\n" + Read(12) + "call void @SilentPop()\n"};
+    Kernel kernel{Operation(1, silent + Read(12)) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"silenced", "violated"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(RegisterUses, AreCheckedAgainAfterTheThreadIsReset) {
+    const std::string reset{"call void @ThreadInit.3()\n"};
+    Kernel in_operation{Operation(1, Load(12) + reset + Read(12)) + kReturn.str()};
+    EXPECT_EQ(in_operation.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(in_operation.Contradictions(), Outcomes{});
+    Kernel in_kernel{Load(11) + reset + Load(11) + Operation(1, Read(11)) + kReturn.str()};
+    EXPECT_EQ(in_kernel.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(in_kernel.Contradictions(), Outcomes{});
+}
+
 TEST(RegisterUses, MayBeOneOfTwoWords) {
     Kernel kernel{
         "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0x840c9900U) + ", i32 " +

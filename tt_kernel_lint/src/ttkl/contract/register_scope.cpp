@@ -353,6 +353,11 @@ struct Settled {
         possibly_read &= other.possibly_read;
     }
 
+    void ForgetChecks() {
+        checked = loaded;
+        possibly_read = loaded;
+    }
+
     void Add(const Use& use) {
         loaded |= use.certain_loads;
         checked |= use.certain_loads | use.certain_reads;
@@ -374,6 +379,7 @@ struct Point {
     std::optional<std::uint32_t> owner;
     Use use;
     bool starts_region{false};
+    bool ends_silence{false};
 };
 
 class RegionFlow {
@@ -387,6 +393,9 @@ class RegionFlow {
         for (const auto& point : points_[&block]) {
             if (point.starts_region) {
                 settled = Settled::Nothing();
+            }
+            if (point.ends_silence) {
+                settled.ForgetChecks();
             }
             visit(point, settled);
             settled.Add(point.use);
@@ -446,6 +455,7 @@ bool IsScopeHook(const Hook& hook) {
 class ScopeTable {
     llvm::MapVector<CallFrame, std::uint32_t> owners_;
     llvm::DenseSet<const llvm::Instruction*> borders_;
+    llvm::DenseSet<const llvm::Instruction*> silence_ends_;
     llvm::MapVector<const llvm::Instruction*, Use> uses_;
     std::vector<Hook> untraced_;
     std::map<std::uint32_t, Recordings> recordings_;
@@ -534,6 +544,10 @@ public:
             const auto owner{OwnerOf(*hook.site)};
             if (owner && hook.kind == HookKind::kUnsupported) {
                 result.scoped_undescribed.insert(hook.site);
+            } else if (hook.kind == HookKind::kThreadInit) {
+                borders_.insert(hook.site);
+            } else if (hook.kind == HookKind::kSilentPop) {
+                silence_ends_.insert(hook.site);
             } else if (hook.kind == HookKind::kOpaque) {
                 borders_.insert(hook.site);
                 if (owner) {
@@ -553,13 +567,15 @@ private:
             for (const auto& instruction : block) {
                 const auto* const use{uses_.find(&instruction)};
                 const bool is_border{borders_.contains(&instruction)};
-                if (use != uses_.end() || is_border) {
+                const bool ends_silence{silence_ends_.contains(&instruction)};
+                if (use != uses_.end() || is_border || ends_silence) {
                     const auto owner{result.owners.find(&instruction)};
                     flow.Add(
                         {.site = &instruction,
                          .owner = owner != result.owners.end() ? std::optional{owner->second} : std::nullopt,
                          .use = use != uses_.end() ? use->second : Use{},
-                         .starts_region = is_border});
+                         .starts_region = is_border,
+                         .ends_silence = ends_silence});
                 }
             }
         }
