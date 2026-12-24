@@ -625,6 +625,7 @@ public:
             all_.Add(access, architecture);
             const auto owner{OwnerOf(*access.site)};
             address_modes_.Add(access, owner.value_or(kNoOwner));
+            address_modes_.AddUnknown(UseOfTemplate(access, architecture).loads, owner.value_or(kNoOwner));
             if (owner) {
                 recordings_[*owner].Add(access, architecture);
                 result.owners[access.site] = *owner;

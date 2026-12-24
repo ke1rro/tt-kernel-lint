@@ -422,6 +422,16 @@ TEST(AddressModes, MayBeLoadedByAnOpaqueCall) {
     EXPECT_EQ(outside.Contradictions(), Outcomes{});
 }
 
+TEST(AddressModes, MayBeLoadedByATemplate) {
+    constexpr unsigned kProgramMode{0xb21e0001};
+    const std::vector<unsigned> words{
+        1, 1, kNopWord, kNopWord, kNopWord, kProgramMode, kNopWord, kProgramMode, kProgramMode};
+    Kernel kernel{
+        Operation(1, Template(words)) + Operation(2, ProgramMode(7, 1)) + Operation(1, UseMode(7)) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
