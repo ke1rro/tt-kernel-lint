@@ -134,6 +134,12 @@ public:
         });
     }
 
+    void LoseCertainty() {
+        for (auto& sequence : sequences_) {
+            sequence.in_every = sequence.in_every ? std::optional{RegisterSet{0}} : std::nullopt;
+        }
+    }
+
     [[nodiscard]] RegisterSet AlwaysUsed(const RegisterSet run) const {
         RegisterSet result{0};
         ForEachBit(run, kFirstSequence, kSequences, [&](const std::uint32_t index) {
@@ -242,6 +248,7 @@ struct Recordings {
         const bool is_write{effect.access == AccessKind::kWrite};
         if (effect.space == StateSpace::kUnresolved) {
             sequences.AddWrite(registers, std::nullopt);
+            replay.AddRecording(registers);
             templates.AddUnknownWrite();
         } else if (effect.space == StateSpace::kSfpuConfig && is_write) {
             sequences.AddWrite(registers, effect.value);
@@ -252,17 +259,24 @@ struct Recordings {
             replay.AddRecording(registers);
         } else if (effect.space == StateSpace::kMacroOperation && is_write) {
             templates.AddWrite(access, architecture);
-            AddTemplateSequences(access, architecture);
+            AddTemplateLoads(access, architecture);
         }
     }
 
+    void LoseCertainty() {
+        sequences.LoseCertainty();
+        replay.AddRecording(kSharedReplaySlots);
+        templates.AddUnknownWrite();
+    }
+
 private:
-    void AddTemplateSequences(const StateAccess& access, const Architecture architecture) {
+    void AddTemplateLoads(const StateAccess& access, const Architecture architecture) {
         if (access.effect.address.value_or(kFirstTemplate) < kFirstTemplate) {
             return;
         }
         const auto use{access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse};
         sequences.AddWrite(use.loads, std::nullopt);
+        replay.AddRecording(use.loads);
     }
 };
 
@@ -524,6 +538,12 @@ public:
                 access.effect.space != StateSpace::kUnresolved && access.effect.space != StateSpace::kSfpuData &&
                 UseOf(access.effect, false).reads != 0) {
                 result.unscoped_reads.insert(access.site);
+            }
+        }
+        if (llvm::any_of(hooks, [](const Hook& hook) { return hook.kind == HookKind::kOpaque; })) {
+            all_.LoseCertainty();
+            for (auto& recordings : llvm::make_second_range(recordings_)) {
+                recordings.LoseCertainty();
             }
         }
         for (const auto& access : accesses.accesses) {

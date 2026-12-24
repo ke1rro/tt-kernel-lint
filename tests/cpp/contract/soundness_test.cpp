@@ -583,6 +583,34 @@ TEST(Replays, MayLoadWhatTheyReadLater) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(Recordings, MayBeReplacedByWhatIsNotKnown) {
+    constexpr unsigned kRecordOne{0x04000011};
+    const auto record{Record(0, {Read(12)})};
+    const auto word{
+        "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(kNopWord) + ", i32 " +
+        std::to_string(kRecordOne) + "\n"};
+    const auto templates{
+        Template({1, 1, kRecordOne, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
+        Issue(std::to_string(0x01800000))};
+    for (const auto& init :
+         {Operation(1, record) + "call i32 @next_value()\n",
+          word + Operation(1, record + Issue("%word") + Nop()),
+          Operation(1, record + templates)}) {
+        Kernel kernel{init + Operation(2, Load(12)) + Operation(1, Replay(0, 1)) + kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses().back(), "undecided");
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }
+}
+
+TEST(MacroOperations, MayBeReplacedByAnOpaqueCall) {
+    constexpr unsigned kRead{0x840c9900};
+    const auto init{Template({1, 1, kNopWord, kNopWord, kNopWord, kRead, kNopWord, kRead, kRead})};
+    Kernel kernel{
+        Operation(1, init) + "call i32 @next_value()\n" + Operation(2, Load(12)) +
+        Operation(1, Issue(std::to_string(0x01800000))) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
+}
+
 TEST(Recordings, MayBeReplacedByTheCompiler) {
     const std::string compiled{"call void @__builtin_rvtt_sfpload(ptr sret(i32) @vector)\n"};
     const auto init{Operation(1, Record(0, {Nop()}))};
