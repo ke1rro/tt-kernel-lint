@@ -171,8 +171,10 @@ public:
     void AddTo(Clobber& clobber, HardwareEffect write) const {
         const bool is_unresolved{write.space == StateSpace::kUnresolved};
         const bool programs_operation{write.space == StateSpace::kMacroOperation};
-        write.mask &= ~independent_.Overlap(write);
-        if (write.mask == 0 && !is_unresolved) {
+        if (write.address && !is_unresolved) {
+            write.mask &= ~independent_.Overlap(write);
+        }
+        if (write.mask == 0) {
             return;
         }
         std::uint32_t covered{0};

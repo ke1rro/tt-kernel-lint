@@ -345,6 +345,20 @@ TEST(UndescribedFunctions, KeepWhatIsKnown) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(UnreportedWrites, MayChangeAnyOperandWithoutAKnownPlace) {
+    const auto run{[](const std::string& other_word) {
+        return "call void @Configure.1.1(i32 1)\n" + WriteConfiguration(3) +
+               "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0xb2030000U) + ", i32 " +
+               other_word + "\n" + Issue("%word") + "call void @Init.OperationFpuDatacopy.0()\n" +
+               "call void @Execute.OperationFpuDatacopy.2(i32 1)\n" + kReturn.str();
+    }};
+    for (const unsigned other_word : {0U, 0xb2040000U}) {
+        Kernel kernel{run(std::to_string(other_word))};
+        EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{"undecided"});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }
+}
+
 TEST(SharedRegisters, BelongToTheOutermostOperation) {
     const auto nested{Operation(1, Operation(2, Load(12)))};
     Kernel same{nested + Operation(1, Read(12)) + kReturn.str()};
