@@ -68,5 +68,21 @@
   "role": "math",
   "property": "configuration",
   "expected": ["violation"]
+ },
+ {
+  "kernel": "missing_release",
+  "issue": "K10",
+  "role": "pack",
+  "property": "windows",
+  "expected": ["violation", "possible-violation"],
+  "open": {"class": "false negative", "rule": "section not closed"}
+ },
+ {
+  "kernel": "missing_commit",
+  "issue": "K10",
+  "role": "math",
+  "property": "windows",
+  "expected": ["violation", "possible-violation"],
+  "open": {"class": "false negative", "rule": "section not closed"}
  }
 ]

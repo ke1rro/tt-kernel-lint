@@ -181,11 +181,19 @@ class Machine:
         self.reserved = collections.Counter()
         self.packed = collections.Counter()
         self.reduced = {}
+        self.reopened = {"math": set(), "pack": set()}
         self.math_section = 0
         self.pack_section = 0
         self.visits = collections.Counter()
         self.found = collections.Counter()
         self.path = ()
+
+    def finish(self):
+        """Report a repeated acquire or wait if a commit or release is missing."""
+        if self.math_section != self.pack_section:
+            role = "math" if self.math_section < self.pack_section else "pack"
+            for self.path in self.reopened[role]:
+                self.report(role, "windows", "section not closed")
 
     def report(self, role, name, rule, certain=True):
         self.found[self.path, role, name, rule, certain] += 1
@@ -381,6 +389,7 @@ class Machine:
     def do_acquire(self):
         if self.math_owns:
             self.report("math", "windows", "acquired twice", False)
+            self.reopened["math"].add(self.path)
         self.math_owns = True
 
     def do_commit(self):
@@ -392,6 +401,7 @@ class Machine:
     def do_wait(self):
         if self.pack_owns:
             self.report("pack", "windows", "waited twice", False)
+            self.reopened["pack"].add(self.path)
         self.pack_owns = True
 
     def do_release(self):
@@ -459,6 +469,7 @@ def judge(statements, configuration):
     for values in itertools.product(ARGUMENT_VALUES, repeat=len(names)):
         machine = Machine(configuration, dict(zip(names, values)))
         machine.run(statements)
+        machine.finish()
         visits += machine.visits
         found += machine.found
     verdicts = Verdicts()
