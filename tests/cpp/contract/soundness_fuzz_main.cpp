@@ -49,7 +49,7 @@ llvm::cl::opt<bool> path_insensitive{"path-insensitive", llvm::cl::desc("Ignore 
 llvm::cl::opt<bool> reduce{"reduce", llvm::cl::desc("Shrink each function with a wrong verdict")};
 llvm::cl::opt<bool> data_registers{
     "data-registers",
-    llvm::cl::desc("Generate and check uses of LReg[0] to LReg[7]"),
+    llvm::cl::desc("Generate uses of LReg[0] to LReg[7]"),
     llvm::cl::init(tt::lint::soundness::TracksDataRegisters())};
 llvm::cl::opt<bool> print_function{"print", llvm::cl::desc("Print the generated functions and their verdicts")};
 
@@ -67,7 +67,7 @@ struct Progress {
 
 ProbeSettings Effort(const std::uint64_t seed) {
     constexpr std::size_t kSteps{4096};
-    return {runs, runs, kSteps, seed, data_registers};
+    return {runs, runs, kSteps, seed, tt::lint::soundness::TracksDataRegisters()};
 }
 
 void PrintNames(const llvm::StringRef title, const std::set<std::string>& names) {
@@ -106,7 +106,7 @@ void PrintReduced(const std::uint64_t seed, const GeneratedCase& sample, const D
     if (!is_wrong(*sample.function)) {
         solver = sample.solver;
     }
-    effort = {kFewRuns, kFewRuns, kFewSteps, seed, data_registers};
+    effort = {kFewRuns, kFewRuns, kFewSteps, seed, effort.tracks_data_registers};
     if (!is_wrong(*sample.function)) {
         effort = Effort(seed);
     }
