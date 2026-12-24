@@ -11,7 +11,6 @@
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/Constants.h"
-#include "llvm/IR/DIBuilder.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/Instructions.h"
@@ -44,7 +43,7 @@ public:
     unsigned Below(const std::size_t limit) { return static_cast<unsigned>(engine_() % limit); }
     bool Chance(const unsigned percent) { return Below(100) < percent; }
     template <class Range>
-    auto& From(Range&& range) {
+    const auto& From(const Range& range) {
         return *std::next(std::begin(range), Below(std::size(range)));
     }
 };
@@ -96,12 +95,6 @@ Features ChooseFeatures(Random& random) {
     return features;
 }
 
-/** Inlined function as debug information describes it. */
-struct InlinedFrame {
-    llvm::DISubprogram* function{nullptr};
-    llvm::DILocation* call{nullptr};
-};
-
 struct OpenLoop {
     BasicBlock* header{nullptr};
     BasicBlock* exit{nullptr};
@@ -111,11 +104,8 @@ struct OpenLoop {
     std::size_t scopes{0};
 };
 
-/** Silent zone, or function of the operation `owner`, that is open at the insertion point. */
-struct OpenScope {
-    std::optional<unsigned> owner;
-    std::size_t frame_count{0};
-};
+/** Owner of an operation scope that is open at the insertion point, or nothing for a silent zone. */
+using OpenScope = std::optional<unsigned>;
 
 class Generator {
     Random random_;
@@ -124,10 +114,6 @@ class Generator {
     llvm::Function& function_;
     MarkerFactory markers_;
     llvm::IRBuilder<> builder_;
-    llvm::DIBuilder debug_;
-    llvm::DIFile* file_{nullptr};
-    std::vector<InlinedFrame> frames_;
-    unsigned next_line_{1};
 
     std::vector<unsigned> units_;
     std::vector<std::uint64_t> constants_;
@@ -156,8 +142,13 @@ class Generator {
 
     std::uint64_t AnyConstant() {
         const auto base{random_.From(constants_)};
-        const auto style{random_.Below(8)};
-        return style == 0 ? base + 1 : (style == 1 ? base - 1 : (style == 2 ? random_.Below(4) : base));
+        constexpr unsigned kStyles{8};
+        switch (random_.Below(kStyles)) {
+            case 0: return base + 1;
+            case 1: return base - 1;
+            case 2: return random_.Below(4);
+            default: return base;
+        }
     }
 
     unsigned AnyWidth() {
@@ -349,47 +340,8 @@ class Generator {
         return Comparison(std::min(depth, 1U));
     }
 
-    void EnterFrame(const llvm::StringRef name) {
-        if (!features_.registers) {
-            return;
-        }
-        auto* const type{debug_.createSubroutineType(debug_.getOrCreateTypeArray({}))};
-        auto* const place{llvm::DILocation::getDistinct(
-            builder_.getContext(), next_line_++, 1, frames_.back().function, frames_.back().call)};
-        auto* const function{debug_.createFunction(
-            file_,
-            name,
-            name,
-            file_,
-            next_line_,
-            type,
-            next_line_,
-            llvm::DINode::FlagZero,
-            llvm::DISubprogram::SPFlagDefinition)};
-        frames_.push_back({function, place});
-        UseLocation();
-    }
-
-    void LeaveFrame() {
-        if (features_.registers) {
-            frames_.pop_back();
-            UseLocation();
-        }
-    }
-
-    void UseLocation() {
-        if (features_.registers) {
-            builder_.SetCurrentDebugLocation(
-                llvm::DILocation::get(
-                    builder_.getContext(), next_line_++, 1, frames_.back().function, frames_.back().call));
-        }
-    }
-
-    llvm::CallInst* Mark(llvm::Function* const marker, const llvm::ArrayRef<Value*> arguments = {}) {
-        EnterFrame("hook");
-        auto* const call{builder_.CreateCall(marker, arguments)};
-        LeaveFrame();
-        return call;
+    void Mark(llvm::Function* const marker, const llvm::ArrayRef<Value*> arguments = {}) {
+        builder_.CreateCall(marker, arguments);
     }
 
     Value* Amount() {
@@ -558,7 +510,10 @@ class Generator {
 
     std::uint32_t TemplateWord() {
         const auto style{random_.Below(100)};
-        return style < 60 ? kNothing : (style < 85 ? SfpuWord() : AnySlots().Word(0));
+        if (style < 60) {
+            return kNothing;
+        }
+        return style < 85 ? SfpuWord() : AnySlots().Word(0);
     }
 
     void ProgramMacroOperation() {
@@ -601,40 +556,26 @@ class Generator {
 
     void SilentZone(const unsigned depth) {
         Mark(markers_.Plain("SilentPush"));
-        scopes_.push_back({std::nullopt, frames_.size()});
+        scopes_.push_back(std::nullopt);
         Statements(depth, 1 + random_.Below(4));
         CloseScope(scopes_.back());
         scopes_.pop_back();
     }
 
-    void CloseScope(const OpenScope& scope) {
-        if (!scope.owner) {
-            Mark(markers_.Plain("SilentPop"));
-            return;
-        }
-        const auto frames{frames_};
-        frames_.resize(scope.frame_count);
-        EnterFrame("~OperationScope");
-        Mark(markers_.ForScope("OperationLeave", *scope.owner));
-        LeaveFrame();
-        frames_ = frames;
-        UseLocation();
+    void CloseScope(const OpenScope scope) {
+        Mark(scope ? markers_.ForScope("OperationLeave", *scope) : markers_.Plain("SilentPop"));
     }
 
     [[nodiscard]] bool IsInOperation() const {
-        return llvm::any_of(scopes_, [](const OpenScope& scope) { return scope.owner.has_value(); });
+        return llvm::any_of(scopes_, [](const OpenScope scope) { return scope.has_value(); });
     }
 
     void FunctionOfOperation(const unsigned depth) {
         const unsigned owner{1 + random_.Below(2)};
-        EnterFrame("operation" + std::to_string(owner));
-        scopes_.push_back({owner, frames_.size()});
-        EnterFrame("OperationScope");
         Mark(markers_.ForScope("OperationEnter", owner));
-        LeaveFrame();
+        scopes_.emplace_back(owner);
         Statements(depth, 1 + random_.Below(5));
-        CloseScope(scopes_.back());
-        LeaveFrame();
+        CloseScope(owner);
         scopes_.pop_back();
     }
 
@@ -690,6 +631,7 @@ class Generator {
 
     void Repeat(OpenLoop& loop, Value* const condition) {
         std::vector<Value*> next;
+        next.reserve(loop.phis.size());
         for (const auto* const phi : loop.phis) {
             next.push_back(NextValue(*phi, loop));
         }
@@ -744,7 +686,8 @@ class Generator {
         loop.exit = NewBlock();
         loop.scopes = scopes_.size();
         const unsigned width{AnyWidth()};
-        loop.step = random_.Chance(75) ? 1 : (random_.Chance(50) ? ~0U : 2);
+        constexpr std::array<unsigned, 8> kSteps{1, 1, 1, 1, 1, 1, ~0U, 2};
+        loop.step = random_.From(kSteps);
         const auto start{random_.Chance(70) ? random_.Below(3) : AnyConstant()};
         std::vector<Value*> initial{random_.Chance(85) ? Constant(width, start) : Number(width, 1)};
         for (unsigned extra{random_.Below(3)}; extra > 0; --extra) {
@@ -802,6 +745,49 @@ class Generator {
         }
     }
 
+    void Scan() {
+        const unsigned window{random_.Below(3)};
+        auto* const instance{window == 0 ? Constant(kNumberWidth, 0) : Constant(kNumberWidth, random_.Below(3))};
+        auto* const held{random_.Chance(70) ? Constant(kNumberWidth, AnyConstant()) : Number(kNumberWidth, 1)};
+        Mark(markers_.ForWindow("WindowOpen", window), {instance, held});
+        const unsigned width{AnyWidth()};
+        auto* const bound{random_.Chance(60) ? Constant(width, AnyConstant()) : Resize(held, width)};
+        const unsigned step{random_.Chance(80) ? 1U : 2U};
+        auto* const before{builder_.GetInsertBlock()};
+        auto* const header{NewBlock()};
+        auto* const body{NewBlock()};
+        auto* const after{NewBlock()};
+        const bool checks_first{random_.Chance(50)};
+        const std::size_t outside{values_.size()};
+        builder_.CreateBr(header);
+        builder_.SetInsertPoint(header);
+        auto* const counter{builder_.CreatePHI(Integer(width), 2)};
+        counter->addIncoming(Constant(width, random_.Below(2)), before);
+        values_.push_back(counter);
+        const auto predicate{random_.Chance(70) ? llvm::CmpInst::ICMP_ULT : llvm::CmpInst::ICMP_NE};
+        if (checks_first) {
+            builder_.CreateCondBr(builder_.CreateICmp(predicate, counter, bound), body, after);
+        } else {
+            builder_.CreateBr(body);
+        }
+        builder_.SetInsertPoint(body);
+        if (random_.Chance(20)) {
+            Statements(0, 1);
+        }
+        const auto offset{random_.Chance(70) ? 0U : random_.Below(3)};
+        auto* const item{builder_.CreateAdd(Resize(counter, kNumberWidth), Constant(kNumberWidth, offset))};
+        Mark(markers_.ForWindow(random_.Chance(60) ? "WindowUse" : "WindowCover", window), {instance, item});
+        auto* const next{builder_.CreateAdd(counter, Constant(width, step))};
+        counter->addIncoming(next, builder_.GetInsertBlock());
+        if (checks_first) {
+            builder_.CreateBr(header);
+        } else {
+            builder_.CreateCondBr(builder_.CreateICmp(predicate, next, bound), header, after);
+        }
+        values_.resize(outside);
+        builder_.SetInsertPoint(after);
+    }
+
     struct Arm {
         BasicBlock* end;
         Value* value;
@@ -812,7 +798,6 @@ class Generator {
             llvm::BranchInst::Create(after, arm.end);
         }
         builder_.SetInsertPoint(after);
-        UseLocation();
         if (arms.size() > 1 && random_.Chance(70)) {
             auto* const merged{builder_.CreatePHI(arms.front().value->getType(), 2)};
             for (const auto& arm : arms) {
@@ -904,6 +889,10 @@ class Generator {
                 Loop(depth);
                 return;
             }
+            if (style < 24 && features_.loops && features_.windows) {
+                Scan();
+                return;
+            }
             if (style < 27 && features_.switches) {
                 Switch(depth - 1);
                 return;
@@ -916,7 +905,7 @@ class Generator {
                 SplitSilence(depth - 1);
                 return;
             }
-            if (style < 42 && features_.registers) {
+            if (style < 55 && features_.registers) {
                 FunctionOfOperation(depth - 1);
                 return;
             }
@@ -956,7 +945,6 @@ class Generator {
     void Statements(const unsigned depth, const unsigned count) {
         for (unsigned index{0}; index < count && budget_ > 0; ++index) {
             --budget_;
-            UseLocation();
             Statement(depth);
         }
     }
@@ -987,26 +975,6 @@ class Generator {
             module_, type, true, llvm::GlobalValue::InternalLinkage, llvm::ConstantArray::get(type, entries), "table"};
     }
 
-    void DescribeFunction() {
-        file_ = debug_.createFile("generated.cpp", "/");
-        debug_.createCompileUnit(llvm::dwarf::DW_LANG_C_plus_plus, file_, "generator", true, "", 0);
-        auto* const type{debug_.createSubroutineType(debug_.getOrCreateTypeArray({}))};
-        auto* const description{debug_.createFunction(
-            file_,
-            "kernel",
-            "kernel",
-            file_,
-            1,
-            type,
-            1,
-            llvm::DINode::FlagZero,
-            llvm::DISubprogram::SPFlagDefinition)};
-        function_.setSubprogram(description);
-        module_.addModuleFlag(llvm::Module::Warning, "Debug Info Version", llvm::DEBUG_METADATA_VERSION);
-        frames_.push_back({description, nullptr});
-        UseLocation();
-    }
-
 public:
     Generator(llvm::Function& function, const std::uint64_t seed) :
         random_(seed),
@@ -1014,8 +982,7 @@ public:
         module_(*function.getParent()),
         function_(function),
         markers_(module_),
-        builder_(BasicBlock::Create(module_.getContext(), "", &function)),
-        debug_(module_) {}
+        builder_(BasicBlock::Create(module_.getContext(), "", &function)) {}
 
     void Run() {
         constexpr std::array<std::array<unsigned, 2>, 3> kThreads{{{0, 0}, {1, 2}, {3, 3}}};
@@ -1023,9 +990,6 @@ public:
             if (!llvm::is_contained(units_, unit)) {
                 units_.push_back(unit);
             }
-        }
-        if (features_.registers) {
-            DescribeFunction();
         }
         ChooseConstants();
         DeclareGlobals();
@@ -1043,7 +1007,7 @@ public:
             Statements(3, 1);
         }
         Return();
-        debug_.finalize();
+        DescribeScopes(function_);
     }
 
     SolverSettings ChooseSettings() {

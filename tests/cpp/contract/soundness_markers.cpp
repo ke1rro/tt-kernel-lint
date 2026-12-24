@@ -1,12 +1,20 @@
 #include "soundness_markers.hpp"
 
+#include <set>
+
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/PostOrderIterator.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/Twine.h"
 #include "llvm/AsmParser/Parser.h"
 #include "llvm/IR/Attributes.h"
+#include "llvm/IR/CFG.h"
+#include "llvm/IR/DIBuilder.h"
 #include "llvm/IR/Function.h"
+#include "llvm/IR/InstIterator.h"
+#include "llvm/IR/Instructions.h"
 #include "llvm/IR/Type.h"
 #include "llvm/Support/ModRef.h"
 #include "llvm/Support/SourceMgr.h"
@@ -55,6 +63,90 @@ std::string OperandsOf(const UnitShape& shape) {
         fields.push_back(OperandField(shape.unit, operand.name));
     }
     return Group(OperandGroup(shape.unit), fields);
+}
+
+class FrameBuilder {
+    struct Frame {
+        llvm::DISubprogram* function{nullptr};
+        llvm::DILocation* call{nullptr};
+    };
+
+    llvm::LLVMContext& context_;
+    llvm::DIBuilder builder_;
+    llvm::DIFile* file_;
+    unsigned next_line_{1};
+    llvm::DISubprogram* outside_;
+
+    llvm::DISubprogram* DescribeModule(const StringRef name) {
+        builder_.createCompileUnit(llvm::dwarf::DW_LANG_C_plus_plus, file_, "test", true, "", 0);
+        return Describe(name);
+    }
+
+    llvm::DISubprogram* Describe(const StringRef name) {
+        auto* const type{builder_.createSubroutineType(builder_.getOrCreateTypeArray({}))};
+        return builder_.createFunction(
+            file_,
+            name,
+            name,
+            file_,
+            next_line_,
+            type,
+            next_line_,
+            llvm::DINode::FlagZero,
+            llvm::DISubprogram::SPFlagDefinition);
+    }
+
+public:
+    using Stack = llvm::SmallVector<Frame, 4>;
+
+    explicit FrameBuilder(llvm::Function& function) :
+        context_(function.getContext()),
+        builder_(*function.getParent()),
+        file_(builder_.createFile("sanitizer/api.h", "/")),
+        outside_(DescribeModule(function.getName())) {
+        function.setSubprogram(outside_);
+        function.getParent()->addModuleFlag(llvm::Module::Warning, "Debug Info Version", llvm::DEBUG_METADATA_VERSION);
+    }
+    FrameBuilder(const FrameBuilder&) = delete;
+    FrameBuilder& operator=(const FrameBuilder&) = delete;
+    ~FrameBuilder() { builder_.finalize(); }
+
+    [[nodiscard]] Stack Outside() const { return {Frame{outside_, nullptr}}; }
+    [[nodiscard]] Frame Call(const StringRef name, const Frame& from) {
+        auto* const place{llvm::DILocation::getDistinct(context_, next_line_++, 1, from.function, from.call)};
+        return {Describe(name), place};
+    }
+    [[nodiscard]] llvm::DILocation* Location(const Frame& frame) {
+        return llvm::DILocation::get(context_, next_line_++, 1, frame.function, frame.call);
+    }
+};
+
+constexpr std::array<StringRef, 4> kPlainKinds{"SilentPush", "SilentPop", "Unsupported", "WindowUnstated"};
+
+std::string DeclarationsOf(const StringRef text) {
+    std::set<std::string> known;
+    std::string result;
+    std::size_t position{0};
+    while ((position = text.find("call void @", position)) != StringRef::npos) {
+        position += StringRef{"call void @"}.size();
+        const auto call{text.substr(position)};
+        const auto name{call.take_until([](const char symbol) { return symbol == '('; })};
+        const auto declaration{("declare void @" + name + "(").str()};
+        const bool is_marker{name.contains('.') || name == "Assertion" || llvm::is_contained(kPlainKinds, name)};
+        if (name.starts_with("llvm.") || !is_marker || text.contains(declaration) || !known.insert(name.str()).second) {
+            continue;
+        }
+        llvm::SmallVector<StringRef, 4> arguments;
+        call.substr(name.size() + 1)
+            .take_until([](const char symbol) { return symbol == ')'; })
+            .split(arguments, ',', -1, false);
+        std::vector<std::string> types;
+        for (const auto argument : arguments) {
+            types.push_back(argument.trim().take_until([](const char symbol) { return symbol == ' '; }).str());
+        }
+        result += declaration + llvm::join(types, ", ") + ")\n";
+    }
+    return result;
 }
 
 }  // namespace
@@ -172,15 +264,20 @@ llvm::Function* MarkerFactory::ForWindow(const StringRef kind, const unsigned wi
         llvm::SmallVector<bool, 2>(count, false));
 }
 
-llvm::Function* MarkerFactory::ForScope(const StringRef kind, const unsigned owner) {
-    const auto subject{("N4ttkl6marker5OwnerILj" + llvm::Twine(owner) + "EJEEE").str()};
-    return DeclareEvent(kind, subject, (kind + "." + llvm::Twine(owner)).str(), {}, {});
+llvm::Function* MarkerFactory::ForScope(
+    const StringRef kind, const unsigned owner, const llvm::ArrayRef<unsigned> arguments) {
+    std::string subject{"N4ttkl6marker5OwnerILj" + std::to_string(owner) + "EJ"};
+    std::string short_name{(kind + "." + llvm::Twine(owner)).str()};
+    for (const auto argument : arguments) {
+        subject += "Lj" + std::to_string(argument) + "E";
+        short_name += "." + std::to_string(argument);
+    }
+    return DeclareEvent(kind, subject + "EEE", short_name, {}, {});
 }
 
 llvm::Function* MarkerFactory::Assertion() { return Declare("_ZN4ttkl6marker9AssertionEb", "Assertion", {true}); }
 
 llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
-    constexpr std::array<StringRef, 4> kPlain{"SilentPush", "SilentPop", "Unsupported", "WindowUnstated"};
     llvm::SmallVector<StringRef, 3> parts;
     name.split(parts, '.');
     const auto kind{parts.front()};
@@ -189,7 +286,7 @@ llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
         if (kind == "Assertion") {
             return Assertion();
         }
-        return llvm::is_contained(kPlain, kind) ? Plain(kind) : nullptr;
+        return llvm::is_contained(kPlainKinds, kind) ? Plain(kind) : nullptr;
     }
     if (kind == "ThreadInit") {
         llvm::SmallVector<unsigned, 4> units;
@@ -198,14 +295,20 @@ llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
         }
         return ThreadInit(units);
     }
+    if (kind.starts_with("Operation")) {
+        llvm::SmallVector<unsigned, 2> numbers(parts.size() - 1);
+        for (const auto [index, number] : llvm::enumerate(numbers)) {
+            if (parts[index + 1].getAsInteger(10, number)) {
+                return nullptr;
+            }
+        }
+        return ForScope(kind, numbers.front(), llvm::ArrayRef<unsigned>{numbers}.drop_front());
+    }
     if (parts.back().getAsInteger(10, last)) {
         return nullptr;
     }
     if (kind.starts_with("Window")) {
         return ForWindow(kind, last);
-    }
-    if (kind.starts_with("Operation")) {
-        return ForScope(kind, last);
     }
     if (parts.size() != 3) {
         return nullptr;
@@ -218,9 +321,49 @@ llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
     return operation != Operations().end() ? ForOperation(kind, *operation, last) : nullptr;
 }
 
+StringRef ShortNameOf(const llvm::CallBase& call) {
+    const auto* const callee{call.getCalledFunction()};
+    return callee != nullptr ? callee->getFnAttribute(kShortName).getValueAsString() : StringRef{};
+}
+
+void DescribeScopes(llvm::Function& function) {
+    const auto name_of{[](const llvm::Instruction& instruction) {
+        const auto* const call{llvm::dyn_cast<llvm::CallInst>(&instruction)};
+        return call != nullptr ? ShortNameOf(*call) : StringRef{};
+    }};
+    if (llvm::none_of(llvm::instructions(function), [&](const llvm::Instruction& instruction) {
+            return name_of(instruction).starts_with("OperationEnter");
+        })) {
+        return;
+    }
+    FrameBuilder frames{function};
+    llvm::DenseMap<const llvm::BasicBlock*, FrameBuilder::Stack> entered{{&function.getEntryBlock(), frames.Outside()}};
+    for (auto* const block : llvm::ReversePostOrderTraversal<llvm::Function*>(&function)) {
+        auto stack{entered.lookup(block)};
+        for (auto& instruction : *block) {
+            const auto name{name_of(instruction)};
+            const bool is_leave{name.starts_with("OperationLeave")};
+            if (name.starts_with("OperationEnter")) {
+                stack.push_back(frames.Call("operation", stack.back()));
+            }
+            const bool is_scope_marker{is_leave || name.starts_with("OperationEnter")};
+            const auto frame{
+                is_scope_marker ? frames.Call(is_leave ? "~OperationScope" : "OperationScope", stack.back())
+                                : stack.back()};
+            instruction.setDebugLoc(frames.Location(name.empty() ? frame : frames.Call("hook", frame)));
+            if (is_leave) {
+                stack.pop_back();
+            }
+        }
+        for (auto* const successor : llvm::successors(block)) {
+            entered.try_emplace(successor, stack);
+        }
+    }
+}
+
 std::unique_ptr<llvm::Module> ParseWithShortNames(llvm::LLVMContext& context, const StringRef text) {
     llvm::SMDiagnostic problem;
-    auto module{llvm::parseAssemblyString(text, problem, context)};
+    auto module{llvm::parseAssemblyString(DeclarationsOf(text) + text.str(), problem, context)};
     if (!module) {
         problem.print("test", llvm::errs());
         llvm::report_fatal_error("the text is not valid LLVM IR");
@@ -233,6 +376,11 @@ std::unique_ptr<llvm::Module> ParseWithShortNames(llvm::LLVMContext& context, co
         if (marker != nullptr) {
             function.replaceAllUsesWith(marker);
             function.eraseFromParent();
+        }
+    }
+    for (auto& function : *module) {
+        if (!function.isDeclaration() && function.getSubprogram() == nullptr) {
+            DescribeScopes(function);
         }
     }
     return module;

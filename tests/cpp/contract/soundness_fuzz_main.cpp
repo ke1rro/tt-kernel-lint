@@ -12,9 +12,11 @@
 #include <string>
 #include <vector>
 
+#include "llvm/IR/DebugInfo.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/raw_ostream.h"
+#include "llvm/Transforms/Utils/Cloning.h"
 
 #include "soundness_checker.hpp"
 #include "soundness_generator.hpp"
@@ -96,9 +98,14 @@ void PrintReduced(const std::uint64_t seed, const GeneratedCase& sample, const D
         effort = Effort(seed);
     }
     const auto reduced{tt::lint::soundness::Reduce(*sample.function, is_wrong)};
+    const auto described{llvm::CloneModule(*reduced)};
+    llvm::StripDebugInfo(*described);
+    const auto brief{PrintWithShortNames(*described)};
+    auto& function{*llvm::find_if_not(*described, [](const llvm::Function& other) { return other.isDeclaration(); })};
+    tt::lint::soundness::DescribeScopes(function);
     llvm::outs() << "reduced (partition_limit=" << solver.partition_limit
                  << " path_sensitive=" << solver.is_path_sensitive << "):\n"
-                 << PrintWithShortNames(*reduced) << '\n';
+                 << (is_wrong(function) ? brief : PrintWithShortNames(*reduced)) << '\n';
 }
 
 GeneratedCase ReadInput() {
@@ -179,7 +186,8 @@ void PrintSummary(const Progress& total) {
     llvm::outs() << "runs " << coverage.runs << " (discarded " << coverage.discarded_runs << "), visits "
                  << coverage.visits << ", violations " << coverage.violations << "\nsites: satisfied "
                  << coverage.satisfied_sites << ", violated " << coverage.definite_sites << ", open "
-                 << coverage.open_sites << ", last-iteration claims " << coverage.last_iteration_claims
+                 << coverage.open_sites << ", silenced " << coverage.silenced_sites << ", last-iteration claims "
+                 << coverage.last_iteration_claims
                  << "\nfunctions with all inputs enumerated: " << coverage.exhaustive_functions << '\n';
 }
 

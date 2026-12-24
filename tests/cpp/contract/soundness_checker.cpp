@@ -324,6 +324,8 @@ void CountVerdicts(const std::vector<SiteVerdict>& verdicts, Coverage& coverage)
             ++coverage.open_sites;
         } else if (verdict.violated != 0) {
             ++coverage.definite_sites;
+        } else if (verdict.satisfied == 0) {
+            ++coverage.silenced_sites;
         } else {
             ++coverage.satisfied_sites;
         }
@@ -351,7 +353,7 @@ Coverage& Coverage::operator+=(const Coverage& other) {
     satisfied_sites += other.satisfied_sites;
     definite_sites += other.definite_sites;
     open_sites += other.open_sites;
-    dead_sites += other.dead_sites;
+    silenced_sites += other.silenced_sites;
     last_iteration_claims += other.last_iteration_claims;
     exhaustive_functions += other.exhaustive_functions;
     return *this;

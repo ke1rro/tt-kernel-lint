@@ -9,6 +9,8 @@
 #include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/IR/DerivedTypes.h"
+#include "llvm/IR/Function.h"
+#include "llvm/IR/InstrTypes.h"
 #include "llvm/IR/LLVMContext.h"
 #include "llvm/IR/Module.h"
 
@@ -43,8 +45,8 @@ struct OperationShape {
  * Declares the marker functions of sanitizer_api.h with the names that the compiler gives them.
  *
  * Every marker also has a short name such as `WindowOpen.1`, `Init.OperationPack.0`, `Configure.3.2`, `ThreadInit.12`,
- * `OperationEnter.7` or `SilentPush`. The part after the last dot is the window, the units, the number of the owner, or
- * the mask of stated fields.
+ * `OperationEnter.7.1` or `SilentPush`. The numbers are the window, the units, the owner with its template arguments,
+ * or the mask of stated fields.
  */
 class MarkerFactory {
     llvm::Module& module_;
@@ -70,14 +72,28 @@ public:
     llvm::Function* ForOperation(llvm::StringRef kind, const OperationShape& operation, std::uint32_t stated);
     /** Hook on window `window` with an instance and, except for `WindowDrop`, a number. */
     llvm::Function* ForWindow(llvm::StringRef kind, unsigned window);
-    /** `OperationEnter` or `OperationLeave` of a function that belongs to the operation with number `owner`. */
-    llvm::Function* ForScope(llvm::StringRef kind, unsigned owner);
+    /** `OperationEnter` or `OperationLeave` of a function whose owner has the number `owner` and these arguments. */
+    llvm::Function* ForScope(llvm::StringRef kind, unsigned owner, llvm::ArrayRef<unsigned> arguments = {});
     llvm::Function* Assertion();
     /** Returns the marker with the short name `name`, or nullptr if there is none. */
     llvm::Function* FromShortName(llvm::StringRef name);
 };
 
-/** Parses LLVM IR in which markers have their short names. Aborts if the text is not valid. */
+/** Returns the short name of the marker that `call` calls, or an empty text if it calls something else. */
+[[nodiscard]] llvm::StringRef ShortNameOf(const llvm::CallBase& call);
+
+/**
+ * Gives every instruction the debug location that it has after inlining.
+ *
+ * What runs between an `OperationEnter` and its `OperationLeave` becomes one inlined function. Does nothing in a
+ * function without scopes. The scopes must be balanced on every path.
+ */
+void DescribeScopes(llvm::Function& function);
+
+/**
+ * Parses LLVM IR in which markers have their short names, and describes the scopes of functions that have no debug
+ * information. Aborts if the text is not valid. Markers need no declaration.
+ */
 [[nodiscard]] std::unique_ptr<llvm::Module> ParseWithShortNames(llvm::LLVMContext& context, llvm::StringRef text);
 /** Prints `module` in the form that ParseWithShortNames accepts. */
 [[nodiscard]] std::string PrintWithShortNames(const llvm::Module& module);

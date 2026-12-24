@@ -56,7 +56,7 @@ struct Coverage {
     std::size_t satisfied_sites{0};
     std::size_t definite_sites{0};
     std::size_t open_sites{0};
-    std::size_t dead_sites{0};
+    std::size_t silenced_sites{0};
     std::size_t last_iteration_claims{0};
     std::size_t exhaustive_functions{0};
 

@@ -20,7 +20,6 @@
 namespace tt::lint::soundness {
 namespace {
 
-using llvm::BasicBlock;
 using llvm::Function;
 using llvm::Instruction;
 
