@@ -2,7 +2,7 @@
 """Unpack the portable corpus of TT-Metal JIT contexts and write JIT logs for it.
 
 usage: unpack.py OUT_DIR [--metal DIR] [--sfpi DIR] [--arch wh|bh]... [--suite NAME]...
-                 [--split all|development|holdout] [--part K/N]
+                 [--split all|development|holdout] [--part K/N] [--sfploadmacro]
 
 A context is one compiler run: an architecture, a kernel, a variant and a thread role.
 OUT_DIR receives
@@ -14,6 +14,10 @@ OUT_DIR receives
 
 --metal defaults to $TTKL_TT_METAL_ROOT and then to the submodule of this checkout, and
 --sfpi to $TTKL_SFPI_ROOT. The TT-Metal tree must have the revision of the capture.
+
+The contexts were captured for the simulator, which does not support SFPLOADMACRO.
+TT-Metal therefore defined DISABLE_SFPLOADMACRO. --sfploadmacro removes this definition
+from the compile commands, so the kernels are the ones that run on a device by default.
 
 Contracts must not be developed on the contexts with "holdout": true. HOLDOUT_RULE
 selects them by the path of the kernel source, so that all variants, roles and
@@ -37,6 +41,7 @@ HOLDOUT_RULE = (
     "the first byte of the SHA-256 of the source path, taken without the suffixes "
     "_2_0 and _metal2 of the file name, is below 51"
 )
+NO_SFPLOADMACRO = "-DDISABLE_SFPLOADMACRO"
 TWIN_SUFFIX = re.compile(r"(_2_0|_metal2)(?=\.\w+$)")
 LOG_LINE = (
     "2026-01-01 00:00:00.000 | info     |    BuildKernels |     g++ compile cmd: "
@@ -84,7 +89,7 @@ def check_revision(metal, expected):
         raise ValueError(f"{metal}: expected revision {expected}, found {found}")
 
 
-def unpack(document, out, metal, sfpi, contexts):
+def unpack(document, out, metal, sfpi, contexts, sfploadmacro=False):
     """Write the files and logs of the contexts. Returns their manifest entries."""
     arch, suite = document["arch"], document["suite"]
     capture = out / "capture" / arch
@@ -104,6 +109,8 @@ def unpack(document, out, metal, sfpi, contexts):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(real(document["contents"][digest]), encoding="utf-8")
         command = real(context["command"])
+        if sfploadmacro:
+            command = command.replace(f" {NO_SFPLOADMACRO} ", " ")
         arguments = command.split(" ")
         Path(arguments[arguments.index("-o") + 1]).parent.mkdir(exist_ok=True)
         lines.append(f"{LOG_LINE}{command} (build.cpp:880)\n")
@@ -151,6 +158,7 @@ def main():
         "--split", choices=("all", "development", "holdout"), default="all"
     )
     parser.add_argument("--part", type=parse_part)
+    parser.add_argument("--sfploadmacro", action="store_true")
     args = parser.parse_args()
     if args.sfpi is None:
         parser.error("use --sfpi or set TTKL_SFPI_ROOT")
@@ -164,7 +172,7 @@ def main():
             document = load(path)
             check_revision(metal, document["tt_metal"])
             chosen = select(document["contexts"], args.split, args.part)
-            entries += unpack(document, out, metal, sfpi, chosen)
+            entries += unpack(document, out, metal, sfpi, chosen, args.sfploadmacro)
     except (OSError, ValueError) as error:
         print(f"unpack: {error}", file=sys.stderr)
         return 2

@@ -6,10 +6,12 @@ A backend is an executable with a known command line and output:
   prototype    uvc of docs/research/unified-verification/prototypes/contract
   init-check   tt-init-check --input-log LOG --role ROLE
 
-The outcome of a thread is "violated", "undecided", "incomplete", "satisfied" or
-"failed". It is "failed" if the checker gave no answer for the context, whatever the
-reason. It is "undecided" if no check is violated and at least one could not be decided,
-and "incomplete" if all checks hold but the checker reports code that it cannot follow.
+The outcome of a thread is "violated", "undecided", "incomplete", "conditional",
+"satisfied" or "failed". It is "failed" if the checker gave no answer for the context,
+whatever the reason. It is "undecided" if no check is violated and at least one could
+not be decided, "incomplete" if all checks hold but the checker reports code that it
+cannot follow, and "conditional" if an assertion of the library depends on data that the
+thread receives. The undecided checks of an answer include the conditional ones.
 """
 
 import json
@@ -67,6 +69,7 @@ OUTCOME_OF_VERDICT = {
     "possible-violation": "violated",
     "undecided": "undecided",
     "incomplete": "incomplete",
+    "conditional": "conditional",
     "satisfied": "satisfied",
 }
 
@@ -80,7 +83,7 @@ def parse_contract(text, code, kernel):
         return Answer("failed", error=summarize_error(text, code))
     sites = results[0]["sites"]
     violated = [s for s in sites if s["verdict"].startswith("violated")]
-    undecided = [s for s in sites if s["verdict"] == "undecided"]
+    undecided = [s for s in sites if s["verdict"] in ("undecided", "depends-on-input")]
     outcome = "violated" if violated else "undecided" if undecided else "satisfied"
     if "verdict" in results[0]:
         outcome = OUTCOME_OF_VERDICT[results[0]["verdict"]]

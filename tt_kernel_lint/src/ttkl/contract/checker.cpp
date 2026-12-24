@@ -89,7 +89,7 @@ llvm::Expected<ThreadReport> ContractChecker::Check(const Context& context) {
     if (llvm::none_of(result.hooks, [](const Hook& hook) { return hook.kind == HookKind::kThreadInit; })) {
         return MakeError(kNoThreadMessage);
     }
-    DescribeResult(result, names, (*attachment)->operations(), report);
+    DescribeResult(lowered->Entry(), result, names, (*attachment)->operations(), report);
     return report;
 }
 

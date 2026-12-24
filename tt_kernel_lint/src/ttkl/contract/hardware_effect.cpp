@@ -473,9 +473,6 @@ class Decoder {
         const auto macro{word_.Field(22, 3)};
         AppendSfpuAccess(
             AccessKind::kRead, macro ? static_cast<NibbleSet>(1U << (kFirstSequence + *macro)) : kSequences);
-        for (const std::uint32_t address : {0U, 1U, 2U, 3U, kMacroOptions}) {
-            AppendSfpuAccess(AccessKind::kRead, static_cast<NibbleSet>(1U << address));
-        }
     }
 
 public:
