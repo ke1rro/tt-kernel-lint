@@ -82,6 +82,61 @@ A configuration is an architecture (Wormhole, Blackhole) with SFPLOADMACRO enabl
 5. Every surviving mutant that is confirmed invalid has a root cause, and every unexplained survivor is listed.
 6. The stored regression inputs give the expected answers.
 
+### Amendments
+
+The sections above are unchanged since their first commit. These points were changed after results of earlier engine revisions were seen.
+
+- One rule for `assertions` is judged now: a reconfiguration of the packer while the mask of a reduction is active. All other assertions are still not predicted.
+- New rules: a missing `compute_kernel_hw_startup`, SFPU address modes 6 and 7, SFPU data registers (LReg 0 to 7), replay slots that the compiler records for another function, the zero flag that `copy_init` sets, the packer layout that `pack_init` sets, and different numbers of commits and releases. These cases are "unknown": a startup in the wrong place, address mode 7 at startup, `pack_init` under a reduce mask, and different numbers of sections without a repeated acquire or wait.
+- Address modes are judged as `shared-registers`, because the tool reports them there.
+- Two classes are new. "Found by another property": the tool calls the broken property `satisfied`, but reports a violation of another property somewhere in the same thread. This can hide a wrong `satisfied`, so its count is reported. "Found in another thread": a violation in a thread that keeps the rule, at a line where another thread breaks one.
+- A known issue is counted by its number. In `regressions/cases.json`, `"open"` marks a defect, and `"limit"` marks a wrong answer that the tool keeps for now. Both still fail criterion 1.
+- The evidence for mutants has more levels, see below. "The same Tensix instructions" was too weak, because no run may reach the changed statement, and the configuration may differ.
+- CTest uses the seeds 1 to 8 for kernels and seed 1 for relations.
+- A budget that runs out gives exit status 3. It gave 0 before.
+
+### Generator
+
+`generate.py` builds a valid kernel from one to four phases. A phase uses Dst once or in a loop. It has one or two FPU operations (element-wise, broadcast, copy, transposition, matrix multiplication, reduction) and up to three SFPU operations, with their inits, reconfigurations and circular buffer calls. Counts and branches may depend on runtime arguments, and some inits are in a function that is not inlined. Every tenth phase packs a reduced and an ordinary tile from the same section. The oracle checks the result, and a kernel with a broken or unknown rule is drawn again.
+
+A broken kernel is a valid one with one change: a call is deleted, moved, duplicated or put behind a condition, or an operand is replaced. The seed selects the rule. A change that breaks only this rule is preferred. If there is none, the kernel breaks other rules as well, or instead, and the record names the rules that the oracle found.
+
+`sfpu_effects.json` says for each SFPU operation which constants, slots, macro registers and address modes its init writes and its execution needs. `sfpu_effects.py` derives it from the code of SFPI GCC, which `device_code.py` interprets.
+
+### Mutation of real kernels
+
+`mutate.py` changes one statement of a kernel from the TTNN corpus. SFPI GCC compiles the original and the mutant, and both are interpreted with the values 1, 2 and 3 for all runtime arguments. The evidence for a thread is one of these:
+
+| Evidence        | Meaning                                                                    |
+| --------------- | -------------------------------------------------------------------------- |
+| same code       | the compiler produces the same program                                     |
+| not reached     | another program, but no run comes to the changed statement                 |
+| same trace      | the same unpack, compute and pack instructions with the same configuration |
+| configuration   | the same instructions with another configuration                           |
+| instructions    | the unit executes other instructions                                       |
+| not guarded     | a buffer is popped or pushed, but its counters are never checked           |
+| not interpreted | the interpreter gives up, for example after 3,000,000 instructions         |
+
+`RULES` in `mutate.py` states for each of the 21 rules which evidence proves that a mutant is invalid, and which evidence in all threads proves that it is equivalent. A deleted `uninit` without an effect is "unknown", because the headers demand the call. A new finding on an equivalent mutant is a "false positive". "Violated before" means that the original was already violated and nothing new is found.
+
+### Metamorphic relations
+
+`relations.py` changes generated kernels without changing their meaning.
+
+| Relation                                               | What must hold for the answers                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| rename variables                                       | the same verdicts and findings                                                   |
+| insert empty statements and pure arithmetic            | the same verdicts and findings                                                   |
+| move neighbouring calls into an always-inline function | the same verdicts and findings                                                   |
+| exchange two independent neighbouring calls            | the same verdicts and findings                                                   |
+| repeat an init or a reconfiguration                    | the same verdicts and findings                                                   |
+| copy code to both sides of an opaque branch            | a verdict may become less certain, but not go from satisfied to violated or back |
+| take the first iteration out of a loop                 | a verdict may become less certain, but not go from satisfied to violated or back |
+
+### Minimization
+
+`minimize.py` deletes statements and removes blocks while the class of the failure stays, and it never breaks a rule that the given kernel keeps. Failures with the same cause are one issue. Their minimized kernels are in `tests/contract/fuzz/regressions/`.
+
 ## Solver campaign
 
 To be written with the results of task A1.
