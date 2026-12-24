@@ -6,8 +6,8 @@ usage: run_cases.py --backend NAME --executable PATH [--arch wh|bh]... [--only T
 
 Each kernel replaces add_compute in a captured compile of tests/fixtures. A label is
 "violated" or "ok" for each thread role, and roles without an entry are "ok". An answer
-agrees if both or neither are "violated". An undecided check of an "ok" thread is no
-difference, but it is counted. A failed analysis always is a difference.
+agrees if both or neither are "violated". An "ok" thread that the checker cannot decide
+is no difference, but it is counted. A failed analysis always is a difference.
 
 To add a kernel, add an entry to kernels/cases.json:
 
@@ -43,7 +43,7 @@ FIXTURES = {
     for arch, name in backends.ARCHITECTURES.items()
 }
 FAMILIES = ("lifecycle", "windows", "registers")
-OUTCOMES = ("violated", "undecided", "satisfied", "failed")
+OUTCOMES = ("violated", "undecided", "incomplete", "satisfied", "failed")
 
 
 def complete(labels, name):
