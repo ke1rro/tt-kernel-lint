@@ -50,7 +50,10 @@ std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSetting
     contract::SolverOptions options;
     options.partition_limit = settings.partition_limit;
     options.path_sensitive = settings.is_path_sensitive;
-    const auto solved{contract::Solve(function, {}, names, options)};
+    constexpr std::uint32_t kIndependentWord{56};
+    contract::RegisterMap registers;
+    registers.independent.push_back({contract::StateSpace::kThreadConfig, kIndependentWord, ~0U});
+    const auto solved{contract::Solve(function, registers, names, options)};
     std::vector<SiteVerdict> verdicts;
     verdicts.reserve(solved.sites.size());
     for (const auto& site : solved.sites) {
