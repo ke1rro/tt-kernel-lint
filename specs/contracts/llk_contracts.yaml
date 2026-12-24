@@ -23,6 +23,36 @@ statements:
     hooks:
       - >-
         window_drop<DestSection>(0)
+      - >-
+        dest_released()
+  - header: llk_pack_common.h
+    function: _llk_pack_reduce_mask_config_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::ReduceMask>(1 + to_underlying(dim)))
+      - >-
+        pack_reads_set(face_r_dim)
+      - >-
+        dest_reduction_starts()
+  - header: llk_pack_common.h
+    function: _llk_pack_reduce_mask_clear_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+      - >-
+        pack_reads_set(1)
+  - header: llk_pack.h
+    function: _llk_pack_hw_configure_
+    hooks:
+      - >-
+        configure(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+      - >-
+        pack_reads_set(1)
+  - header: llk_pack_rows.h
+    function: _llk_pack_rows_init_
+    hooks:
+      - >-
+        pack_reads_set(1)
   - header: llk_math_binary_api.h
     function: llk_math_eltwise_binary
     hooks:
@@ -72,12 +102,16 @@ statements:
     function: llk_pack
     hooks:
       - >-
+        if (dest_holds_tiles()) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+      - >-
         window_use<DestSection>(0, tile_index)
       - >-
         window_use<WritableTiles>(output, output_tile_index)
   - header: llk_pack_tile_api.h
     function: llk_matmul_pack
     hooks:
+      - >-
+        if (dest_holds_tiles()) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
@@ -92,6 +126,8 @@ statements:
   - header: llk_pack_untilize_api.h
     function: llk_pack_untilize
     hooks:
+      - >-
+        if (dest_holds_tiles()) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
       - >-
@@ -183,6 +219,38 @@ statements:
         window_use<DestSection>(0, tile_index)
       - >-
         window_cover<WritableTiles>(output, output_tile_index + unit_dim * num_units)
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    function: llk_unpack_fast_tilize_block
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, 0)
+  - header: experimental/llk_math_fast_tilize_api.h
+    function: llk_math_fast_tilize_block_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index)
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_block
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<DestSection>(0, tile_index)
+      - >-
+        window_cover<WritableTiles>(output, output_tile_index + unit_dim)
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_row_begin
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<WritableTiles>(output, output_tile_index)
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_row_chunk
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<DestSection>(0, tile_index)
 
 # Functions that load shared registers (programmable SFPU constants, replay slots) and rely on them later. Functions of
 # the compute API that come as a pair NAME and NAME_init need no entry.
@@ -197,7 +265,7 @@ operations:
     header: llk_math_transpose_dest.h
     functions: [_llk_math_transpose_dest_init_, _llk_math_transpose_dest_]
   - name: ema
-    functions: [ema_init, ema_tile]
+    functions: [ema_init, ema_clear_previous_output, ema_tile]
   - name: dropout
     functions: [dropout_kernel_init, dropout_tile]
   - name: topk
@@ -206,6 +274,16 @@ operations:
     functions: [welford_*]
   - name: two_pass_stats
     functions: [two_pass_stats_*]
+  - name: binop_with_scalar
+    functions:
+      - binop_with_scalar_tile_init
+      - add_unary_tile
+      - sub_unary_tile
+      - mul_unary_tile
+      - div_unary_tile
+      - rsub_unary_tile
+      - add_unary_tile_int32
+      - sub_unary_tile_int32
   - name: sfpu_sum_int
     functions: [sfpu_sum_int_*, sfpu_add_int]
   - name: sfpu_bcast_col
@@ -357,6 +435,12 @@ fields:
       - {name: THCON_SEC1_REG8_Exp_threshold}
   - field: Pack::NarrowTile
     registers: []
+  - field: Pack::ReduceMask
+    registers:
+      - {name: PCK_EDGE_OFFSET_SEC0_mask, mask: 0xffffffff}
+      - {name: PCK_EDGE_OFFSET_SEC1_mask, mask: 0xffffffff}
+      - {name: TILE_ROW_SET_MAPPING_0_row_set_mapping_0, mask: 0xffffffff}
+      - {name: TILE_ROW_SET_MAPPING_1_row_set_mapping_0, mask: 0xffffffff}
 
 # Registers that no contract has to describe, because no operation relies on a value that another one left there.
 independent:
@@ -502,3 +586,326 @@ repairs:
       calculate_sfpu_lcm,
     repaired: |-
       calculate_sfpu_lcm<>,
+  - header: llk_pack_common_api.h
+    reason: The function only writes the activation of the packer, which no operation relies on.
+    count: 1
+    published: |-
+      llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+  - header: sanitizer/operation.h
+    reason: The published model has no field for the datums that the packer replaces by zero.
+    count: 1
+    published: |-
+      struct NarrowTile : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Pack>,
+              /* Fields */
+    repaired: |-
+      struct NarrowTile : Field<std::uint32_t>
+          {
+          };
+
+          struct ReduceMask : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Pack>,
+              /* Fields */
+              ReduceMask,
+  - header: cpack_common.h
+    reason: The next repair uses the state of the hooks.
+    count: 1
+    published: |-
+      #include "llk_memory_checks.h"
+    repaired: |-
+      #include "llk_memory_checks.h"
+      #include "sanitizer/api.h"
+  - header: cpack_common.h
+    reason: The assertion reads the counter back from the device, but only the pack thread programs it.
+    count: 1
+    published: |-
+      is_pack_reads_per_xy_plane(1),
+    repaired: |-
+      llk::san::pack_reads_per_plane == 1,
+  - header: api/compute/tile_move_copy.h
+    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+    count: 1
+    published: |-
+      MATH((llk_math_eltwise_unary_datacopy<
+    repaired: |-
+      PACK((llk::san::dest_receives_tile()));
+      MATH((llk_math_eltwise_unary_datacopy<
+  - header: api/compute/tile_move_copy.h
+    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+    count: 1
+    published: |-
+      MATH((llk_math_eltwise_unary_datacopy_block<
+    repaired: |-
+      PACK((llk::san::dest_receives_tile()));
+      MATH((llk_math_eltwise_unary_datacopy_block<
+  - header: api/compute/eltwise_binary.h
+    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+    count: 4
+    published: |-
+      MATH((llk_math_eltwise_binary<
+    repaired: |-
+      PACK((llk::san::dest_receives_tile()));
+      MATH((llk_math_eltwise_binary<
+  - header: api/compute/bcast.h
+    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+    count: 10
+    published: |-
+      MATH((llk_math_eltwise_binary<
+    repaired: |-
+      PACK((llk::san::dest_receives_tile()));
+      MATH((llk_math_eltwise_binary<
+  - header: api/compute/matmul.h
+    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+    count: 4
+    published: |-
+      MATH((llk_math_matmul<
+    repaired: |-
+      PACK((llk::san::dest_receives_tile()));
+      MATH((llk_math_matmul<
+  - header: api/compute/transpose.h
+    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+    count: 2
+    published: |-
+      MATH((llk_math_eltwise_unary_datacopy<
+    repaired: |-
+      PACK((llk::san::dest_receives_tile()));
+      MATH((llk_math_eltwise_unary_datacopy<
+  - header: api/compute/reduce.h
+    reason: The pack thread does not see that the function writes a reduction to the destination register.
+    count: 6
+    published: |-
+      MATH((llk_math_reduce<
+    repaired: |-
+      PACK((llk::san::dest_receives_reduction()));
+      MATH((llk_math_reduce<
+  - header: api/compute/compute_kernel_api.h
+    reason: The pack thread does not see that the function writes a reduction to the destination register.
+    count: 2
+    published: |-
+      MATH(SFPU_UNARY_CALL(
+              DST_SYNC_MODE,
+              is_fp32_dest_acc_en,
+              calculate_reduce,
+    repaired: |-
+      PACK((llk::san::dest_receives_reduction()));
+          MATH(SFPU_UNARY_CALL(
+              DST_SYNC_MODE,
+              is_fp32_dest_acc_en,
+              calculate_reduce,
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          _llk_unpack_fast_tilize_init_(
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(init<OperationUnpackFastTilizeWh>(
+              StateVal<OperationUnpackFastTilizeWh::FullDim>(full_dim),
+              StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[operand_id])));
+          _llk_unpack_fast_tilize_init_(
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          _llk_unpack_fast_tilize_uninit_<
+    repaired: |-
+      SAN_HOOK(uninit<OperationUnpackFastTilizeWh>());
+          _llk_unpack_fast_tilize_uninit_<
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function only sets a counter that the next block uses.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          _llk_unpack_fast_tilize_reinit_xdim_(
+    repaired: |-
+      SAN_HOOK(reconfigure());
+          _llk_unpack_fast_tilize_reinit_xdim_(
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          const std::uint32_t num_faces = get_operand_num_faces(operand_id);
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(execute<OperationUnpackFastTilizeWh>(
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[operand_id])));
+          const std::uint32_t num_faces = get_operand_num_faces(operand_id);
+  - header: api/compute/tilize.h
+    architectures: [blackhole]
+    reason: The functions of the library do not receive the width of the row.
+    count: 1
+    published: |-
+      PACK((llk_pack_fast_tilize_row_begin(
+    repaired: |-
+      UNPACK((llk::san::execute<llk::san::OperationUnpackFastTilizeWh>(
+                  llk::san::StateVal<llk::san::OperationUnpackFastTilizeWh::FullDim>(block))));
+              PACK((llk::san::window_cover<llk::san::WritableTiles>(ocb, output_tile_index + block)));
+              PACK((llk_pack_fast_tilize_row_begin(
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      llk_math_fast_tilize_init(const std::uint32_t operand) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_math_fast_tilize_init(const std::uint32_t operand) {
+          SAN_HOOK(init<OperationFpuFastTilizeWh>(
+              StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[get_operand_id(operand)])));
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      llk_math_fast_tilize_init_skip_remap(const std::uint32_t operand) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_math_fast_tilize_init_skip_remap(const std::uint32_t operand) {
+          SAN_HOOK(init<OperationFpuFastTilizeWh>(
+              StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[get_operand_id(operand)])));
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          _llk_math_fast_tilize_uninit_<
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(uninit<OperationFpuFastTilizeWh>());
+          _llk_math_fast_tilize_uninit_<
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          const std::uint32_t num_faces
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[operand_id])));
+          const std::uint32_t num_faces
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint8_t output_id = get_output_id(pack_output);
+    repaired: |-
+      const std::uint8_t output_id = get_output_id(pack_output);
+          if constexpr (is_fp32_dest_acc_en) {
+              SAN_HOOK(reconfigure(
+                  StateVal<Operand<Exu::Pack>::InputFormat>(to_underlying(DataFormat::Float16_b)),
+                  StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id]),
+                  StateVal<Operand<Exu::Pack>::TileWidth>(TILE_C_DIM),
+                  StateVal<Operand<Exu::Pack>::NumFaces>(get_output_num_faces(output_id)),
+                  StateVal<Operand<Exu::Pack>::PartialFace>(false)));
+          }
+          SAN_HOOK(init<OperationPackFastTilizeWh>(
+              StateVal<Operand<Exu::Pack>::InputFormat>(
+                  is_fp32_dest_acc_en ? to_underlying(DataFormat::Float16_b) : pack_src_format[output_id]),
+              StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id])));
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t output_id = get_output_id(pack_output);
+          const std::uint32_t face_r_dim = get_output_face_r_dim(output_id);
+    repaired: |-
+      const std::uint32_t output_id = get_output_id(pack_output);
+          SAN_HOOK(uninit<OperationPackFastTilizeWh>());
+          if constexpr (is_fp32_dest_acc_en) {
+              SAN_HOOK(reconfigure(
+                  StateVal<Operand<Exu::Pack>::InputFormat>(pack_src_format[output_id]),
+                  StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id]),
+                  StateVal<Operand<Exu::Pack>::TileWidth>(TILE_C_DIM),
+                  StateVal<Operand<Exu::Pack>::NumFaces>(get_output_num_faces(output_id)),
+                  StateVal<Operand<Exu::Pack>::PartialFace>(false)));
+          }
+          SAN_HOOK(init<OperationPack>(
+              StateVal<Operand<Exu::Pack>::FaceHeight>(FACE_R_DIM),
+              StateVal<Operand<Exu::Pack>::TileWidth>(TILE_C_DIM),
+              StateVal<Operand<Exu::Pack>::NumFaces>(4),
+              StateVal<OperationPack::NumTiles>(1)));
+          const std::uint32_t face_r_dim = get_output_face_r_dim(output_id);
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function programs the number of tiles that the next chunk uses.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t output_id = get_output_id(pack_output);
+          _llk_pack_fast_tilize_reinit_unit_dim_(
+    repaired: |-
+      SAN_HOOK(reconfigure());
+          const std::uint32_t output_id = get_output_id(pack_output);
+          _llk_pack_fast_tilize_reinit_unit_dim_(
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 2
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint8_t output_id = get_output_id(output);
+          const std::uint32_t num_faces
+    repaired: |-
+      const std::uint8_t output_id = get_output_id(output);
+          SAN_HOOK(execute<OperationPackFastTilizeWh>(
+              StateVal<Operand<Exu::Pack>::ReduceMask>(0),
+              StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id])));
+          const std::uint32_t num_faces
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function only sets the address and the counters of the next chunks.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint8_t output_id = get_output_id(output);
+          const std::uint32_t pack_tile_addr
+    repaired: |-
+      SAN_HOOK(reconfigure());
+          const std::uint8_t output_id = get_output_id(output);
+          const std::uint32_t pack_tile_addr
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function is empty.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          _llk_pack_fast_tilize_row_end_()
+    repaired: |-
+      _llk_pack_fast_tilize_row_end_()
+  - header: llk_pack_fast_tilize_api.h
+    architectures: [wormhole]
+    reason: The published model has no field for the datums that the packer replaces by zero.
+    count: 1
+    published: |-
+      SAN_HOOK(execute<OperationPackFastTilizeWh>(
+    repaired: |-
+      SAN_HOOK(execute<OperationPackFastTilizeWh>(
+              StateVal<Operand<Exu::Pack>::ReduceMask>(0),

@@ -20,26 +20,6 @@
  },
  {
   "backends": [
-   "contract",
-   "prototype"
-  ],
-  "archs": [
-   "wh",
-   "bh"
-  ],
-  "role": "pack",
-  "outcomes": [
-   "undecided",
-   "incomplete",
-   "satisfied"
-  ],
-  "reason": "issue V1: no hook covers the packer edge masks of a reduction",
-  "cases": [
-   "kernels/reduce_mask_left"
-  ]
- },
- {
-  "backends": [
    "init-check"
   ],
   "archs": [
@@ -257,7 +237,13 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack",
-   "kernels/reduce_mask_left"
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_replaced",
+   "kernels/reduce_mask_reload",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left",
+   "kernels/fast_tilize_masked"
   ]
  },
  {
@@ -275,7 +261,68 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack",
-   "kernels/reduce_mask_left"
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_replaced",
+   "kernels/reduce_mask_reload",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left",
+   "kernels/fast_tilize_masked"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to call reduce_uninit. A kernel may end with the masks of a reduction, because the next kernel configures the packer",
+  "cases": [
+   "kernels/reduce_mask_replaced"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not know the assertion of the packer reconfiguration",
+  "cases": [
+   "kernels/reduce_mask_reconfigured"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided",
+   "incomplete",
+   "satisfied"
+  ],
+  "reason": "issue V1: its contracts do not cover the packer edge masks of a reduction",
+  "cases": [
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_reconfigured",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left"
   ]
  },
  {
@@ -403,6 +450,139 @@
   "reason": "does not model the templates and sequences of SFPLOADMACRO",
   "cases": [
    "registers/add_max_exp_fast_once"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "The rules do not compare the width of fast_tilize_block with the initialized one",
+  "cases": [
+   "kernels/fast_tilize_width"
+  ]
+ },
+ {
+  "backends": [
+   "contract",
+   "init-check"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "contract",
+   "init-check"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The contracts of the prototype have no field for the masks of a reduction",
+  "cases": [
+   "kernels/fast_tilize_masked"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The contracts of the prototype do not describe fast tilize on Blackhole",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "bh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The contracts of the prototype do not describe fast tilize on Blackhole",
+  "cases": [
+   "kernels/fast_tilize_width"
   ]
  }
 ]
