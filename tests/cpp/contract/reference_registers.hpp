@@ -117,6 +117,7 @@ private:
     unsigned left_to_record_{0};
     bool is_executing_{true};
     std::array<std::optional<std::uint32_t>, kAddressModeCount> address_modes_{};
+    std::array<std::optional<Loader>, kAddressModeCount> unknown_loaders_{};
     bool tracks_data_registers_{false};
     const AddressModePlan* plan_{nullptr};
 

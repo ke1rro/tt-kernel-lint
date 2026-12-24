@@ -204,7 +204,8 @@ void RegisterMachine::UseAddressMode(const unsigned mode, const Operation operat
     constexpr unsigned kResting{7};
     const auto& content{address_modes_.at(mode)};
     const bool rests{mode == kResting && content.value_or(0) == 0};
-    if (rests || (content && plan_->Loads(operation, mode, *content))) {
+    const bool is_own_unknown{operation && unknown_loaders_.at(mode) == LoaderOf(operation)};
+    if (rests || is_own_unknown || (content && plan_->Loads(operation, mode, *content))) {
         return;
     }
     const Obligation obligation{Rule::kAddressMode, 0, mode};
@@ -226,6 +227,7 @@ void RegisterMachine::LoadFromDst(const unsigned field, const Operation operatio
 void RegisterMachine::WriteThreadConfiguration(const std::uint32_t address, const std::uint32_t value) {
     if (const auto mode{AddressModeAt(address)}) {
         address_modes_.at(*mode) = AddressModeContent(value);
+        unknown_loaders_.at(*mode).reset();
     }
 }
 
@@ -488,9 +490,10 @@ void RegisterMachine::Havoc(
             recorded_[index - kSfpuRegisterCount] = kNothingWord;
         }
     }
-    for (auto& content : address_modes_) {
+    for (unsigned mode{0}; mode < kAddressModeCount; ++mode) {
         if (effect != 0 && NextRandom(seed) % 2 == 0) {
-            content = static_cast<std::uint32_t>(NextRandom(seed) % 3);
+            address_modes_.at(mode) = static_cast<std::uint32_t>(NextRandom(seed) % 3);
+            unknown_loaders_.at(mode) = LoaderOf(operation);
         }
     }
     templates_.fill(std::nullopt);

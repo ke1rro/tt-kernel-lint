@@ -417,6 +417,14 @@ TEST(AddressModes, MayBeLoadedByAnOpaqueCall) {
     Kernel inside{foreign + Operation(1, UseMode(7)) + Operation(1, opaque) + kReturn.str()};
     EXPECT_EQ(inside.RegisterUses(), (Outcomes{"undecided", "undecided"}));
     EXPECT_EQ(inside.Contradictions(), Outcomes{});
+    constexpr unsigned kUseMode{0x7290c000};
+    constexpr unsigned kRunMasked{0x01000000};
+    const auto run{
+        Template({0, 0, kNopWord, kUseMode, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
+        Issue(std::to_string(kRunMasked))};
+    Kernel own{Operation(1, opaque + run) + kReturn.str()};
+    EXPECT_EQ(own.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(own.Contradictions(), Outcomes{});
     Kernel outside{foreign + Operation(1, UseMode(7)) + opaque + kReturn.str()};
     EXPECT_EQ(outside.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(outside.Contradictions(), Outcomes{});
