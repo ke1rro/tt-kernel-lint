@@ -1,0 +1,118 @@
+[
+ {
+  "kernel": "lambda_attribute",
+  "issue": "K2",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "pack_beyond_reserved",
+  "issue": "K3",
+  "role": "pack",
+  "property": "windows",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "sfpu_without_init",
+  "issue": "K4",
+  "role": "math",
+  "property": "shared-registers",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "format_after_init",
+  "issue": "K5",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "limit": {"class": "false positive", "finding": "snapshot:InputFormat"},
+  "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
+ },
+ {
+  "kernel": "format_after_transpose_init",
+  "issue": "K5",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "limit": {"class": "false positive", "finding": "snapshot:Format"},
+  "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
+ },
+ {
+  "kernel": "uninit_twice",
+  "issue": "K6",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "pack_untilize_uninit_twice",
+  "issue": "K6",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "reduce_without_startup",
+  "issue": "K7",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "pack_under_later_mask",
+  "issue": "K8",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "zero_flag_same_format",
+  "issue": "K9",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "zero_flag_other_format",
+  "issue": "K9",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "missing_release",
+  "issue": "K10",
+  "role": "pack",
+  "property": "windows",
+  "expected": ["violation", "possible-violation"]
+ },
+ {
+  "kernel": "missing_commit",
+  "issue": "K10",
+  "role": "math",
+  "property": "windows",
+  "expected": ["violation", "possible-violation"]
+ },
+ {
+  "kernel": "address_mode_of_topk",
+  "issue": "K11",
+  "role": "math",
+  "property": "shared-registers",
+  "expected": ["violation", "undecided"]
+ },
+ {
+  "kernel": "pack_beside_reduced_tile",
+  "issue": "K12",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "pack_init_of_other_format",
+  "issue": "K13",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ }
+]

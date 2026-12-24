@@ -89,6 +89,25 @@ endfunction()
 ttkl_add_labelled_kernels(init-check tt-init-check)
 ttkl_add_labelled_kernels(contract tt-contract-check)
 
+function(ttkl_add_kernel_fuzzer name script)
+  if(NOT TARGET tt-contract-check)
+    return()
+  endif()
+  add_test(
+    NAME ${name}
+    COMMAND
+      Python3::Interpreter
+      "${CMAKE_CURRENT_SOURCE_DIR}/contract/fuzz/${script}" --executable
+      $<TARGET_FILE:tt-contract-check> --metal "${TTKL_TT_METAL_ROOT}" --budget
+      300 ${ARGN})
+  set_tests_properties(
+    ${name} PROPERTIES LABELS fuzz TIMEOUT 600 SKIP_REGULAR_EXPRESSION
+                       "set TTKL_SFPI_ROOT")
+endfunction()
+
+ttkl_add_kernel_fuzzer(fuzz_kernels fuzz.py --seeds 1-8 --regressions)
+ttkl_add_kernel_fuzzer(fuzz_relations relations.py --seeds 1-1)
+
 add_executable(
   ttkl_measure
   "${PROJECT_SOURCE_DIR}/docs/research/unified-verification/prototypes/corpus/measure.cpp"

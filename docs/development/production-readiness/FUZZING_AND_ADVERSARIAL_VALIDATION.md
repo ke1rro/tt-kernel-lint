@@ -1,0 +1,142 @@
+# Fuzzing and adversarial validation
+
+Two campaigns look for wrong verdicts of `tt-contract-check`. The first checks the solver on generated IR against a reference interpreter. The second, described here, checks the whole tool on whole kernels.
+
+## Kernel campaign
+
+The sections up to "Pass criteria" were written and committed before the first run.
+
+### Properties
+
+Every answer is judged for one thread (unpack, math, pack) and one property of the report.
+
+| Property           | A thread breaks it if, on some path that the kernel can take,                                                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `configuration`    | an operation runs while the unit is programmed for a different operation, or while the unpacker or packer is set to a data format that the circular buffer does not have, or while a mode that needs an `uninit` is still active                           |
+| `windows`          | Dst is used outside acquire and commit (math) or wait and release (pack), a Dst index is 8 or more with half synchronization and 16-bit Dst, or a tile of a circular buffer is read, written, popped or pushed that the thread did not wait for or reserve |
+| `shared-registers` | an SFPU constant, a replay slot or an SFPLOADMACRO register that an operation relies on was overwritten with another value since the `init` of the operation                                                                                               |
+| `assertions`       | an assertion of the library fails. The oracle does not predict this property. A reported violation of it in a valid kernel is examined by hand                                                                                                             |
+
+Not covered, and never counted as an error of the tool: missing pops or pushes (they block other threads), wrong numbers from a correctly programmed unit (a wrong operand with the right format, a transposition or accumulation mode that the kernel asked for), and the order of threads.
+
+### Oracle
+
+The oracle is a state machine in `tests/contract/fuzz/oracle.py`. It runs the generated kernel for every combination of runtime arguments out of 0, 1, 2 and 3 and records each broken rule. Its rules come from these sources, never from `specs/contracts/llk_contracts.yaml` and never from an answer of the tool:
+
+- the compute API headers and the LLK sources of the pinned TT-Metal revision, for what each `init` programs and what each operation needs,
+- the labelled kernels in `tests/contract/`,
+- the code that SFPI GCC generates, for the shared registers. The compiler records SFPU loops in replay slots by itself, so the source alone does not show which slots an operation overwrites.
+
+If the sources do not settle a case, the label is "unknown" and the answer is only recorded. A label for one thread does not depend on the others.
+
+### Classes
+
+| Label   | Verdict of the property           | Class                       |
+| ------- | --------------------------------- | --------------------------- |
+| broken  | `violation`, `possible-violation` | found                       |
+| broken  | `conditional`, `undecided`        | not decided                 |
+| broken  | `incomplete`                      | unsupported, and said so    |
+| broken  | `satisfied`                       | **false negative**          |
+| holds   | `satisfied`, `conditional`        | proved                      |
+| holds   | `undecided`                       | not decided                 |
+| holds   | `incomplete`                      | unsupported, and said so    |
+| holds   | `possible-violation`              | false positive              |
+| holds   | `violation`                       | **definite false positive** |
+| any     | the tool fails, SFPI GCC accepts  | compile failure of the tool |
+| any     | SFPI GCC rejects the kernel, too  | invalid input, not counted  |
+| any     | no answer within 60 seconds       | timeout, never a success    |
+| unknown | anything                          | recorded only               |
+
+`conditional` counts as "not decided" for a broken property, because the reported condition does not say that the kernel is wrong. If the oracle finds that a rule is broken only in some of the visits of a call, `violated-on-all-states` at that call is a definite false positive, too.
+
+A disagreement is confirmed if the label follows from a named line of the LLK sources, from the generated device code, or from a different result on ttsim. Otherwise it stays unexplained and is reported as such. One root cause counts once, however many kernels show it.
+
+### Mutants
+
+A mutant of a corpus kernel is
+
+- confirmed invalid if a rule above is broken by an argument that is written down with the mutation rule,
+- equivalent if the thread executes the same Tensix instructions, checked on the code of SFPI GCC, or if a named rule makes the change harmless,
+- unknown otherwise. An unknown mutant that the tool calls `satisfied` is a survivor without explanation and is listed. It never counts as equivalent.
+
+The mutation score of a rule is the number of found mutants divided by the number of confirmed invalid ones. The rules are tuned on the development split. The holdout split runs once, at the end.
+
+### Seeds and budgets
+
+| Campaign             | Seeds     | Size                                                             |
+| -------------------- | --------- | ---------------------------------------------------------------- |
+| CTest, label `fuzz`  | 1         | about one minute with 20 jobs, and all stored regression inputs  |
+| Generated kernels    | 1 to 2000 | one valid and one invalid kernel for each seed and configuration |
+| Mutants, development | 1         | up to 40 for each rule and architecture                          |
+| Mutants, holdout     | 1         | up to 40 for each rule and architecture, once                    |
+| Relations            | 1 to 200  | every relation on one valid and one invalid kernel for each seed |
+
+A configuration is an architecture (Wormhole, Blackhole) with SFPLOADMACRO enabled or disabled. If a budget runs out, the report gives the number of kernels that ran.
+
+### Pass criteria
+
+1. No confirmed false negative and no confirmed definite false positive is open. Each one blocks the release.
+2. Every other false positive has a root cause.
+3. At least 99% of the generated kernels compile, and no kernel fails in the tool but compiles with SFPI GCC.
+4. No timeout.
+5. Every surviving mutant that is confirmed invalid has a root cause, and every unexplained survivor is listed.
+6. The stored regression inputs give the expected answers.
+
+### Amendments
+
+The sections above are unchanged since their first commit. These points were changed after results of earlier engine revisions were seen.
+
+- One rule for `assertions` is judged now: a reconfiguration of the packer while the mask of a reduction is active. All other assertions are still not predicted.
+- New rules: a missing `compute_kernel_hw_startup`, SFPU address modes 6 and 7, SFPU data registers (LReg 0 to 7), replay slots that the compiler records for another function, the zero flag that `copy_init` sets, the packer layout that `pack_init` sets, and different numbers of commits and releases. These cases are "unknown": a startup in the wrong place, address mode 7 at startup, `pack_init` under a reduce mask, different numbers of sections without a repeated acquire or wait, and what the packer reads if math and pack end different numbers of sections. In the last case the schedule decides which tiles are in Dst, so only the sections are judged, not the mask.
+- Address modes are judged as `shared-registers`, because the tool reports them there.
+- Two classes are new. "Found by another property": the tool calls the broken property `satisfied`, but reports a violation of another property somewhere in the same thread. This can hide a wrong `satisfied`, so its count is reported. "Found in another thread": a violation in a thread that keeps the rule, at a line where another thread breaks one.
+- A known issue is counted by its number. In `regressions/cases.json`, `"open"` marks a defect, and `"limit"` marks a wrong answer that the tool keeps for now. Both still fail criterion 1.
+- The evidence for mutants has more levels, see below. "The same Tensix instructions" was too weak, because no run may reach the changed statement, and the configuration may differ.
+- CTest uses the seeds 1 to 8 for kernels and seed 1 for relations.
+- A budget that runs out gives exit status 3. It gave 0 before.
+
+### Generator
+
+`generate.py` builds a valid kernel from one to four phases. A phase uses Dst once or in a loop. It has one or two FPU operations (element-wise, broadcast, copy, transposition, matrix multiplication, reduction) and up to three SFPU operations, with their inits, reconfigurations and circular buffer calls. Counts and branches may depend on runtime arguments, and some inits are in a function that is not inlined. Every tenth phase packs a reduced and an ordinary tile from the same section. The oracle checks the result, and a kernel with a broken or unknown rule is drawn again.
+
+A broken kernel is a valid one with one change: a call is deleted, moved, duplicated or put behind a condition, or an operand is replaced. The seed selects the rule. A change that breaks only this rule is preferred. If there is none, the kernel breaks other rules as well, or instead, and the record names the rules that the oracle found.
+
+`sfpu_effects.json` says for each SFPU operation which constants, slots, macro registers and address modes its init writes and its execution needs. `sfpu_effects.py` derives it from the code of SFPI GCC, which `device_code.py` interprets.
+
+### Mutation of real kernels
+
+`mutate.py` changes one statement of a kernel from the TTNN corpus. SFPI GCC compiles the original and the mutant, and both are interpreted with the values 1, 2 and 3 for all runtime arguments. The evidence for a thread is one of these:
+
+| Evidence        | Meaning                                                                    |
+| --------------- | -------------------------------------------------------------------------- |
+| same code       | the compiler produces the same program                                     |
+| not reached     | another program, but no run comes to the changed statement                 |
+| same trace      | the same unpack, compute and pack instructions with the same configuration |
+| configuration   | the same instructions with another configuration                           |
+| instructions    | the unit executes other instructions                                       |
+| not guarded     | a buffer is popped or pushed, but its counters are never checked           |
+| not interpreted | the interpreter gives up, for example after 3,000,000 instructions         |
+
+`RULES` in `mutate.py` states for each of the 21 rules which evidence proves that a mutant is invalid, and which evidence in all threads proves that it is equivalent. A deleted `uninit` without an effect is "unknown", because the headers demand the call. A new finding on an equivalent mutant is a "false positive". "Violated before" means that the original was already violated and nothing new is found.
+
+### Metamorphic relations
+
+`relations.py` changes generated kernels without changing their meaning.
+
+| Relation                                               | What must hold for the answers                                                   |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| rename variables                                       | the same verdicts and findings                                                   |
+| insert empty statements and pure arithmetic            | the same verdicts and findings                                                   |
+| move neighbouring calls into an always-inline function | the same verdicts and findings                                                   |
+| exchange two independent neighbouring calls            | the same verdicts and findings                                                   |
+| repeat an init or a reconfiguration                    | the same verdicts and findings                                                   |
+| copy code to both sides of an opaque branch            | a verdict may become less certain, but not go from satisfied to violated or back |
+| take the first iteration out of a loop                 | a verdict may become less certain, but not go from satisfied to violated or back |
+
+### Minimization
+
+`minimize.py` deletes statements and removes blocks while the class of the failure stays, and it never breaks a rule that the given kernel keeps. Failures with the same cause are one issue. Their minimized kernels are in `tests/contract/fuzz/regressions/`.
+
+## Solver campaign
+
+To be written with the results of task A1.
