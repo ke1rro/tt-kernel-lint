@@ -20,25 +20,6 @@
  },
  {
   "backends": [
-   "contract",
-   "prototype"
-  ],
-  "archs": [
-   "wh",
-   "bh"
-  ],
-  "role": "pack",
-  "outcomes": [
-   "undecided",
-   "satisfied"
-  ],
-  "reason": "issue V1: no hook covers the packer edge masks of a reduction",
-  "cases": [
-   "kernels/reduce_mask_left"
-  ]
- },
- {
-  "backends": [
    "init-check"
   ],
   "archs": [
