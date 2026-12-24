@@ -128,11 +128,15 @@ constexpr void Uninit(Machine& machine, const Operation& operation, const Argume
     machine.Reset(operation.Teardown());
 }
 
-/** Obligations at the end of a kernel. */
-template <class Machine, class Unit>
-constexpr void Exit(Machine& machine, const Unit& unit) {
+/** Obligations at the end of a kernel. The operations in `may_stay_open` need no teardown there. */
+template <class Machine, class Unit, class Operations>
+constexpr void Exit(Machine& machine, const Unit& unit, const Operations& may_stay_open) {
     const auto pending{machine.Load(unit.Teardown())};
-    machine.Require(Clause::kTeardown, unit.Teardown(), machine.IsUnset(pending), pending);
+    auto holds{machine.IsUnset(pending)};
+    for (const auto operation : may_stay_open) {
+        holds = Or(holds, machine.Equal(pending, machine.Constant(operation)));
+    }
+    machine.Require(Clause::kTeardown, unit.Teardown(), holds, pending);
 }
 
 /**

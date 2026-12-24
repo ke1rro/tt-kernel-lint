@@ -39,7 +39,7 @@ struct Number {
     using Type = std::uint32_t;
 };
 
-template <class Op, llk::san::Exu E, bool NeedsTeardown, class Record, class Operands>
+template <class Op, llk::san::Exu E, bool NeedsTeardown, class Record, class Operands, bool MayStayOpen>
 struct Operation;
 
 template <class... Operands>
@@ -67,13 +67,18 @@ struct Argument<llk::san::StateVal<F>> {
     static constexpr typename F::Type Get(const llk::san::StateVal<F>& value) { return value.value; }
 };
 
+/** Whether a kernel may end before `Op` is uninitialized. The contracts specialize it. */
+template <class Op>
+inline constexpr bool kMayStayOpen{false};
+
 template <class Op>
 using Describe = Operation<
     Op,
     Op::exu(),
     Op::hoistable() == llk::san::Hoistable::No,
     typename Op::Struct,
-    typename llk::san::Operand<Op::exu()>::Struct>;
+    typename llk::san::Operand<Op::exu()>::Struct,
+    kMayStayOpen<Op>>;
 
 #if COMPILE_FOR_TRISC == 0
 using NativeUnits = Units<llk::san::Operand<llk::san::Exu::Unpack>::Struct>;
