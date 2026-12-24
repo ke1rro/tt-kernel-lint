@@ -623,6 +623,18 @@ TEST(MacroOperations, DoNotRunASequenceThatIsOnlyCopied) {
     EXPECT_EQ(run.Contradictions(), Outcomes{});
 }
 
+TEST(MacroOperations, BlameTheSequenceOfAnotherOperation) {
+    constexpr unsigned kUseTemplatesOneAndThree{0x91070541};
+    constexpr unsigned kUseTemplatesZeroAndTwo{0x91040641};
+    constexpr unsigned kRunFirstSequence{0x93000000};
+    Kernel kernel{
+        Operation(1, Issue(std::to_string(kUseTemplatesOneAndThree))) +
+        Operation(2, Issue(std::to_string(kRunFirstSequence)) + Issue(std::to_string(kUseTemplatesZeroAndTwo))) +
+        kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(Replays, LoadRegistersWhenTheyRun) {
     const auto record{Operation(2, Record(0, {Load(12)}))};
     Kernel by_operation{

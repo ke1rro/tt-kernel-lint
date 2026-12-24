@@ -29,6 +29,7 @@ inline constexpr unsigned kTemplateWordCount{9};
  * registers, as the ISA documentation describes them. Every register remembers which operation loaded it. Recorded
  * words act when they are replayed, on behalf of the operation that replays them. SFPLOADMACRO depends on what its
  * sequence selects. If the sequence is not known, because it does not come from immediate numbers, nothing else counts.
+ * What a sequence or a replay slot of another operation contains does not count either: using it is the mistake.
  *
  * Data registers count only on request. A load that keeps a half of the register counts as a load of all of it, as the
  * solver documents. Every lane is taken as enabled. Data registers that scheduled instructions of SFPLOADMACRO read are
@@ -66,6 +67,7 @@ private:
 
     [[nodiscard]] static Loader LoaderOf(Operation operation);
     void Read(unsigned index, Operation operation, std::vector<Obligation>& violated) const;
+    [[nodiscard]] bool IsForeign(unsigned index, Operation operation) const;
     void Write(unsigned index, Operation operation);
     void ReadLocal(unsigned local, Operation operation, std::vector<Obligation>& violated) const;
     void WriteLocal(unsigned local, Operation operation);

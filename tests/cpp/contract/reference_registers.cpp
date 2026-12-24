@@ -128,6 +128,10 @@ void RegisterMachine::Read(const unsigned index, const Operation operation, std:
     }
 }
 
+bool RegisterMachine::IsForeign(const unsigned index, const Operation operation) const {
+    return operation && loaders_[index] != LoaderOf(operation);
+}
+
 void RegisterMachine::Write(const unsigned index, const Operation operation) { loaders_[index] = LoaderOf(operation); }
 
 void RegisterMachine::ReadLocal(
@@ -151,7 +155,7 @@ bool RegisterMachine::ReplaySlots(
     for (unsigned slot{replay.first}; slot < replay.first + replay.length; ++slot) {
         const unsigned index{kSfpuRegisterCount + slot};
         Read(index, operation, violated);
-        if (operation && loaders_[index] != LoaderOf(operation)) {
+        if (IsForeign(index, operation)) {
             continue;
         }
         if (!recorded_[slot] || !ExecuteOnSfpu(*recorded_[slot], operation, violated)) {
@@ -197,6 +201,9 @@ bool RegisterMachine::RunSequence(
     constexpr unsigned kUndefined{1};
     constexpr unsigned kFirstSelector{4};
     Read(kSequences + sequence, operation, violated);
+    if (IsForeign(kSequences + sequence, operation)) {
+        return true;
+    }
     const auto steps{sequences_.at(sequence)};
     for (unsigned unit{0}; unit < kUnits && steps; ++unit) {
         const std::uint32_t step{*steps >> (8U * unit)};
