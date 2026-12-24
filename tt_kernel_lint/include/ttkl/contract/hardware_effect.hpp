@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 #include "llvm/ADT/SmallVector.h"
 
@@ -16,11 +17,14 @@ enum class StateSpace : std::uint8_t {
     kConfig,
     /** Configuration private to one TRISC thread, address modes included. The address is a word index. */
     kThreadConfig,
-    /** Templates of the macro-operation expander. The address is a word index. */
+    /** Macro-operation expander. Addresses 0 to 8 are the template words, 9 is the mask that MOP_CFG sets. */
     kMacroOperation,
     /** Recorded instruction sequence. The address is the first slot and the value the number of slots. */
     kReplay,
-    /** SFPU configuration and programmable constants. The address is the SFPCONFIG destination. */
+    /**
+     * SFPU configuration and programmable constants. The address is the SFPCONFIG destination: 0 to 3 instruction
+     * templates, 4 to 7 sequences, 8 macro options, 11 to 14 constants, 15 lane configuration.
+     */
     kSfpuConfig,
     /** An access that may touch any of the other spaces. */
     kUnresolved,
@@ -32,11 +36,14 @@ enum class AccessKind : std::uint8_t { kRead, kWrite };
 struct HardwareEffect {
     StateSpace space{StateSpace::kUnresolved};
     AccessKind access{AccessKind::kWrite};
-    /** Absent when the instruction does not determine it. The access may then be anywhere in `space`. */
+    /** Absent when the instruction does not determine it. The access may then cover any part of `space`. */
     std::optional<std::uint32_t> address;
-    /** Bits of the word that the access can change. */
+    /** Bits of the word that a write can change. Meaningless for a read. */
     std::uint32_t mask{0xffffffffU};
-    /** Absent when the instruction does not determine it. */
+    /**
+     * New content of the bits in `mask`, zero elsewhere. Absent when the instruction does not determine it. A write to
+     * kSfpuConfig reaches only the lanes that are enabled when it executes.
+     */
     std::optional<std::uint32_t> value;
 };
 
@@ -54,13 +61,21 @@ struct InstructionWord {
 /**
  * Appends every access to persistent state that the Tensix instruction `word` can make by itself.
  *
- * Reads are reported for the replay buffer and for the programmable SFPU constants, which are the spaces whose content
- * one operation can leave behind for another. Instructions that a macro-operation or a replay later issues are not
- * expanded.
+ * Reads are reported for kMacroOperation, kReplay and kSfpuConfig, which are the spaces whose content one operation can
+ * leave behind for another. The lane configuration is an exception: every SFPU instruction depends on it, and only an
+ * explicit move from it is reported. Reads of kConfig and kThreadConfig are not reported. Instructions that a
+ * macro-operation, a replay or SFPLOADMACRO later issues are not expanded.
+ *
+ * A write that selects the other configuration bank or resets a bank is reported as a kConfig write without address. An
+ * SFPU instruction whose destination is 12 or higher is reported both as a template write and as an executed
+ * instruction, because the lane configuration decides between the two.
  *
  * @return False when the opcode is unknown or unassigned on `architecture`. A kUnresolved write is appended then.
  */
 [[nodiscard]] bool AppendInstructionEffects(
     InstructionWord word, Architecture architecture, llvm::SmallVectorImpl<HardwareEffect>& effects);
+
+/** Returns the TT-Metal mnemonic of `opcode`, or an empty view when it is unassigned on `architecture`. */
+[[nodiscard]] std::string_view InstructionMnemonic(std::uint8_t opcode, Architecture architecture);
 
 }  // namespace tt::lint::contract
