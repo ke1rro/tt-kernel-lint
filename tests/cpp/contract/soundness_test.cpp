@@ -216,13 +216,15 @@ TEST(Conditions, DoNotOutliveTheirOperands) {
     Kernel kernel{R"(
         call void @WindowOpen.1(i32 0, i32 1)
         call void @WindowOpen.1(i32 1, i32 1)
-        call void @WindowDrop.1(i32 1)
         br label %loop
       loop:
         %is_first = phi i1 [ true, %0 ], [ false, %next ]
         %device = load volatile i32, ptr inttoptr (i32 64 to ptr)
         %buffer = and i32 %device, 1
-        br i1 %is_first, label %compare, label %use
+        br i1 %is_first, label %drop, label %use
+      drop:
+        call void @WindowDrop.1(i32 1)
+        br label %compare
       use:
         call void @WindowUse.1(i32 %buffer, i32 0)
         br label %compare
@@ -232,6 +234,29 @@ TEST(Conditions, DoNotOutliveTheirOperands) {
         %leave = icmp uge i32 %index, 3
         br i1 %leave, label %done, label %next
       next:
+        br label %loop
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Conditions, AreForgottenWherePathsMeet) {
+    Kernel kernel{R"(
+        call void @WindowOpen.1(i32 0, i32 1)
+        call void @WindowOpen.1(i32 1, i32 1)
+        br label %loop
+      loop:
+        %device = load volatile i32, ptr inttoptr (i32 64 to ptr)
+        %buffer = and i32 %device, 1
+        call void @WindowUse.1(i32 %buffer, i32 0)
+        %scaled = mul i32 %buffer, 5
+        %index = add i32 %scaled, 2
+        %leave = icmp uge i32 %index, 3
+        br i1 %leave, label %done, label %next
+      next:
+        call void @WindowDrop.1(i32 1)
         br label %loop
       done:
         ret void
