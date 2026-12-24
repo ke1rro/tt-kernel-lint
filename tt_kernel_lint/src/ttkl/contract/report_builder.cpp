@@ -1,0 +1,441 @@
+#include "report_builder.hpp"
+
+#include <algorithm>
+#include <array>
+#include <optional>
+#include <utility>
+
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/StringRef.h"
+#include "llvm/ADT/Twine.h"
+#include "llvm/Analysis/CFG.h"
+#include "llvm/IR/DebugInfoMetadata.h"
+#include "llvm/Support/Path.h"
+
+namespace tt::lint::contract {
+namespace {
+
+using llvm::StringRef;
+using ValueKind = AbstractValue::Kind;
+
+constexpr std::array<StringRef, kWindowKinds> kWindowNames{"DestSection", "ReadableTiles", "WritableTiles"};
+
+constexpr StringRef EventName(const HookKind kind) {
+    switch (kind) {
+        case HookKind::kConfigure: return "configure";
+        case HookKind::kReconfigure: return "reconfigure";
+        case HookKind::kInit: return "init";
+        case HookKind::kExecute: return "execute";
+        case HookKind::kUninit: return "uninit";
+        case HookKind::kUnsupported: return "unsupported";
+        case HookKind::kThreadInit: return "thread-init";
+        case HookKind::kSilentPush: return "silent-push";
+        case HookKind::kSilentPop: return "silent-pop";
+        case HookKind::kWindowOpen: return "open";
+        case HookKind::kWindowUse: return "use";
+        case HookKind::kWindowCover: return "cover";
+        case HookKind::kWindowClose: return "close";
+        case HookKind::kWindowDrop: return "drop";
+        case HookKind::kWindowUnstated: return "unstated-use";
+        case HookKind::kOperationEnter: return "enter";
+        case HookKind::kOperationLeave: return "leave";
+        case HookKind::kAssertion: return "assert";
+        case HookKind::kWrite: return "write";
+        case HookKind::kOpaque: return "opaque-call";
+        case HookKind::kExit: return "exit";
+    }
+    return "unknown";
+}
+
+constexpr StringRef ClauseName(const Clause clause) {
+    switch (clause) {
+        case Clause::kSeat: return "seat";
+        case Clause::kLive: return "live";
+        case Clause::kField: return "field";
+        case Clause::kSnapshot: return "snapshot";
+        case Clause::kTeardown: return "teardown";
+        case Clause::kWindow: return "window";
+        case Clause::kBalance: return "balance";
+        case Clause::kAssertion: return "assertion";
+        case Clause::kOwner: return "owner";
+    }
+    return "unknown";
+}
+
+constexpr Property PropertyOf(const Clause clause) {
+    switch (clause) {
+        case Clause::kSeat:
+        case Clause::kLive:
+        case Clause::kField:
+        case Clause::kSnapshot:
+        case Clause::kTeardown: return Property::kConfiguration;
+        case Clause::kWindow:
+        case Clause::kBalance: return Property::kWindows;
+        case Clause::kAssertion: return Property::kAssertions;
+        case Clause::kOwner: return Property::kSharedRegisters;
+    }
+    return Property::kConfiguration;
+}
+
+StringRef DiagnosticId(const Clause clause, const Slot slot) {
+    switch (clause) {
+        case Clause::kSeat: return "operation-not-initialized";
+        case Clause::kLive: return "operation-uninitialized";
+        case Clause::kField: return slot.bank == Bank::kOperand ? "operand-configuration" : "operation-parameter";
+        case Clause::kSnapshot: return "stale-operand-configuration";
+        case Clause::kTeardown: return "missing-uninit";
+        case Clause::kWindow: return "window-exceeded";
+        case Clause::kBalance: return "window-balance";
+        case Clause::kAssertion: return "library-assertion";
+        case Clause::kOwner: return "shared-register-owner";
+    }
+    return "unknown";
+}
+
+struct GapDescription {
+    StringRef id;
+    StringRef message;
+    std::array<bool, kProperties> affects;
+};
+
+GapDescription DescribeGap(const CoverageGap::Kind kind) {
+    using GapKind = CoverageGap::Kind;
+    switch (kind) {
+        case GapKind::kOpaqueCall:
+            return {"opaque-call", "a call that cannot be analyzed may change any state", {true, true, true, true}};
+        case GapKind::kNoContract:
+            return {"no-contract", "the library reports no contract for this function", {true, false, false, false}};
+        case GapKind::kUnstatedBufferUse:
+            return {
+                "unstated-buffer-use",
+                "no contract states which tiles this function accesses",
+                {false, true, false, false}};
+        case GapKind::kUncoveredWrite:
+            return {
+                "uncovered-write", "a write to configuration that no contract describes", {true, false, false, false}};
+        case GapKind::kUndecodedWrite:
+            return {
+                "undecoded-instruction",
+                "an instruction or address that is not known at compile time",
+                {true, false, true, false}};
+        case GapKind::kUnscopedRegisterRead:
+            return {
+                "unscoped-register-read",
+                "a read of an SFPU constant or replay slot that belongs to no known operation",
+                {false, false, true, false}};
+        case GapKind::kUnknownAssembly:
+            return {"unknown-assembly", "inline assembly with an unknown effect", {true, false, true, false}};
+        case GapKind::kUntracedStore:
+            return {
+                "untraced-store",
+                "a volatile store whose address is not known at compile time",
+                {true, false, false, false}};
+        case GapKind::kUnbalancedSilentZone:
+            return {"unbalanced-silent-zone", "silent zones are not balanced", {true, true, true, true}};
+    }
+    return {"unknown", "unknown", {true, true, true, true}};
+}
+
+std::string ShortName(const StringRef name) { return name.substr(name.rfind(':') + 1).str(); }
+
+bool IsLibraryFile(const StringRef path) {
+    constexpr std::array<StringRef, 6> kLibraryDirectories{
+        "/tt_metal/hw/", "/tt_metal/tt-llk/", "/tt_metal/api/", "/tt_metal/third_party/", "/sfpi/", "/built/"};
+    return llvm::any_of(kLibraryDirectories, [&](const StringRef directory) { return path.contains(directory); });
+}
+
+std::vector<SourceFrame> StackOf(const llvm::Instruction& site) {
+    std::vector<SourceFrame> stack;
+    for (const llvm::DILocation* place{site.getDebugLoc()}; place != nullptr; place = place->getInlinedAt()) {
+        llvm::SmallString<256> path{place->getFilename()};
+        if (!llvm::sys::path::is_absolute(path)) {
+            path = place->getDirectory();
+            llvm::sys::path::append(path, place->getFilename());
+        }
+        llvm::sys::path::remove_dots(path, true);
+        stack.push_back(
+            {place->getScope()->getSubprogram()->getName().split('<').first.str(),
+             std::string{path},
+             place->getLine(),
+             place->getColumn()});
+    }
+    return stack;
+}
+
+std::size_t KernelFrame(const std::vector<SourceFrame>& stack) {
+    const auto found{llvm::find_if(stack, [](const SourceFrame& frame) { return !IsLibraryFile(frame.file); })};
+    return static_cast<std::size_t>(found - stack.begin());
+}
+
+class Describer {
+    const Names& names_;
+    std::span<const std::string> operations_;
+
+    [[nodiscard]] std::string OwnerName(StringRef owner) const {
+        owner.consume_front("ttkl::marker::Owner<");
+        const auto [number, arguments]{owner.split(',')};
+        std::uint32_t id{0};
+        if (number.trim("u> ").getAsInteger(10, id) || id >= operations_.size()) {
+            return owner.str();
+        }
+        std::string values;
+        for (const char character : arguments.drop_back(arguments.empty() ? 0 : 1)) {
+            if (character != 'u' && character != ' ') {
+                values += character;
+            }
+        }
+        return values.empty() ? operations_[id] : operations_[id] + "<" + values + ">";
+    }
+
+public:
+    Describer(const Names& names, const std::span<const std::string> operations) :
+        names_(names), operations_(operations) {}
+
+    [[nodiscard]] std::string Operation(const Hook& hook) const {
+        if (hook.kind == HookKind::kOperationEnter || hook.kind == HookKind::kOperationLeave) {
+            return OwnerName(names_.Get(hook.owner));
+        }
+        const bool has_operation{
+            hook.kind == HookKind::kInit || hook.kind == HookKind::kExecute || hook.kind == HookKind::kUninit};
+        return has_operation ? ShortName(names_.Get(hook.operation)) : "";
+    }
+
+    [[nodiscard]] std::string State(const Clause clause, const Slot slot) const {
+        if (clause == Clause::kAssertion) {
+            return "condition";
+        }
+        if (slot.bank == Bank::kWindow) {
+            return (kWindowNames.at(slot.field / kWindowInstances) + "[" + llvm::Twine(slot.field % kWindowInstances) +
+                    "]")
+                .str();
+        }
+        if (slot.bank == Bank::kRegister) {
+            if (slot.field >= kFirstReplayRegister) {
+                return "Replay[" + std::to_string(slot.field - kFirstReplayRegister) + "]";
+            }
+            const bool is_constant{slot.field >= kFirstProgrammableConstant};
+            return (is_constant ? "LReg[" : "SfpuMacroConfig[") + std::to_string(slot.field) + "]";
+        }
+        if (slot.bank == Bank::kControl) {
+            constexpr std::array<StringRef, 3> kControls{"seat", "status", "teardown"};
+            return slot.unit == kThreadUnit ? (kWindowNames.at(slot.field) + "[?]").str()
+                                            : kControls.at(slot.field).str();
+        }
+        return ShortName(names_.Get(slot.field));
+    }
+
+    [[nodiscard]] std::string Value(const Slot slot, const AbstractValue value) const {
+        switch (value.kind) {
+            case ValueKind::kUnset: return "unset";
+            case ValueKind::kUnknown: return "unknown";
+            case ValueKind::kSymbol: return "symbolic";
+            case ValueKind::kAtLeast: return ">=" + std::to_string(value.bits);
+            case ValueKind::kConstant: break;
+        }
+        if (slot.bank == Bank::kRegister) {
+            return OwnerName(names_.Get(value.bits));
+        }
+        const bool is_operation{slot.bank == Bank::kControl && slot.unit != kThreadUnit && slot.field != kStatusField};
+        return is_operation ? ShortName(names_.Get(value.bits)) : std::to_string(value.bits);
+    }
+
+    [[nodiscard]] std::vector<std::string> List(const std::set<std::pair<Clause, Slot>>& requirements) const {
+        std::vector<std::string> result;
+        for (const auto& [clause, slot] : requirements) {
+            auto text{(ClauseName(clause) + ":" + State(clause, slot)).str()};
+            if (!llvm::is_contained(result, text)) {
+                result.push_back(std::move(text));
+            }
+        }
+        return result;
+    }
+};
+
+std::string Phrase(const std::string& value, const StringRef unset) {
+    if (value == "unset") {
+        return unset.str();
+    }
+    if (value == "unknown") {
+        return "a value that the analysis does not know";
+    }
+    if (value == "symbolic") {
+        return "a value computed at run time";
+    }
+    return StringRef{value}.starts_with(">=") ? "at least " + value.substr(2) : value;
+}
+
+std::string Explain(const Finding& finding, const Hook& hook, const Clause clause) {
+    const bool is_certain{finding.verdict != Verdict::kUndecided};
+    const auto expected{Phrase(finding.expected, "nothing")};
+    const auto actual{Phrase(finding.actual, "nothing")};
+    const std::string holds{is_certain ? "" : "cannot decide whether "};
+    switch (clause) {
+        case Clause::kSeat:
+            return is_certain ? finding.operation + " is used, but " + actual + " is initialized"
+                              : holds + finding.operation + " is initialized before this use";
+        case Clause::kLive: return holds + finding.operation + " is used after it was uninitialized";
+        case Clause::kField:
+            return finding.id == "operand-configuration" ? finding.operation + " needs " + finding.slot + " to be " +
+                                                               expected + ", but it is configured to " + actual
+                                                         : finding.operation + " is used with " + finding.slot + " " +
+                                                               expected + ", but it was initialized with " + actual;
+        case Clause::kSnapshot:
+            return finding.operation + " was initialized when " + finding.slot + " was " + expected +
+                   ", but now it is " + actual;
+        case Clause::kTeardown:
+            return hook.kind == HookKind::kExit
+                       ? holds + actual + " is still initialized when the kernel ends"
+                       : finding.operation + " is initialized before " + actual + " is uninitialized";
+        case Clause::kWindow:
+            return hook.kind == HookKind::kWindowUse
+                       ? "tile " + expected + " of " + finding.slot + " is used, but the thread holds " +
+                             Phrase(finding.actual, "0") + " tiles"
+                       : "the first " + expected + " tiles of " + finding.slot + " are used, but the thread holds " +
+                             Phrase(finding.actual, "0");
+        case Clause::kBalance:
+            if (hook.kind == HookKind::kExit) {
+                return holds + finding.slot + " is still held when the kernel ends";
+            }
+            if (hook.kind == HookKind::kWindowDrop) {
+                return finding.slot + " is released, but the thread holds " + Phrase(finding.actual, "0") + " tiles";
+            }
+            return expected + " tiles of " + finding.slot + " are given back, but the thread holds " +
+                   Phrase(finding.actual, "0");
+        case Clause::kAssertion:
+            return is_certain ? "an assertion of the library fails" : "cannot decide an assertion of the library";
+        case Clause::kOwner:
+            return finding.operation + " relies on " + finding.slot + ", which was last loaded by " + actual;
+    }
+    return "";
+}
+
+std::string DescribeChange(const Hook& hook, const std::string& operation, const std::string& slot) {
+    switch (hook.kind) {
+        case HookKind::kInit: return operation + " is initialized here";
+        case HookKind::kExecute: return operation + " is used here";
+        case HookKind::kUninit: return operation + " is uninitialized here";
+        case HookKind::kConfigure:
+        case HookKind::kReconfigure: return slot + " is configured here";
+        case HookKind::kOperationLeave: return operation + " loads " + slot + " here";
+        case HookKind::kWrite: return "an instruction that no contract describes may change " + slot + " here";
+        case HookKind::kOpaque: return "a call that cannot be analyzed may change " + slot + " here";
+        case HookKind::kWindowOpen: return "tiles of " + slot + " are acquired here";
+        case HookKind::kWindowClose:
+        case HookKind::kWindowDrop: return "tiles of " + slot + " are given back here";
+        default: return slot + " changes here";
+    }
+}
+
+std::vector<RelatedEvent> FindRelated(
+    const SolverResult& result,
+    const Describer& describer,
+    const Hook& hook,
+    const Slot slot,
+    const std::string& name) {
+    std::vector<RelatedEvent> events;
+    for (const auto& site : llvm::reverse(result.sites)) {
+        const auto& candidate{*site.hook};
+        if (events.size() == kMaxRelatedEvents) {
+            break;
+        }
+        if (candidate.kind != HookKind::kThreadInit && &candidate != &hook && MayChange(candidate, slot) &&
+            llvm::isPotentiallyReachable(candidate.site, hook.site)) {
+            RelatedEvent event{
+                DescribeChange(candidate, describer.Operation(candidate), name), StackOf(*candidate.site), 0};
+            event.kernel_frame = KernelFrame(event.stack);
+            events.push_back(std::move(event));
+        }
+    }
+    return events;
+}
+
+std::pair<Verdict, StringRef> Judge(const SiteReport& site) {
+    if (site.violated != 0) {
+        return site.satisfied + site.undecided + site.silenced == 0
+                   ? std::pair{Verdict::kViolation, StringRef{"violated-on-all-states"}}
+                   : std::pair{Verdict::kPossibleViolation, StringRef{"violated-on-some-states"}};
+    }
+    return site.witness.in_last_iteration
+               ? std::pair{Verdict::kPossibleViolation, StringRef{"violated-in-last-iteration"}}
+               : std::pair{Verdict::kUndecided, StringRef{"undecided"}};
+}
+
+void Raise(ThreadReport& report, const Property property, const Verdict verdict) {
+    auto& current{report.properties.at(static_cast<std::size_t>(property))};
+    current = std::max(current, verdict);
+}
+
+}  // namespace
+
+void DescribeResult(
+    const SolverResult& result,
+    const Names& names,
+    const std::span<const std::string> operations,
+    ThreadReport& report) {
+    const Describer describer{names, operations};
+    for (const auto& site : result.sites) {
+        if (site.silenced != 0) {
+            ++report.silenced;
+        }
+        if (site.violated + site.undecided == 0) {
+            report.satisfied += site.silenced == 0 ? 1 : 0;
+            continue;
+        }
+        const auto [verdict, detail]{Judge(site)};
+        for (const auto& requirement : site.failed) {
+            Raise(report, PropertyOf(requirement.first), verdict);
+        }
+        for (const auto& requirement : site.unknown) {
+            const bool is_witness{requirement == std::pair{site.witness.clause, site.witness.slot}};
+            Raise(
+                report,
+                PropertyOf(requirement.first),
+                is_witness && site.violated == 0 ? verdict : Verdict::kUndecided);
+        }
+        const auto& witness{site.witness};
+        Finding finding;
+        finding.id = DiagnosticId(witness.clause, witness.slot);
+        finding.property = PropertyOf(witness.clause);
+        finding.verdict = verdict;
+        finding.detail = detail;
+        finding.event = EventName(site.hook->kind);
+        finding.operation = describer.Operation(*site.hook);
+        finding.clause = ClauseName(witness.clause);
+        finding.slot = describer.State(witness.clause, witness.slot);
+        finding.expected = describer.Value(witness.slot, witness.expected);
+        finding.actual = describer.Value(witness.slot, witness.actual);
+        finding.message = Explain(finding, *site.hook, witness.clause);
+        finding.stack = StackOf(*site.hook->site);
+        finding.kernel_frame = KernelFrame(finding.stack);
+        finding.related = FindRelated(result, describer, *site.hook, witness.slot, finding.slot);
+        finding.path = site.path;
+        finding.failed = describer.List(site.failed);
+        finding.unknown = describer.List(site.unknown);
+        if (witness.clause == Clause::kAssertion) {
+            finding.origin = site.reads_device ? "device" : "thread";
+        }
+        report.findings.push_back(std::move(finding));
+    }
+    for (const auto& gap : result.gaps) {
+        const auto [id, message, affects]{DescribeGap(gap.kind)};
+        for (std::size_t property{0}; property < kProperties; ++property) {
+            if (affects.at(property)) {
+                Raise(report, static_cast<Property>(property), Verdict::kIncomplete);
+            }
+        }
+        UncoveredCode code{id.str(), message.str(), StackOf(*gap.site), 0};
+        code.kernel_frame = KernelFrame(code.stack);
+        report.uncovered.push_back(std::move(code));
+    }
+    if (report.silenced != 0) {
+        Raise(report, Property::kConfiguration, Verdict::kIncomplete);
+    }
+    report.unreached = result.hooks.size() - result.sites.size();
+    report.cost.blocks = result.blocks;
+    report.cost.transfers = result.transfers;
+    report.cost.max_partitions = result.max_partitions;
+    report.cost.joined_blocks = result.joined_blocks;
+}
+
+}  // namespace tt::lint::contract

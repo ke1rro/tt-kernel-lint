@@ -1,0 +1,273 @@
+#include "ttkl/contract/unreported_write.hpp"
+
+#include <array>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <set>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/MapVector.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringRef.h"
+#include "llvm/ADT/Twine.h"
+
+#include "call_frame.hpp"
+
+namespace tt::lint::contract {
+namespace {
+
+using Operation = std::pair<std::uint8_t, std::uint32_t>;
+
+class Footprint {
+    std::map<std::pair<StateSpace, std::uint32_t>, std::uint32_t> words_;
+    std::set<StateSpace> whole_;
+
+public:
+    Footprint() = default;
+
+    explicit Footprint(const std::vector<RegisterBits>& registers) {
+        for (const auto& [space, address, mask] : registers) {
+            words_[{space, address}] |= mask;
+        }
+    }
+
+    void Add(const HardwareEffect& write) {
+        if (write.address && write.space != StateSpace::kUnresolved) {
+            words_[{write.space, *write.address}] |= write.mask;
+        } else {
+            whole_.insert(write.space);
+        }
+    }
+
+    [[nodiscard]] std::uint32_t Overlap(const HardwareEffect& write) const {
+        if (write.space == StateSpace::kUnresolved || whole_.contains(StateSpace::kUnresolved) ||
+            whole_.contains(write.space)) {
+            return write.mask;
+        }
+        if (write.address) {
+            const auto word{words_.find({write.space, *write.address})};
+            return word != words_.end() ? word->second & write.mask : 0;
+        }
+        const auto first{words_.lower_bound({write.space, 0})};
+        return first != words_.end() && first->first.first == write.space ? write.mask : 0;
+    }
+};
+
+std::string OperandName(const Slot slot, const Names& names) {
+    constexpr std::array<llvm::StringLiteral, kExecutionUnits> kUnits{"Unpack", "Fpu", "Sfpu", "Pack"};
+    const llvm::StringRef field{names.Get(slot.field)};
+    return (kUnits.at(slot.unit) + "::" + field.substr(field.rfind(':') + 1)).str();
+}
+
+struct Report {
+    std::optional<Operation> initialized;
+    std::vector<Slot> stated;
+};
+
+Report Summarize(const Hook& hook) {
+    Report report;
+    if (hook.kind == HookKind::kInit) {
+        report.initialized = Operation{hook.units.front().unit, hook.operation};
+    } else if (hook.kind == HookKind::kConfigure || hook.kind == HookKind::kReconfigure) {
+        for (const auto& argument : hook.arguments) {
+            report.stated.push_back(argument.slot);
+        }
+    }
+    return report;
+}
+
+class EffectMap {
+    std::map<Slot, Footprint> operands_;
+    std::set<Slot> described_;
+    std::map<Operation, Footprint> operations_;
+    std::set<Slot> unstated_;
+    llvm::DenseMap<CallFrame, llvm::SmallVector<Report, 2>> reports_;
+    Footprint independent_;
+
+    [[nodiscard]] bool Learn(const StateAccess& access) {
+        bool is_reported{false};
+        ForEachFrame(*access.site, [&](const CallFrame& frame) {
+            const auto found{reports_.find(frame)};
+            if (found == reports_.end()) {
+                return true;
+            }
+            is_reported = true;
+            for (const auto& [initialized, stated] : found->second) {
+                if (initialized) {
+                    operations_[*initialized].Add(access.effect);
+                }
+                for (const auto slot : stated) {
+                    if (!described_.contains(slot)) {
+                        operands_[slot].Add(access.effect);
+                    }
+                }
+            }
+            return true;
+        });
+        return is_reported;
+    }
+
+    static bool MayDescribeOperands(const StateSpace space) {
+        return space == StateSpace::kConfig || space == StateSpace::kUnresolved;
+    }
+
+public:
+    EffectMap(const std::vector<Hook>& hooks, const Names& names, const RegisterMap& registers) :
+        independent_(registers.independent) {
+        for (const auto& hook : hooks) {
+            if (hook.kind != HookKind::kThreadInit) {
+                continue;
+            }
+            for (const auto& unit : hook.units) {
+                for (const auto field : unit.operands) {
+                    const Slot slot{unit.unit, Bank::kOperand, field};
+                    const auto described{registers.fields.find(OperandName(slot, names))};
+                    if (described == registers.fields.end()) {
+                        unstated_.insert(slot);
+                    } else {
+                        described_.insert(slot);
+                        operands_.emplace(slot, Footprint{described->second});
+                    }
+                }
+            }
+        }
+        for (const auto& hook : hooks) {
+            if (!IsConfigurationReport(hook.kind)) {
+                continue;
+            }
+            auto report{Summarize(hook)};
+            for (const auto slot : report.stated) {
+                unstated_.erase(slot);
+            }
+            if (const auto frame{ReportingFrame(*hook.site)}) {
+                reports_[*frame].push_back(std::move(report));
+            }
+        }
+    }
+
+    [[nodiscard]] bool IsReported(const llvm::Instruction& site) const {
+        bool is_reported{false};
+        ForEachFrame(site, [&](const CallFrame& frame) {
+            is_reported = reports_.contains(frame);
+            return !is_reported;
+        });
+        return is_reported;
+    }
+
+    [[nodiscard]] std::vector<const StateAccess*> LearnFrom(const ThreadAccesses& accesses) {
+        std::vector<const StateAccess*> unreported;
+        for (const auto& access : accesses.accesses) {
+            if (access.effect.access == AccessKind::kWrite && !Learn(access)) {
+                unreported.push_back(&access);
+            }
+        }
+        return unreported;
+    }
+
+    void AddTo(Clobber& clobber, HardwareEffect write) const {
+        const bool is_unresolved{write.space == StateSpace::kUnresolved};
+        const bool programs_operation{write.space == StateSpace::kMacroOperation};
+        write.mask &= ~independent_.Overlap(write);
+        if (write.mask == 0 && !is_unresolved) {
+            return;
+        }
+        std::uint32_t covered{0};
+        for (const auto& [slot, footprint] : operands_) {
+            if (const auto bits{footprint.Overlap(write)}; bits != 0) {
+                covered |= bits;
+                clobber.operands.push_back(slot);
+            }
+        }
+        for (const auto& [operation, footprint] : operations_) {
+            if (const auto bits{footprint.Overlap(write)}; bits != 0) {
+                covered |= bits;
+                clobber.operations.push_back(operation);
+            }
+        }
+        const bool is_covered{(write.mask & ~covered) == 0};
+        if (MayDescribeOperands(write.space) && !is_covered) {
+            clobber.operands.insert(clobber.operands.end(), unstated_.begin(), unstated_.end());
+        }
+        clobber.is_unresolved |= is_unresolved;
+        clobber.may_seat |= is_unresolved || programs_operation;
+        clobber.is_uncovered |= is_unresolved || programs_operation || !is_covered;
+    }
+};
+
+class ContestedWords {
+    using Word = std::pair<StateSpace, std::optional<std::uint32_t>>;
+
+    struct Writers {
+        std::set<std::uint32_t> owners;
+        std::set<std::pair<std::uint32_t, std::optional<std::uint32_t>>> values;
+    };
+
+    std::map<Word, Writers> words_;
+
+    static Word WordOf(const HardwareEffect& write) { return {write.space, write.address}; }
+
+public:
+    void Add(const HardwareEffect& write, const std::uint32_t owner) {
+        auto& word{words_[WordOf(write)]};
+        word.owners.insert(owner);
+        word.values.emplace(write.mask, write.value);
+    }
+
+    [[nodiscard]] bool Contains(const HardwareEffect& write) const {
+        const auto word{words_.find(WordOf(write))};
+        if (!write.address || word == words_.end()) {
+            return true;
+        }
+        const auto& [owners, values]{word->second};
+        return owners.size() > 1 && (values.size() > 1 || !values.begin()->second);
+    }
+};
+
+}  // namespace
+
+void AddUnreportedWrites(
+    const ThreadAccesses& accesses,
+    const ScopedAccesses& scopes,
+    const RegisterMap& registers,
+    const Names& names,
+    std::vector<Hook>& hooks) {
+    EffectMap effects{hooks, names, registers};
+    std::erase_if(
+        hooks, [&](const Hook& hook) { return hook.kind == HookKind::kUnsupported && effects.IsReported(*hook.site); });
+    llvm::MapVector<const llvm::Instruction*, Clobber> clobbers;
+    const auto unreported{effects.LearnFrom(accesses)};
+    ContestedWords contested;
+    for (const auto* const access : unreported) {
+        if (const auto owner{scopes.owners.find(access->site)}; owner != scopes.owners.end()) {
+            contested.Add(access->effect, owner->second);
+        }
+    }
+    for (const auto* const access : unreported) {
+        if (SharedRegistersOf(access->effect) != 0 && access->effect.space != StateSpace::kUnresolved) {
+            continue;
+        }
+        Clobber clobber;
+        effects.AddTo(clobber, access->effect);
+        const bool is_scoped{scopes.owners.contains(access->site)};
+        clobber.is_uncovered &= clobber.is_unresolved || !is_scoped || contested.Contains(access->effect);
+        if (clobber.HasEffect()) {
+            clobbers[access->site].Merge(clobber);
+        }
+    }
+    for (const auto* const access : scopes.unscoped_writes) {
+        clobbers[access->site].registers |= SharedRegistersOf(access->effect);
+    }
+    for (auto& [site, clobber] : clobbers) {
+        Hook write;
+        write.kind = HookKind::kWrite;
+        write.site = site;
+        write.clobber = std::move(clobber);
+        hooks.push_back(std::move(write));
+    }
+}
+
+}  // namespace tt::lint::contract

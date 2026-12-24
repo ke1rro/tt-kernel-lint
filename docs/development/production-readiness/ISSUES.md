@@ -24,9 +24,10 @@ States: **confirmed** (reproduced by a test or by reading the code), **suspected
 
 ## Reproducibility
 
-| ID  | Issue                                                                                          | State     |
-| --- | ---------------------------------------------------------------------------------------------- | --------- |
-| E1  | Prototype scripts contain `/home/user/ttkl-env` and need overlays written by a Python script   | confirmed |
-| E2  | `evaluate.py`, `api_kernels.py` and `r_kernels.py` import `docs/probe.py`, which is not in git | confirmed |
-| E3  | The corpus of captured JIT contexts exists only on one server                                  | confirmed |
-| E4  | `build_*` in `.gitignore` hides source files with such names                                   | confirmed |
+| ID  | Issue                                                                                                                                                     | State     |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| E1  | Prototype scripts contain `/home/user/ttkl-env` and need overlays written by a Python script                                                              | confirmed |
+| E2  | `evaluate.py`, `api_kernels.py` and `r_kernels.py` import `docs/probe.py`, which is not in git                                                            | confirmed |
+| E3  | The corpus of captured JIT contexts exists only on one server                                                                                             | confirmed |
+| E4  | `build_*` in `.gitignore` hides source files with such names                                                                                              | confirmed |
+| E5  | Tools linked the static `LLVMSupport` next to the shared LLVM library. Floating-point constants in the IR then changed their type. Now one copy is linked | fixed     |

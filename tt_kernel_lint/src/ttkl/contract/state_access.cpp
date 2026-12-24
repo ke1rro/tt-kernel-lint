@@ -1,0 +1,350 @@
+#include "ttkl/contract/state_access.hpp"
+
+#include <array>
+#include <set>
+#include <string_view>
+#include <utility>
+
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringExtras.h"
+#include "llvm/ADT/StringRef.h"
+#include "llvm/Analysis/ValueTracking.h"
+#include "llvm/IR/InlineAsm.h"
+#include "llvm/IR/IntrinsicInst.h"
+#include "llvm/IR/Module.h"
+#include "llvm/IR/Operator.h"
+#include "llvm/Support/KnownBits.h"
+
+#include "ttkl/contract/hook.hpp"
+
+namespace tt::lint::contract {
+namespace {
+
+using llvm::Instruction;
+using llvm::Value;
+
+constexpr std::uint32_t kConfigBase{0xffef0000U};
+constexpr std::uint32_t kInstructionBuffer{0xffe40000U};
+constexpr std::uint32_t kMacroOperationBase{0xffb80000U};
+constexpr std::uint32_t kRegionMask{0xffff0000U};
+constexpr std::size_t kMaximumTargets{8};
+constexpr unsigned kWordBits{32};
+constexpr llvm::StringLiteral kBuiltinPrefix{"__builtin_rvtt_"};
+
+InstructionWord KnownBitsOf(const Value& value, const llvm::DataLayout& layout) {
+    if (!value.getType()->isIntegerTy()) {
+        return {};
+    }
+    const auto known{llvm::computeKnownBits(&value, layout).zextOrTrunc(kWordBits)};
+    return {
+        static_cast<std::uint32_t>((known.Zero | known.One).getZExtValue()),
+        static_cast<std::uint32_t>(known.One.getZExtValue())};
+}
+
+InstructionWord InstructionWordOf(const Value& value, const llvm::DataLayout& layout) {
+    constexpr std::uint32_t kLowHalf{0xffff};
+    const auto* const call{llvm::dyn_cast<llvm::CallBase>(&value)};
+    const auto* const assembly{call != nullptr ? llvm::dyn_cast<llvm::InlineAsm>(call->getCalledOperand()) : nullptr};
+    if (assembly == nullptr || !assembly->getAsmString().starts_with("pack ") || call->arg_size() != 2) {
+        return KnownBitsOf(value, layout);
+    }
+    const auto low{KnownBitsOf(*call->getArgOperand(0), layout)};
+    const auto high{KnownBitsOf(*call->getArgOperand(1), layout)};
+    return {(low.known & kLowHalf) | (high.known << 16U), (low.bits & kLowHalf) | (high.bits << 16U)};
+}
+
+class PointerTargets {
+    const llvm::DataLayout& layout_;
+    std::set<const Value*> visited_;
+
+    void AddOperation(const llvm::Operator& operation, const std::uint32_t offset) {
+        switch (operation.getOpcode()) {
+            case Instruction::IntToPtr:
+            case Instruction::PtrToInt:
+            case Instruction::BitCast: Add(operation.getOperand(0), offset); return;
+            case Instruction::Add:
+            case Instruction::Or: {
+                const auto* const step{llvm::dyn_cast<llvm::ConstantInt>(operation.getOperand(1))};
+                is_exact &= step != nullptr;
+                Add(operation.getOperand(0),
+                    step != nullptr ? offset + static_cast<std::uint32_t>(step->getZExtValue()) : offset);
+                return;
+            }
+            default: is_exact = false;
+        }
+    }
+
+public:
+    std::set<std::uint32_t> addresses;
+    bool is_exact{true};
+    bool is_instruction_buffer{false};
+    bool is_program_memory{false};
+
+    explicit PointerTargets(const llvm::DataLayout& layout) : layout_(layout) {}
+
+    [[nodiscard]] bool IsUntraced() const { return addresses.empty() && !is_instruction_buffer && !is_program_memory; }
+
+    void Add(const Value* const value, const std::uint32_t offset) {
+        if (addresses.size() > kMaximumTargets || (llvm::isa<llvm::PHINode>(value) && !visited_.insert(value).second)) {
+            is_exact = false;
+            return;
+        }
+        if (const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(value)}) {
+            addresses.insert(static_cast<std::uint32_t>(number->getZExtValue()) + offset);
+        } else if (value->getName() == "__instrn_buffer") {
+            is_instruction_buffer = true;
+        } else if (llvm::isa<llvm::AllocaInst, llvm::GlobalVariable>(value)) {
+            is_program_memory = true;
+        } else if (const auto* const pointer{llvm::dyn_cast<llvm::GEPOperator>(value)}) {
+            llvm::APInt step{layout_.getIndexTypeSizeInBits(pointer->getType()), 0};
+            const bool is_constant{pointer->accumulateConstantOffset(layout_, step)};
+            is_exact &= is_constant;
+            Add(pointer->getPointerOperand(),
+                is_constant ? offset + static_cast<std::uint32_t>(step.getZExtValue()) : offset);
+        } else if (const auto* const choice{llvm::dyn_cast<llvm::SelectInst>(value)}) {
+            Add(choice->getTrueValue(), offset);
+            Add(choice->getFalseValue(), offset);
+        } else if (const auto* const merge{llvm::dyn_cast<llvm::PHINode>(value)}) {
+            for (const auto& incoming : merge->incoming_values()) {
+                Add(incoming.get(), offset);
+            }
+        } else if (const auto* const operation{llvm::dyn_cast<llvm::Operator>(value)}) {
+            AddOperation(*operation, offset);
+        } else {
+            is_exact = false;
+        }
+    }
+};
+
+bool IsTemplateWrite(const HardwareEffect& effect) {
+    constexpr std::uint32_t kTemplates{4};
+    return effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite &&
+           effect.address.value_or(0) < kTemplates;
+}
+
+enum class AssemblyKind : std::uint8_t { kInstructionWord, kStore, kHarmless, kUnknown };
+
+bool IsHarmless(llvm::StringRef statement) {
+    constexpr std::array<llvm::StringLiteral, 13> kHarmless{
+        "", "nop", "fence", "ebreak", "lw", "lh", "lhu", "lb", "lbu", "and", "andi", "pack", ".reloc"};
+    constexpr llvm::StringLiteral kDataCacheControl{"0x7c0"};
+    statement = statement.trim();
+    if (statement.starts_with("csrr") && statement.contains(kDataCacheControl)) {
+        return true;
+    }
+    if (statement.consume_front("0:")) {
+        statement = statement.ltrim();
+    }
+    return llvm::is_contained(
+        kHarmless, statement.take_until([](const char character) { return llvm::isSpace(character); }));
+}
+
+AssemblyKind Classify(const llvm::CallBase& call, const llvm::InlineAsm& assembly) {
+    const llvm::StringRef text{assembly.getAsmString()};
+    if (text.starts_with(".ttinsn") && call.arg_size() >= 1) {
+        return AssemblyKind::kInstructionWord;
+    }
+    if (text.starts_with("sw ") && call.arg_size() == 2) {
+        return AssemblyKind::kStore;
+    }
+    llvm::SmallVector<llvm::StringRef> statements;
+    text.split(statements, '\n');
+    return llvm::all_of(statements, IsHarmless) ? AssemblyKind::kHarmless : AssemblyKind::kUnknown;
+}
+
+class Collector {
+    const llvm::DataLayout& layout_;
+    Architecture architecture_;
+    ThreadAccesses result_;
+    std::uint32_t next_recorded_{0};
+    std::uint32_t left_to_record_{0};
+    const Instruction* recording_{nullptr};
+
+    [[nodiscard]] bool IsRecording() const { return left_to_record_ != 0; }
+
+    void Add(
+        const Instruction& site,
+        const HardwareEffect& effect,
+        const std::optional<InstructionWord> template_word = std::nullopt,
+        const bool is_alternative = false) {
+        const bool changes_registers{
+            effect.space == StateSpace::kReplay ||
+            (effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite)};
+        result_.accesses.push_back(
+            {&site,
+             IsRecording() && changes_registers ? HardwareEffect{} : effect,
+             !IsRecording() && effect.address.has_value() && !is_alternative,
+             IsRecording() ? std::optional{next_recorded_} : std::nullopt,
+             template_word});
+    }
+
+    void AddUnresolved(const Instruction& site) { Add(site, HardwareEffect{}); }
+
+    void StopRecording() {
+        if (IsRecording()) {
+            left_to_record_ = 0;
+            AddUnresolved(*recording_);
+        }
+    }
+
+    void StartRecording(
+        const Instruction& site, const HardwareEffect& buffer, const std::optional<std::uint32_t> is_executing) {
+        if (is_executing == 1U) {
+            return;
+        }
+        if (!buffer.address || !buffer.value || !is_executing) {
+            AddUnresolved(site);
+            return;
+        }
+        recording_ = &site;
+        next_recorded_ = *buffer.address;
+        left_to_record_ = *buffer.value == 0 ? kReplaySlots : *buffer.value;
+    }
+
+    void AddWord(const Instruction& site, const InstructionWord word) {
+        constexpr auto kTouchesSfpu{
+            [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuConfig; }};
+        const bool is_recorded{IsRecording()};
+        llvm::SmallVector<HardwareEffect, 4> effects;
+        static_cast<void>(AppendInstructionEffects(word, architecture_, effects));
+        const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
+        for (const auto& effect : effects) {
+            Add(site, effect, std::nullopt, has_alternatives);
+        }
+        for (const auto& effect : effects) {
+            if (effect.space == StateSpace::kReplay && effect.access == AccessKind::kWrite) {
+                StartRecording(site, effect, word.Field(1, 1));
+            }
+        }
+        if (is_recorded && IsRecording()) {
+            ++next_recorded_;
+            --left_to_record_;
+        }
+    }
+
+    void AddReplay(const llvm::CallBase& call) {
+        constexpr std::uint32_t kReplayOpcode{0x04};
+        const auto field{[&](const unsigned index, const std::uint32_t mask, const unsigned shift) {
+            const auto word{KnownBitsOf(*call.getArgOperand(index), layout_)};
+            return InstructionWord{(word.known & mask) << shift, (word.bits & mask) << shift};
+        }};
+        InstructionWord word{~((0x1fU << 14) | (0x3fU << 4) | 3U), kReplayOpcode << 24};
+        for (const auto part : {field(4, 0x1f, 14), field(1, 0x3f, 4), field(5, 1, 1), field(6, 1, 0)}) {
+            word.known |= part.known;
+            word.bits |= part.bits;
+        }
+        AddWord(call, word);
+    }
+
+    void AddBuiltin(const llvm::CallBase& call, const llvm::StringRef name) {
+        const auto argument{
+            [&](const unsigned index) { return KnownBitsOf(*call.getArgOperand(index), layout_).Field(0, ~0U); }};
+        StopRecording();
+        if (name == "ttreplay") {
+            AddReplay(call);
+        } else if (name == "sfpreadlreg") {
+            const auto source{argument(call.arg_size() - 1)};
+            if (!source || *source >= kFirstProgrammableConstant) {
+                Add(call, {StateSpace::kSfpuConfig, AccessKind::kRead, source, 0, std::nullopt});
+            }
+        } else if (name.contains("config")) {
+            Add(call, {StateSpace::kSfpuConfig, AccessKind::kWrite, argument(call.arg_size() - 1), ~0U, std::nullopt});
+        }
+    }
+
+    void AddStore(const Instruction& site, const Value& pointer, const Value* const stored, const bool is_volatile) {
+        PointerTargets targets{layout_};
+        targets.Add(&pointer, 0);
+        if (is_volatile && targets.IsUntraced()) {
+            result_.untraced_stores.push_back(&site);
+        }
+        const bool is_word{stored != nullptr && stored->getType()->isIntegerTy(kWordBits)};
+        const auto add_instruction{[&] {
+            if (is_word) {
+                AddWord(site, InstructionWordOf(*stored, layout_));
+            } else {
+                AddUnresolved(site);
+            }
+        }};
+        if (targets.is_instruction_buffer) {
+            add_instruction();
+            return;
+        }
+        std::set<std::pair<StateSpace, std::optional<std::uint32_t>>> places;
+        for (const auto address : targets.addresses) {
+            const auto region{address & kRegionMask};
+            const auto index{(address - region) / 4};
+            const auto place{[&](const std::uint32_t word) {
+                return targets.is_exact && is_word ? std::optional{word} : std::nullopt;
+            }};
+            if (region == kInstructionBuffer) {
+                add_instruction();
+            } else if (region == kConfigBase) {
+                places.emplace(StateSpace::kConfig, place(index % ConfigurationBankWords(architecture_)));
+            } else if (region == kMacroOperationBase) {
+                places.emplace(StateSpace::kMacroOperation, place(index));
+            }
+        }
+        const auto word{is_word ? KnownBitsOf(*stored, layout_) : InstructionWord{}};
+        for (const auto& [space, address] : places) {
+            Add(site,
+                {space, AccessKind::kWrite, address, ~0U, word.Field(0, ~0U)},
+                space == StateSpace::kMacroOperation ? std::optional{word} : std::nullopt);
+        }
+    }
+
+    void AddAssembly(const llvm::CallBase& call, const llvm::InlineAsm& assembly) {
+        switch (Classify(call, assembly)) {
+            case AssemblyKind::kInstructionWord:
+                AddWord(call, InstructionWordOf(*call.getArgOperand(0), layout_));
+                return;
+            case AssemblyKind::kStore: AddStore(call, *call.getArgOperand(0), call.getArgOperand(1), true); return;
+            case AssemblyKind::kHarmless: return;
+            case AssemblyKind::kUnknown: result_.unknown_assembly.push_back(&call); return;
+        }
+    }
+
+    void AddCall(const llvm::CallBase& call) {
+        if (const auto* const assembly{llvm::dyn_cast<llvm::InlineAsm>(call.getCalledOperand())}) {
+            AddAssembly(call, *assembly);
+        } else if (const auto* const memory{llvm::dyn_cast<llvm::MemIntrinsic>(&call)}) {
+            AddStore(call, *memory->getRawDest(), nullptr, memory->isVolatile());
+        } else if (const auto* const callee{call.getCalledFunction()}) {
+            auto name{callee->getName()};
+            if (name.consume_front(kBuiltinPrefix)) {
+                AddBuiltin(call, name);
+            }
+        }
+    }
+
+public:
+    Collector(const llvm::DataLayout& layout, const Architecture architecture) :
+        layout_(layout), architecture_(architecture) {}
+
+    ThreadAccesses Run(const llvm::Function& function) {
+        for (const auto& block : function) {
+            for (const auto& instruction : block) {
+                if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&instruction)}) {
+                    AddStore(instruction, *store->getPointerOperand(), store->getValueOperand(), store->isVolatile());
+                } else if (const auto* const update{llvm::dyn_cast<llvm::AtomicRMWInst>(&instruction)}) {
+                    AddStore(instruction, *update->getPointerOperand(), nullptr, true);
+                } else if (const auto* const exchange{llvm::dyn_cast<llvm::AtomicCmpXchgInst>(&instruction)}) {
+                    AddStore(instruction, *exchange->getPointerOperand(), nullptr, true);
+                } else if (const auto* const call{llvm::dyn_cast<llvm::CallBase>(&instruction)}) {
+                    AddCall(*call);
+                }
+            }
+            StopRecording();
+        }
+        return std::move(result_);
+    }
+};
+
+}  // namespace
+
+ThreadAccesses CollectAccesses(const llvm::Function& function, const Architecture architecture) {
+    return Collector{function.getParent()->getDataLayout(), architecture}.Run(function);
+}
+
+}  // namespace tt::lint::contract
