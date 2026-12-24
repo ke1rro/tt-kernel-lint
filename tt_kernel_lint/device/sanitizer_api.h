@@ -226,16 +226,47 @@ constexpr std::uint32_t tile_bits(const std::uint32_t first, const std::uint32_t
     return (count < 32 ? (1U << count) - 1 : ~0U) << (first % 32);
 }
 
+/** How many more sections of the destination register the other thread ended than this one. */
+inline std::int32_t unmatched_sections{0};
+
+/** Sections that the packer gives back before it is past the last one whose tiles were written too early to follow. */
+inline std::int32_t sections_with_unknown_tiles{0};
+
+/**
+ * Whether tiles that are written now belong to the next section that the packer gives back.
+ *
+ * The threads run at the same time. A section that the math thread writes before the packer gave back an earlier one
+ * counts as unknown until the packer is past it.
+ */
+inline bool writes_section_of_packer() {
+    if (unmatched_sections > 0 && sections_with_unknown_tiles <= unmatched_sections) {
+        sections_with_unknown_tiles = unmatched_sections + 1;
+    }
+    return unmatched_sections == 0;
+}
+
 /** An operation wrote all datums of `count` tiles from `first`. */
 inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t count) {
-    has_ordinary_tile = true;
-    ordinary_tiles |= tile_bits(first, count);
+    if (writes_section_of_packer()) {
+        has_ordinary_tile = true;
+        ordinary_tiles |= tile_bits(first, count);
+    }
 }
 
 /** A reduction used `count` tiles from `first` for its result. */
 inline void dest_receives_reduction(const std::uint32_t first, const std::uint32_t count) {
-    has_reduced_tile = true;
-    ordinary_tiles &= ~tile_bits(first, count);
+    if (writes_section_of_packer()) {
+        has_reduced_tile = true;
+        ordinary_tiles &= ~tile_bits(first, count);
+    }
+}
+
+/** An operation copied the tile `from` over the tile `to`. */
+inline void dest_copies_tile(const std::uint32_t from, const std::uint32_t to) {
+    if (writes_section_of_packer()) {
+        const bool is_ordinary{(ordinary_tiles & tile_bits(from, 1)) != 0};
+        ordinary_tiles = is_ordinary ? ordinary_tiles | tile_bits(to, 1) : ordinary_tiles & ~tile_bits(to, 1);
+    }
 }
 
 /** Whether reduce_init prepares the packer, which leaves the content of the section to a later reduce_tile. */
@@ -244,11 +275,19 @@ inline bool reduce_tile_follows{false};
 /** The kernel calls reduce_init. */
 inline void reduce_init_starts() { reduce_tile_follows = true; }
 
-/** The packer gave the section back. */
-inline void dest_released() {
+/** The section holds no tile that a hook described. */
+inline void dest_is_empty() {
     ordinary_tiles = 0;
     has_ordinary_tile = false;
     has_reduced_tile = false;
+}
+
+/** The packer gave the section back. */
+inline void dest_released() {
+    dest_is_empty();
+    if (sections_with_unknown_tiles > 0) {
+        --sections_with_unknown_tiles;
+    }
 }
 
 /**
@@ -258,18 +297,35 @@ inline void dest_released() {
  */
 inline void dest_reduction_starts() {
     if (!reduce_tile_follows) {
-        dest_released();
+        dest_is_empty();
     }
     reduce_tile_follows = false;
 }
 
-/** Whether the packer needs every datum of one of `count` tiles from `first`. */
-inline bool dest_holds_tiles(const std::uint32_t first, const std::uint32_t count) {
+/** Whether the thread programmed the edge masks of a reduction last. */
+inline bool packer_is_masked{false};
+
+/** The thread programmed the edge masks. */
+inline void reduce_mask_set(const bool is_masked) { packer_is_masked = is_masked; }
+
+/** Whether the hooks describe all tiles of the section that the packer reads next. */
+inline bool knows_tiles_of_packer() {
+    return sections_with_unknown_tiles == 0 && (unmatched_sections > 0 || has_ordinary_tile || has_reduced_tile);
+}
+
+/** Whether the packer may need every datum of one of `count` tiles from `first`. */
+inline bool dest_may_hold_tiles(const std::uint32_t first, const std::uint32_t count) {
+    if (!knows_tiles_of_packer()) {
+        return packer_is_masked;
+    }
     return has_ordinary_tile && (!has_reduced_tile || (ordinary_tiles & tile_bits(first, count)) != 0);
 }
 
-/** How many more sections of the destination register the other thread ended than this one. */
-inline std::int32_t unmatched_sections{0};
+/** A number that the analyzer cannot know. */
+inline volatile std::uint32_t any_number{0};
+
+/** Returns the edge masks that the packer needs if dest_may_hold_tiles() is true. */
+inline std::uint32_t needed_reduce_mask() { return knows_tiles_of_packer() ? 0 : any_number; }
 
 /**
  * The other one of the math and pack threads ends a section at this point of the kernel.

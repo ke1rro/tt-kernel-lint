@@ -370,6 +370,16 @@ statements:
     hooks:
       - >-
         PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/copy_dest_values.h
+    function: copy_dest_values
+    hooks:
+      - >-
+        PACK(dest_copies_tile(idst_in, idst_out))
+  - header: api/compute/eltwise_unary/rand.h
+    function: rand_tile
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
   - header: api/compute/reduce.h
     function: reduce_tile
     hooks:
@@ -412,6 +422,8 @@ statements:
       - >-
         pack_reads_set(face_r_dim)
       - >-
+        reduce_mask_set(true)
+      - >-
         dest_reduction_starts()
   - header: llk_pack_common.h
     function: _llk_pack_reduce_mask_clear_
@@ -420,6 +432,8 @@ statements:
         reconfigure(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         pack_reads_set(1)
+      - >-
+        reduce_mask_set(false)
   - header: llk_pack.h
     function: _llk_pack_hw_configure_
     hooks:
@@ -427,6 +441,8 @@ statements:
         configure(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         pack_reads_set(1)
+      - >-
+        reduce_mask_set(false)
   - header: llk_pack_rows.h
     function: _llk_pack_rows_init_
     hooks:
@@ -481,7 +497,7 @@ statements:
     function: llk_pack
     hooks:
       - >-
-        if (dest_holds_tiles(tile_index, 1)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+        if (dest_may_hold_tiles(tile_index, 1)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask()))
       - >-
         window_use<DestSection>(0, tile_index)
       - >-
@@ -490,7 +506,7 @@ statements:
     function: llk_matmul_pack
     hooks:
       - >-
-        if (dest_holds_tiles(start_tile_index, ntiles)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+        if (dest_may_hold_tiles(start_tile_index, ntiles)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask()))
       - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
@@ -506,7 +522,7 @@ statements:
     function: llk_pack_untilize
     hooks:
       - >-
-        if (dest_holds_tiles(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+        if (dest_may_hold_tiles(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask()))
       - >-
         window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
       - >-

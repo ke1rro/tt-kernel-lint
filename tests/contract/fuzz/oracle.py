@@ -41,6 +41,7 @@ DST_TILES = 8
 ONE = 0x3F800000
 UNUSED_ADDRESS_MODE = "0:0:0"
 EFFECTS = json.loads((Path(__file__).with_name("sfpu_effects.json")).read_text())
+WHOLE_TILE_WRITERS = {"fill_tile", "rand_tile"}
 FORMATS = {0: (5, 2048), 1: (5, 2048), 2: (6, 1088), 3: (6, 1088)}
 FORMATS |= {16: (5, 2048), 17: (6, 1088)}
 
@@ -399,6 +400,8 @@ class Machine:
         self.apply(name, "uses")
         self.overwrite_recorded_slots(name)
         self.use_dst(0)
+        if name in WHOLE_TILE_WRITERS:
+            self.reduced[self.math_section, 0] = ""
 
     def do_acquire(self):
         if self.math_owns:

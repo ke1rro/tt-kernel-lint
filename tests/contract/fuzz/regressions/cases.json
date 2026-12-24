@@ -121,5 +121,26 @@
   "role": "unpack",
   "property": "windows",
   "expected": ["conditional", "violation"]
+ },
+ {
+  "kernel": "pack_section_before_reduction",
+  "issue": "K15",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided", "possible-violation", "violation"]
+ },
+ {
+  "kernel": "pack_random_over_reduction",
+  "issue": "K16",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "pack_copy_over_reduction",
+  "issue": "K16",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
  }
 ]
