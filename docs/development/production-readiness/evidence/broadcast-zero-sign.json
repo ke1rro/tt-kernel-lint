@@ -1,0 +1,139 @@
+{
+ "question": "Does unary_bcast depend on the zero flag that an earlier operation leaves?",
+ "method": "unary_bcast of -0.0 (0x8000), of the negative denormal 0x8001 and of -1.0, then signbit_tile. The flag is set by copy_init, and reconfig_data_format clears it. The first word of the output tile is listed; all five launches agree.",
+ "results": {
+  "wormhole_simulator": {
+   "negative_zero_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "negative_zero_row_after_reconfig": [
+    "0x0"
+   ],
+   "negative_zero_col_after_copy": [
+    "0x0"
+   ],
+   "negative_zero_col_after_reconfig": [
+    "0x0"
+   ],
+   "negative_zero_scalar_after_copy": [
+    "0x0"
+   ],
+   "negative_zero_scalar_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "negative_denormal_row_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_col_after_copy": [
+    "0x0"
+   ],
+   "negative_denormal_col_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_scalar_after_copy": [
+    "0x0"
+   ],
+   "negative_denormal_scalar_after_reconfig": [
+    "0x0"
+   ],
+   "minus_one_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "minus_one_row_after_reconfig": [
+    "0x3f803f80"
+   ],
+   "minus_one_col_after_copy": [
+    "0x3f803f80"
+   ],
+   "minus_one_col_after_reconfig": [
+    "0x3f803f80"
+   ],
+   "minus_one_scalar_after_copy": [
+    "0x3f803f80"
+   ],
+   "minus_one_scalar_after_reconfig": [
+    "0x3f803f80"
+   ]
+  },
+  "blackhole_simulator": {
+   "negative_zero_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "negative_zero_row_after_reconfig": [
+    "0x0"
+   ],
+   "negative_zero_col_after_copy": [
+    "0x0"
+   ],
+   "negative_zero_col_after_reconfig": [
+    "0x0"
+   ],
+   "negative_zero_scalar_after_copy": [
+    "0x0"
+   ],
+   "negative_zero_scalar_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "negative_denormal_row_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_col_after_copy": [
+    "0x0"
+   ],
+   "negative_denormal_col_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_scalar_after_copy": [
+    "0x0"
+   ],
+   "negative_denormal_scalar_after_reconfig": [
+    "0x0"
+   ],
+   "minus_one_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "minus_one_row_after_reconfig": [
+    "0x3f803f80"
+   ],
+   "minus_one_col_after_copy": [
+    "0x3f803f80"
+   ],
+   "minus_one_col_after_reconfig": [
+    "0x3f803f80"
+   ],
+   "minus_one_scalar_after_copy": [
+    "0x3f803f80"
+   ],
+   "minus_one_scalar_after_reconfig": [
+    "0x3f803f80"
+   ]
+  },
+  "blackhole_card": {
+   "negative_zero_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "negative_zero_row_after_reconfig": [
+    "0x0"
+   ],
+   "negative_zero_col_after_copy": [
+    "0x0"
+   ],
+   "negative_zero_col_after_reconfig": [
+    "0x0"
+   ],
+   "negative_denormal_row_after_copy": [
+    "0x3f803f80"
+   ],
+   "negative_denormal_row_after_reconfig": [
+    "0x0"
+   ]
+  }
+ },
+ "reading": "Only the row broadcast keeps the sign after copy_init. Column and scalar broadcasts lose it in both cases. The card ran six of the cases."
+}

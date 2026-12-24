@@ -87,7 +87,7 @@ A configuration is an architecture (Wormhole, Blackhole) with SFPLOADMACRO enabl
 The sections above are unchanged since their first commit. These points were changed after results of earlier engine revisions were seen.
 
 - One rule for `assertions` is judged now: a reconfiguration of the packer while the mask of a reduction is active. All other assertions are still not predicted.
-- New rules: a missing `compute_kernel_hw_startup`, SFPU address modes 6 and 7, SFPU data registers (LReg 0 to 7), replay slots that the compiler records for another function, the zero flag that `copy_init` sets, the packer layout that `pack_init` sets, and different numbers of commits and releases. These cases are "unknown": a startup in the wrong place, address mode 7 at startup, `pack_init` under a reduce mask, different numbers of sections without a repeated acquire or wait, and what the packer reads if math and pack end different numbers of sections. In the last case the schedule decides which tiles are in Dst, so only the sections are judged, not the mask.
+- New rules: a missing `compute_kernel_hw_startup`, SFPU address modes 6 and 7, SFPU data registers (LReg 0 to 7), replay slots that the compiler records for another function, the zero flag that `copy_init` sets, the packer layout that `pack_init` sets, and different numbers of commits and releases. These cases are "unknown": a startup in the wrong place, `pack_init` under a reduce mask, a tile that a binary SFPU operation computes from a whole and a reduced tile, different numbers of sections without a repeated acquire or wait, and what the packer reads if math and pack end different numbers of sections. In the last case the schedule decides which tiles are in Dst, so only the sections are judged, not the mask.
 - Address modes are judged as `shared-registers`, because the tool reports them there.
 - Two classes are new. "Found by another property": the tool calls the broken property `satisfied`, but reports a violation of another property somewhere in the same thread. This can hide a wrong `satisfied`, so its count is reported. "Found in another thread": a violation in a thread that keeps the rule, at a line where another thread breaks one.
 - A known issue is counted by its number. In `regressions/cases.json`, `"open"` marks a defect, and `"limit"` marks a wrong answer that the tool keeps for now. Both still fail criterion 1.
@@ -155,6 +155,21 @@ This plan was written before the final revision was tested. The final campaign r
 If a part finds a new confirmed soundness defect, the defect is fixed, and all parts run again on the new revision with the next unused seeds. The holdout split cannot be repeated without tuning. Its first result stays in the report, whatever a second run gives.
 
 The first run of the mutants on the final revision was invalid. An error in `mutate.py` cut the statements (E7 in [ISSUES.md](ISSUES.md)), and 1,033 of 1,196 holdout mutants did not compile. The other 163 gave no wrong answer. Both splits ran again with the corrected script and the same frozen tool. No part of the tool was changed in between, so the holdout split was not used for tuning.
+
+### Second run
+
+The first run found one soundness defect, K30, and errors in the oracle, E8. The defect is fixed, and all parts run again on the fixed revision. Criteria and budgets stay the same.
+
+| Part                 | Input                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------ |
+| Generated kernels    | seeds 4001 to 6000 in four configurations, 16,000 kernels                                        |
+| Relations            | seeds 301 to 400 in four configurations                                                          |
+| Mutants, both splits | the same mutants, with the corrected proof rules. This checks the fix and is no independent test |
+| Solver               | 100,000 seeds from 8,300,000                                                                     |
+| Native sanitizers    | unit tests, 300 solver seeds from 8,400,000, every sixth context of the TTNN corpus              |
+| Regressions          | all stored kernels and all labelled kernels                                                      |
+
+The input readers did not change, so their runs are not repeated.
 
 ## Solver campaign
 

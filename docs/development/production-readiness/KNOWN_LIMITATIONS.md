@@ -13,6 +13,7 @@
 | Names such as `*init*` and `*reconfig*` of the compute API write no tile, and neither does a single `llk_math_*_init` call in `MATH(...)`                                                        | the same                                                                                                                           |
 | Code that only the math thread compiles stands in `MATH(...)` or in an `#if` that names `TRISC_*` or `UCK_CHLKC_*`. A macro of the kernel that expands to nothing in the pack thread is not seen | the pack thread does not know that a tile was overwritten, so wrong edge masks are missed                                          |
 | Words of a macro template that no sequence selects have no effect                                                                                                                                | a wrong template that is selected indirectly is missed                                                                             |
+| The SFPU constant LReg[11] holds -1 when a kernel starts. No operation of the library changes it                                                                                                 | a kernel is missed if an earlier program changed the constant with a raw instruction                                               |
 | Clang and the SFPI compiler agree about types, overloads and constants of the kernel                                                                                                             | the tool analyzes another program. Compatibility patches are limited to two SFPI headers, `tensix_builtins.h` and `sfpi_classes.h` |
 
 ## Not checked
@@ -22,6 +23,7 @@
 - **Reach of an SFPU function beyond the address in its instructions.** The tool uses the address of each load and store. It does not follow the address counter, so code that walks into the next tile only by counting is missed. Instructions that are only recorded are not checked.
 - **Tiles that a direct `llk_unpack_tilize` reads after the first page.**
 - **The remap of the destination register on Blackhole** (`llk_math_reconfig_remap`).
+- **The zero flag of `unary_bcast`** (K31). A row broadcast keeps the sign of -0.0 after `copy_init` and drops it after a reconfiguration. The library does not say which one is meant.
 - **Numbers.** A satisfied kernel can still compute the wrong result with a correctly programmed unit.
 
 ## Reported although the kernel works
@@ -30,6 +32,7 @@
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | K5  | A format change after an init. The published contract asks for a second init, but the device code is the same with and without it. Definite violation                                                                       |
 | K17 | An operation relies on constants that another operation loaded with equal values. The tool compares owners, not values                                                                                                      |
+| K32 | `reduce_tile` after `reduce_uninit`, or `reduce_uninit` after the init of another operation, in the math thread. The library asks for the order, but only the pack thread needs it                                          |
 | -   | A missing cleanup that has no effect for the formats of the kernel, for example `fast_tilize_uninit` with a 16-bit destination register                                                                                     |
 | -   | A pack into a circular buffer that the thread did not reserve because it updates tiles in place, or a pop of more tiles than were waited for. The API does not allow either, but some TTNN kernels seem to do it on purpose |
 | -   | One root cause can give several findings. A missing startup is also reported for later operations                                                                                                                           |

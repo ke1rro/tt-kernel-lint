@@ -31,10 +31,10 @@ A thread uses only what it holds.
 
 An SFPU operation finds the constants, replay slots, macro templates, data registers and address modes that its init loaded.
 
-| ID                      | Rule                                                       | Example kernel                                  |
-| ----------------------- | ---------------------------------------------------------- | ----------------------------------------------- |
-| `shared-register-owner` | another operation loaded the register in between           | `lifecycle/ema_tile`, `kernels/running_average` |
-| `address-mode`          | an address mode has other content than the operation needs | `address_mode_of_topk`                          |
+| ID                      | Rule                                                                                          | Example kernel                                  |
+| ----------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| `shared-register-owner` | another operation loaded the register in between                                              | `lifecycle/ema_tile`, `kernels/running_average` |
+| `address-mode`          | an address mode has other content than the operation needs, or the kernel does not program it | `address_mode_of_topk`, `fill_without_init`     |
 
 ## assertions
 

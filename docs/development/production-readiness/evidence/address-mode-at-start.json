@@ -1,0 +1,481 @@
+{
+ "question": "Does an SFPU operation without its init depend on the previous program of the core?",
+ "method": "One program is launched five times in a row on the same core. The fourth launch runs only the earlier operation. The others run fill_tile(0, 2.0f) or a scalar reduction of a tile of ones. Launch 5 therefore follows the earlier operation. The first word of the output tile is listed for each launch, with a checksum if the words differ.",
+ "input": "every element 1.0, Float16_b",
+ "sfploadmacro": {
+  "wormhole_simulator": false,
+  "blackhole_simulator": false,
+  "blackhole_card": true
+ },
+ "note": "Fast exp changes address mode 7 only with SFPLOADMACRO, so on the simulators only the direct write shows the effect.",
+ "fill_tile": {
+  "wormhole_simulator": {
+   "fast_exp_then_fill": {
+    "earlier": "fast exp",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3fff3fff",
+     "0x40004000"
+    ]
+   },
+   "fast_exp_then_fill_init": {
+    "earlier": "fast exp",
+    "init": true,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3fff3fff",
+     "0x40004000"
+    ]
+   },
+   "exp_then_fill": {
+    "earlier": "exp without approximation",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x402e402e",
+     "0x40004000"
+    ]
+   },
+   "mode_then_fill": {
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3f803f80",
+     "0x3f804000"
+    ]
+   },
+   "mode_then_fill_init": {
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "init": true,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3f803f80",
+     "0x40004000"
+    ]
+   }
+  },
+  "blackhole_simulator": {
+   "fast_exp_then_fill": {
+    "earlier": "fast exp",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3fff3fff",
+     "0x40004000"
+    ]
+   },
+   "fast_exp_then_fill_init": {
+    "earlier": "fast exp",
+    "init": true,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3fff3fff",
+     "0x40004000"
+    ]
+   },
+   "exp_then_fill": {
+    "earlier": "exp without approximation",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x402e402e",
+     "0x40004000"
+    ]
+   },
+   "mode_then_fill": {
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3f803f80",
+     "0x3f804000"
+    ]
+   },
+   "mode_then_fill_init": {
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "init": true,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3f803f80",
+     "0x40004000"
+    ]
+   }
+  },
+  "blackhole_card": {
+   "fast_exp_then_fill": {
+    "earlier": "fast exp",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3fff3fff",
+     "0x3f804000"
+    ]
+   },
+   "fast_exp_then_fill_init": {
+    "earlier": "fast exp",
+    "init": true,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3fff3fff",
+     "0x40004000"
+    ]
+   },
+   "exp_then_fill": {
+    "earlier": "exp without approximation",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x402e402e",
+     "0x40004000"
+    ]
+   },
+   "mode_then_fill": {
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "init": false,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3f803f80",
+     "0x3f804000"
+    ]
+   },
+   "mode_then_fill_init": {
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "init": true,
+    "launches": [
+     "0x40004000",
+     "0x40004000",
+     "0x40004000",
+     "0x3f803f80",
+     "0x40004000"
+    ]
+   }
+  }
+ },
+ "scalar_reductions": {
+  "wormhole_simulator": {
+   "sum_after_exp": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3fff3fff",
+     "17536+3266527557"
+    ]
+   },
+   "sum_after_exp_init": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3fff3fff",
+     "17536+3266527557"
+    ]
+   },
+   "sum_after_mode": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3f803f80",
+     "17537+1072953668"
+    ]
+   },
+   "sum_after_mode_init": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3f803f80",
+     "17536+3266527557"
+    ]
+   },
+   "mul_after_exp": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3fff3fff",
+     "17536+3266527557"
+    ]
+   },
+   "mul_after_exp_init": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3fff3fff",
+     "17536+3266527557"
+    ]
+   },
+   "mul_after_mode": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3f803f80",
+     "17537+1072953668"
+    ]
+   },
+   "mul_after_mode_init": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+3266527557",
+     "17536+3266527557",
+     "17536+3266527557",
+     "0x3f803f80",
+     "17536+3266527557"
+    ]
+   }
+  },
+  "blackhole_simulator": {
+   "sum_after_exp": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17536+1295574725"
+    ]
+   },
+   "sum_after_exp_init": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17536+1295574725"
+    ]
+   },
+   "sum_after_mode": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17537+10086084"
+    ]
+   },
+   "sum_after_mode_init": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17536+1295574725"
+    ]
+   },
+   "mul_after_exp": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17536+1295574725"
+    ]
+   },
+   "mul_after_exp_init": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17536+1295574725"
+    ]
+   },
+   "mul_after_mode": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17537+10086084"
+    ]
+   },
+   "mul_after_mode_init": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17536+1295574725"
+    ]
+   }
+  },
+  "blackhole_card": {
+   "sum_after_exp": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17537+10086084"
+    ]
+   },
+   "sum_after_exp_init": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17536+1295574725"
+    ]
+   },
+   "sum_after_mode": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17537+10086084"
+    ]
+   },
+   "sum_after_mode_init": {
+    "function": "sum_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17536+1295574725"
+    ]
+   },
+   "mul_after_exp": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17537+10086084"
+    ]
+   },
+   "mul_after_exp_init": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "fast exp",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3fff3fff",
+     "17536+1295574725"
+    ]
+   },
+   "mul_after_mode": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": false,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17537+10086084"
+    ]
+   },
+   "mul_after_mode_init": {
+    "function": "mul_reduce_scalar_tile",
+    "earlier": "a write of 2 to the Dst increment of address mode 7",
+    "fill_tile_init before": true,
+    "launches": [
+     "17536+1295574725",
+     "17536+1295574725",
+     "17536+1295574725",
+     "0x3f803f80",
+     "17536+1295574725"
+    ]
+   }
+  }
+ },
+ "reading": "0x4480 = 17536 is 1024.0, the right sum. 0x4481 = 17537 is 1032.0."
+}

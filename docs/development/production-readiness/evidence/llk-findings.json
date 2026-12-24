@@ -34,6 +34,27 @@
    "class": "api-rule",
    "finding": "missing-uninit, operand-configuration and stale-operand-configuration in a row of inits",
    "effect": "None. The kernel tests the bookkeeping of the compute API and never computes a tile."
+  },
+  {
+   "source": "sum_reduce_scalar.cpp, mul_reduce_scalar.cpp and norm_fidelity_mul_reduce.cpp in tests/tt_metal/tt_metal/test_kernels/compute",
+   "role": "math",
+   "class": "defect",
+   "finding": "address-mode: sum_reduce_scalar_tile and mul_reduce_scalar_tile fill a tile with the SFPU, but nothing in the kernel programs address mode 7",
+   "library": [
+    "tt_metal/hw/inc/api/compute/experimental/sum_reduce_scalar.h:93",
+    "tt_metal/hw/inc/api/compute/experimental/mul_reduce_scalar.h:89"
+   ],
+   "reported": {
+    "tt-contract-check": {
+     "wormhole": "10 of 10",
+     "blackhole": "48 of 48"
+    },
+    "not reported": "one Blackhole context that calls add_rsqrt_tile_init first, which is right"
+   },
+   "evidence": [
+    "address-mode-at-start.json"
+   ],
+   "effect": "The result depends on the previous program of the core. After fast exp, the sum of 1024 ones is 1032 on a Blackhole card. The tests run alone and pass. The only model kernel that uses these functions, rmsnorm.hpp, initializes an SFPU operation before."
   }
  ],
  "failed": {
