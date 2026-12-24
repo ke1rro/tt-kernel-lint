@@ -1,9 +1,11 @@
 #include "ttkl/contract/kernel_lowering.hpp"
 
+#include "../error_util.hpp"
 #include "device_dialect.hpp"
+#include "stopwatch.hpp"
 
-#include <atomic>
-#include <chrono>
+#include <array>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -14,7 +16,6 @@
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/Passes/PassBuilder.h"
-#include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Transforms/IPO/AlwaysInliner.h"
 #include "llvm/Transforms/IPO/GlobalDCE.h"
@@ -29,17 +30,6 @@
 
 namespace tt::lint::contract {
 namespace {
-
-using Clock = std::chrono::steady_clock;
-
-Clock::time_point FencedNow() {
-    std::atomic_thread_fence(std::memory_order_seq_cst);
-    const auto now{Clock::now()};
-    std::atomic_thread_fence(std::memory_order_seq_cst);
-    return now;
-}
-
-double Since(const Clock::time_point start) { return std::chrono::duration<double>(FencedNow() - start).count(); }
 
 class ModuleFactory final : public clang::tooling::FrontendActionFactory {
     llvm::LLVMContext& context_;
@@ -63,14 +53,15 @@ public:
     std::unique_ptr<clang::FrontendAction> create() override { return std::make_unique<Action>(context_, module_); }
 };
 
-void NarrowMemoryEffects(llvm::Module& module) {
+void DescribeDeviceCalls(llvm::Module& module) {
     const auto effects{llvm::MemoryEffects::inaccessibleMemOnly()};
     for (auto& function : module) {
         if (function.isDeclaration() &&
-            llvm::demangle(function.getName()).find("ttc::lowered::") != std::string::npos) {
+            llvm::demangle(function.getName()).find("ttkl::marker::") != std::string::npos) {
             function.setMemoryEffects(effects);
             function.addFnAttr(llvm::Attribute::WillReturn);
             function.setDoesNotThrow();
+            function.addFnAttr(llvm::Attribute::NoMerge);
         }
         for (auto& block : function) {
             for (auto& instruction : block) {
@@ -78,6 +69,7 @@ void NarrowMemoryEffects(llvm::Module& module) {
                 if (call == nullptr || !call->isInlineAsm()) {
                     continue;
                 }
+                call->addFnAttr(llvm::Attribute::NoMerge);
                 const auto& code{*llvm::cast<llvm::InlineAsm>(call->getCalledOperand())};
                 const bool touches_memory{
                     code.getConstraintString().find("{memory}") != std::string::npos ||
@@ -148,7 +140,7 @@ void PromotePrivateScalars(llvm::Module& module, llvm::Function& entry) {
 }
 
 void InlineEverything(llvm::Module& module) {
-    NarrowMemoryEffects(module);
+    DescribeDeviceCalls(module);
     for (auto& function : module) {
         if (function.isDeclaration()) {
             continue;
@@ -200,10 +192,7 @@ void InlineEverything(llvm::Module& module) {
 
 }  // namespace
 
-llvm::Expected<LoweredThread> LowerThread(
-    const Context& context,
-    const std::vector<std::string>& include_directories,
-    const std::vector<std::pair<std::string, std::string>>& replacements) {
+llvm::Expected<LoweredThread> LowerThread(const Context& context, const std::span<const FileOverlay> headers) {
     auto compiler{FindSfpiCompiler(context.command())};
     if (!compiler) {
         return compiler.takeError();
@@ -220,15 +209,9 @@ llvm::Expected<LoweredThread> LowerThread(
 
     auto command{translated->command};
     std::erase(command.arguments, "-fsyntax-only");
-    std::vector<std::string> extra;
-    extra.reserve(include_directories.size() + 9);
-    for (const auto& directory : include_directories) {
-        extra.push_back("-I" + directory);
-    }
-    extra.insert(
-        extra.end(),
-        {"-O1", "-Xclang", "-disable-llvm-passes", "-gline-tables-only", "-gcolumn-info", "-emit-llvm", "-c", "-w"});
-    command.arguments.insert(command.arguments.begin() + 1, extra.begin(), extra.end());
+    constexpr auto kLoweringOptions{std::to_array<std::string_view>(
+        {"-O1", "-Xclang", "-disable-llvm-passes", "-gline-tables-only", "-gcolumn-info", "-emit-llvm", "-c", "-w"})};
+    command.arguments.insert(command.arguments.begin() + 1, kLoweringOptions.begin(), kLoweringOptions.end());
     command.arguments.insert(command.arguments.end(), kDeviceDialectOptions.begin(), kDeviceDialectOptions.end());
 
     std::vector<FileOverlay> overlays{toolchain->overlays().begin(), toolchain->overlays().end()};
@@ -238,28 +221,23 @@ llvm::Expected<LoweredThread> LowerThread(
             contents.replace(position, kDialectGuard.size(), "#if defined(__clang__)");
         }
     }
-    for (const auto& [original, replacement] : replacements) {
-        auto contents{llvm::MemoryBuffer::getFile(replacement)};
-        if (!contents) {
-            return llvm::createStringError(contents.getError(), "cannot read '%s'", replacement.c_str());
-        }
-        overlays.push_back({original, (*contents)->getBuffer().str()});
-    }
+    overlays.insert(overlays.end(), headers.begin(), headers.end());
 
     LoweredThread result;
     result.context = std::make_unique<llvm::LLVMContext>();
     ModuleFactory factory{*result.context, result.module};
-    const auto parse_start{FencedNow()};
+    const Stopwatch parsing;
     if (auto error{RunClangTool(command, overlays, factory)}) {
         return std::move(error);
     }
-    if (!result.module) {
-        return llvm::createStringError("Clang produced no module for '%s'", command.source_file.c_str());
+    const auto* const entry{result.module ? result.module->getFunction("_start") : nullptr};
+    if (entry == nullptr || entry->isDeclaration()) {
+        return MakeError("'{0}' does not define _start", command.source_file);
     }
-    result.parse_seconds = Since(parse_start);
-    const auto optimize_start{FencedNow()};
+    result.parse_seconds = parsing.Seconds();
+    const Stopwatch optimizing;
     InlineEverything(*result.module);
-    result.optimize_seconds = Since(optimize_start);
+    result.optimize_seconds = optimizing.Seconds();
     return result;
 }
 

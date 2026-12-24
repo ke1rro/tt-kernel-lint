@@ -103,13 +103,36 @@ target_compile_options(
   tt-init-check
   PRIVATE $<$<AND:$<CONFIG:Debug>,$<CXX_COMPILER_ID:Clang>>:-fstandalone-debug>)
 
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+include(EmbedFiles)
+ttkl_embed_files(
+  "${CMAKE_CURRENT_BINARY_DIR}/embedded_files.cpp"
+  tt::lint::contract
+  contract/embedded_files.hpp
+  kContractsYaml
+  "${CMAKE_CURRENT_SOURCE_DIR}/specs/contracts/llk_contracts.yaml"
+  kSanitizerApiHeader
+  "${CMAKE_CURRENT_SOURCE_DIR}/tt_kernel_lint/device/sanitizer_api.h"
+  kLlkAssertHeader
+  "${CMAKE_CURRENT_SOURCE_DIR}/tt_kernel_lint/device/llk_assert.h")
+
 add_library(
   tt_kernel_lint_contract STATIC
+  "${CMAKE_CURRENT_BINARY_DIR}/embedded_files.cpp"
+  tt_kernel_lint/src/ttkl/contract/checker.cpp
+  tt_kernel_lint/src/ttkl/contract/contract_library.cpp
+  tt_kernel_lint/src/ttkl/contract/hardware_effect.cpp
   tt_kernel_lint/src/ttkl/contract/hook.cpp
+  tt_kernel_lint/src/ttkl/contract/hook_attachment.cpp
   tt_kernel_lint/src/ttkl/contract/kernel_lowering.cpp
   tt_kernel_lint/src/ttkl/contract/property_state.cpp
+  tt_kernel_lint/src/ttkl/contract/register_map.cpp
+  tt_kernel_lint/src/ttkl/contract/register_scope.cpp
+  tt_kernel_lint/src/ttkl/contract/report.cpp
+  tt_kernel_lint/src/ttkl/contract/report_builder.cpp
   tt_kernel_lint/src/ttkl/contract/solver.cpp
-  tt_kernel_lint/src/ttkl/contract/state_access.cpp)
+  tt_kernel_lint/src/ttkl/contract/state_access.cpp
+  tt_kernel_lint/src/ttkl/contract/unreported_write.cpp)
 target_include_directories(tt_kernel_lint_contract
                            PRIVATE tt_kernel_lint/src/ttkl)
 target_link_libraries(tt_kernel_lint_contract PUBLIC tt_kernel_lint_frontend

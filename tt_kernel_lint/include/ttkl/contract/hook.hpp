@@ -1,9 +1,11 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "llvm/IR/InstrTypes.h"
@@ -16,85 +18,100 @@ enum class HookKind : std::uint8_t {
     kInit,
     kExecute,
     kUninit,
+    /** The enclosing function reports that it has no contract. */
     kUnsupported,
     kThreadInit,
     kSilentPush,
     kSilentPop,
     kWindowOpen,
     kWindowUse,
+    kWindowCover,
     kWindowClose,
     kWindowDrop,
+    /** The enclosing function addresses a buffer without saying which tiles. */
+    kWindowUnstated,
+    /** Entry of a function that relies on shared registers. */
+    kOperationEnter,
+    /** Exit of a function that loads shared registers. */
+    kOperationLeave,
     kAssertion,
-    kExit,
+    /** A write to persistent state that no enclosing function reports. */
+    kWrite,
     /** A call that may run any hook. It leaves nothing known, windows included. */
     kOpaque,
-    kWindowCover,
-    kRegistersUse,
-    kRegistersLoad,
-    kRegistersForget,
-    kContractPush,
-    kContractPop
+    kExit,
 };
 
-/** Groups of slots. Windows belong to the thread, the other groups to one execution unit. */
+/** Groups of slots. Windows and registers belong to the thread, the other groups to one execution unit. */
 enum class Bank : std::uint8_t { kControl, kOperand, kSnapshot, kRecord, kWindow, kRegister };
 
-/** Slots of a window have this unit. Their field is the window id times kWindowInstances plus the instance. */
-inline constexpr std::uint8_t kWindowUnit{4};
 inline constexpr std::uint8_t kExecutionUnits{4};
-inline constexpr std::uint16_t kWindowInstances{64};
+/** Unit of the slots that belong to the thread. */
+inline constexpr std::uint8_t kThreadUnit{kExecutionUnits};
+
+/** Fields of the control slots of an execution unit. */
+inline constexpr std::uint32_t kSeatField{0};
+inline constexpr std::uint32_t kStatusField{1};
+inline constexpr std::uint32_t kTeardownField{2};
+
+/** Resources of which a thread may use a number of items until it gives them back. */
+enum class Window : std::uint8_t {
+    /** Tiles of the acquired section of the destination register. */
+    kDestSection,
+    /** Tiles of a circular buffer that the thread waited for. */
+    kReadableTiles,
+    /** Tiles of a circular buffer that the thread reserved. */
+    kWritableTiles,
+};
+inline constexpr std::uint32_t kWindowKinds{3};
+/** Circular buffers of a core. Window slots number their field `kind * kWindowInstances + instance`. */
+inline constexpr std::uint32_t kWindowInstances{64};
 
 /** Whether the hook is an operation on a window, with the instance as its first number. */
-[[nodiscard]] constexpr bool IsWindow(const HookKind kind) {
-    return kind == HookKind::kWindowOpen || kind == HookKind::kWindowUse || kind == HookKind::kWindowClose ||
-           kind == HookKind::kWindowDrop || kind == HookKind::kWindowCover;
+[[nodiscard]] constexpr bool IsWindow(const HookKind kind) noexcept {
+    return kind >= HookKind::kWindowOpen && kind <= HookKind::kWindowDrop;
 }
+
+/** Whether the hook states what its enclosing function does to the configuration of an execution unit. */
+[[nodiscard]] constexpr bool IsConfigurationReport(const HookKind kind) noexcept { return kind <= HookKind::kUninit; }
 
 /**
- * Shared registers of the MATH thread at the resolution of the static side: one bit per programmable SFPU constant,
- * starting with LReg[12], then one bit per replay slot. The cells of kSharedRegisters are groups of these bits.
+ * Registers of the MATH thread that one operation loads and later calls of it rely on. The low bits stand for the
+ * destinations of SFPCONFIG: 0 to 8 configure SFPLOADMACRO and 11 to 14 are the programmable constants. The bits from
+ * kFirstReplayRegister stand for the slots of the replay buffer.
  */
 using RegisterSet = std::uint64_t;
-inline constexpr std::uint32_t kReplayCells{4};
-inline constexpr std::uint32_t kReplayCellSlots{8};
-inline constexpr std::uint32_t kReplaySlots{kReplayCells * kReplayCellSlots};
-inline constexpr std::uint32_t kSharedConstants{3};
-inline constexpr std::uint32_t kRegisterBits{kSharedConstants + kReplaySlots};
+inline constexpr std::uint32_t kFirstProgrammableConstant{11};
+inline constexpr std::uint32_t kFirstReplayRegister{16};
+inline constexpr std::uint32_t kReplaySlots{32};
+inline constexpr std::uint32_t kSharedRegisters{kFirstReplayRegister + kReplaySlots};
+inline constexpr RegisterSet kSharedSfpuRegisters{0x79ff};
+inline constexpr RegisterSet kSharedReplaySlots{((RegisterSet{1} << kReplaySlots) - 1) << kFirstReplayRegister};
+inline constexpr RegisterSet kAllSharedRegisters{kSharedSfpuRegisters | kSharedReplaySlots};
 
-/** Returns the registers of the cells in `cells`, which is a mask over kSharedRegisters. */
-[[nodiscard]] RegisterSet RegistersOf(std::uint32_t cells);
-/** Returns the cell that contains `bit`. */
-[[nodiscard]] constexpr std::uint32_t CellOf(const std::uint32_t bit) {
-    return bit < kSharedConstants ? bit : kSharedConstants + (bit - kSharedConstants) / kReplayCellSlots;
-}
-/** Returns the mask of the cells that contain a register of `registers`. */
-[[nodiscard]] std::uint32_t CellsOf(RegisterSet registers);
-
-/** First field of the control slots that stand for an unknown instance of a window. */
-inline constexpr std::uint16_t kSomeInstance{1};
-
-/** One state variable. Control slots use field 0 for the seat, 1 for the status and 2 for the pending teardown. */
+/** One state variable. */
 struct Slot {
     std::uint8_t unit{0};
     Bank bank{Bank::kControl};
-    std::uint16_t field{0};
+    std::uint32_t field{0};
     friend auto operator<=>(const Slot&, const Slot&) = default;
 };
 
-/** Interns the names of operations and fields. */
+/** Interns the names of operations, fields and owners. */
 class Names {
-    std::unordered_map<std::string, std::uint16_t> ids_;
+    std::unordered_map<std::string, std::uint32_t> ids_;
     std::vector<std::string> names_;
 
 public:
-    std::uint16_t Intern(const std::string& name);
-    [[nodiscard]] const std::string& Get(std::uint16_t id) const { return names_[id]; }
-    [[nodiscard]] std::size_t size() const { return names_.size(); }
+    /** Returns the same number for equal names. Different names never share a number. */
+    std::uint32_t Intern(const std::string& name);
+    [[nodiscard]] const std::string& Get(const std::uint32_t id) const { return names_[id]; }
 };
 
+/** The operand fields that describe the configuration of one execution unit. */
 struct UnitFields {
     std::uint8_t unit{0};
-    std::vector<std::uint16_t> operands;
+    std::vector<std::uint32_t> operands;
 };
 
 struct HookArgument {
@@ -102,22 +119,54 @@ struct HookArgument {
     const llvm::Value* value{nullptr};
 };
 
-/** One hook call decoded from the mangled name of its marker. */
+/** State that a write outside every report may change. */
+struct Clobber {
+    std::vector<Slot> operands;
+    /** Operations whose initialization programs a bit that the write changes, as pairs of unit and operation. */
+    std::vector<std::pair<std::uint8_t, std::uint32_t>> operations;
+    RegisterSet registers{0};
+    /** The write may initialize an operation that no hook seated. */
+    bool may_seat{false};
+    /** The write could not be decoded, or no contract describes all bits that it changes. */
+    bool is_uncovered{false};
+    /** The write could not be decoded, so it may change everything that instructions can change. */
+    bool is_unresolved{false};
+
+    [[nodiscard]] bool HasEffect() const {
+        return !operands.empty() || !operations.empty() || registers != 0 || may_seat || is_uncovered || is_unresolved;
+    }
+
+    void Merge(const Clobber& other) {
+        operands.insert(operands.end(), other.operands.begin(), other.operands.end());
+        operations.insert(operations.end(), other.operations.begin(), other.operations.end());
+        registers |= other.registers;
+        may_seat |= other.may_seat;
+        is_uncovered |= other.is_uncovered;
+        is_unresolved |= other.is_unresolved;
+    }
+};
+
+/** One hook call decoded from the mangled name of its marker, or an effect that the analyzer adds. */
 struct Hook {
     HookKind kind{HookKind::kConfigure};
     const llvm::Instruction* site{nullptr};
-    std::uint16_t operation{0};
+    /** Interned operation of the lifecycle hooks. */
+    std::uint32_t operation{0};
     bool needs_teardown{false};
-    std::uint16_t window{0};
+    Window window{Window::kDestSection};
     std::vector<UnitFields> units;
-    std::vector<std::uint16_t> records;
+    std::vector<std::uint32_t> records;
     std::vector<HookArgument> arguments;
-    /** Window instance and item count or index, the asserted condition, or the owner of the registers. */
+    /** Window instance and item count or index, or the asserted condition. */
     std::vector<const llvm::Value*> numbers;
-    /** Registers that the enclosing function uses or loads whenever it runs. */
+    /** Interned owner of the registers that an operation scope uses or loads. */
+    std::uint32_t owner{0};
+    /** Registers that the scope uses or loads whenever it runs. */
     RegisterSet registers{0};
     /** Registers that it may use or load. A violation of such a use is never certain. */
     RegisterSet maybe_registers{0};
+    /** Set for kWrite. */
+    Clobber clobber;
 };
 
 /** Returns the hook that `call` marks, or nullopt when it calls something else. */

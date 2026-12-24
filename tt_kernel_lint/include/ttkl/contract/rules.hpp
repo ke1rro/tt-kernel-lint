@@ -128,12 +128,6 @@ constexpr void Uninit(Machine& machine, const Operation& operation, const Argume
     machine.Reset(operation.Teardown());
 }
 
-/** Effect of an implementation without a contract: every slot of the unit becomes unknown. It is never the identity. */
-template <class Machine, class Unit>
-constexpr void Havoc(Machine& machine, const Unit& unit) {
-    unit.ForEachSlot([&](const auto slot) { machine.Forget(slot); });
-}
-
 /** Obligations at the end of a kernel. */
 template <class Machine, class Unit>
 constexpr void Exit(Machine& machine, const Unit& unit) {
@@ -178,18 +172,6 @@ constexpr void Drop(Machine& machine, const Slot slot) {
     const auto held{machine.Load(slot)};
     machine.Require(Clause::kBalance, slot, machine.Less(machine.Constant(0), held), machine.Constant(1));
     machine.Reset(slot);
-}
-
-/** Loads the register behind `slot` on behalf of `owner`. Whoever loaded it before loses it. */
-template <class Machine, class Slot, class Value>
-constexpr void Claim(Machine& machine, const Slot slot, const Value owner) {
-    machine.Assign(slot, owner);
-}
-
-/** Reads the register behind `slot`, which must still hold what `owner` loaded. */
-template <class Machine, class Slot, class Value>
-constexpr void RequireOwner(Machine& machine, const Slot slot, const Value owner) {
-    machine.Require(Clause::kOwner, slot, machine.Equal(machine.Load(slot), owner), owner);
 }
 
 /** Requires at the end of a kernel that the window was given back. */

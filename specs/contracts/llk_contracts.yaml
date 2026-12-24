@@ -1,0 +1,504 @@
+# Contracts that tt-contract-check attaches to LLK functions. The format is described in
+# docs/development/production-readiness/CONTRACT_DEVELOPER_GUIDE.md.
+#
+# The hooks of a statement run at the start of the named function and may use its parameters.
+statements:
+  - header: llk_math_common.h
+    function: _llk_math_wait_for_dest_available_
+    hooks:
+      - >-
+        window_open<DestSection>(0, get_dest_max_tiles<Dst, DST_ACCUM_MODE, DstTileShape::Tile32x32>())
+  - header: llk_math_common.h
+    function: _llk_math_dest_section_done_
+    hooks:
+      - >-
+        window_drop<DestSection>(0)
+  - header: llk_pack_common.h
+    function: _llk_packer_wait_for_math_done_
+    hooks:
+      - >-
+        window_open<DestSection>(0, get_dest_max_tiles<DST_SYNC_MODE, DST_ACCUM_MODE, DstTileShape::Tile32x32>())
+  - header: llk_pack_common.h
+    function: _llk_pack_dest_section_done_
+    hooks:
+      - >-
+        window_drop<DestSection>(0)
+  - header: llk_math_binary_api.h
+    function: llk_math_eltwise_binary
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index)
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_eltwise_unary_datacopy
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index)
+  - header: llk_math_reduce_api.h
+    function: llk_math_reduce
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index)
+  - header: llk_math_matmul_api.h
+    function: llk_math_matmul
+    hooks:
+      - >-
+        window_cover<DestSection>(0, dst_index + ct_dim * rt_dim)
+  - header: llk_math_eltwise_sfpu_common.h
+    function: _llk_math_eltwise_sfpu_start_
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index)
+  - header: llk_math_eltwise_binary_sfpu_params.h
+    function: _llk_math_eltwise_binary_sfpu_params_
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index_in0)
+      - >-
+        window_use<DestSection>(0, dst_index_in1)
+      - >-
+        window_use<DestSection>(0, dst_index_out)
+  - header: llk_math_eltwise_ternary_sfpu_params.h
+    function: _llk_math_eltwise_ternary_sfpu_params_
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index_in0)
+      - >-
+        window_use<DestSection>(0, dst_index_in1)
+      - >-
+        window_use<DestSection>(0, dst_index_in2)
+      - >-
+        window_use<DestSection>(0, dst_index_out)
+  - header: llk_pack_tile_api.h
+    function: llk_pack
+    hooks:
+      - >-
+        window_use<DestSection>(0, tile_index)
+      - >-
+        window_use<WritableTiles>(output, output_tile_index)
+  - header: llk_pack_tile_api.h
+    function: llk_matmul_pack
+    hooks:
+      - >-
+        window_cover<DestSection>(0, start_tile_index + ntiles)
+      - >-
+        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : ntiles)
+  - header: llk_pack_rows_api.h
+    function: llk_pack_rows
+    hooks:
+      - >-
+        window_use<DestSection>(0, dst_index)
+      - >-
+        window_use<WritableTiles>(output, output_index)
+  - header: llk_pack_untilize_api.h
+    function: llk_pack_untilize
+    hooks:
+      - >-
+        window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
+      - >-
+        window_use<WritableTiles>(output, 0)
+  - header: llk_io_unpack.h
+    function: llk_wait_tiles
+    hooks:
+      - >-
+        window_open<ReadableTiles>(operand, num_tiles)
+  - header: llk_io_unpack.h
+    function: llk_pop_tiles
+    hooks:
+      - >-
+        window_close<ReadableTiles>(operand, num_tiles)
+  - header: llk_io_pack.h
+    function: llk_wait_for_free_tiles
+    hooks:
+      - >-
+        window_open<WritableTiles>(operand, num_tiles)
+  - header: llk_io_pack.h
+    function: llk_push_tiles
+    hooks:
+      - >-
+        window_close<WritableTiles>(operand, num_tiles)
+  - header: llk_unpack_A_api.h
+    function: llk_unpack_A
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, tile_index)
+  - header: llk_unpack_A_api.h
+    function: llk_unpack_A_block
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operand, start_tile_index + ntiles)
+  - header: llk_unpack_AB_api.h
+    function: llk_unpack_AB
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operandA, tile_index_a)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_AB_reduce_api.h
+    function: llk_unpack_AB_reduce
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operandA, tile_index_a)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_AB_matmul_api.h
+    function: llk_unpack_AB_matmul
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operandA, tile_index_a + (rt_dim - 1) * kt_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b + ct_dim - 1)
+  - header: llk_unpack_reduce_api.h
+    function: llk_unpack_reduce
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, tile_index)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilize
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, 0)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operandA, 0)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_untilize_api.h
+    function: llk_unpack_untilize_pass
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, 0)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_fast_tilize_block
+    architectures: [wormhole]
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, 0)
+  - header: llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_block
+    architectures: [wormhole]
+    hooks:
+      - >-
+        window_use<DestSection>(0, tile_index)
+      - >-
+        window_cover<WritableTiles>(output, output_tile_index + unit_dim * num_units)
+
+# Functions that load shared registers (programmable SFPU constants, replay slots) and rely on them later. Functions of
+# the compute API that come as a pair NAME and NAME_init need no entry.
+operations:
+  - name: matmul
+    header: llk_math_matmul.h
+    functions: [_llk_math_matmul_init_, _llk_math_matmul_]
+  - name: reduce
+    header: llk_math_reduce.h
+    functions: [_llk_math_reduce_init_, _llk_math_reduce_]
+  - name: transpose_dest
+    header: llk_math_transpose_dest.h
+    functions: [_llk_math_transpose_dest_init_, _llk_math_transpose_dest_]
+  - name: ema
+    functions: [ema_init, ema_tile]
+  - name: dropout
+    functions: [dropout_kernel_init, dropout_tile]
+  - name: topk
+    functions: [topk_tile_init, topk_local_sort, topk_merge, topk_rebuild]
+  - name: welford
+    functions: [welford_*]
+  - name: two_pass_stats
+    functions: [two_pass_stats_*]
+  - name: sfpu_sum_int
+    functions: [sfpu_sum_int_*, sfpu_add_int]
+  - name: sfpu_bcast_col
+    functions: [sfpu_bcast_col_init, sfpu_*_bcast_col, sfpu_*_bcast_col_init, sfpu_*_bcast_col_two_tiles]
+  - name: sfpu_bcast_row
+    functions: [sfpu_bcast_row_init, sfpu_*_bcast_row, sfpu_*_bcast_row_init]
+  - name: quant_tile
+    functions: [quant_tile, quant_tile_init, quant_uint8_tile_init]
+  - name: requant_tile
+    functions: [requant_tile, requant_tile_init, requant_uint8_tile_init]
+  - name: requant_int8_in_tile
+    functions: [requant_int8_in_tile, requant_int8_in_tile_init, requant_int8_in_uint8_out_tile_init]
+  - name: rope_sfpu
+    functions: [rope_sfpu_init, rope_sfpu_inplace, rope_sfpu_inplace_rows]
+  - name: rope_sfpu_fused
+    functions: [rope_sfpu_fused_init, rope_sfpu_inplace_fused, rope_sfpu_inplace_fused_rows]
+  - name: hadamard_h128
+    functions: [hadamard_h128_init, hadamard_h128_init_short, hadamard_h128_tile]
+
+# Registers behind each operand field, by the names of cfg_defines.h. A write to one of these bits that no contract
+# reports makes the field unknown. `word` and `mask` select bits of a register that the header describes as a whole. A
+# field without an entry may be changed by every write to the registers that the functions stating it program.
+fields:
+  - field: Unpack::InputFormatA
+    registers:
+      - {name: THCON_SEC0_REG0_TileDescriptor, word: 0, mask: 0xf}
+      - {name: ALU_FORMAT_SPEC_REG0_SrcAUnsigned}
+  - field: Unpack::OutputFormatA
+    registers:
+      - {name: THCON_SEC0_REG2_Out_data_format}
+      - {name: UNP0_ADDR_CTRL_ZW_REG_1_Zstride}
+      - {name: UNP0_ADDR_CTRL_XY_REG_1_Ystride}
+  - field: Unpack::FaceHeightA
+    registers:
+      - {name: THCON_SEC0_REG5_Tile_x_dim_cntx0}
+      - {name: THCON_SEC0_REG5_Tile_x_dim_cntx1}
+  - field: Unpack::NumFacesA
+    registers:
+      - {name: THCON_SEC0_REG0_TileDescriptor, word: 1, mask: 0xffff0000}
+  - field: Unpack::InputFormatB
+    registers:
+      - {name: THCON_SEC1_REG0_TileDescriptor, word: 0, mask: 0xf}
+      - {name: ALU_FORMAT_SPEC_REG0_SrcBUnsigned}
+  - field: Unpack::OutputFormatB
+    registers:
+      - {name: THCON_SEC1_REG2_Out_data_format}
+      - {name: UNP1_ADDR_CTRL_ZW_REG_1_Zstride}
+  - field: Unpack::FaceHeightB
+    registers:
+      - {name: THCON_SEC1_REG0_TileDescriptor, word: 0, mask: 0xffff0000}
+  - field: Unpack::NumFacesB
+    registers:
+      - {name: THCON_SEC1_REG0_TileDescriptor, word: 1, mask: 0xffff0000}
+  - field: Unpack::DestWidth32
+    registers: []
+  - field: Fpu::Format
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG0_SrcA}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+      - {name: ALU_ACC_CTRL_INT8_math_enabled}
+  - field: Pack::InputFormat
+    registers:
+      - {name: THCON_SEC0_REG1_In_data_format}
+      - {name: THCON_SEC0_REG8_In_data_format}
+      - {name: THCON_SEC1_REG1_In_data_format}
+      - {name: THCON_SEC1_REG8_In_data_format}
+      - {name: PCK_DEST_RD_CTRL_Read_32b_data}
+      - {name: PCK_DEST_RD_CTRL_Read_unsigned}
+      - {name: PCK_DEST_RD_CTRL_Read_int8}
+      - {name: PCK_DEST_RD_CTRL_Round_10b_mant}
+      - {name: ALU_FORMAT_SPEC_REG2_Dstacc}
+      - {name: ALU_FORMAT_SPEC_REG_Dstacc_val}
+      - {name: ALU_FORMAT_SPEC_REG_Dstacc_override}
+      - {name: PCK0_ADDR_CTRL_XY_REG_0_Xstride}
+      - {name: PCK0_ADDR_CTRL_XY_REG_0_Ystride}
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Wstride}
+  - field: Pack::OutputFormat
+    registers:
+      - {name: THCON_SEC0_REG1_Out_data_format}
+      - {name: THCON_SEC0_REG1_Exp_section_size}
+      - {name: THCON_SEC0_REG1_Exp_threshold_en}
+      - {name: THCON_SEC0_REG1_Exp_threshold}
+      - {name: THCON_SEC0_REG8_Out_data_format}
+      - {name: THCON_SEC0_REG8_Exp_section_size}
+      - {name: THCON_SEC0_REG8_Exp_threshold_en}
+      - {name: THCON_SEC0_REG8_Exp_threshold}
+      - {name: THCON_SEC1_REG1_Out_data_format}
+      - {name: THCON_SEC1_REG1_Exp_section_size}
+      - {name: THCON_SEC1_REG1_Exp_threshold_en}
+      - {name: THCON_SEC1_REG1_Exp_threshold}
+      - {name: THCON_SEC1_REG8_Out_data_format}
+      - {name: THCON_SEC1_REG8_Exp_section_size}
+      - {name: THCON_SEC1_REG8_Exp_threshold_en}
+      - {name: THCON_SEC1_REG8_Exp_threshold}
+      - {name: PCK_DEST_RD_CTRL_Read_unsigned}
+  - field: Pack::OutputFormat
+    architectures: [wormhole]
+    registers:
+      - {name: THCON_SEC0_REG8_L1_Dest_addr}
+      - {name: THCON_SEC1_REG1_L1_Dest_addr}
+      - {name: THCON_SEC1_REG8_L1_Dest_addr}
+  - field: Pack::OutputFormat
+    architectures: [blackhole]
+    registers:
+      - {name: THCON_SEC0_REG1_Pac_LF8_4b_exp}
+  - field: Pack::FaceHeight
+    architectures: [wormhole]
+    registers:
+      - {name: THCON_SEC0_REG8_L1_Dest_addr}
+      - {name: THCON_SEC1_REG1_L1_Dest_addr}
+      - {name: THCON_SEC1_REG8_L1_Dest_addr}
+  - field: Pack::FaceHeight
+    architectures: [blackhole]
+    registers: []
+  - field: Pack::TileWidth
+    architectures: [wormhole]
+    registers: []
+  - field: Pack::TileWidth
+    architectures: [blackhole]
+    registers:
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
+  - field: Pack::NumFaces
+    registers:
+      - {name: THCON_SEC0_REG1_Exp_section_size}
+      - {name: THCON_SEC0_REG8_Exp_section_size}
+      - {name: THCON_SEC1_REG1_Exp_section_size}
+      - {name: THCON_SEC1_REG8_Exp_section_size}
+  - field: Pack::PartialFace
+    registers:
+      - {name: THCON_SEC0_REG1_Exp_section_size}
+      - {name: THCON_SEC0_REG8_Exp_section_size}
+      - {name: THCON_SEC1_REG1_Exp_section_size}
+      - {name: THCON_SEC1_REG8_Exp_section_size}
+  - field: Pack::DestWidth32
+    registers:
+      - {name: PCK_DEST_RD_CTRL_Read_32b_data}
+      - {name: PCK_DEST_RD_CTRL_Read_unsigned}
+      - {name: PCK_DEST_RD_CTRL_Read_int8}
+      - {name: PCK_DEST_RD_CTRL_Round_10b_mant}
+      - {name: THCON_SEC0_REG1_Exp_threshold_en}
+      - {name: THCON_SEC0_REG1_Exp_threshold}
+      - {name: THCON_SEC0_REG8_Exp_threshold_en}
+      - {name: THCON_SEC0_REG8_Exp_threshold}
+      - {name: THCON_SEC1_REG1_Exp_threshold_en}
+      - {name: THCON_SEC1_REG1_Exp_threshold}
+      - {name: THCON_SEC1_REG8_Exp_threshold_en}
+      - {name: THCON_SEC1_REG8_Exp_threshold}
+  - field: Pack::NarrowTile
+    registers: []
+
+# Registers that no contract has to describe, because no operation relies on a value that another one left there.
+independent:
+  - reason: Every use sets the offset into the destination register before it reads it.
+    registers:
+      - {name: DEST_TARGET_REG_CFG_MATH_Offset, mask: 0xffffffff}
+      - {name: DEST_TARGET_REG_CFG_PACK_SEC0_Offset, mask: 0xffffffff}
+      - {name: DEST_TARGET_REG_CFG_PACK_SEC1_Offset, mask: 0xffffffff}
+      - {name: DEST_TARGET_REG_CFG_PACK_SEC2_Offset, mask: 0xffffffff}
+      - {name: DEST_TARGET_REG_CFG_PACK_SEC3_Offset, mask: 0xffffffff}
+  - reason: SFPU calls select the upper address modes at their start and the lower ones at their end.
+    architectures: [wormhole]
+    registers:
+      - {name: ADDR_MOD_SET_Base, mask: 0xffffffff}
+  - reason: Each FPU operation sets the flag that it needs. See the comment on the flag in cmath_common.h.
+    registers:
+      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
+  - reason: The kernel chooses these modes. No operation requires one of them.
+    registers:
+      - {name: STACC_RELU_ApplyRelu}
+      - {name: STACC_RELU_ReluThreshold}
+      - {name: THCON_SEC0_REG1_Pack_L1_Acc}
+      - {name: THCON_SEC0_REG1_Disable_pack_zero_flags}
+      - {name: THCON_SEC0_REG8_Pack_L1_Acc}
+      - {name: THCON_SEC0_REG8_Disable_pack_zero_flags}
+      - {name: THCON_SEC1_REG1_Pack_L1_Acc}
+      - {name: THCON_SEC1_REG1_Disable_pack_zero_flags}
+      - {name: THCON_SEC1_REG8_Pack_L1_Acc}
+      - {name: THCON_SEC1_REG8_Disable_pack_zero_flags}
+
+# Corrections of published headers, as exact text. A header that no longer contains the text is an error.
+repairs:
+  - header: llk_unpack_common_api.h
+    reason: The library programs the face geometry for FACE_ROW_MAJOR, but the published hook discards it.
+    count: 1
+    published: |-
+      _dst_format[srca_operand_id]),
+              StateDiscard<std::uint32_t>(tile_size),
+              StateDiscard<std::uint32_t>(face_r_dim),
+              StateDiscard<std::uint32_t>(num_faces)));
+    repaired: |-
+      _dst_format[srca_operand_id]),
+              StateDiscard<std::uint32_t>(tile_size),
+              StateDiscard<std::uint32_t>(face_r_dim),
+              StateDiscard<std::uint32_t>(num_faces)));
+          if constexpr (dim_stride_target == p_dim_stride_target::FACE_ROW_MAJOR) {
+              SAN_HOOK(reconfigure(
+                  StateVal<Operand<Exu::Unpack>::FaceHeightA>(face_r_dim),
+                  StateVal<Operand<Exu::Unpack>::NumFacesA>(num_faces)));
+          }
+  - header: llk_unpack_common_api.h
+    reason: The library programs the face geometry for FACE_ROW_MAJOR, but the published hook discards it.
+    count: 1
+    published: |-
+      _dst_format[srcb_operand_id]),
+              StateDiscard<std::uint32_t>(tile_size),
+              StateDiscard<std::uint32_t>(face_r_dim),
+              StateDiscard<std::uint32_t>(num_faces)));
+    repaired: |-
+      _dst_format[srcb_operand_id]),
+              StateDiscard<std::uint32_t>(tile_size),
+              StateDiscard<std::uint32_t>(face_r_dim),
+              StateDiscard<std::uint32_t>(num_faces)));
+          if constexpr (dim_stride_target == p_dim_stride_target::FACE_ROW_MAJOR) {
+              SAN_HOOK(reconfigure(
+                  StateVal<Operand<Exu::Unpack>::FaceHeightB>(face_r_dim),
+                  StateVal<Operand<Exu::Unpack>::NumFacesB>(num_faces)));
+          }
+  - header: llk_unpack_A_api.h
+    reason: A broadcast without accumulation reads its operand through unpacker B, but the published hook names A.
+    published: |-
+      StateVal<Operand<Exu::Unpack>::InputFormatA>
+    repaired: |-
+      StateVal<std::conditional_t<_llk_unpack_A_asserts_check_unpacker_B_<BType, acc_to_dest, binary_reuse_dest, unpack_to_dest>(), Operand<Exu::Unpack>::InputFormatB, Operand<Exu::Unpack>::InputFormatA>>
+  - header: llk_unpack_A_api.h
+    reason: A broadcast without accumulation reads its operand through unpacker B, but the published hook names A.
+    published: |-
+      StateVal<Operand<Exu::Unpack>::OutputFormatA>
+    repaired: |-
+      StateVal<std::conditional_t<_llk_unpack_A_asserts_check_unpacker_B_<BType, acc_to_dest, binary_reuse_dest, unpack_to_dest>(), Operand<Exu::Unpack>::OutputFormatB, Operand<Exu::Unpack>::OutputFormatA>>
+  - header: llk_unpack_A_api.h
+    reason: A broadcast without accumulation reads its operand through unpacker B, but the published hook names A.
+    published: |-
+      StateVal<Operand<Exu::Unpack>::FaceHeightA>
+    repaired: |-
+      StateVal<std::conditional_t<_llk_unpack_A_asserts_check_unpacker_B_<BType, acc_to_dest, binary_reuse_dest, unpack_to_dest>(), Operand<Exu::Unpack>::FaceHeightB, Operand<Exu::Unpack>::FaceHeightA>>
+  - header: llk_unpack_A_api.h
+    reason: A broadcast without accumulation reads its operand through unpacker B, but the published hook names A.
+    published: |-
+      StateVal<Operand<Exu::Unpack>::NumFacesA>
+    repaired: |-
+      StateVal<std::conditional_t<_llk_unpack_A_asserts_check_unpacker_B_<BType, acc_to_dest, binary_reuse_dest, unpack_to_dest>(), Operand<Exu::Unpack>::NumFacesB, Operand<Exu::Unpack>::NumFacesA>>
+  - header: llk_unpack_A_api.h
+    reason: The transpose of a face within a transpose of faces does not accumulate.
+    count: 1
+    published: |-
+      init<OperationUnpackUnary>(
+              StateVal<OperationUnpackUnary::BroadcastType>(to_underlying(BType)),
+              StateVal<OperationUnpackUnary::AccumulateToDest>(acc_to_dest)
+    repaired: |-
+      init<OperationUnpackUnary>(
+              StateVal<OperationUnpackUnary::BroadcastType>(to_underlying(BType)),
+              StateVal<OperationUnpackUnary::AccumulateToDest>(
+                  acc_to_dest && (transpose_of_faces == 0 || within_face_16x16_transpose == 0))
+  - header: llk_math_unary_datacopy_api.h
+    reason: A broadcast reads SrcB, so the format of SrcA does not matter.
+    published: |-
+      Datacopy::NumFaces>(get_operand_num_faces(operand_id)),
+              StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[operand_id])
+    repaired: |-
+      Datacopy::NumFaces>(get_operand_num_faces(operand_id)),
+              std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(unpack_dst_format[operand_id])
+  - header: llk_math_unary_datacopy_api.h
+    reason: A broadcast reads SrcB, so the format of SrcA does not matter.
+    count: 1
+    published: |-
+      StateVal<Operand<Exu::Fpu>::Format>(dst_format)
+    repaired: |-
+      std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(dst_format)
+  - header: llk_pack_common_api.h
+    architectures: [blackhole]
+    reason: The initialization programs the face height, but the published hook omits it.
+    published: |-
+      StateVal<Operand<Exu::Pack>::TileWidth>(tile_c_dim),
+              StateVal<Operand<Exu::Pack>::NumFaces>(num_faces),
+              StateVal<Operand<Exu::Pack>::PartialFace>(false)
+    repaired: |-
+      StateVal<Operand<Exu::Pack>::TileWidth>(tile_c_dim),
+              StateVal<Operand<Exu::Pack>::NumFaces>(num_faces),
+              StateVal<Operand<Exu::Pack>::FaceHeight>(get_output_face_r_dim(output_id)),
+              StateVal<Operand<Exu::Pack>::PartialFace>(false)
+  - header: api/compute/gcd.h
+    reason: Clang does not deduce a callable from the bare name of a function template
+    count: 1
+    published: |-
+      calculate_sfpu_gcd,
+    repaired: |-
+      calculate_sfpu_gcd<>,
+  - header: api/compute/lcm.h
+    reason: Clang does not deduce a callable from the bare name of a function template
+    count: 1
+    published: |-
+      calculate_sfpu_lcm,
+    repaired: |-
+      calculate_sfpu_lcm<>,

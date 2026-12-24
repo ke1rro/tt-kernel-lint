@@ -1,19 +1,20 @@
 #include "ttkl/contract/property_state.hpp"
 
 #include <algorithm>
+#include <cassert>
 
-#include "ttkl/contract/shared_state.hpp"
+#include "llvm/ADT/STLExtras.h"
 
 namespace tt::lint::contract {
 namespace {
 
 struct UnitSlots {
     const UnitFields& unit;
-    const std::vector<std::uint16_t>& records;
+    const std::vector<std::uint32_t>& records;
 
-    [[nodiscard]] Slot Seat() const { return {unit.unit, Bank::kControl, 0}; }
-    [[nodiscard]] Slot Live() const { return {unit.unit, Bank::kControl, 1}; }
-    [[nodiscard]] Slot Teardown() const { return {unit.unit, Bank::kControl, 2}; }
+    [[nodiscard]] Slot Seat() const { return {unit.unit, Bank::kControl, kSeatField}; }
+    [[nodiscard]] Slot Live() const { return {unit.unit, Bank::kControl, kStatusField}; }
+    [[nodiscard]] Slot Teardown() const { return {unit.unit, Bank::kControl, kTeardownField}; }
     template <class F>
     void ForEachRecord(const F& f) const {
         for (const auto field : records) {
@@ -26,20 +27,10 @@ struct UnitSlots {
             f(Slot{unit.unit, Bank::kSnapshot, field}, Slot{unit.unit, Bank::kOperand, field});
         }
     }
-    template <class F>
-    void ForEachSlot(const F& f) const {
-        f(Seat());
-        f(Live());
-        f(Teardown());
-        ForEachSnapshot([&](const Slot snapshot, const Slot operand) {
-            f(snapshot);
-            f(operand);
-        });
-    }
 };
 
 struct OperationSlots : UnitSlots {
-    std::uint16_t id;
+    std::uint32_t id;
     bool needs_teardown;
 
     [[nodiscard]] std::uint32_t Id() const { return id; }
@@ -71,16 +62,17 @@ struct StatedArguments {
 
 }  // namespace
 
+AbstractValue PropertyState::Rest() const {
+    return is_rest_unknown ? AbstractValue::Unknown() : AbstractValue::Unset();
+}
+
 AbstractValue PropertyState::Get(const Slot slot) const {
-    if (const auto position{slots.find(slot)}; position != slots.end()) {
-        return position->second;
-    }
-    return ((unknown_units >> slot.unit) & 1) != 0 ? AbstractValue::Unknown() : AbstractValue::Unset();
+    const auto position{slots.find(slot)};
+    return position != slots.end() ? position->second : Rest();
 }
 
 void PropertyState::Set(const Slot slot, const AbstractValue value) {
-    const auto fallback{((unknown_units >> slot.unit) & 1) != 0 ? AbstractValue::Unknown() : AbstractValue::Unset()};
-    if (value == fallback) {
+    if (value == Rest()) {
         slots.erase(slot);
     } else {
         slots[slot] = value;
@@ -100,10 +92,10 @@ void PropertyState::Substitute(const llvm::Value* const symbol, const AbstractVa
 }
 
 void PropertyState::Join(const PropertyState& other) {
+    assert(silent == other.silent);
     PropertyState result;
     result.silent = silent;
-    result.covered = covered;
-    result.unknown_units = unknown_units | other.unknown_units;
+    result.is_rest_unknown = is_rest_unknown || other.is_rest_unknown;
     const auto add{[&](const Slot slot) {
         const auto left{Get(slot)};
         const auto right{other.Get(slot)};
@@ -130,9 +122,7 @@ void PropertyState::Widen() {
             value = AbstractValue::Unknown();
         }
     }
-    std::erase_if(slots, [&](const auto& entry) {
-        return entry.second == AbstractValue::Unknown() && ((unknown_units >> entry.first.unit) & 1) != 0;
-    });
+    std::erase_if(slots, [&](const auto& entry) { return entry.second == Rest(); });
 }
 
 Truth StaticMachine::Equal(const AbstractValue left, const AbstractValue right) {
@@ -214,22 +204,23 @@ Truth StaticMachine::IsUnset(const AbstractValue value) {
 
 namespace {
 
-void ApplyWindow(
-    const Hook& hook, const std::vector<AbstractValue>& values, StaticMachine& machine, PropertyState& state) {
-    const auto first{static_cast<std::uint16_t>(hook.window * kWindowInstances)};
+constexpr std::uint32_t WindowField(const Window window, const std::uint32_t instance) {
+    return static_cast<std::uint32_t>(window) * kWindowInstances + instance;
+}
+
+void ApplyWindow(const Hook& hook, const std::vector<AbstractValue>& values, StaticMachine& machine) {
     if (values[0].kind != AbstractValue::Kind::kConstant || values[0].bits >= kWindowInstances) {
         machine.Require(
             Clause::kWindow,
-            {kWindowUnit, Bank::kControl, static_cast<std::uint16_t>(kSomeInstance + hook.window)},
+            {kThreadUnit, Bank::kControl, static_cast<std::uint32_t>(hook.window)},
             Truth::kUnknown,
             AbstractValue::Unknown());
-        for (std::uint16_t instance{0}; instance < kWindowInstances; ++instance) {
-            state.Set(
-                {kWindowUnit, Bank::kWindow, static_cast<std::uint16_t>(first + instance)}, AbstractValue::Unknown());
+        for (std::uint32_t instance{0}; instance < kWindowInstances; ++instance) {
+            machine.Forget({kThreadUnit, Bank::kWindow, WindowField(hook.window, instance)});
         }
         return;
     }
-    const Slot slot{kWindowUnit, Bank::kWindow, static_cast<std::uint16_t>(first + values[0].bits)};
+    const Slot slot{kThreadUnit, Bank::kWindow, WindowField(hook.window, values[0].bits)};
     if (hook.kind == HookKind::kWindowDrop) {
         Drop(machine, slot);
         return;
@@ -246,27 +237,63 @@ void ApplyWindow(
     }
 }
 
-void ApplyRegisters(
-    const Hook& hook, const std::vector<AbstractValue>& values, StaticMachine& machine, const PropertyState& state) {
-    if (state.covered != 0) {
-        return;
-    }
-    for (std::uint16_t bit{0}; bit < kRegisterBits; ++bit) {
-        const Slot slot{kWindowUnit, Bank::kRegister, bit};
-        const bool is_certain{((hook.registers >> bit) & 1U) != 0};
-        const bool is_possible{((hook.maybe_registers >> bit) & 1U) != 0};
-        if (hook.kind == HookKind::kRegistersUse) {
-            if (is_certain || (is_possible && StaticMachine::Equal(machine.Load(slot), values[0]) == Truth::kTrue)) {
-                RequireOwner(machine, slot, values[0]);
-            } else if (is_possible) {
-                machine.Require(Clause::kOwner, slot, Truth::kUnknown, values[0]);
-            }
-        } else if (hook.kind == HookKind::kRegistersForget || is_possible) {
-            machine.Forget(slot);
-        } else if (is_certain) {
-            Claim(machine, slot, values[0]);
+template <class F>
+void ForEachRegister(const RegisterSet registers, const F& f) {
+    for (std::uint32_t bit{0}; bit < kSharedRegisters; ++bit) {
+        if (((registers >> bit) & 1U) != 0) {
+            f(Slot{kThreadUnit, Bank::kRegister, bit}, bit);
         }
     }
+}
+
+void EnterOperation(const Hook& hook, StaticMachine& machine) {
+    const auto owner{AbstractValue::Constant(hook.owner)};
+    ForEachRegister(hook.registers | hook.maybe_registers, [&](const Slot slot, const std::uint32_t bit) {
+        const auto held{machine.Load(slot)};
+        const auto has_reset_value{bit == kFirstProgrammableConstant ? StaticMachine::IsUnset(held) : Truth::kFalse};
+        const auto holds{Or(has_reset_value, StaticMachine::Equal(held, owner))};
+        const bool is_certain{((hook.registers >> bit) & 1U) != 0};
+        machine.Require(Clause::kOwner, slot, is_certain || holds == Truth::kTrue ? holds : Truth::kUnknown, owner);
+    });
+}
+
+void LeaveOperation(const Hook& hook, StaticMachine& machine) {
+    ForEachRegister(hook.registers, [&](const Slot slot, std::uint32_t) {
+        machine.Assign(slot, AbstractValue::Constant(hook.owner));
+    });
+    ForEachRegister(hook.maybe_registers, [&](const Slot slot, std::uint32_t) {
+        if (machine.Load(slot) != AbstractValue::Constant(hook.owner)) {
+            machine.Forget(slot);
+        }
+    });
+}
+
+void ForgetOperation(StaticMachine& machine, const std::uint8_t unit) {
+    machine.Forget({unit, Bank::kControl, kSeatField});
+    machine.Forget({unit, Bank::kControl, kStatusField});
+    const Slot teardown{unit, Bank::kControl, kTeardownField};
+    if (StaticMachine::IsUnset(machine.Load(teardown)) != Truth::kTrue) {
+        machine.Forget(teardown);
+    }
+}
+
+void ApplyWrite(const Hook& hook, StaticMachine& machine) {
+    const auto& clobber{hook.clobber};
+    for (const auto slot : clobber.operands) {
+        machine.Forget(slot);
+    }
+    for (const auto& [unit, operation] : clobber.operations) {
+        if (machine.Load({unit, Bank::kControl, kSeatField}) == AbstractValue::Constant(operation)) {
+            ForgetOperation(machine, unit);
+        }
+    }
+    for (const auto& unit : hook.units) {
+        const auto seat{machine.Load({unit.unit, Bank::kControl, kSeatField})};
+        if (clobber.is_unresolved || (clobber.may_seat && seat.kind == AbstractValue::Kind::kUnset)) {
+            ForgetOperation(machine, unit.unit);
+        }
+    }
+    ForEachRegister(clobber.registers, [&](const Slot slot, std::uint32_t) { machine.Forget(slot); });
 }
 
 }  // namespace
@@ -296,45 +323,67 @@ void ApplyHook(
             return;
         }
         case HookKind::kUnsupported:
-            if (state.covered != 0) {
-                return;
-            }
-            for (const auto& unit : hook.units) {
-                std::erase_if(state.slots, [&](const auto& entry) { return entry.first.unit == unit.unit; });
-                state.unknown_units |= static_cast<std::uint8_t>(1U << unit.unit);
-                Havoc(machine, UnitSlots{unit, hook.records});
-            }
-            return;
+        case HookKind::kWindowUnstated: return;
+        case HookKind::kWrite: ApplyWrite(hook, machine); return;
         case HookKind::kOpaque:
             state.slots.clear();
-            state.unknown_units = static_cast<std::uint8_t>((1U << (kWindowUnit + 1)) - 1);
+            state.is_rest_unknown = true;
             return;
         case HookKind::kThreadInit: state = {}; return;
-        case HookKind::kSilentPush: ++state.silent; return;
-        case HookKind::kSilentPop: --state.silent; return;
-        case HookKind::kContractPush: ++state.covered; return;
-        case HookKind::kContractPop: --state.covered; return;
-        case HookKind::kRegistersUse:
-        case HookKind::kRegistersLoad:
-        case HookKind::kRegistersForget: ApplyRegisters(hook, values, machine, state); return;
+        case HookKind::kSilentPush: state.silent += state.silent < kMaxSilentDepth ? 1 : 0; return;
+        case HookKind::kSilentPop: state.silent -= state.silent > 0 ? 1 : 0; return;
+        case HookKind::kOperationEnter: EnterOperation(hook, machine); return;
+        case HookKind::kOperationLeave: LeaveOperation(hook, machine); return;
         case HookKind::kWindowOpen:
         case HookKind::kWindowUse:
-        case HookKind::kWindowClose:
         case HookKind::kWindowCover:
-        case HookKind::kWindowDrop: ApplyWindow(hook, values, machine, state); return;
+        case HookKind::kWindowClose:
+        case HookKind::kWindowDrop: ApplyWindow(hook, values, machine); return;
         case HookKind::kAssertion: {
             const auto holds{StaticMachine::Equal(values[0], AbstractValue::Constant(1))};
-            machine.Require(Clause::kAssertion, {kWindowUnit, Bank::kControl, 0}, holds, AbstractValue::Constant(1));
+            machine.Require(Clause::kAssertion, {kThreadUnit, Bank::kRecord, 0}, holds, AbstractValue::Constant(1));
             return;
         }
         case HookKind::kExit:
-            RequireClosed(
-                machine,
-                Slot{kWindowUnit, Bank::kWindow, static_cast<std::uint16_t>(DestSection::kId * kWindowInstances)});
+            RequireClosed(machine, Slot{kThreadUnit, Bank::kWindow, WindowField(Window::kDestSection, 0)});
             for (const auto& unit : hook.units) {
                 Exit(machine, UnitSlots{unit, hook.records});
             }
             return;
+    }
+}
+
+bool MayChange(const Hook& hook, const Slot slot) {
+    const bool is_thread_slot{slot.unit == kThreadUnit};
+    switch (hook.kind) {
+        case HookKind::kConfigure:
+        case HookKind::kReconfigure:
+            return llvm::any_of(hook.arguments, [&](const HookArgument& argument) { return argument.slot == slot; });
+        case HookKind::kInit: return slot.unit == hook.units.front().unit && slot.bank != Bank::kOperand;
+        case HookKind::kExecute: return slot == Slot{hook.units.front().unit, Bank::kControl, kStatusField};
+        case HookKind::kUninit:
+            return slot.unit == hook.units.front().unit && slot.bank == Bank::kControl && slot.field != kSeatField;
+        case HookKind::kThreadInit:
+        case HookKind::kOpaque: return true;
+        case HookKind::kWindowOpen:
+        case HookKind::kWindowClose:
+        case HookKind::kWindowDrop:
+            return slot.bank == Bank::kWindow &&
+                   slot.field / kWindowInstances == static_cast<std::uint32_t>(hook.window);
+        case HookKind::kOperationLeave:
+            return slot.bank == Bank::kRegister && (((hook.registers | hook.maybe_registers) >> slot.field) & 1U) != 0;
+        case HookKind::kWrite:
+            if (slot.bank == Bank::kRegister) {
+                return ((hook.clobber.registers >> slot.field) & 1U) != 0;
+            }
+            if (slot.bank == Bank::kOperand) {
+                return llvm::is_contained(hook.clobber.operands, slot);
+            }
+            return !is_thread_slot && (hook.clobber.is_unresolved || hook.clobber.may_seat ||
+                                       llvm::any_of(hook.clobber.operations, [&](const auto& operation) {
+                                           return operation.first == slot.unit;
+                                       }));
+        default: return false;
     }
 }
 

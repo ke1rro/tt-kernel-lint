@@ -1,7 +1,5 @@
 #include "ttkl/contract/solver.hpp"
 
-#include "ttkl/contract/state_access.hpp"
-
 #include <algorithm>
 #include <array>
 #include <map>
@@ -29,6 +27,10 @@
 #include "llvm/IR/IntrinsicInst.h"
 #include "llvm/IR/Module.h"
 #include "llvm/IR/Operator.h"
+
+#include "ttkl/contract/register_scope.hpp"
+#include "ttkl/contract/state_access.hpp"
+#include "ttkl/contract/unreported_write.hpp"
 
 namespace tt::lint::contract {
 namespace {
@@ -272,6 +274,7 @@ std::optional<TableLoad> DescribeTableLoad(const llvm::LoadInst& load) {
 
 class Solver {
     llvm::Function& function_;
+    const RegisterMap& registers_;
     const SolverOptions& options_;
     const llvm::DataLayout& layout_;
     LoopNumbers numbers_;
@@ -282,6 +285,7 @@ class Solver {
     llvm::DenseMap<const BasicBlock*, unsigned> cycle_;
     std::map<std::pair<unsigned, const BasicBlock*>, std::set<PropertyState>> pending_;
     std::map<const Hook*, SiteReport> reports_;
+    std::set<CoverageGap> gap_index_;
     llvm::DenseMap<const Value*, TableLoad> tables_;
     bool recording_{false};
 
@@ -661,10 +665,52 @@ class Solver {
         }
     }
 
+    void AddGap(const CoverageGap::Kind kind, const Instruction& site) {
+        const CoverageGap gap{kind, &site};
+        if (gap_index_.insert(gap).second) {
+            result_.gaps.push_back(gap);
+        }
+    }
+
+    static bool HasConfiguration(const PropertyState& property) {
+        return property.is_rest_unknown ||
+               llvm::any_of(property.slots, [](const auto& entry) { return entry.first.unit < kExecutionUnits; });
+    }
+
+    void RecordGap(const Hook& hook, const PropertyState& before) {
+        using GapKind = CoverageGap::Kind;
+        switch (hook.kind) {
+            case HookKind::kOpaque: AddGap(GapKind::kOpaqueCall, *hook.site); return;
+            case HookKind::kWindowUnstated: AddGap(GapKind::kUnstatedBufferUse, *hook.site); return;
+            case HookKind::kUnsupported: AddGap(GapKind::kNoContract, *hook.site); return;
+            case HookKind::kWrite:
+                if (hook.clobber.is_unresolved) {
+                    AddGap(GapKind::kUndecodedWrite, *hook.site);
+                } else if (hook.clobber.is_uncovered && HasConfiguration(before)) {
+                    AddGap(GapKind::kUncoveredWrite, *hook.site);
+                }
+                return;
+            case HookKind::kSilentPush:
+                if (before.silent == kMaxSilentDepth) {
+                    AddGap(GapKind::kUnbalancedSilentZone, *hook.site);
+                }
+                return;
+            case HookKind::kSilentPop:
+                if (before.silent == 0) {
+                    AddGap(GapKind::kUnbalancedSilentZone, *hook.site);
+                }
+                return;
+            default: return;
+        }
+    }
+
     void Record(const Hook& hook, const Partition& before, const std::vector<Requirement>& requirements) {
+        RecordGap(hook, before.property);
         auto& report{reports_[&hook]};
         report.hook = &hook;
-        if (before.property.silent != 0) {
+        const bool holds{llvm::all_of(
+            requirements, [](const Requirement& requirement) { return requirement.truth == Truth::kTrue; })};
+        if (before.property.silent != 0 && !holds) {
             ++report.silenced;
             return;
         }
@@ -752,12 +798,7 @@ class Solver {
         }
         if (merged.size() > options_.partition_limit) {
             ++result_.joined_blocks;
-            Partition joined{merged.begin()->first, merged.begin()->second};
-            for (const auto& [property, facts] : merged) {
-                joined.property.Join(property);
-                joined.facts.Intersect(facts);
-            }
-            return {std::move(joined)};
+            merged = JoinBySilentDepth(merged);
         }
         std::vector<Partition> result;
         result.reserve(merged.size());
@@ -784,28 +825,55 @@ class Solver {
                 partition.facts.values[phi] = value;
             }
         }
-        Insert(to, std::move(partition));
+        Insert(to, partition);
     }
 
-    void Insert(const BasicBlock& block, Partition partition) {
+    static std::map<PropertyState, PathFacts> JoinBySilentDepth(const std::map<PropertyState, PathFacts>& partitions) {
+        std::map<std::uint8_t, Partition> joined;
+        for (const auto& [property, facts] : partitions) {
+            const auto [position, inserted]{joined.try_emplace(property.silent, property, facts)};
+            if (!inserted) {
+                position->second.property.Join(property);
+                position->second.facts.Intersect(facts);
+            }
+        }
+        std::map<PropertyState, PathFacts> result;
+        for (auto& [depth, partition] : joined) {
+            result.emplace(std::move(partition.property), std::move(partition.facts));
+        }
+        return result;
+    }
+
+    void InsertJoined(const BasicBlock& block, BlockStates& states, const Partition& partition) {
+        const auto same{llvm::find_if(
+            states.partitions, [&](const auto& entry) { return entry.first.silent == partition.property.silent; })};
+        if (same == states.partitions.end()) {
+            const auto position{states.partitions.emplace(partition.property, partition.facts).first};
+            Schedule(block, position->first);
+            return;
+        }
+        auto node{states.partitions.extract(same)};
+        auto property{node.key()};
+        property.Join(partition.property);
+        const bool changed{property != node.key()};
+        if (changed && ++states.weakenings > kMaxWeakenings) {
+            property.Widen();
+        }
+        node.key() = std::move(property);
+        const bool weaker{node.mapped().Intersect(partition.facts)};
+        const auto position{states.partitions.insert(std::move(node)).position};
+        if (changed || weaker) {
+            Schedule(block, position->first);
+        }
+    }
+
+    void Insert(const BasicBlock& block, const Partition& partition) {
         auto& states{states_[&block]};
         if (!options_.path_sensitive) {
             states.joined = true;
         }
-        if (states.joined && !states.partitions.empty()) {
-            auto node{states.partitions.extract(states.partitions.begin())};
-            auto property{node.key()};
-            property.Join(partition.property);
-            const bool changed{property != node.key()};
-            if (changed && ++states.weakenings > kMaxWeakenings) {
-                property.Widen();
-            }
-            node.key() = std::move(property);
-            const bool weaker{node.mapped().Intersect(partition.facts)};
-            const auto position{states.partitions.insert(std::move(node)).position};
-            if (changed || weaker) {
-                Schedule(block, position->first);
-            }
+        if (states.joined) {
+            InsertJoined(block, states, partition);
             return;
         }
         const auto [position, inserted]{states.partitions.try_emplace(partition.property, partition.facts)};
@@ -815,16 +883,10 @@ class Solver {
         if (states.partitions.size() > options_.partition_limit) {
             states.joined = true;
             ++result_.joined_blocks;
-            auto joined{*states.partitions.begin()};
-            PropertyState property{joined.first};
-            PathFacts facts{joined.second};
-            for (const auto& [other, other_facts] : states.partitions) {
-                property.Join(other);
-                facts.Intersect(other_facts);
+            states.partitions = JoinBySilentDepth(states.partitions);
+            for (const auto& [property, facts] : states.partitions) {
+                Schedule(block, property);
             }
-            states.partitions.clear();
-            states.partitions.emplace(property, std::move(facts));
-            Schedule(block, property);
         }
         result_.max_partitions = std::max(result_.max_partitions, states.partitions.size());
     }
@@ -908,7 +970,6 @@ class Solver {
                     opaque.kind = HookKind::kOpaque;
                     opaque.site = call;
                     result_.hooks.push_back(std::move(opaque));
-                    result_.opaque_calls.push_back(callee != nullptr ? callee->getName().str() : "indirect call");
                 }
             }
             if (llvm::isa<llvm::ReturnInst>(block.getTerminator())) {
@@ -923,10 +984,7 @@ class Solver {
                 native_units.push_back({unit, {}});
             }
         }
-        result_.contract_gaps = RefineContracts(function_, result_.hooks, options_.bank_words);
-        if (options_.distrust_unreported) {
-            AddUnreportedWrites();
-        }
+        AddHardwareEffects(names);
         llvm::DenseMap<const Instruction*, const Hook*> hooks;
         for (auto& hook : result_.hooks) {
             if (hook.units.empty()) {
@@ -948,16 +1006,18 @@ class Solver {
         }
     }
 
-    void AddUnreportedWrites() {
-        llvm::DenseSet<const Instruction*> sites;
-        for (const auto& write : CollectAccesses(function_, result_.hooks, options_.bank_words)) {
-            if (write.space != StateSpace::kSfpuConstantRead && write.reported_by == nullptr &&
-                sites.insert(write.site).second) {
-                Hook unknown;
-                unknown.kind = HookKind::kUnsupported;
-                unknown.site = write.site;
-                result_.hooks.push_back(std::move(unknown));
-            }
+    void AddHardwareEffects(const Names& names) {
+        const auto accesses{CollectAccesses(function_, options_.architecture)};
+        const auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
+        AddUnreportedWrites(accesses, scopes, registers_, names, result_.hooks);
+        for (const auto* const read : scopes.unscoped_reads) {
+            AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read->site);
+        }
+        for (const auto* const assembly : accesses.unknown_assembly) {
+            AddGap(CoverageGap::Kind::kUnknownAssembly, *assembly);
+        }
+        for (const auto* const store : accesses.untraced_stores) {
+            AddGap(CoverageGap::Kind::kUntracedStore, *store);
         }
     }
 
@@ -993,8 +1053,12 @@ class Solver {
     }
 
 public:
-    Solver(llvm::Function& function, const SolverOptions& options) :
-        function_(function), options_(options), layout_(function.getParent()->getDataLayout()), numbers_(function) {}
+    Solver(llvm::Function& function, const RegisterMap& registers, const SolverOptions& options) :
+        function_(function),
+        registers_(registers),
+        options_(options),
+        layout_(function.getParent()->getDataLayout()),
+        numbers_(function) {}
 
     SolverResult Run(Names& names) {
         FindCycles();
@@ -1042,8 +1106,8 @@ public:
 
 }  // namespace
 
-SolverResult Solve(llvm::Function& function, Names& names, const SolverOptions& options) {
-    return Solver{function, options}.Run(names);
+SolverResult Solve(llvm::Function& function, const RegisterMap& registers, Names& names, const SolverOptions& options) {
+    return Solver{function, registers, options}.Run(names);
 }
 
 }  // namespace tt::lint::contract

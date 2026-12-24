@@ -9,9 +9,10 @@
 
 #include "llvm/IR/Function.h"
 
-#include "ttkl/contract/property_state.hpp"
+#include "ttkl/contract/hardware_effect.hpp"
 #include "ttkl/contract/hook.hpp"
-#include "ttkl/contract/state_access.hpp"
+#include "ttkl/contract/property_state.hpp"
+#include "ttkl/contract/register_map.hpp"
 
 namespace tt::lint::contract {
 
@@ -20,10 +21,7 @@ struct SolverOptions {
     std::size_t partition_limit{64};
     /** False joins every state that reaches a block, which is the classic path-insensitive analysis. */
     bool path_sensitive{true};
-    /** Treat every write to persistent state that no hook reports as an unknown effect on the units of the thread. */
-    bool distrust_unreported{false};
-    /** Size of one configuration bank in words, used to decode those writes. */
-    std::uint32_t bank_words{188};
+    Architecture architecture{Architecture::kWormhole};
 };
 
 /** Outcome of one hook over all abstract states that reach it. */
@@ -32,6 +30,7 @@ struct SiteReport {
     std::uint32_t satisfied{0};
     std::uint32_t violated{0};
     std::uint32_t undecided{0};
+    /** States in which a silent zone hides that a requirement does not hold. */
     std::uint32_t silenced{0};
     /** A violated requirement of the state with the fewest branch facts, or an undecided one if nothing is violated. */
     Requirement witness{};
@@ -45,13 +44,38 @@ struct SiteReport {
     std::vector<std::string> path;
 };
 
+/** Part of the thread that the verdicts do not account for. */
+struct CoverageGap {
+    enum class Kind : std::uint8_t {
+        /** A call that could not be inlined. Everything is unknown after it. */
+        kOpaqueCall,
+        /** A function of the library that reports to have no contract. */
+        kNoContract,
+        /** A function that addresses a buffer without a contract on its tiles. */
+        kUnstatedBufferUse,
+        /** A write to state that no contract describes, while an operation is configured. */
+        kUncoveredWrite,
+        /** An instruction or an address that could not be decoded. */
+        kUndecodedWrite,
+        /** A read of a shared register outside every operation scope. */
+        kUnscopedRegisterRead,
+        /** Inline assembly with an unknown effect. */
+        kUnknownAssembly,
+        /** A volatile store whose address could not be traced. It may reach a configuration register. */
+        kUntracedStore,
+        /** Silent zones that are not balanced, or nested too deeply. */
+        kUnbalancedSilentZone,
+    };
+    Kind kind{};
+    const llvm::Instruction* site{nullptr};
+    friend auto operator<=>(const CoverageGap&, const CoverageGap&) = default;
+};
+
 struct SolverResult {
     std::vector<Hook> hooks;
+    /** One report for each hook that some state reaches, in program order. */
     std::vector<SiteReport> sites;
-    /** Calls that may run hooks but could not be inlined. They are treated as unknown effects. */
-    std::vector<std::string> opaque_calls;
-    /** Contracts that understate the function they are attached to. The analysis uses the real accesses. */
-    std::vector<ContractGap> contract_gaps;
+    std::vector<CoverageGap> gaps;
     std::size_t blocks{0};
     std::size_t transfers{0};
     std::size_t max_partitions{0};
@@ -63,7 +87,11 @@ struct SolverResult {
  *
  * A site is satisfied, violated or undecided per state. A state may be unreachable in a real run, so a violation is
  * definite only relative to the control flow and the branch facts that the analysis tracks.
+ *
+ * @param registers Registers behind the operand fields, for writes that no contract reports.
+ * @param names Receives the names that the result refers to.
  */
-[[nodiscard]] SolverResult Solve(llvm::Function& function, Names& names, const SolverOptions& options);
+[[nodiscard]] SolverResult Solve(
+    llvm::Function& function, const RegisterMap& registers, Names& names, const SolverOptions& options);
 
 }  // namespace tt::lint::contract

@@ -35,23 +35,32 @@ struct AbstractValue {
     friend auto operator<=>(const AbstractValue&, const AbstractValue&) = default;
 };
 
-/** State of every slot of a thread. Slots without an entry are unset, or unknown for the units in `unknown_units`. */
+/** Nested silent zones that a state can count. Deeper nesting keeps the count and marks the state as malformed. */
+inline constexpr std::uint8_t kMaxSilentDepth{32};
+
+/** State of every slot of a thread. Slots without an entry are unset, or unknown after a call that may do anything. */
 struct PropertyState {
     std::map<Slot, AbstractValue> slots;
-    std::uint8_t unknown_units{0};
-    std::uint32_t silent{0};
-    /** Functions with a contract that are being executed. Their callees have no effect of their own. */
-    std::uint32_t covered{0};
+    bool is_rest_unknown{false};
+    /** Silent zones that are open. States with different depths must stay apart. */
+    std::uint8_t silent{0};
     friend auto operator<=>(const PropertyState&, const PropertyState&) = default;
 
     [[nodiscard]] AbstractValue Get(Slot slot) const;
     void Set(Slot slot, AbstractValue value);
     /** Replaces every occurrence of `symbol`. */
     void Substitute(const llvm::Value* symbol, AbstractValue replacement);
-    /** Pointwise join. Slots that differ become unknown, except windows, which keep the smaller lower bound. */
+    /**
+     * Pointwise join. Slots that differ become unknown, except windows, which keep the smaller lower bound.
+     *
+     * @pre `other` has the same silent depth.
+     */
     void Join(const PropertyState& other);
     /** Forgets the lower bounds of windows, so that a bound that keeps falling around a loop cannot delay the end. */
     void Widen();
+
+private:
+    [[nodiscard]] AbstractValue Rest() const;
 };
 
 /** One requirement of a hook under one abstract state. */
@@ -74,7 +83,7 @@ public:
     [[nodiscard]] virtual bool ReachesInLastIteration(AbstractValue left, AbstractValue right) const = 0;
 };
 
-/** Value domain of the static analysis for the rules in ttc/rules.hpp. */
+/** Value domain of the static analysis for the rules in rules.hpp. */
 class StaticMachine {
     PropertyState& state_;
     const ComparisonOracle& oracle_;
@@ -112,5 +121,8 @@ void ApplyHook(
     const ComparisonOracle& oracle,
     PropertyState& state,
     std::vector<Requirement>* requirements);
+
+/** Whether the rule of `hook` can give `slot` a new value or forget its value. */
+[[nodiscard]] bool MayChange(const Hook& hook, Slot slot);
 
 }  // namespace tt::lint::contract
