@@ -326,7 +326,9 @@ std::string Explain(const Finding& finding, const Hook& hook, const Clause claus
                    Phrase(finding.actual, "0");
         case Clause::kAssertion: return ExplainAssertion(finding);
         case Clause::kOwner:
-            return finding.operation + " relies on " + finding.slot + ", which was last loaded by " + actual;
+            return finding.operation + " relies on " + finding.slot +
+                   (finding.actual == "unknown" ? ", which another operation may have loaded since"
+                                                : ", which was last loaded by " + actual);
     }
     return "";
 }
