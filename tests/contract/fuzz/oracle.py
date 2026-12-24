@@ -451,7 +451,8 @@ class Machine:
         content = self.reduced.get((self.pack_section, dst))
         if self.mask != (content or ""):
             whole = content == "" and self.mask
-            self.report("pack", "configuration", "mask", bool(whole))
+            in_step = not self.reopened["pack"]
+            self.report("pack", "configuration", "mask", bool(whole and in_step))
 
 
 def argument_names(statements):
