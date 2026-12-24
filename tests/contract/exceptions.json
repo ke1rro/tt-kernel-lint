@@ -701,5 +701,37 @@
   "cases": [
    "kernels/copy_zero_sign_lost"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "applies the rule for tile_regs_acquire to every thread, although the unpacker takes no part in it",
+  "cases": [
+   "kernels/two_sections_one_commit"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one tile_regs_wait in a section, although a second one changes nothing",
+  "cases": [
+   "kernels/two_sections_packed_twice"
+  ]
  }
 ]

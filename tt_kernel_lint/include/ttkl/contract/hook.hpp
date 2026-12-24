@@ -27,6 +27,8 @@ enum class HookKind : std::uint8_t {
     kWindowUse,
     kWindowCover,
     kWindowClose,
+    /** States how many items the window holds now. */
+    kWindowSet,
     kWindowDrop,
     /** The enclosing function addresses a buffer without saying which tiles. */
     kWindowUnstated,
@@ -67,8 +69,10 @@ enum class Window : std::uint8_t {
     kReadableTiles,
     /** Tiles of a circular buffer that the thread reserved. */
     kWritableTiles,
+    /** Sections of the destination register that the other thread ended and this one did not. */
+    kUnmatchedSection,
 };
-inline constexpr std::uint32_t kWindowKinds{3};
+inline constexpr std::uint32_t kWindowKinds{4};
 /** Circular buffers of a core. Window slots number their field `kind * kWindowInstances + instance`. */
 inline constexpr std::uint32_t kWindowInstances{64};
 

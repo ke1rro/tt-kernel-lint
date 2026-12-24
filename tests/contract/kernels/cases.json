@@ -361,5 +361,37 @@
   ],
   "labels": {},
   "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 1.0 in every launch. The formats are equal, so nothing is reconfigured."
+ },
+ "two_sections": {
+  "file": "two_sections.cpp",
+  "labels": {},
+  "evidence": "evidence/two-sections.json: both simulators give both tiles in every launch."
+ },
+ "two_sections_one_release": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    tile_regs_release();\n\n    tile_regs_acquire();\n",
+    "\n    tile_regs_acquire();\n"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/two-sections.json: on both simulators the second output tile repeats the first."
+ },
+ "two_sections_one_commit": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    copy_tile(kFirst, 0, 0);\n    tile_regs_commit();\n",
+    "    copy_tile(kFirst, 0, 0);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/two-sections.json: the kernel hangs on both simulators, because the packer waits for a second section."
+ },
+ "two_sections_packed_twice": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    tile_regs_release();\n\n    tile_regs_acquire();\n    copy_tile(kSecond, 0, 0);\n    tile_regs_commit();\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "evidence/two-sections.json: both simulators give the first tile twice, as the kernel asks for. The second wait changes nothing while the section is held."
  }
 }

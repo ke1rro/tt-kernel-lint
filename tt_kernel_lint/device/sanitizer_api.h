@@ -24,6 +24,7 @@ struct WindowOpen;
 struct WindowUse;
 struct WindowClose;
 struct WindowCover;
+struct WindowSet;
 struct WindowDrop;
 struct WindowUnstated;
 struct OperationEnter;
@@ -99,6 +100,8 @@ struct DestSection;
 struct ReadableTiles;
 /** Tiles that the producer of a circular buffer reserved. */
 struct WritableTiles;
+/** Sections that the other thread of the destination register ended and this one did not. */
+struct UnmatchedSection;
 
 inline void thread_init() { ttkl::marker::Event<ttkl::marker::ThreadInit, ttkl::marker::NativeUnits>(); }
 
@@ -165,6 +168,13 @@ inline void window_close(const std::uint32_t index, const std::uint32_t count) {
     Event<WindowClose, W, Number, Number>(index, count);
 }
 
+/** States that `count` items of instance `index` are held now. */
+template <class W>
+inline void window_set(const std::uint32_t index, const std::uint32_t count) {
+    using namespace ttkl::marker;
+    Event<WindowSet, W, Number, Number>(index, count);
+}
+
 /** Gives all items back. */
 template <class W>
 inline void window_drop(const std::uint32_t index) {
@@ -206,6 +216,25 @@ inline void dest_released() { dest_content = DestContent::Unstated; }
 
 /** Whether the packer needs every datum of the tiles in the section. */
 inline bool dest_holds_tiles() { return dest_content == DestContent::Tiles; }
+
+/** How many more sections of the destination register the other thread ended than this one. */
+inline std::int32_t unmatched_sections{0};
+
+/**
+ * The other one of the math and pack threads ends a section at this point of the kernel.
+ *
+ * The threads run at the same time, so only the numbers of sections at the end of the kernel have to agree.
+ */
+inline void partner_ends_section() {
+    ++unmatched_sections;
+    window_set<UnmatchedSection>(0, unmatched_sections > 0 ? unmatched_sections : 0);
+}
+
+/** This thread ends a section. */
+inline void section_ends() {
+    --unmatched_sections;
+    window_set<UnmatchedSection>(0, unmatched_sections > 0 ? unmatched_sections : 0);
+}
 
 /** Number of tiles that each buffer got in order since the last push. */
 inline std::uint32_t packed_tiles[64]{};
