@@ -94,9 +94,16 @@ The values of the operation itself (`BlockCtDim`) are compared between `init` an
 | `window_cover<W>(instance, count)`                      | uses the first `count` items                                     |
 | `window_close<W>(instance, count)`, `window_drop<W>(…)` | gives `count` items or all items back                            |
 | `window_set<W>(instance, count)`                        | states how many items are held now                               |
+| `keeps<Field, …>()`                                     | programs these fields, but restores them before they matter      |
 | `unsupported()`                                         | no contract. The instructions decide which state becomes unknown |
 
 `W` is `ReadableTiles`, `WritableTiles`, `DestSection` or `UnmatchedSection`.
+
+A contract must mention every field whose registers the function programs. The tool compares the writes of the function with its hooks. If the function programs a register of a field that no hook mentions, the field counts as unknown afterwards, and later operations that need it are `undecided`. The note of the finding names the write.
+
+- State the new value with `reconfigure`, `init` or `configure`.
+- Use `keeps` only if the function writes the old value back, or if an `init` changes the field and its `uninit` restores it. The tool does not check this claim, so read the implementation.
+- The comparison needs the address of the register. A write whose address is computed at run time is trusted to match the hooks.
 
 ### Values in shared SFPU registers
 

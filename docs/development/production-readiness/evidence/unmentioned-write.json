@@ -1,0 +1,40 @@
+{
+ "program": "tests/contract/kernels/unmentioned_write.cpp (enabled), and the same kernel with 0 instead of 1 (not_enabled)",
+ "input": "tiles 2.0 and 1.0, Float16_b",
+ "results": {
+  "wormhole_simulator": {
+   "enabled": {
+    "launches": 1,
+    "done": false,
+    "abort": "ERROR: UnsupportedFunctionality: tensix_elw_op: int8 src_a_fmt=5 src_b_fmt=5",
+    "every_launch_equal": true
+   },
+   "not_enabled": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40404040",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "enabled": {
+    "launches": 1,
+    "done": false,
+    "abort": "ERROR: UnsupportedFunctionality: tensix_elw_op: int8 src_a_fmt=5 src_b_fmt=5",
+    "every_launch_equal": true
+   },
+   "not_enabled": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40404040",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

@@ -16,6 +16,7 @@ struct Reconfigure;
 struct Init;
 struct Execute;
 struct Uninit;
+struct Keep;
 struct Unsupported;
 struct ThreadInit;
 struct SilentPush;
@@ -137,6 +138,15 @@ inline void uninit(const Vs&... values) {
     Event<ttkl::marker::Uninit, Describe<Op>, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
 }
 
+/**
+ * The enclosing function writes registers of these operand fields, but callers can rely on the fields as before. This
+ * holds for a function that restores what it changed, and for an initialization that the uninitialization undoes.
+ */
+template <class... Fields>
+inline void keeps() {
+    ttkl::marker::Event<ttkl::marker::Keep, void, Fields...>(typename Fields::Type{}...);
+}
+
 /** The enclosing function has no contract. The analyzer derives its effect from the instructions. */
 inline void unsupported() { ttkl::marker::Event<ttkl::marker::Unsupported, void>(); }
 
@@ -185,24 +195,34 @@ inline void window_drop(const std::uint32_t index) {
 /** The enclosing function addresses a buffer, but nothing states which tiles it uses. */
 inline void window_unstated() { ttkl::marker::Event<ttkl::marker::WindowUnstated, void>(); }
 
-/** What the compute API wrote to the destination register section that the packer reads. */
-enum class DestContent : std::uint32_t { Unstated, Tiles, Reduction };
+/** Tiles of the current section, one bit for each. Only the pack thread keeps them up to date. */
+inline std::uint32_t ordinary_tiles{0};
 
-/** Content of the current section. Only the pack thread keeps it up to date. */
-inline DestContent dest_content{DestContent::Unstated};
+/** Whether the section holds a tile of which every datum counts. */
+inline bool has_ordinary_tile{false};
+
+/** Whether the section holds the result of a reduction, which leaves the other datums of its tile without meaning. */
+inline bool has_reduced_tile{false};
 
 /** Value of pack_reads_per_xy_plane that the thread programmed last. */
 inline std::uint32_t pack_reads_per_plane{1};
 
-/** An operation wrote all datums of a tile. A section that also holds a reduction stays a reduction. */
-inline void dest_receives_tile() {
-    if (dest_content == DestContent::Unstated) {
-        dest_content = DestContent::Tiles;
-    }
+/** Returns the bits of `count` tiles from `first`. */
+constexpr std::uint32_t tile_bits(const std::uint32_t first, const std::uint32_t count) {
+    return (count < 32 ? (1U << count) - 1 : ~0U) << (first % 32);
 }
 
-/** A reduction wrote its result, which leaves the other datums of the tile without meaning. */
-inline void dest_receives_reduction() { dest_content = DestContent::Reduction; }
+/** An operation wrote all datums of `count` tiles from `first`. */
+inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t count) {
+    has_ordinary_tile = true;
+    ordinary_tiles |= tile_bits(first, count);
+}
+
+/** A reduction used `count` tiles from `first` for its result. */
+inline void dest_receives_reduction(const std::uint32_t first, const std::uint32_t count) {
+    has_reduced_tile = true;
+    ordinary_tiles &= ~tile_bits(first, count);
+}
 
 /** Whether reduce_init prepares the packer, which leaves the content of the section to a later reduce_tile. */
 inline bool reduce_tile_follows{false};
@@ -210,23 +230,29 @@ inline bool reduce_tile_follows{false};
 /** The kernel calls reduce_init. */
 inline void reduce_init_starts() { reduce_tile_follows = true; }
 
+/** The packer gave the section back. */
+inline void dest_released() {
+    ordinary_tiles = 0;
+    has_ordinary_tile = false;
+    has_reduced_tile = false;
+}
+
 /**
  * The packer is prepared for a reduction.
  *
  * Without reduce_init, a function that the pack thread does not see reduces the tiles of the section in place.
  */
 inline void dest_reduction_starts() {
-    if (dest_content == DestContent::Tiles && !reduce_tile_follows) {
-        dest_content = DestContent::Reduction;
+    if (!reduce_tile_follows) {
+        dest_released();
     }
     reduce_tile_follows = false;
 }
 
-/** The packer gave the section back. */
-inline void dest_released() { dest_content = DestContent::Unstated; }
-
-/** Whether the packer needs every datum of the tiles in the section. */
-inline bool dest_holds_tiles() { return dest_content == DestContent::Tiles; }
+/** Whether the packer needs every datum of one of `count` tiles from `first`. */
+inline bool dest_holds_tiles(const std::uint32_t first, const std::uint32_t count) {
+    return has_ordinary_tile && (!has_reduced_tile || (ordinary_tiles & tile_bits(first, count)) != 0);
+}
 
 /** How many more sections of the destination register the other thread ended than this one. */
 inline std::int32_t unmatched_sections{0};
@@ -249,6 +275,9 @@ inline void section_ends() {
 
 /** Whether the math thread initialized a reduction that nothing uninitialized yet. */
 inline bool reduction_is_active{false};
+
+/** Whether the pack thread initialized an untilizing pack that nothing uninitialized yet. */
+inline bool pack_untilize_is_active{false};
 
 /** Number of tiles that each buffer got in order since the last push. */
 inline std::uint32_t packed_tiles[64]{};

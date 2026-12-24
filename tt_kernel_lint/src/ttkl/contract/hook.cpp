@@ -80,6 +80,7 @@ std::optional<HookKind> KindOf(StringRef name) {
         {"Init", HookKind::kInit},
         {"Execute", HookKind::kExecute},
         {"Uninit", HookKind::kUninit},
+        {"Keep", HookKind::kKeep},
         {"Unsupported", HookKind::kUnsupported},
         {"ThreadInit", HookKind::kThreadInit},
         {"SilentPush", HookKind::kSilentPush},

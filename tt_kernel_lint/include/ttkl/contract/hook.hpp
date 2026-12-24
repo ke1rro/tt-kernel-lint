@@ -18,6 +18,8 @@ enum class HookKind : std::uint8_t {
     kInit,
     kExecute,
     kUninit,
+    /** Operand fields that the enclosing function writes but leaves as they were for its callers. */
+    kKeep,
     /** The enclosing function reports that it has no contract. */
     kUnsupported,
     kThreadInit,
@@ -82,7 +84,7 @@ inline constexpr std::uint32_t kWindowInstances{64};
 }
 
 /** Whether the hook states what its enclosing function does to the configuration of an execution unit. */
-[[nodiscard]] constexpr bool IsConfigurationReport(const HookKind kind) noexcept { return kind <= HookKind::kUninit; }
+[[nodiscard]] constexpr bool IsConfigurationReport(const HookKind kind) noexcept { return kind <= HookKind::kKeep; }
 
 /**
  * Registers of the MATH thread that one operation loads and later calls of it rely on. The low bits stand for the
