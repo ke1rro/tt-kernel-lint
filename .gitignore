@@ -12,6 +12,7 @@ ENV/
 .venv/
 .venv*/
 env*/
+!/scripts/environment/
 runtime
 *.log
 *.csv

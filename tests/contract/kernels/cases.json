@@ -1,0 +1,13 @@
+{
+ "reduce_mask_left": {
+  "file": "reduce_mask_left.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "reduce.h: the packer keeps the edge masks of the reduction until reduce_uninit, and copy_init has no PACK part. Read in the source, not run on a device. Issue V1."
+ },
+ "reduce_mask_cleared": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [["    copy_init(0);", "    reduce_uninit(0);\n    copy_init(0);"]],
+  "labels": {},
+  "evidence": "The same kernel with the cleanup that reduce.h asks for."
+ }
+}

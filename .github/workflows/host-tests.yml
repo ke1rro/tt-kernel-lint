@@ -1,0 +1,100 @@
+name: Host tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 6"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  host-tests:
+    name: Build, tests and corpus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      FULL_CORPUS: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Read the TT-Metal revision
+        id: metal
+        run: echo "revision=$(git rev-parse HEAD:tt-metal)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache TT-Metal
+        uses: actions/cache@v5
+        with:
+          path: |
+            tt-metal
+            .git/modules/tt-metal
+          key: tt-metal-${{ steps.metal.outputs.revision }}
+
+      - name: Cache SFPI
+        uses: actions/cache@v5
+        with:
+          path: env
+          key: sfpi-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/compat/sfpi-7.90.0.json') }}
+
+      - name: Install the environment
+        run: |
+          python3 scripts/environment/setup.py
+          python3 scripts/environment/setup.py --check | grep -oE 'TTKL_\w+=.*' >> "$GITHUB_ENV"
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+
+      - name: Configure and build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER=clang-20 -DCMAKE_CXX_COMPILER=clang++-20 \
+            -DLLVM_DIR=/usr/lib/llvm-20/lib/cmake/llvm \
+            -DClang_DIR=/usr/lib/llvm-20/lib/cmake/clang \
+            -DTTKL_BUILD_TESTS=ON -DBUILD_KERNELS=OFF
+          cmake --build build
+
+      - name: Run tests and labelled kernels
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Unpack the corpus
+        run: |
+          if [ "$FULL_CORPUS" = true ]; then part=1/1; else part=1/10; fi
+          python3 tests/corpus/unpack.py "$RUNNER_TEMP/corpus" --suite ttnn --part "$part"
+
+      - name: Compare tt-init-check with the baseline
+        run: |
+          python3 tests/contract/run_corpus.py "$RUNNER_TEMP/corpus/manifest.json" \
+            "$RUNNER_TEMP/init-check.jsonl" --backend init-check \
+            --executable build/tt-init-check --jobs "$(nproc)" --subset \
+            --expect tests/baseline/init-check-ttnn.jsonl.xz
+
+      - name: Run tt-contract-check on the corpus
+        run: |
+          if [ ! -x build/tt-contract-check ]; then
+            echo "::notice::tt-contract-check is not part of this build"
+            exit 0
+          fi
+          python3 tests/contract/run_corpus.py "$RUNNER_TEMP/corpus/manifest.json" \
+            "$RUNNER_TEMP/contract.jsonl" --backend contract \
+            --executable build/tt-contract-check --jobs "$(nproc)"
+
+      - name: Keep the answers
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: corpus-answers
+          path: ${{ runner.temp }}/*.jsonl
+          if-no-files-found: ignore

@@ -1,0 +1,89 @@
+set(TTKL_TT_METAL_ROOT
+    "${PROJECT_SOURCE_DIR}/tt-metal"
+    CACHE PATH "TT-Metal tree that the integration tests read")
+
+# The LLVM directory may hold the cxxabi.h of libc++abi, which conflicts with
+# libstdc++. Search it after the directories of the compiler.
+set(CMAKE_INCLUDE_SYSTEM_FLAG_CXX "-idirafter ")
+
+include(FetchContent)
+set(INSTALL_GTEST OFF)
+FetchContent_Declare(
+  googletest
+  URL https://github.com/google/googletest/releases/download/v1.17.0/googletest-1.17.0.tar.gz
+  URL_HASH
+    SHA256=65fab701d9829d38cb77c14acdc431d2108bfdbf8979e40eb8ae567edf10b27c
+  SYSTEM FIND_PACKAGE_ARGS NAMES GTest)
+FetchContent_MakeAvailable(googletest)
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+function(ttkl_add_cpp_test name library)
+  if(NOT TARGET ${library})
+    message(STATUS "Test ${name} is disabled: no target ${library}")
+    return()
+  endif()
+  add_executable(${name} ${ARGN})
+  target_link_libraries(${name} PRIVATE ${library} GTest::gtest_main)
+  add_test(NAME ${name} COMMAND ${name})
+endfunction()
+
+ttkl_add_cpp_test(
+  tt_kernel_lint_tests
+  tt_kernel_lint_analysis
+  cpp/capture_test.cpp
+  cpp/init_operation_pairing_test.cpp
+  cpp/jit_capture_test.cpp
+  cpp/translator_test.cpp
+  cpp/wormhole_integration_test.cpp)
+target_compile_definitions(
+  tt_kernel_lint_tests PRIVATE TTKL_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+                               TTKL_TT_METAL_ROOT="${TTKL_TT_METAL_ROOT}")
+
+ttkl_add_cpp_test(tt_kernel_lint_kernel_api_tests tt_kernel_lint_kernel_api
+                  cpp/kernel_api_test.cpp)
+
+ttkl_add_cpp_test(
+  tt_kernel_lint_dataflow_tests tt_kernel_lint_dataflow
+  cpp/analysis/mop_oracle_test.cpp cpp/analysis/origin_test.cpp
+  cpp/analysis/solver_test.cpp cpp/analysis/transfer_function_test.cpp)
+
+ttkl_add_cpp_test(tt_kernel_lint_api_lowering_tests tt_kernel_lint_api_lowering
+                  cpp/analysis/kernel_api_lowering_test.cpp)
+
+file(GLOB contract_tests CONFIGURE_DEPENDS cpp/contract/*_test.cpp)
+file(GLOB contract_support CONFIGURE_DEPENDS cpp/contract/*.cpp)
+list(REMOVE_ITEM contract_support ${contract_tests})
+if(contract_tests)
+  ttkl_add_cpp_test(tt_kernel_lint_contract_tests tt_kernel_lint_contract
+                    ${contract_tests} ${contract_support})
+endif()
+
+foreach(name check_sfpi jit_cli parse_ast)
+  add_test(NAME python_${name}
+           COMMAND Python3::Interpreter -m unittest discover -s
+                   "${CMAKE_CURRENT_SOURCE_DIR}" -p test_${name}.py)
+endforeach()
+
+function(ttkl_add_labelled_kernels backend target)
+  if(NOT TARGET ${target})
+    message(STATUS "Labelled kernels are disabled for ${backend}: no ${target}")
+    return()
+  endif()
+  set(name labelled_kernels_${backend})
+  add_test(
+    NAME ${name}
+    COMMAND
+      Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/contract/run_cases.py"
+      --backend ${backend} --executable $<TARGET_FILE:${target}> --metal
+      "${TTKL_TT_METAL_ROOT}")
+  set_tests_properties(${name} PROPERTIES SKIP_REGULAR_EXPRESSION
+                                          "set TTKL_SFPI_ROOT")
+endfunction()
+
+ttkl_add_labelled_kernels(init-check tt-init-check)
+ttkl_add_labelled_kernels(contract tt-contract-check)
+
+add_executable(
+  ttkl_measure
+  "${PROJECT_SOURCE_DIR}/docs/research/unified-verification/prototypes/corpus/measure.cpp"
+)
