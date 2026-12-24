@@ -3,6 +3,8 @@
 #include <span>
 #include <string_view>
 
+#include "ttkl/compilation_ctx.hpp"
+
 namespace tt::lint {
 
 /** How one SFPI `-mcpu=` value is spelled for Clang, and which SFPI GCC system headers it selects. */
@@ -56,5 +58,15 @@ struct ToolchainProfile {
 
 /** The pinned profile for Wormhole compute kernels built by TT-Metal with SFPI 7.90.0. */
 [[nodiscard]] const ToolchainProfile& WormholeSfpiProfile() noexcept;
+
+/** The pinned profile for Blackhole compute kernels built by TT-Metal with SFPI 7.90.0. */
+[[nodiscard]] const ToolchainProfile& BlackholeSfpiProfile() noexcept;
+
+/**
+ * The pinned profile for the architecture named by the `-mcpu=` option of `command`.
+ *
+ * @return The Wormhole profile when the option names another architecture. Translation then rejects the command.
+ */
+[[nodiscard]] const ToolchainProfile& SfpiProfileFor(const CompileCommand& command) noexcept;
 
 }  // namespace tt::lint

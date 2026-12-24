@@ -11,6 +11,24 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 find_package(LLVM REQUIRED CONFIG)
 find_package(Clang REQUIRED CONFIG)
 
+# The Clang libraries may refer to the shared LLVM library. A second, static
+# copy of LLVM in the same program breaks comparisons by address, for example
+# those of floating-point formats.
+if(LLVM_LINK_LLVM_DYLIB)
+  set(TTKL_LLVM_LIBRARIES LLVM)
+else()
+  llvm_map_components_to_libnames(
+    TTKL_LLVM_LIBRARIES
+    analysis
+    core
+    demangle
+    ipo
+    passes
+    scalaropts
+    support
+    transformutils)
+endif()
+
 add_library(
   tt_kernel_lint_frontend STATIC
   tt_kernel_lint/src/ttkl/capture.cpp
@@ -18,7 +36,7 @@ add_library(
   tt_kernel_lint/src/ttkl/jit_capture.cpp
   tt_kernel_lint/src/ttkl/sfpi_toolchain.cpp
   tt_kernel_lint/src/ttkl/translator.cpp
-  tt_kernel_lint/src/ttkl/wormhole_profile.cpp)
+  tt_kernel_lint/src/ttkl/sfpi_profiles.cpp)
 target_include_directories(tt_kernel_lint_frontend
                            PUBLIC tt_kernel_lint/include)
 target_include_directories(tt_kernel_lint_frontend SYSTEM
@@ -31,7 +49,7 @@ target_link_libraries(
          clangSerialization
          clangAST
          clangBasic
-         LLVMSupport)
+         ${TTKL_LLVM_LIBRARIES})
 
 if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(tt_kernel_lint_frontend PUBLIC -fno-rtti)
@@ -53,7 +71,7 @@ target_include_directories(tt_kernel_lint_dataflow
                            PRIVATE tt_kernel_lint/src/ttkl)
 target_include_directories(tt_kernel_lint_dataflow SYSTEM
                            PUBLIC ${LLVM_INCLUDE_DIRS})
-target_link_libraries(tt_kernel_lint_dataflow PUBLIC LLVMSupport)
+target_link_libraries(tt_kernel_lint_dataflow PUBLIC ${TTKL_LLVM_LIBRARIES})
 
 if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(tt_kernel_lint_dataflow PUBLIC -fno-rtti)
@@ -84,6 +102,22 @@ target_link_libraries(tt-init-check PRIVATE tt_kernel_lint_analysis)
 target_compile_options(
   tt-init-check
   PRIVATE $<$<AND:$<CONFIG:Debug>,$<CXX_COMPILER_ID:Clang>>:-fstandalone-debug>)
+
+add_library(
+  tt_kernel_lint_contract STATIC
+  tt_kernel_lint/src/ttkl/contract/hook.cpp
+  tt_kernel_lint/src/ttkl/contract/kernel_lowering.cpp
+  tt_kernel_lint/src/ttkl/contract/property_state.cpp
+  tt_kernel_lint/src/ttkl/contract/solver.cpp
+  tt_kernel_lint/src/ttkl/contract/state_access.cpp)
+target_include_directories(tt_kernel_lint_contract
+                           PRIVATE tt_kernel_lint/src/ttkl)
+target_link_libraries(tt_kernel_lint_contract PUBLIC tt_kernel_lint_frontend
+                                                     clangCodeGen)
+
+add_executable(tt-contract-check
+               tt_kernel_lint/tools/tt-contract-check/main.cpp)
+target_link_libraries(tt-contract-check PRIVATE tt_kernel_lint_contract)
 
 option(TTKL_BUILD_TESTS "Build the tt-kernel-lint GoogleTest suite" OFF)
 
