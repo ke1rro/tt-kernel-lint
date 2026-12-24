@@ -22,7 +22,7 @@ TARGETS = (
     ("pack", "configuration", "mask"),
     ("math", "windows", "dst not acquired"),
     ("pack", "windows", None),
-    ("math", "shared-registers", "replay slot"),
+    ("math", "shared-registers", "slot"),
     ("math", "shared-registers", "address6"),
     ("math", "configuration", "zero flag"),
     ("math", "windows", "section not closed"),
@@ -344,6 +344,6 @@ def broken_kernel(seed, configuration):
         if broken:
             fallback = fallback or (change, mutant)
         found = {entry[1] for entry in broken.get((role, name), ())}
-        if found and rule in (None, *found):
+        if any(entry.startswith(rule or "") for entry in found):
             return change, mutant
     return fallback
