@@ -249,10 +249,8 @@ def confirm(checker, record):
         record["classes"] = [[role, "", "", "", "invalid input"]]
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
-    )
+def add_arguments(parser):
+    """Add the options that a campaign on generated kernels needs."""
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--metal", type=Path, default=os.getenv("TTKL_TT_METAL_ROOT"))
     parser.add_argument("--sfpi", type=Path, default=os.getenv("TTKL_SFPI_ROOT"))
@@ -261,12 +259,23 @@ def main():
     parser.add_argument("--budget", type=float, default=60.0)
     parser.add_argument("--configuration", action="append", choices=CONFIGURATIONS)
     parser.add_argument("--out", type=Path)
-    parser.add_argument("--regressions", action="store_true")
+
+
+def parse_arguments(parser):
+    """Parse the options and check that the trees of the libraries are known."""
     args = parser.parse_args()
     if args.metal is None or args.sfpi is None:
-        parser.error(
-            "use --metal and --sfpi, or set TTKL_TT_METAL_ROOT, TTKL_SFPI_ROOT"
-        )
+        parser.error("set TTKL_SFPI_ROOT and TTKL_TT_METAL_ROOT, or --sfpi and --metal")
+    return args
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    add_arguments(parser)
+    parser.add_argument("--regressions", action="store_true")
+    args = parse_arguments(parser)
     first, last = map(int, args.seeds.split("-"))
     configurations = args.configuration or CONFIGURATIONS
     cases = json.loads((REGRESSIONS / "cases.json").read_text())
