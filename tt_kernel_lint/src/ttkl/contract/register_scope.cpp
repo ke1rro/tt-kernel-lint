@@ -267,6 +267,17 @@ public:
     [[nodiscard]] Use At(const std::uint32_t index) const { return words_.at(index).value_or(Use{}); }
 };
 
+Use UseOfTemplate(const StateAccess& access, const Architecture architecture) {
+    const auto& effect{access.effect};
+    const bool is_template{
+        effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite &&
+        effect.address.value_or(kFirstTemplate) >= kFirstTemplate};
+    if (!is_template) {
+        return {};
+    }
+    return access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse;
+}
+
 struct Recordings {
     SequenceContents sequences;
     ReplayContents replay;
@@ -289,7 +300,9 @@ struct Recordings {
             replay.AddRecording(registers);
         } else if (effect.space == StateSpace::kMacroOperation && is_write) {
             templates.AddWrite(access, architecture);
-            AddTemplateLoads(access, architecture);
+            const auto loads{UseOfTemplate(access, architecture).loads};
+            sequences.AddWrite(loads, std::nullopt);
+            replay.AddRecording(loads);
         }
     }
 
@@ -297,16 +310,6 @@ struct Recordings {
         sequences.LoseCertainty();
         replay.AddRecording(kSharedReplaySlots);
         templates.AddUnknownWrite();
-    }
-
-private:
-    void AddTemplateLoads(const StateAccess& access, const Architecture architecture) {
-        if (access.effect.address.value_or(kFirstTemplate) < kFirstTemplate) {
-            return;
-        }
-        const auto use{access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse};
-        sequences.AddWrite(use.loads, std::nullopt);
-        replay.AddRecording(use.loads);
     }
 };
 
@@ -500,6 +503,7 @@ std::optional<CallFrame> ScopeFrame(const llvm::Instruction& marker) {
 
 class AddressModes {
     std::map<std::uint32_t, std::set<AddressModeContent>> loaded_by_;
+    bool has_opaque_calls_{false};
     llvm::DenseMap<const llvm::Instruction*, std::vector<AddressModeContent>> loaded_at_;
 
 public:
@@ -512,9 +516,7 @@ public:
             return;
         }
         if (!effect.address) {
-            for (std::uint32_t mode{0}; mode < kAddressModes; ++mode) {
-                loaded_by_[owner].insert({.mode = mode, .content = std::nullopt});
-            }
+            AddUnknown(kSharedAddressModes, owner);
             return;
         }
         const AddressModeContent loaded{.mode = *effect.address, .content = effect.value};
@@ -524,8 +526,22 @@ public:
         }
     }
 
+    void AddUnknown(const RegisterSet registers, const std::uint32_t owner) {
+        ForEachBit(registers, kFirstAddressMode, kAddressModes, [&](const std::uint32_t mode) {
+            loaded_by_[owner].insert({.mode = mode, .content = std::nullopt});
+        });
+    }
+
+    void AddOpaqueCall(const std::optional<std::uint32_t> owner) {
+        has_opaque_calls_ |= !owner;
+        AddUnknown(kSharedAddressModes, owner.value_or(kNoOwner));
+    }
+
     void AddTo(RegisterUse& use, const llvm::Instruction& site) {
         ForEachBit(use.Reads(), kFirstAddressMode, kAddressModes, [&](const std::uint32_t mode) {
+            if (has_opaque_calls_) {
+                use.expected_modes.push_back({.mode = mode, .content = std::nullopt});
+            }
             llvm::copy_if(
                 loaded_by_[use.owner], std::back_inserter(use.expected_modes), [&](const AddressModeContent& loaded) {
                     return loaded.mode == mode;
@@ -650,6 +666,7 @@ public:
                 silence_ends_.insert(hook.site);
             } else if (hook.kind == HookKind::kOpaque) {
                 borders_.insert(hook.site);
+                address_modes_.AddOpaqueCall(owner);
                 if (owner) {
                     uses_[hook.site].Then(kAnyUse);
                     result.owners[hook.site] = *owner;
