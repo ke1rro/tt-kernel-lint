@@ -62,21 +62,27 @@ struct StatedArguments {
 
 }  // namespace
 
-AbstractValue PropertyState::Rest() const {
-    return is_rest_unknown ? AbstractValue::Unknown() : AbstractValue::Unset();
+AbstractValue PropertyState::Rest(const SlotGroup group) const {
+    const bool is_unknown{((unknown_groups >> static_cast<unsigned>(group)) & 1U) != 0};
+    return is_unknown ? AbstractValue::Unknown() : AbstractValue::Unset();
 }
 
 AbstractValue PropertyState::Get(const Slot slot) const {
     const auto position{slots.find(slot)};
-    return position != slots.end() ? position->second : Rest();
+    return position != slots.end() ? position->second : Rest(GroupOf(slot));
 }
 
 void PropertyState::Set(const Slot slot, const AbstractValue value) {
-    if (value == Rest()) {
+    if (value == Rest(GroupOf(slot))) {
         slots.erase(slot);
     } else {
         slots[slot] = value;
     }
+}
+
+void PropertyState::Forget(const SlotGroup group) {
+    std::erase_if(slots, [&](const auto& entry) { return GroupOf(entry.first) == group; });
+    unknown_groups |= 1U << static_cast<unsigned>(group);
 }
 
 void PropertyState::Substitute(const llvm::Value* const symbol, const AbstractValue replacement) {
@@ -95,7 +101,7 @@ void PropertyState::Join(const PropertyState& other) {
     assert(silent == other.silent);
     PropertyState result;
     result.silent = silent;
-    result.is_rest_unknown = is_rest_unknown || other.is_rest_unknown;
+    result.unknown_groups = unknown_groups | other.unknown_groups;
     const auto add{[&](const Slot slot) {
         const auto left{Get(slot)};
         const auto right{other.Get(slot)};
@@ -122,7 +128,7 @@ void PropertyState::Widen() {
             value = AbstractValue::Unknown();
         }
     }
-    std::erase_if(slots, [&](const auto& entry) { return entry.second == Rest(); });
+    std::erase_if(slots, [&](const auto& entry) { return entry.second == Rest(GroupOf(entry.first)); });
 }
 
 Truth StaticMachine::Equal(const AbstractValue left, const AbstractValue right) {
@@ -268,32 +274,35 @@ void LeaveOperation(const Hook& hook, StaticMachine& machine) {
     });
 }
 
-void ForgetOperation(StaticMachine& machine, const std::uint8_t unit) {
-    machine.Forget({unit, Bank::kControl, kSeatField});
-    machine.Forget({unit, Bank::kControl, kStatusField});
+Slot SeatOf(const std::uint8_t unit) { return {unit, Bank::kControl, kSeatField}; }
+
+void ForgetOperation(PropertyState& state, const std::uint8_t unit) {
     const Slot teardown{unit, Bank::kControl, kTeardownField};
-    if (StaticMachine::IsUnset(machine.Load(teardown)) != Truth::kTrue) {
-        machine.Forget(teardown);
+    const bool is_pending{state.Get(teardown) != AbstractValue::Unset()};
+    state.Forget(OperationOf(unit));
+    if (!is_pending) {
+        state.Set(teardown, AbstractValue::Unset());
     }
 }
 
-void ApplyWrite(const Hook& hook, StaticMachine& machine) {
+void ApplyWrite(const Hook& hook, PropertyState& state) {
     const auto& clobber{hook.clobber};
     for (const auto slot : clobber.operands) {
-        machine.Forget(slot);
+        state.Set(slot, AbstractValue::Unknown());
     }
     for (const auto& [unit, operation] : clobber.operations) {
-        if (machine.Load({unit, Bank::kControl, kSeatField}) == AbstractValue::Constant(operation)) {
-            ForgetOperation(machine, unit);
+        if (StaticMachine::Equal(state.Get(SeatOf(unit)), AbstractValue::Constant(operation)) != Truth::kFalse) {
+            ForgetOperation(state, unit);
         }
     }
     for (const auto& unit : hook.units) {
-        const auto seat{machine.Load({unit.unit, Bank::kControl, kSeatField})};
-        if (clobber.is_unresolved || (clobber.may_seat && seat.kind == AbstractValue::Kind::kUnset)) {
-            ForgetOperation(machine, unit.unit);
+        const bool may_be_free{StaticMachine::IsUnset(state.Get(SeatOf(unit.unit))) != Truth::kFalse};
+        if (clobber.is_unresolved || (clobber.may_seat && may_be_free)) {
+            ForgetOperation(state, unit.unit);
         }
     }
-    ForEachRegister(clobber.registers, [&](const Slot slot, std::uint32_t) { machine.Forget(slot); });
+    ForEachRegister(
+        clobber.registers, [&](const Slot slot, std::uint32_t) { state.Set(slot, AbstractValue::Unknown()); });
 }
 
 }  // namespace
@@ -324,10 +333,10 @@ void ApplyHook(
         }
         case HookKind::kUnsupported:
         case HookKind::kWindowUnstated: return;
-        case HookKind::kWrite: ApplyWrite(hook, machine); return;
+        case HookKind::kWrite: ApplyWrite(hook, state); return;
         case HookKind::kOpaque:
             state.slots.clear();
-            state.is_rest_unknown = true;
+            state.unknown_groups = kAllSlotGroups;
             return;
         case HookKind::kThreadInit: state = {}; return;
         case HookKind::kSilentPush: state.silent += state.silent < kMaxSilentDepth ? 1 : 0; return;

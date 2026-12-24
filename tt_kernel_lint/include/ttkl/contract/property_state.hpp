@@ -38,16 +38,36 @@ struct AbstractValue {
 /** Nested silent zones that a state can count. Deeper nesting keeps the count and marks the state as malformed. */
 inline constexpr std::uint8_t kMaxSilentDepth{32};
 
-/** State of every slot of a thread. Slots without an entry are unset, or unknown after a call that may do anything. */
+/** Slots that code without a contract can change together: the operands or the operation of a unit, or the thread. */
+enum class SlotGroup : std::uint8_t {};
+
+[[nodiscard]] constexpr SlotGroup OperandsOf(const std::uint8_t unit) { return SlotGroup(2 * unit); }
+/** Seat, status, teardown, records and snapshots of `unit`. */
+[[nodiscard]] constexpr SlotGroup OperationOf(const std::uint8_t unit) { return SlotGroup(2 * unit + 1); }
+inline constexpr SlotGroup kThreadSlots{2 * kThreadUnit};
+inline constexpr std::uint16_t kAllSlotGroups{(1U << (2 * kThreadUnit + 1)) - 1};
+
+[[nodiscard]] constexpr SlotGroup GroupOf(const Slot slot) {
+    if (slot.unit == kThreadUnit) {
+        return kThreadSlots;
+    }
+    return slot.bank == Bank::kOperand ? OperandsOf(slot.unit) : OperationOf(slot.unit);
+}
+
+/** State of every slot of a thread. A slot without an entry is unset, or unknown if its group is in `unknown_groups`.
+ */
 struct PropertyState {
     std::map<Slot, AbstractValue> slots;
-    bool is_rest_unknown{false};
+    /** Bit set of SlotGroup. */
+    std::uint16_t unknown_groups{0};
     /** Silent zones that are open. States with different depths must stay apart. */
     std::uint8_t silent{0};
     friend auto operator<=>(const PropertyState&, const PropertyState&) = default;
 
     [[nodiscard]] AbstractValue Get(Slot slot) const;
     void Set(Slot slot, AbstractValue value);
+    /** Makes every slot of `group` unknown. */
+    void Forget(SlotGroup group);
     /** Replaces every occurrence of `symbol`. */
     void Substitute(const llvm::Value* symbol, AbstractValue replacement);
     /**
@@ -60,7 +80,7 @@ struct PropertyState {
     void Widen();
 
 private:
-    [[nodiscard]] AbstractValue Rest() const;
+    [[nodiscard]] AbstractValue Rest(SlotGroup group) const;
 };
 
 /** One requirement of a hook under one abstract state. */

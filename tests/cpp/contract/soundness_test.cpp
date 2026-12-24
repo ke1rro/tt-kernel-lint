@@ -38,6 +38,8 @@ std::string Record(const unsigned first, const std::vector<std::string>& instruc
     return Issue(std::to_string(0x04000001U | (first << 14U) | (count << 4U))) + llvm::join(instructions, "");
 }
 
+std::string WriteConfiguration(const unsigned address) { return Issue(std::to_string(0xb2000000U | (address << 16U))); }
+
 std::string Nop() { return Issue(std::to_string(0x02000000U)); }
 
 std::string Operation(const unsigned owner, const std::string& body) {
@@ -253,6 +255,47 @@ TEST(Numbers, KeepAllBitsOfAWideSwitch) {
         ret void
     )"};
     EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
+    constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
+    constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
+    constexpr llvm::StringLiteral kElsewhere{"%elsewhere = add i32 %a, 1\n"};
+    constexpr llvm::StringLiteral kReconfigure{"call void @Configure.1.1(i32 2)\n"};
+    const auto run{[&](const unsigned written, const llvm::StringRef change, const unsigned broadcast) {
+        return kConfigure.str() + kInit.str() + WriteConfiguration(5) + kElsewhere.str() + WriteConfiguration(written) +
+               change.str() + "call void @Execute.OperationFpuDatacopy.1(i32 " + std::to_string(broadcast) + ")\n" +
+               kReturn.str();
+    }};
+    Kernel other_field{run(5, "", 2)};
+    EXPECT_EQ(other_field.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(other_field.Contradictions(), Outcomes{});
+    Kernel other_operand{run(5, kReconfigure, 1)};
+    EXPECT_EQ(other_operand.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(other_operand.Contradictions(), Outcomes{});
+    Kernel unrelated{run(6, "", 2)};
+    EXPECT_EQ(unrelated.Verdicts("Execute"), Outcomes{"violated"});
+}
+
+TEST(UnreportedWrites, HideTheRecordsOfAnOperationThatMayBeSeated) {
+    Kernel kernel{
+        "%is_seated = icmp eq i32 %a, 0\nbr i1 %is_seated, label %init, label %write\ninit:\n"
+        "call void @Init.OperationFpuDatacopy.1(i32 1)\n" +
+        WriteConfiguration(5) + "br label %write\nwrite:\n" + WriteConfiguration(5) +
+        "call void @Execute.OperationFpuDatacopy.1(i32 2)\n" + kReturn.str()};
+    for (const SolverSettings settings : {SolverSettings{}, SolverSettings{1, false}}) {
+        EXPECT_EQ(kernel.Verdicts("Execute", settings), Outcomes{"undecided"});
+        EXPECT_EQ(kernel.Contradictions(settings), Outcomes{});
+    }
+}
+
+TEST(UnreportedWrites, MaySeatAnUnknownOperation) {
+    constexpr unsigned kSetMacroMask{0x03000000};
+    Kernel kernel{
+        "call void @Configure.1.1(i32 1)\n" + Issue(std::to_string(kSetMacroMask)) +
+        "call void @Execute.OperationFpuDatacopy.1(i32 1)\n" + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 

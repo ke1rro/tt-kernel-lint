@@ -653,8 +653,9 @@ class Solver {
     }
 
     static bool HasConfiguration(const PropertyState& property) {
-        return property.is_rest_unknown ||
-               llvm::any_of(property.slots, [](const auto& entry) { return entry.first.unit < kExecutionUnits; });
+        return property.unknown_groups == kAllSlotGroups || llvm::any_of(property.slots, [](const auto& entry) {
+                   return entry.first.unit < kExecutionUnits && entry.second != AbstractValue::Unset();
+               });
     }
 
     void RecordGap(const Hook& hook, const PropertyState& before) {
