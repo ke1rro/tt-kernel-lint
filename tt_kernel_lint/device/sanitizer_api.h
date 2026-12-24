@@ -170,6 +170,41 @@ inline void window_drop(const std::uint32_t index) {
 /** The enclosing function addresses a buffer, but nothing states which tiles it uses. */
 inline void window_unstated() { ttkl::marker::Event<ttkl::marker::WindowUnstated, void>(); }
 
+/** What the compute API wrote to the destination register section that the packer reads. */
+enum class DestContent : std::uint32_t { Unstated, Tiles, Reduction };
+
+/** Content of the current section. Only the pack thread keeps it up to date. */
+inline DestContent dest_content{DestContent::Unstated};
+
+/** Value of pack_reads_per_xy_plane that the thread programmed last. */
+inline std::uint32_t pack_reads_per_plane{1};
+
+/** An operation wrote all datums of a tile. A section that also holds a reduction stays a reduction. */
+inline void dest_receives_tile() {
+    if (dest_content == DestContent::Unstated) {
+        dest_content = DestContent::Tiles;
+    }
+}
+
+/** A reduction wrote its result, which leaves the other datums of the tile without meaning. */
+inline void dest_receives_reduction() { dest_content = DestContent::Reduction; }
+
+/** Tiles written before the packer is prepared for a reduction are the input of that reduction. */
+inline void dest_reduction_starts() {
+    if (dest_content == DestContent::Tiles) {
+        dest_content = DestContent::Reduction;
+    }
+}
+
+/** The packer gave the section back. */
+inline void dest_released() { dest_content = DestContent::Unstated; }
+
+/** Whether the packer needs every datum of the tiles in the section. */
+inline bool dest_holds_tiles() { return dest_content == DestContent::Tiles; }
+
+/** The packer advances its row position after `count` reads. */
+inline void pack_reads_set(const std::uint32_t count) { pack_reads_per_plane = count; }
+
 class SilentZone {
 public:
     SilentZone() { ttkl::marker::Event<ttkl::marker::SilentPush, void>(); }
