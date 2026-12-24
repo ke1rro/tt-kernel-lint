@@ -1,0 +1,338 @@
+[
+ {
+  "log": "ttnn-add_activations",
+  "role": "math",
+  "contract": {
+   "seconds": 1.068286,
+   "mebibytes": 139.4296875,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.755655,
+   "mebibytes": 110.25,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-add_col_b",
+  "role": "pack",
+  "contract": {
+   "seconds": 0.911154,
+   "mebibytes": 135.12109375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.60092,
+   "mebibytes": 107.25,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-add_i32_none",
+  "role": "unpack",
+  "contract": {
+   "seconds": 1.021471,
+   "mebibytes": 135.359375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.690403,
+   "mebibytes": 109.5,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-add_row_b",
+  "role": "math",
+  "contract": {
+   "seconds": 1.021172,
+   "mebibytes": 137.45703125,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.730753,
+   "mebibytes": 110.25,
+   "exit": 1
+  }
+ },
+ {
+  "log": "ttnn-avg_pool2d",
+  "role": "pack",
+  "contract": {
+   "seconds": 1.235961,
+   "mebibytes": 139.5,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.934152,
+   "mebibytes": 114.75,
+   "exit": 1
+  }
+ },
+ {
+  "log": "ttnn-conv2d_relu",
+  "role": "unpack",
+  "contract": {
+   "seconds": 1.143294,
+   "mebibytes": 140.34375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.773038,
+   "mebibytes": 112.5,
+   "exit": 1
+  }
+ },
+ {
+  "log": "ttnn-ema",
+  "role": "math",
+  "contract": {
+   "seconds": 1.020343,
+   "mebibytes": 137.33203125,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.766488,
+   "mebibytes": 114.0,
+   "exit": 1
+  }
+ },
+ {
+  "log": "ttnn-lerp",
+  "role": "pack",
+  "contract": {
+   "seconds": 0.895877,
+   "mebibytes": 134.49609375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.595841,
+   "mebibytes": 106.5,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-matmul_bf8",
+  "role": "unpack",
+  "contract": {
+   "seconds": 1.100347,
+   "mebibytes": 138.78125,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.807771,
+   "mebibytes": 114.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-max_w",
+  "role": "math",
+  "contract": {
+   "seconds": 1.485005,
+   "mebibytes": 145.5,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 1.215921,
+   "mebibytes": 123.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-min_w",
+  "role": "pack",
+  "contract": {
+   "seconds": 1.233704,
+   "mebibytes": 140.25,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.978615,
+   "mebibytes": 117.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-moreh_mean_w",
+  "role": "unpack",
+  "contract": {
+   "seconds": 1.220577,
+   "mebibytes": 142.5,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.952785,
+   "mebibytes": 120.0,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-multiply_row_a",
+  "role": "math",
+  "contract": {
+   "seconds": 1.362155,
+   "mebibytes": 142.5,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 1.022389,
+   "mebibytes": 117.0,
+   "exit": 1
+  }
+ },
+ {
+  "log": "ttnn-pow",
+  "role": "pack",
+  "contract": {
+   "seconds": 0.872968,
+   "mebibytes": 133.59375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.585955,
+   "mebibytes": 106.5,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-sdpa_f32",
+  "role": "unpack",
+  "contract": {
+   "seconds": 2.099638,
+   "mebibytes": 141.75,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.856458,
+   "mebibytes": 114.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-std_hw",
+  "role": "math",
+  "contract": {
+   "seconds": 1.243072,
+   "mebibytes": 141.75,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.883406,
+   "mebibytes": 117.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-subtract_row_b",
+  "role": "pack",
+  "contract": {
+   "seconds": 0.889715,
+   "mebibytes": 133.86328125,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.57561,
+   "mebibytes": 105.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-sum_w",
+  "role": "unpack",
+  "contract": {
+   "seconds": 1.10265,
+   "mebibytes": 138.62109375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.85136,
+   "mebibytes": 117.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-typecast_bf16_i32",
+  "role": "math",
+  "contract": {
+   "seconds": 1.521837,
+   "mebibytes": 147.0,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 1.248381,
+   "mebibytes": 125.25,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-unary_elu",
+  "role": "pack",
+  "contract": {
+   "seconds": 0.894396,
+   "mebibytes": 134.55859375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.668685,
+   "mebibytes": 111.75,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-unary_hardtanh",
+  "role": "unpack",
+  "contract": {
+   "seconds": 0.985989,
+   "mebibytes": 137.43359375,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.782773,
+   "mebibytes": 113.25,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-unary_recip",
+  "role": "math",
+  "contract": {
+   "seconds": 1.227542,
+   "mebibytes": 138.203125,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.933757,
+   "mebibytes": 117.0,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-unary_sign",
+  "role": "pack",
+  "contract": {
+   "seconds": 1.217335,
+   "mebibytes": 138.75,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.952438,
+   "mebibytes": 117.0,
+   "exit": 0
+  }
+ },
+ {
+  "log": "ttnn-unary_tan",
+  "role": "unpack",
+  "contract": {
+   "seconds": 0.993592,
+   "mebibytes": 138.19140625,
+   "exit": 0
+  },
+  "current": {
+   "seconds": 0.788237,
+   "mebibytes": 114.0,
+   "exit": 0
+  }
+ }
+]

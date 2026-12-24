@@ -256,7 +256,7 @@ void ApplyRegisters(
         const bool is_certain{((hook.registers >> bit) & 1U) != 0};
         const bool is_possible{((hook.maybe_registers >> bit) & 1U) != 0};
         if (hook.kind == HookKind::kRegistersUse) {
-            if (is_certain || (is_possible && machine.Equal(machine.Load(slot), values[0]) == Truth::kTrue)) {
+            if (is_certain || (is_possible && StaticMachine::Equal(machine.Load(slot), values[0]) == Truth::kTrue)) {
                 RequireOwner(machine, slot, values[0]);
             } else if (is_possible) {
                 machine.Require(Clause::kOwner, slot, Truth::kUnknown, values[0]);

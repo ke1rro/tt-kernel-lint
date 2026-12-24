@@ -89,7 +89,7 @@ SAN_HOOK(reconfigure(StateVal<Operand<Exu::Fpu>::Int8Mode>(is_int8(new_format)))
 #endif
 ```
 
-**A parameterized operation.** Template arguments become constants of the event. `exp_tile<true, false, None>` and its default have different footprints. The contract states the union for the monitor, and the static backend refines it per instance from the IR ([06](06-static-verification-backend.md)).
+**A parameterized operation.** Template arguments become constants of the event. `exp_tile<true, false, None>` and its default have different footprints. The contract states the union for the monitor, and the static backend refines it per instance from the IR ([06](06-static-verification-backend.md)). The owner is `ttc::Instance(operation, arguments shared by init and execute…)`. An init for the fast mode therefore does not count as the owner for the exact mode.
 
 **A numerical resource.** A window: opened by a wait, consumed by an index or a count.
 
@@ -113,15 +113,17 @@ It fits the same form: a per-thread set with add, clear and a membership test. T
 
 A contract is worth as much as the mechanism that notices when it is wrong.
 
-| Failure                                     | Mechanism                                                            | State                                          |
-| ------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
-| Operation has no contract                   | its writes are found in the IR and become unknown, with the location | works, measured                                |
-| Contract omits a register it loads          | footprint in the IR minus declared registers                         | works, found `exp_tile<true, false, None>`     |
-| Contract declares a register it never loads | the same comparison in the other direction                           | works, used to refine per instance             |
-| Library function renamed or hook removed    | overlay generation fails on a pattern that no longer matches         | works for the prototype's patches              |
-| Requirement is wrong                        | kernels with known output, on simulator and card                     | 63 of 63 register cases agree                  |
-| Value written by a hook is wrong            | register read-back after the call                                    | **not built**. `LLK_ASSERT` shows how          |
-| Contract inconsistent in itself             | totality, disjointness, reachability by enumeration                  | tried on the YAML, finds hygiene problems only |
+| Failure                                              | Mechanism                                                            | State                                          |
+| ---------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------- |
+| Operation has no contract                            | its writes are found in the IR and become unknown, with the location | works, measured                                |
+| Contract omits a register it loads                   | footprint in the IR minus declared registers                         | works, found `exp_tile<true, false, None>`     |
+| Contract declares a register it never loads          | the same comparison in the other direction                           | works, used to refine per instance             |
+| Library function renamed or hook removed             | overlay generation fails on a pattern that no longer matches         | works for the prototype's patches              |
+| Function addresses a buffer without a window hook    | list printed by `attach.py`                                          | works, 4 functions on WH, 22 on BH             |
+| Assertion macro replaced by the library's own header | a kernel with a false assertion in every thread                      | works, added after the review                  |
+| Requirement is wrong                                 | kernels with known output, on simulator and card                     | 69 of 69 register cases agree                  |
+| Value written by a hook is wrong                     | register read-back after the call                                    | **not built**. `LLK_ASSERT` shows how          |
+| Contract inconsistent in itself                      | totality, disjointness, reachability by enumeration                  | tried on the YAML, finds hygiene problems only |
 
 ## 5.5 What stays in YAML
 

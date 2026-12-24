@@ -40,6 +40,24 @@
    "undecided": [],
    "monitor": []
   },
+  "add_exp_exp_fast_init_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_exp_exp_fast_init_once": {
+   "observed": "wrong",
+   "static": "violated",
+   "failed": [
+    "use-registers owner:LReg[12]"
+   ],
+   "undecided": [],
+   "monitor": [
+    "owner:0"
+   ]
+  },
   "add_exp_once": {
    "observed": "ok",
    "static": "clean",

@@ -41,7 +41,7 @@ The current linter works on the Clang AST and CFG. The prototype works on optimi
 | Source locations                 | exact                      | debug information, with inline stacks                                |
 | Fidelity to the GCC program      | same frontend question     | the same, plus the optimizer's freedom                               |
 
-Cost: nearly all time is spent in the Clang frontend. The median context needs 1.20 s for parsing, 0.03 s for inlining and optimization and **0.0008 s for the solver** (489 WH contexts, fenced clock, 12 jobs in parallel). See [12](12-experimental-results.md) for the comparison with the current linter.
+Cost: nearly all time is spent in the Clang frontend. The median context needs 1.03 s for parsing, 0.03 s for inlining and optimization and **0.0009 s for the solver** (489 WH contexts, fenced clock, 12 jobs in parallel). See [12](12-experimental-results.md) for the comparison with the current linter.
 
 **Recommendation \[R\]:** keep the linter's log parser, translator, dialect handling, target policy and diagnostics. Replace the event extraction. The GEN/KEEP solver remains useful for properties that Theorem 13 classifies as exact on marginals, but running two solvers is not worth the maintenance until a measured performance problem exists.
 
@@ -52,7 +52,7 @@ A partition is a pair of a property state and path facts.
 - **Property state:** one abstract value per slot. Slots are operation seat, liveness, teardown duty, operand and snapshot fields, records of operation fields, windows and shared registers. Values are unset, a constant, a symbol, "at least $`n`$", unknown.
 - **Path facts:** constants known for SSA values, and outcomes of comparisons.
 
-Partitions with equal property state are merged and keep the facts they share. This is property simulation in the sense of ESP. More than 64 partitions at a point are joined into one, which then stays joined. After 16 further weakenings, falling lower bounds are widened to unknown.
+Partitions with equal property state are merged and keep the facts they share. This is property simulation in the sense of ESP. More than 64 partitions at a point are joined into one, which then stays joined. One of 489 contexts reaches this limit, and raising it to 256 changes no verdict. After 16 further weakenings, falling lower bounds are widened to unknown.
 
 Three refinements were added because real kernels needed them. Each is an instance of a general rule, not a pattern for one kernel.
 
@@ -80,19 +80,28 @@ An unknown call is havoc: every unit, window and register becomes unknown. A wri
 
 For every inlined function with a contract, the footprint found in the IR is compared with the declared one.
 
-- Registers loaded but not declared are a **gap**: the contract is wrong. It found that `exp_tile<true, false, None>` loads other registers than the derived contract said.
+- Registers loaded or read but not declared are a **gap**: the contract is wrong. It found that `exp_tile<true, false, None>` loads other registers than the derived contract said.
 - Registers declared but not touched by this instance are removed for this context. This makes the static verdict more precise than the monitor, which must use the union over all template instances.
+- Accesses are tracked for three constants and 32 single replay slots. The monitor groups the slots by eight.
+
+The refinement distinguishes what an instance **certainly** does from what it **possibly** does. A load that dominates every exit sets the owner. A load on some paths, or one that covers part of a cell, makes the owner unknown. A use on some paths can lead to "undecided" but never to a definite report. A frame with an undecodable word or a call that was not inlined keeps its declared contract as possible only. Recorded instructions are charged to the function that replays them.
+
+The review showed why each of these cases matters: every one had been a wrong "satisfied" before (U5 to U9 in [12](12-experimental-results.md)).
 
 ## 6.6 Soundness defects found in the implementation
 
-The theory came first, and the implementation still violated it several times. Two reviews searched for counterexamples by running the solver and the monitor on the same kernels. All defects below are fixed and kept as regression inputs. The list is in [12](12-experimental-results.md).
+The theory came first, and the implementation still violated it several times. Reviews searched for counterexamples by running the solver and the monitor on the same kernels, and by comparing both with a register model and the library source. Twelve defects were found and fixed: four in the solver, five in the refinement, three in the contracts. The counterexamples are kept as regression inputs, and the list is in [12](12-experimental-results.md).
 
-The lesson \[R\]: a differential test of solver against monitor on generated kernels belongs into continuous integration. Agreement on production kernels did not reveal a single one of these defects.
+The lesson \[R\]: directed counterexamples belong into continuous integration. Agreement on production kernels did not reveal a single one of these defects, and 26,000 randomly generated kernels did not either.
 
 ## 6.7 Limits
 
 - One thread at a time. Balance between threads and kernels is the subject of [08](08-concurrent-protocol-verification.md).
 - Recursion and unresolved calls are havoc.
 - Products of two loaded table values are not tracked, which leaves one known false "possible" violation.
+- Tiles that `pack_tile` writes one after another are not counted: a reserve for one tile followed by two packs is not reported.
+- Tilize and untilize check only the first page, because the page unit of the buffer is chosen by the host.
+- Functions without a window contract are listed by `attach.py`, and their buffer accesses are not checked.
+- The scale of an exponential init is not compared with the scale flag of the execute, since they are not the same template argument.
 - Values read from device registers or run-time arguments stay unknown. They cause most undecided checks.
 - Clang and SFPI GCC may order or fold code differently. Trace comparison found no difference on the corpus, which is evidence and not a proof.

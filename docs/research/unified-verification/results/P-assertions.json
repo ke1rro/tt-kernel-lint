@@ -1,0 +1,24 @@
+{
+ "wh": {
+  "programs": 163,
+  "finished": 140,
+  "stopped by an assertion": [],
+  "contexts that ran": 417,
+  "reported assertion sites in contexts that ran": {
+   "undecided": 4021,
+   "violated-on-some-states": 41
+  },
+  "contexts that did not run and violate an assertion on all states": 2
+ },
+ "bh": {
+  "programs": 163,
+  "finished": 163,
+  "stopped by an assertion": [],
+  "contexts that ran": 480,
+  "reported assertion sites in contexts that ran": {
+   "undecided": 4387,
+   "violated-on-some-states": 45
+  },
+  "contexts that did not run and violate an assertion on all states": 1
+ }
+}

@@ -1,0 +1,13 @@
+k_covered_unsupported {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.1}
+k_index_out_of_range {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.1}
+k_last_iteration {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 7, "ms": 0.2}
+k_last_iteration_constant {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 7, "ms": 0.2}
+k_last_iteration_descending {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 7, "ms": 0.2}
+k_last_iteration_stops_early {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 7, "ms": 0.1}
+k_last_iteration_symbolic {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 11, "ms": 0.2}
+k_last_iteration_unreached {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": ["next_value"], "transfers": 12, "ms": 0.1}
+k_nested_forget {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.3}
+k_preserved_init {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.1}
+k_runtime_index_out_of_range {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.1}
+k_second_section {"unsound": {}, "definite_but_not_observed": {"48": {"static": [0, 1, 0]}, "49": {"static": [0, 1, 0]}, "50": {"static": [0, 1, 0]}}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.0}
+k_volatile_table {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.1}

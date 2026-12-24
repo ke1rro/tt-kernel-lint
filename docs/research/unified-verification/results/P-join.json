@@ -51,38 +51,38 @@
    "violated->unsupported": 24
   },
   "windows/wh/static": {
-   "ok->ok": 49,
-   "violated->violated": 14
+   "ok->ok": 57,
+   "violated->violated": 15
   },
   "windows/wh/monitor": {
-   "ok->ok": 49,
-   "violated->violated": 14
+   "ok->ok": 57,
+   "violated->violated": 15
   },
   "windows/wh/sanitizer": {
-   "ok->ok": 49,
-   "violated->ok": 14
+   "ok->ok": 57,
+   "violated->ok": 15
   },
   "windows/wh/checker": {
-   "ok->ok": 47,
+   "ok->ok": 55,
    "ok->violated": 2,
-   "violated->ok": 10,
+   "violated->ok": 11,
    "violated->violated": 4
   },
   "windows/bh/static": {
-   "ok->ok": 49,
-   "violated->violated": 14
+   "ok->ok": 57,
+   "violated->violated": 15
   },
   "windows/bh/monitor": {
-   "ok->ok": 49,
-   "violated->violated": 14
+   "ok->ok": 57,
+   "violated->violated": 15
   },
   "windows/bh/sanitizer": {
-   "ok->ok": 49,
-   "violated->ok": 14
+   "ok->ok": 57,
+   "violated->ok": 15
   },
   "windows/bh/checker": {
-   "ok->unsupported": 49,
-   "violated->unsupported": 14
+   "ok->unsupported": 57,
+   "violated->unsupported": 15
   }
  },
  "rows": [
@@ -140,22 +140,26 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationUnpackBinary",
+     "failed": [
+      "seat:seat",
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
       "value@unknown ne 0",
-      "value@llk_io_unpack.h:83 ne value@unknown",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
       "value@firmware_common.h:227 eq -128",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:82",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@omit.cpp:33",
@@ -168,6 +172,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -188,16 +193,26 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [
+      "seat:seat",
+      "field:EltwiseBinaryType",
+      "field:BroadcastType",
+      "field:MathFidelity",
+      "field:ReuseDest",
+      "field:FaceHeight",
+      "field:NumFaces",
+      "field:NumFacesCDim"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@omit.cpp:33",
@@ -210,6 +225,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -256,16 +272,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
       "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
-      "value@ckernel.h:450 uge value@unknown"
+      "0 eq value@llk_math_common.h:111",
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@wrong.cpp:33",
@@ -278,6 +298,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -324,16 +345,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
       "-128 eq value@firmware_common.h:227",
-      "value@unknown ule value@ckernel.h:450"
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@destructor.cpp:33",
@@ -346,6 +371,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -392,16 +418,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "value@firmware_common.h:227 eq -128",
-      "0 eq value@llk_math_common.h:108",
-      "value@ckernel.h:450 uge value@unknown"
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:111",
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@direct.cpp:33",
@@ -414,6 +444,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -447,22 +478,26 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationUnpackBinary",
+     "failed": [
+      "seat:seat",
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
-      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
       "0 ne value@unknown",
-      "value@unknown ne value@llk_io_unpack.h:83",
-      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
       "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:82",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@dialect.cpp:37",
@@ -475,6 +510,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -495,16 +531,26 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [
+      "seat:seat",
+      "field:EltwiseBinaryType",
+      "field:BroadcastType",
+      "field:MathFidelity",
+      "field:ReuseDest",
+      "field:FaceHeight",
+      "field:NumFaces",
+      "field:NumFacesCDim"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@firmware_common.h:227 eq -128",
       "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@dialect.cpp:37",
@@ -517,6 +563,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -550,10 +597,13 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
-      "0 ne value@unknown",
-      "0 ne value@unknown",
+      "value@unknown ne 0",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
@@ -563,7 +613,7 @@
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@no_wait.cpp:33",
@@ -576,27 +626,31 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
+      "value@unknown ne 0",
+      "value@unknown ne 0",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 eq value@cunpack_common.h:166",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:166",
       "value@llk_io_unpack.h:83 ne value@unknown",
       "value@firmware_common.h:227 eq -128",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:93",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@no_wait.cpp:44",
@@ -609,6 +663,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -681,12 +736,15 @@
      "actual": "8",
      "clause": "balance",
      "expected": "0",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "exit",
      "path": [
+      "0 ne value@llk_io_pack.h:44",
       "4 eq value@cpack_common.h:819",
-      "value@llk_io_pack.h:44 ne 0",
       "value@firmware_common.h:227 eq -128",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "DestSection[0]",
      "stack": [
@@ -698,6 +756,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -731,16 +790,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
       "value@firmware_common.h:227 eq -128",
-      "0 eq value@llk_math_common.h:108",
-      "value@unknown ule value@ckernel.h:450"
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@indirect.cpp:33",
@@ -753,6 +816,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-some-states"
     }
    ],
@@ -916,16 +980,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
       "value@firmware_common.h:227 eq -128",
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@inverted.cpp:33",
@@ -938,22 +1006,27 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "2",
      "clause": "field",
      "expected": "0",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
       "value@firmware_common.h:227 eq -128",
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::mul_tiles<false>@eltwise_binary.h:239",
       "kernel_main@inverted.cpp:33",
@@ -966,6 +1039,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1012,16 +1086,20 @@
      "actual": "2",
      "clause": "field",
      "expected": "0",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
       "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
-      "value@unknown ule value@ckernel.h:450"
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::mul_tiles<false>@eltwise_binary.h:239",
       "kernel_main@invertedtrue.cpp:33",
@@ -1034,6 +1112,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1080,16 +1159,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@firmware_common.h:227 eq -128",
       "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@invertedfalse.cpp:33",
@@ -1102,6 +1185,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1213,6 +1297,9 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
@@ -1228,7 +1315,7 @@
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:82",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1242,6 +1329,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1262,16 +1350,19 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
-      "value@ckernel.h:450 uge value@unknown"
+      "0 eq value@llk_math_common.h:111",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1285,6 +1376,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1318,22 +1410,25 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
       "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:83",
       "value@firmware_common.h:227 eq -128",
-      "value@llk_io_unpack.h:83 ne value@unknown",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:82",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1347,6 +1442,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1367,16 +1463,19 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
+      "0 eq value@llk_math_common.h:111",
       "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1390,6 +1489,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1501,22 +1601,25 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
-      "value@llk_io_unpack.h:83 ne value@unknown",
-      "value@llk_io_unpack.h:83 ne value@unknown",
+      "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
       "0 ne value@unknown",
-      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:83",
       "value@firmware_common.h:227 eq -128",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:82",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1530,6 +1633,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1550,16 +1654,19 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
-      "value@firmware_common.h:227 eq -128",
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:111",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1573,6 +1680,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1606,22 +1714,25 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
-      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
       "0 ne value@unknown",
-      "value@llk_io_unpack.h:83 ne value@unknown",
-      "value@firmware_common.h:227 eq -128",
       "value@unknown ne value@llk_io_unpack.h:83",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:82",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1635,6 +1746,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1655,16 +1767,19 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
       "-128 eq value@firmware_common.h:227",
-      "value@unknown ule value@ckernel.h:450"
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -1678,6 +1793,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1802,16 +1918,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
+      "value@firmware_common.h:227 eq -128",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@loop2.cpp:33",
@@ -1824,6 +1944,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-some-states"
     }
    ],
@@ -1870,16 +1991,20 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "-128 eq value@firmware_common.h:227",
-      "value@unknown ule value@ckernel.h:450"
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:117",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@expanded2.cpp:33",
@@ -1892,6 +2017,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -1938,16 +2064,17 @@
      "actual": "unknown",
      "clause": "teardown",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [],
      "kind": "init",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "value@firmware_common.h:227 eq -128",
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
+      "-128 eq value@firmware_common.h:227",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "teardown",
      "stack": [
-      "void>>@api.h:95",
+      "void>>@api.h:105",
       "llk_math_eltwise_binary_init<@llk_math_binary_api.h:41",
       "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
       "ckernel::add_init@eltwise_binary.h:89",
@@ -1961,16 +2088,20 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     },
     {
      "actual": "unknown",
      "clause": "teardown",
      "expected": "unknown",
+     "failed": [],
      "kind": "exit",
      "path": [
-      "value@firmware_common.h:227 eq -128",
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
+      "-128 eq value@firmware_common.h:227",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "teardown",
@@ -1983,6 +2114,9 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     }
    ],
@@ -2029,18 +2163,21 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:108",
-      "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "_llk_math_eltwise_sfpu_start_@llk_math_eltwise_sfpu_common.h:20",
       "ckernel::llk_math_ema_sfpu_tile@llk_math_ema_sfpu_entry.h:30",
-      "ckernel::ema_tile@ema.h:20",
+      "ckernel::ema_tile@ema.h:23",
       "kernel_main@ema_tile.cpp:25",
       "run_kernel@chlkc_list.h:38",
       "_start@trisck.cc:94"
@@ -2051,22 +2188,24 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unknown",
      "clause": "teardown",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [],
      "kind": "init",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:108",
-      "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "teardown",
      "stack": [
-      "void>>@api.h:95",
+      "void>>@api.h:105",
       "llk_math_eltwise_binary_init<@llk_math_binary_api.h:41",
       "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
       "ckernel::add_init@eltwise_binary.h:89",
@@ -2080,17 +2219,21 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     },
     {
      "actual": "unknown",
      "clause": "teardown",
      "expected": "unknown",
+     "failed": [],
      "kind": "exit",
      "path": [
-      "0 eq value@llk_math_common.h:108",
-      "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:111",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "teardown",
      "stack": [
@@ -2102,6 +2245,9 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     }
    ],
@@ -2226,18 +2372,21 @@
      "actual": "OperationFpuEltwiseUnaryDatacopy",
      "clause": "seat",
      "expected": "OperationFpuReduce",
+     "failed": [
+      "seat:seat"
+     ],
      "kind": "uninit",
      "operation": "OperationFpuReduce",
      "path": [
+      "0 eq value@llk_math_common.h:111",
       "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:117",
       "llk_math_reduce_uninit@llk_math_reduce_api.h:81",
-      "ckernel::reduce_uninit@reduce.h:115",
+      "ckernel::reduce_uninit@reduce.h:117",
       "kernel_main@callbackmath.cpp:34",
       "run_kernel@chlkc_list.h:38",
       "_start@trisck.cc:94"
@@ -2248,6 +2397,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2294,18 +2444,21 @@
      "actual": "OperationFpuEltwiseUnaryDatacopy",
      "clause": "seat",
      "expected": "OperationFpuReduce",
+     "failed": [
+      "seat:seat"
+     ],
      "kind": "uninit",
      "operation": "OperationFpuReduce",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:117",
       "llk_math_reduce_uninit@llk_math_reduce_api.h:81",
-      "ckernel::reduce_uninit@reduce.h:115",
+      "ckernel::reduce_uninit@reduce.h:117",
       "kernel_main@callbackunpack.cpp:34",
       "run_kernel@chlkc_list.h:38",
       "_start@trisck.cc:94"
@@ -2316,6 +2469,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2388,21 +2542,25 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationUnpackBinary",
+     "failed": [
+      "seat:seat",
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
-      "0 ne value@unknown",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "value@unknown ne value@llk_io_unpack.h:34",
       "value@llk_io_unpack.h:34 ne value@unknown",
-      "value@ckernel.h:448 uge value@unknown"
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:109",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@omit.cpp:33",
@@ -2415,6 +2573,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2435,15 +2594,25 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [
+      "seat:seat",
+      "field:EltwiseBinaryType",
+      "field:BroadcastType",
+      "field:MathFidelity",
+      "field:ReuseDest",
+      "field:FaceHeight",
+      "field:NumFaces",
+      "field:NumFacesCDim"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@omit.cpp:33",
@@ -2456,6 +2625,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2502,15 +2672,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@wrong.cpp:33",
@@ -2523,6 +2697,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2569,15 +2744,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@destructor.cpp:33",
@@ -2590,6 +2769,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2636,15 +2816,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@direct.cpp:33",
@@ -2657,6 +2841,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2690,21 +2875,25 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationUnpackBinary",
+     "failed": [
+      "seat:seat",
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
       "value@unknown ne 0",
       "0 ne value@unknown",
-      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
+      "0 ne value@unknown",
       "value@unknown ne value@llk_io_unpack.h:34",
-      "value@llk_io_unpack.h:34 ne value@unknown",
-      "value@ckernel.h:448 uge value@unknown"
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:109",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@dialect.cpp:37",
@@ -2717,6 +2906,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2737,15 +2927,25 @@
      "actual": "unset",
      "clause": "seat",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [
+      "seat:seat",
+      "field:EltwiseBinaryType",
+      "field:BroadcastType",
+      "field:MathFidelity",
+      "field:ReuseDest",
+      "field:FaceHeight",
+      "field:NumFaces",
+      "field:NumFacesCDim"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@dialect.cpp:37",
@@ -2758,6 +2958,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2791,6 +2992,9 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
       "0 ne value@unknown",
@@ -2799,11 +3003,11 @@
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "value@unknown ne value@llk_io_unpack.h:34",
-      "value@unknown ule value@ckernel.h:448"
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:86",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@no_wait.cpp:33",
@@ -2816,26 +3020,30 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:165",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
-      "0 eq value@cunpack_common.h:165",
       "value@unknown ne value@llk_io_unpack.h:34",
-      "value@unknown ule value@ckernel.h:448"
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:42",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@no_wait.cpp:44",
@@ -2848,6 +3056,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2920,10 +3129,13 @@
      "actual": "8",
      "clause": "balance",
      "expected": "0",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "exit",
      "path": [
       "value@llk_io_pack.h:45 ne 0",
-      "value@ckernel.h:448 uge value@unknown"
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "DestSection[0]",
      "stack": [
@@ -2935,6 +3147,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -2968,15 +3181,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@indirect.cpp:33",
@@ -2989,6 +3206,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-some-states"
     }
    ],
@@ -3152,15 +3370,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@inverted.cpp:33",
@@ -3173,21 +3395,26 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "2",
      "clause": "field",
      "expected": "0",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::mul_tiles<false>@eltwise_binary.h:239",
       "kernel_main@inverted.cpp:33",
@@ -3200,6 +3427,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3246,15 +3474,19 @@
      "actual": "2",
      "clause": "field",
      "expected": "0",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::mul_tiles<false>@eltwise_binary.h:239",
       "kernel_main@invertedtrue.cpp:33",
@@ -3267,6 +3499,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3313,15 +3546,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@invertedfalse.cpp:33",
@@ -3334,6 +3571,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3445,21 +3683,24 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
       "0 ne value@unknown",
       "0 ne value@unknown",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
-      "0 ne value@unknown",
       "value@llk_io_unpack.h:34 ne value@unknown",
       "value@llk_io_unpack.h:34 ne value@unknown",
-      "value@unknown ule value@ckernel.h:448"
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:109",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3473,6 +3714,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3493,15 +3735,18 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3515,6 +3760,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3548,6 +3794,9 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
@@ -3556,13 +3805,13 @@
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
-      "value@unknown ne value@llk_io_unpack.h:34",
       "value@llk_io_unpack.h:34 ne value@unknown",
-      "value@unknown ule value@ckernel.h:448"
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:109",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3576,6 +3825,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3596,15 +3846,18 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3618,6 +3871,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3729,21 +3983,24 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
       "value@unknown ne 0",
       "value@unknown ne 0",
-      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ne 0",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
-      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@llk_io_unpack.h:34 ne value@unknown",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:109",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3757,6 +4014,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3777,15 +4035,18 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3799,6 +4060,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3832,21 +4094,24 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationUnpackBinary",
      "path": [
-      "0 ne value@unknown",
+      "value@unknown ne 0",
+      "value@unknown ne 0",
+      "value@unknown ne 0",
+      "value@llk_io_unpack.h:34 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
       "value@unknown ne value@llk_io_unpack.h:34",
-      "value@llk_io_unpack.h:34 ne value@unknown",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateVal<llk::san::Operand<@api.h:101",
+      "llk::san::StateVal<llk::san::Operand<@api.h:111",
       "llk_unpack_AB<@llk_unpack_AB_api.h:109",
       "ckernel::any_tiles_bcast<@bcast.h:284",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3860,6 +4125,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -3880,15 +4146,18 @@
      "actual": "2",
      "clause": "field",
      "expected": "1",
+     "failed": [
+      "field:BroadcastType"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "BroadcastType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::any_tiles_bcast<@bcast.h:282",
       "ckernel::add_tiles_bcast<@bcast.h:331",
@@ -3902,6 +4171,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4026,15 +4296,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@loop2.cpp:33",
@@ -4047,6 +4321,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-some-states"
     }
    ],
@@ -4093,15 +4368,19 @@
      "actual": "0",
      "clause": "field",
      "expected": "2",
+     "failed": [
+      "field:EltwiseBinaryType",
+      "field:MathFidelity"
+     ],
      "kind": "execute",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@unknown ule value@ckernel.h:448"
+      "0 eq value@llk_math_common.h:158",
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "EltwiseBinaryType",
      "stack": [
-      "llk::san::StateDiscard<bool>>@api.h:101",
+      "llk::san::StateDiscard<bool>>@api.h:111",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:151",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@expanded2.cpp:33",
@@ -4114,6 +4393,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4160,15 +4440,16 @@
      "actual": "unknown",
      "clause": "teardown",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [],
      "kind": "init",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "teardown",
      "stack": [
-      "void>>@api.h:95",
+      "void>>@api.h:105",
       "llk_math_eltwise_binary_init_impl<@llk_math_binary_api.h:28",
       "llk_math_eltwise_binary_init<@llk_math_binary_api.h:86",
       "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
@@ -4183,15 +4464,19 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     },
     {
      "actual": "unknown",
      "clause": "teardown",
      "expected": "unknown",
+     "failed": [],
      "kind": "exit",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "teardown",
@@ -4204,6 +4489,9 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     }
    ],
@@ -4250,17 +4538,20 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "_llk_math_eltwise_sfpu_start_@llk_math_eltwise_sfpu_common.h:20",
       "ckernel::llk_math_ema_sfpu_tile@llk_math_ema_sfpu_entry.h:31",
-      "ckernel::ema_tile@ema.h:20",
+      "ckernel::ema_tile@ema.h:22",
       "kernel_main@ema_tile.cpp:25",
       "run_kernel@chlkc_list.h:38",
       "_start@trisck.cc:94"
@@ -4271,21 +4562,23 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unknown",
      "clause": "teardown",
      "expected": "OperationFpuEltwiseBinary",
+     "failed": [],
      "kind": "init",
      "operation": "OperationFpuEltwiseBinary",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "teardown",
      "stack": [
-      "void>>@api.h:95",
+      "void>>@api.h:105",
       "llk_math_eltwise_binary_init_impl<@llk_math_binary_api.h:28",
       "llk_math_eltwise_binary_init<@llk_math_binary_api.h:86",
       "void ckernel::binary_tiles_init<true, @eltwise_binary.h:41",
@@ -4300,16 +4593,20 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     },
     {
      "actual": "unknown",
      "clause": "teardown",
      "expected": "unknown",
+     "failed": [],
      "kind": "exit",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "teardown",
      "stack": [
@@ -4321,6 +4618,9 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "teardown:teardown"
+     ],
      "verdict": "undecided"
     }
    ],
@@ -4445,17 +4745,20 @@
      "actual": "OperationFpuEltwiseUnaryDatacopy",
      "clause": "seat",
      "expected": "OperationFpuReduce",
+     "failed": [
+      "seat:seat"
+     ],
      "kind": "uninit",
      "operation": "OperationFpuReduce",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@unknown ule value@ckernel.h:448"
+      "0 eq value@llk_math_common.h:158",
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:117",
       "llk_math_reduce_uninit@llk_math_reduce_api.h:88",
-      "ckernel::reduce_uninit@reduce.h:110",
+      "ckernel::reduce_uninit@reduce.h:112",
       "kernel_main@callbackmath.cpp:34",
       "run_kernel@chlkc_list.h:38",
       "_start@trisck.cc:94"
@@ -4466,6 +4769,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4512,17 +4816,20 @@
      "actual": "OperationFpuEltwiseUnaryDatacopy",
      "clause": "seat",
      "expected": "OperationFpuReduce",
+     "failed": [
+      "seat:seat"
+     ],
      "kind": "uninit",
      "operation": "OperationFpuReduce",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "seat",
      "stack": [
-      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:107",
+      "llk::san::uninit<llk::san::OperationFpuReduce>@api.h:117",
       "llk_math_reduce_uninit@llk_math_reduce_api.h:88",
-      "ckernel::reduce_uninit@reduce.h:110",
+      "ckernel::reduce_uninit@reduce.h:112",
       "kernel_main@callbackunpack.cpp:34",
       "run_kernel@chlkc_list.h:38",
       "_start@trisck.cc:94"
@@ -4533,6 +4840,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4618,15 +4926,18 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "-128 eq value@firmware_common.h:227",
-      "value@unknown ule value@ckernel.h:450"
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@no_acquire.cpp:33",
@@ -4639,22 +4950,27 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "drop",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "-128 eq value@firmware_common.h:227",
-      "value@unknown ule value@ckernel.h:450"
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_drop<ttc::DestSection>@api.h:133",
-      "llk_math_dest_section_done<false>@llk_math_common_api.h:63",
+      "llk::san::window_drop<ttc::DestSection>@api.h:152",
+      "_llk_math_dest_section_done_<@llk_math_common.h:89",
+      "llk_math_dest_section_done<false>@llk_math_common_api.h:62",
       "ckernel::tile_regs_commit<false>@reg_api.h:99",
       "kernel_main@no_acquire.cpp:35",
       "run_kernel@chlkc_list.h:38",
@@ -4666,6 +4982,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4712,10 +5029,13 @@
      "actual": "8",
      "clause": "balance",
      "expected": "0",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "exit",
      "path": [
-      "0 eq value@llk_math_common.h:108",
       "-128 eq value@firmware_common.h:227",
+      "0 eq value@llk_math_common.h:111",
       "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "DestSection[0]",
@@ -4728,6 +5048,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4787,16 +5108,19 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
       "0 ne value@llk_io_pack.h:44",
       "4 eq value@cpack_common.h:819",
-      "value@firmware_common.h:227 eq -128",
+      "-128 eq value@firmware_common.h:227",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "void llk_pack<false, false, @llk_pack_tile_api.h:70",
       "false>@pack.h:90",
       "kernel_main@no_regs_wait.cpp:40",
@@ -4809,23 +5133,28 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "drop",
      "path": [
       "0 ne value@llk_io_pack.h:44",
       "4 eq value@cpack_common.h:819",
-      "value@firmware_common.h:227 eq -128",
+      "-128 eq value@firmware_common.h:227",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_drop<ttc::DestSection>@api.h:133",
-      "llk_pack_dest_section_done<false>@llk_pack_common_api.h:140",
+      "llk::san::window_drop<ttc::DestSection>@api.h:152",
+      "_llk_pack_dest_section_done_<@llk_pack_common.h:61",
+      "llk_pack_dest_section_done<false>@llk_pack_common_api.h:139",
       "ckernel::tile_regs_release<false>@reg_api.h:107",
       "kernel_main@no_regs_wait.cpp:46",
       "run_kernel@chlkc_list.h:38",
@@ -4837,6 +5166,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4883,11 +5213,14 @@
      "actual": "8",
      "clause": "balance",
      "expected": "0",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "exit",
      "path": [
-      "-128 eq value@firmware_common.h:227",
       "0 ne value@llk_io_pack.h:44",
       "4 eq value@cpack_common.h:819",
+      "value@firmware_common.h:227 eq -128",
       "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "DestSection[0]",
@@ -4900,6 +5233,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -4920,6 +5254,9 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
       "0 ne value@unknown",
@@ -4933,7 +5270,7 @@
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@no_cb_wait.cpp:33",
@@ -4946,27 +5283,31 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
       "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:166",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
-      "0 eq value@cunpack_common.h:166",
       "value@llk_io_unpack.h:83 ne value@unknown",
       "value@firmware_common.h:227 eq -128",
       "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:93",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@no_cb_wait.cpp:44",
@@ -4979,6 +5320,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5025,21 +5367,24 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
       "value@unknown ne 0",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
       "value@unknown ne 0",
-      "value@unknown ne value@llk_io_unpack.h:83",
-      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
-      "0 ne value@unknown",
       "value@firmware_common.h:227 eq -128",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@wrong_cb_wait.cpp:33",
@@ -5052,28 +5397,32 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
       "value@unknown ne 0",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne value@llk_io_unpack.h:83",
       "value@unknown ne 0",
-      "value@unknown ne value@llk_io_unpack.h:83",
-      "value@unknown ne value@llk_io_unpack.h:83",
-      "0 ne value@unknown",
-      "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:166",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:195",
       "value@firmware_common.h:227 eq -128",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:93",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@wrong_cb_wait.cpp:44",
@@ -5086,6 +5435,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5158,15 +5508,18 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:WritableTiles[16]"
+     ],
      "kind": "use",
      "path": [
       "4 eq value@cpack_common.h:819",
       "-128 eq value@firmware_common.h:227",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "WritableTiles[16]",
      "stack": [
-      "llk::san::window_use<ttc::WritableTiles>@api.h:121",
+      "llk::san::window_use<ttc::WritableTiles>@api.h:134",
       "void llk_pack<false, false, @llk_pack_tile_api.h:71",
       "false>@pack.h:90",
       "kernel_main@no_reserve.cpp:40",
@@ -5179,21 +5532,25 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:WritableTiles[16]"
+     ],
      "kind": "close",
      "path": [
       "4 eq value@cpack_common.h:819",
       "-128 eq value@firmware_common.h:227",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "WritableTiles[16]",
      "stack": [
-      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "llk::san::window_close<ttc::WritableTiles>@api.h:146",
       "false>@llk_io_pack.h:78",
       "ckernel::cb_push_back@cb_api.h:132",
       "kernel_main@no_reserve.cpp:42",
@@ -5206,6 +5563,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5226,22 +5584,25 @@
      "actual": "1",
      "clause": "balance",
      "expected": "2",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
-      "value@unknown ne 0",
-      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 eq value@cunpack_common.h:166",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "value@unknown ne value@llk_io_unpack.h:83",
       "value@firmware_common.h:227 eq -128",
-      "value@llk_io_unpack.h:83 ne value@unknown",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:93",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@pop_too_many.cpp:44",
@@ -5254,6 +5615,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5326,16 +5688,19 @@
      "actual": "1",
      "clause": "balance",
      "expected": "2",
+     "failed": [
+      "balance:WritableTiles[16]"
+     ],
      "kind": "close",
      "path": [
-      "value@llk_io_pack.h:44 ne 0",
-      "4 eq value@cpack_common.h:819",
       "value@firmware_common.h:227 eq -128",
+      "4 eq value@cpack_common.h:819",
+      "0 ne value@llk_io_pack.h:44",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "WritableTiles[16]",
      "stack": [
-      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "llk::san::window_close<ttc::WritableTiles>@api.h:146",
       "false>@llk_io_pack.h:78",
       "ckernel::cb_push_back@cb_api.h:132",
       "kernel_main@push_too_many.cpp:42",
@@ -5348,6 +5713,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5420,15 +5786,18 @@
      "actual": "8",
      "clause": "window",
      "expected": "8",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
       "-128 eq value@firmware_common.h:227",
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@dst_index_8.cpp:33",
@@ -5441,6 +5810,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5526,15 +5896,16 @@
      "actual": "8",
      "clause": "window",
      "expected": "symbolic",
+     "failed": [],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:108",
+      "0 eq value@llk_math_common.h:111",
       "value@firmware_common.h:227 eq -128",
-      "value@ckernel.h:450 uge value@unknown"
+      "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:102",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@dst_loop_9.cpp:33",
@@ -5547,6 +5918,9 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "window:DestSection[0]"
+     ],
      "verdict": "violated-in-last-iteration"
     }
    ],
@@ -5580,21 +5954,24 @@
      "actual": "1",
      "clause": "window",
      "expected": "1",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
-      "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
+      "value@llk_io_unpack.h:83 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
-      "value@unknown ne value@llk_io_unpack.h:83",
-      "value@unknown ne value@llk_io_unpack.h:83",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "value@firmware_common.h:227 eq -128",
       "value@unknown ule value@ckernel.h:450"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@cb_index_past_wait.cpp:33",
@@ -5607,6 +5984,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5692,14 +6070,15 @@
      "actual": "symbolic",
      "clause": "window",
      "expected": "symbolic",
+     "failed": [],
      "kind": "use",
      "path": [
-      "0 ne value@unknown",
-      "0 ne value@common.h:91",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
+      "0 ne value@common.h:91",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:166",
       "value@firmware_common.h:227 eq -128",
       "value@unknown ule value@llk_io_unpack.h:83",
@@ -5708,7 +6087,7 @@
      ],
      "slot": "ReadableTiles[0]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:58",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@block_runtime_off_by_one.cpp:33",
@@ -5721,6 +6100,9 @@
       "undecided": 2,
       "violated": 0
      },
+     "unknown": [
+      "window:ReadableTiles[0]"
+     ],
      "verdict": "violated-in-last-iteration"
     }
    ],
@@ -5845,21 +6227,24 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
-      "0 ne value@unknown",
+      "value@unknown ne 0",
       "0 eq value@common.h:91",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:195",
       "0 ne value@unknown",
-      "value@unknown ne value@llk_io_unpack.h:83",
       "value@firmware_common.h:227 eq -128",
-      "value@unknown ule value@ckernel.h:450"
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@ckernel.h:450 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:59",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@anticorrelated_wait.cpp:33",
@@ -5872,6 +6257,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -5933,6 +6319,165 @@
    "suite": "windows",
    "target": "wh",
    "case": "split_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "alternating_cb",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "alternating_cb",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "alternating_cb",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "alternating_cb_swapped",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[0]",
+      "balance:ReadableTiles[1]"
+     ],
+     "kind": "close",
+     "path": [
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@unknown ne 0",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 ne value@common.h:91",
+      "0 eq value@cunpack_common.h:195",
+      "0 eq value@cunpack_common.h:166",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@firmware_common.h:227 eq -128",
+      "value@unknown ne value@llk_io_unpack.h:83",
+      "value@ckernel.h:450 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
+      "llk_pop_tiles@llk_io_unpack.h:93",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@alternating_cb_swapped.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 2,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 2
+     },
+     "unknown": [],
+     "verdict": "violated-on-some-states"
+    }
+   ],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "alternating_cb_swapped",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "alternating_cb_swapped",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "table_excludes_branch",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "table_excludes_branch",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "ok"
+  },
+  {
+   "suite": "windows",
+   "target": "wh",
+   "case": "table_excludes_branch",
    "thread": "pack",
    "label": "ok",
    "device": "stable",
@@ -6009,14 +6554,17 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:136",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@no_acquire.cpp:33",
@@ -6029,21 +6577,26 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "drop",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@ckernel.h:448 uge value@unknown"
+      "0 eq value@llk_math_common.h:158",
+      "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_drop<ttc::DestSection>@api.h:133",
-      "llk_math_dest_section_done<false>@llk_math_common_api.h:64",
+      "llk::san::window_drop<ttc::DestSection>@api.h:152",
+      "_llk_math_dest_section_done_<@llk_math_common.h:112",
+      "llk_math_dest_section_done<false>@llk_math_common_api.h:63",
       "ckernel::tile_regs_commit<false>@reg_api.h:99",
       "kernel_main@no_acquire.cpp:35",
       "run_kernel@chlkc_list.h:38",
@@ -6055,6 +6608,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6101,9 +6655,12 @@
      "actual": "8",
      "clause": "balance",
      "expected": "0",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "exit",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "DestSection[0]",
@@ -6116,6 +6673,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6175,6 +6733,9 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
       "0 ne value@llk_io_pack.h:45",
@@ -6182,7 +6743,7 @@
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "void llk_pack<false, false, @llk_pack_tile_api.h:104",
       "false>@pack.h:90",
       "kernel_main@no_regs_wait.cpp:40",
@@ -6195,12 +6756,16 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "drop",
      "path": [
       "0 ne value@llk_io_pack.h:45",
@@ -6208,8 +6773,9 @@
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_drop<ttc::DestSection>@api.h:133",
-      "llk_pack_dest_section_done<false>@llk_pack_common_api.h:124",
+      "llk::san::window_drop<ttc::DestSection>@api.h:152",
+      "_llk_pack_dest_section_done_<@llk_pack_common.h:69",
+      "llk_pack_dest_section_done<false>@llk_pack_common_api.h:123",
       "ckernel::tile_regs_release<false>@reg_api.h:107",
       "kernel_main@no_regs_wait.cpp:46",
       "run_kernel@chlkc_list.h:38",
@@ -6221,6 +6787,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6267,6 +6834,9 @@
      "actual": "8",
      "clause": "balance",
      "expected": "0",
+     "failed": [
+      "balance:DestSection[0]"
+     ],
      "kind": "exit",
      "path": [
       "0 ne value@llk_io_pack.h:45",
@@ -6282,6 +6852,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6302,9 +6873,12 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
-      "0 ne value@unknown",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
@@ -6314,7 +6888,7 @@
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:86",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@no_cb_wait.cpp:33",
@@ -6327,26 +6901,30 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
-      "0 ne value@unknown",
-      "0 eq value@cunpack_common.h:165",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:165",
       "0 ne value@unknown",
       "value@unknown ne value@llk_io_unpack.h:34",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:42",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@no_cb_wait.cpp:44",
@@ -6359,6 +6937,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6405,20 +6984,23 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
       "value@llk_io_unpack.h:34 ne value@unknown",
-      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:86",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@wrong_cb_wait.cpp:33",
@@ -6431,27 +7013,31 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
-      "0 eq value@cunpack_common.h:165",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:165",
       "0 ne value@unknown",
       "value@llk_io_unpack.h:34 ne value@unknown",
-      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@llk_io_unpack.h:34 ne value@unknown",
       "value@unknown ule value@ckernel.h:448"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:42",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@wrong_cb_wait.cpp:44",
@@ -6464,6 +7050,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6536,13 +7123,16 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:WritableTiles[16]"
+     ],
      "kind": "use",
      "path": [
-      "value@unknown ule value@ckernel.h:448"
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "WritableTiles[16]",
      "stack": [
-      "llk::san::window_use<ttc::WritableTiles>@api.h:121",
+      "llk::san::window_use<ttc::WritableTiles>@api.h:134",
       "void llk_pack<false, false, @llk_pack_tile_api.h:105",
       "false>@pack.h:90",
       "kernel_main@no_reserve.cpp:40",
@@ -6555,19 +7145,23 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     },
     {
      "actual": "unset",
      "clause": "balance",
      "expected": "1",
+     "failed": [
+      "balance:WritableTiles[16]"
+     ],
      "kind": "close",
      "path": [
-      "value@unknown ule value@ckernel.h:448"
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "WritableTiles[16]",
      "stack": [
-      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "llk::san::window_close<ttc::WritableTiles>@api.h:146",
       "false>@llk_io_pack.h:79",
       "ckernel::cb_push_back@cb_api.h:132",
       "kernel_main@no_reserve.cpp:42",
@@ -6580,6 +7174,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6600,21 +7195,24 @@
      "actual": "1",
      "clause": "balance",
      "expected": "2",
+     "failed": [
+      "balance:ReadableTiles[1]"
+     ],
      "kind": "close",
      "path": [
-      "value@cunpack_common.h:165 eq 0",
-      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
+      "0 eq value@cunpack_common.h:165",
       "0 ne value@unknown",
-      "0 ne value@unknown",
-      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@unknown ne value@llk_io_unpack.h:34",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_close<ttc::ReadableTiles>@api.h:127",
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
       "llk_pop_tiles@llk_io_unpack.h:42",
       "ckernel::cb_pop_front@cb_api.h:76",
       "kernel_main@pop_too_many.cpp:44",
@@ -6627,6 +7225,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6699,14 +7298,17 @@
      "actual": "1",
      "clause": "balance",
      "expected": "2",
+     "failed": [
+      "balance:WritableTiles[16]"
+     ],
      "kind": "close",
      "path": [
       "0 ne value@llk_io_pack.h:45",
-      "value@unknown ule value@ckernel.h:448"
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "WritableTiles[16]",
      "stack": [
-      "llk::san::window_close<ttc::WritableTiles>@api.h:127",
+      "llk::san::window_close<ttc::WritableTiles>@api.h:146",
       "false>@llk_io_pack.h:79",
       "ckernel::cb_push_back@cb_api.h:132",
       "kernel_main@push_too_many.cpp:42",
@@ -6719,6 +7321,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6791,14 +7394,17 @@
      "actual": "8",
      "clause": "window",
      "expected": "8",
+     "failed": [
+      "window:DestSection[0]"
+     ],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:155",
+      "0 eq value@llk_math_common.h:158",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:136",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@dst_index_8.cpp:33",
@@ -6811,6 +7417,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -6896,14 +7503,15 @@
      "actual": "8",
      "clause": "window",
      "expected": "symbolic",
+     "failed": [],
      "kind": "use",
      "path": [
-      "0 eq value@llk_math_common.h:155",
-      "value@unknown ule value@ckernel.h:448"
+      "0 eq value@llk_math_common.h:158",
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "DestSection[0]",
      "stack": [
-      "llk::san::window_use<ttc::DestSection>@api.h:121",
+      "llk::san::window_use<ttc::DestSection>@api.h:134",
       "llk_math_eltwise_binary<@llk_math_binary_api.h:136",
       "ckernel::add_tiles<false>@eltwise_binary.h:269",
       "kernel_main@dst_loop_9.cpp:33",
@@ -6916,6 +7524,9 @@
       "undecided": 1,
       "violated": 0
      },
+     "unknown": [
+      "window:DestSection[0]"
+     ],
      "verdict": "violated-in-last-iteration"
     }
    ],
@@ -6949,20 +7560,23 @@
      "actual": "1",
      "clause": "window",
      "expected": "1",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
-      "0 ne value@unknown",
+      "value@unknown ne 0",
       "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
       "value@unknown ne value@llk_io_unpack.h:34",
-      "value@unknown ne value@llk_io_unpack.h:34",
-      "value@unknown ule value@ckernel.h:448"
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:86",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@cb_index_past_wait.cpp:33",
@@ -6975,6 +7589,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -7060,22 +7675,23 @@
      "actual": "symbolic",
      "clause": "window",
      "expected": "symbolic",
+     "failed": [],
      "kind": "use",
      "path": [
       "value@unknown ne 0",
+      "value@unknown ne 0",
       "0 ne value@common.h:91",
       "0 eq value@cunpack_common.h:165",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
-      "0 ne value@unknown",
       "value@unknown ule value@llk_io_unpack.h:34",
       "value@unknown ule value@ckernel.h:448",
       "value@unknown ule value@llk_io_unpack.h:34"
      ],
      "slot": "ReadableTiles[0]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:85",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@block_runtime_off_by_one.cpp:33",
@@ -7088,6 +7704,9 @@
       "undecided": 2,
       "violated": 0
      },
+     "unknown": [
+      "window:ReadableTiles[0]"
+     ],
      "verdict": "violated-in-last-iteration"
     }
    ],
@@ -7212,20 +7831,23 @@
      "actual": "unset",
      "clause": "window",
      "expected": "0",
+     "failed": [
+      "window:ReadableTiles[1]"
+     ],
      "kind": "use",
      "path": [
-      "value@unknown ne value@llk_io_unpack.h:34",
-      "0 ne value@unknown",
       "0 eq value@common.h:91",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
       "0 ne value@unknown",
       "0 eq value@cunpack_common.h:194",
       "0 ne value@unknown",
-      "0 ne value@unknown",
+      "value@unknown ne value@llk_io_unpack.h:34",
       "value@ckernel.h:448 uge value@unknown"
      ],
      "slot": "ReadableTiles[1]",
      "stack": [
-      "llk::san::window_use<ttc::ReadableTiles>@api.h:121",
+      "llk::san::window_use<ttc::ReadableTiles>@api.h:134",
       "llk_unpack_AB<@llk_unpack_AB_api.h:86",
       "ckernel::add_tiles<false>@eltwise_binary.h:268",
       "kernel_main@anticorrelated_wait.cpp:33",
@@ -7238,6 +7860,7 @@
       "undecided": 0,
       "violated": 1
      },
+     "unknown": [],
      "verdict": "violated-on-all-states"
     }
    ],
@@ -7299,6 +7922,164 @@
    "suite": "windows",
    "target": "bh",
    "case": "split_wait",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "alternating_cb",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "alternating_cb",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "alternating_cb",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "alternating_cb_swapped",
+   "thread": "unpack",
+   "label": "violated",
+   "device": "stable",
+   "monitor": "violated",
+   "sanitizer": "ok",
+   "static": "violated",
+   "static_detail": [
+    {
+     "actual": "unset",
+     "clause": "balance",
+     "expected": "1",
+     "failed": [
+      "balance:ReadableTiles[0]",
+      "balance:ReadableTiles[1]"
+     ],
+     "kind": "close",
+     "path": [
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "value@unknown ne 0",
+      "value@llk_io_unpack.h:34 ne value@unknown",
+      "0 eq value@cunpack_common.h:165",
+      "0 ne value@unknown",
+      "0 ne value@common.h:91",
+      "0 ne value@unknown",
+      "0 ne value@unknown",
+      "0 eq value@cunpack_common.h:194",
+      "value@unknown ne value@llk_io_unpack.h:34",
+      "value@ckernel.h:448 uge value@unknown"
+     ],
+     "slot": "ReadableTiles[1]",
+     "stack": [
+      "llk::san::window_close<ttc::ReadableTiles>@api.h:146",
+      "llk_pop_tiles@llk_io_unpack.h:42",
+      "ckernel::cb_pop_front@cb_api.h:76",
+      "kernel_main@alternating_cb_swapped.cpp:44",
+      "run_kernel@chlkc_list.h:38",
+      "_start@trisck.cc:94"
+     ],
+     "states": {
+      "satisfied": 2,
+      "silenced": 0,
+      "undecided": 0,
+      "violated": 2
+     },
+     "unknown": [],
+     "verdict": "violated-on-some-states"
+    }
+   ],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "alternating_cb_swapped",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "alternating_cb_swapped",
+   "thread": "pack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "table_excludes_branch",
+   "thread": "unpack",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "table_excludes_branch",
+   "thread": "math",
+   "label": "ok",
+   "device": "stable",
+   "monitor": "ok",
+   "sanitizer": "ok",
+   "static": "ok",
+   "static_detail": [],
+   "checker": "unsupported"
+  },
+  {
+   "suite": "windows",
+   "target": "bh",
+   "case": "table_excludes_branch",
    "thread": "pack",
    "label": "ok",
    "device": "stable",

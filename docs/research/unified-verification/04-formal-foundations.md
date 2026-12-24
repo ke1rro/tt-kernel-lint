@@ -110,15 +110,15 @@ Both are confirmed by complete enumeration on four small state spaces. They sett
 
 **Theorem 8.** With contract correctness (C), coverage of all writes (V), non-interference of other threads (I), sequential configuration effects (S), a binary that follows the analyzed control flow (B) and a correct entry state (H): $`V(\ell)=\mathsf{ok}`$ implies that every execution of $`\ell`$ starts in a state that satisfies its requirement. [P]
 
-| Assumption | Can a tool discharge it?                       | What this study did                                                 |
-| ---------- | ---------------------------------------------- | ------------------------------------------------------------------- |
-| T, B       | refutable by replaying traces                  | 0 missed reports on 912 executed contexts [E-sim]                   |
-| A, R       | yes                                            | conversion through the same header, one rule text                   |
-| K          | by review and tests                            | six defects found and fixed                                         |
-| V          | partly, writes without a contract become havoc | footprint comparison lists them, off by default because of its cost |
-| C          | no, only its frame can be audited              | register cases on two simulators and a card                         |
-| I          | partly, bit footprints per thread              | disjoint in all shared words of 126 kernels [E-host]                |
-| S, H       | no                                             | assumed                                                             |
+| Assumption | Can a tool discharge it?                       | What this study did                                                                     |
+| ---------- | ---------------------------------------------- | --------------------------------------------------------------------------------------- |
+| T, B       | refutable by replaying traces                  | no missed slot on 912 executed contexts, but only 22 slots were reported at all [E-sim] |
+| A, R       | yes                                            | conversion through the same header, one rule text                                       |
+| K          | by review and tests                            | twelve defects found by review and fixed, U1 to U12 in [12](12-experimental-results.md) |
+| V          | partly, writes without a contract become havoc | footprint comparison lists them, off by default because of its cost                     |
+| C          | no, only its frame can be audited              | register cases on two simulators and a card                                             |
+| I          | partly, bit footprints per thread              | disjoint in all shared words of 126 kernels [E-host]                                    |
+| S, H       | no                                             | assumed                                                                                 |
 
 The converse, "violated implies a hardware failure", needs in addition that the requirement is *necessary*. Without it a violation is an API-policy finding.
 

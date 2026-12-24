@@ -6,6 +6,7 @@
 #include <set>
 #include <utility>
 
+#include "llvm/ADT/MapVector.h"
 #include "llvm/Analysis/PostDominators.h"
 #include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/DebugInfoMetadata.h"
@@ -52,7 +53,6 @@ Word Resolve(const Value& value, const llvm::DataLayout& layout) {
         static_cast<std::uint32_t>(known.One.getZExtValue())};
 }
 
-/** Addresses that a pointer may hold. An address with an unknown offset keeps its base and is marked inexact. */
 class Targets {
     const llvm::DataLayout& layout_;
     std::set<const Value*> visited_;
@@ -501,13 +501,13 @@ struct ContractUse {
 };
 
 class ContractUses {
-    std::map<Frame, ContractUse> contracts_;
+    llvm::MapVector<Frame, ContractUse> contracts_;
 
 public:
     template <class F>
     void ForEachAround(const llvm::Instruction& site, const F& f) {
         for (const llvm::DILocation* place{site.getDebugLoc()}; place != nullptr; place = place->getInlinedAt()) {
-            const auto found{contracts_.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
+            auto* const found{contracts_.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
             if (found != contracts_.end()) {
                 f(found->second);
             }

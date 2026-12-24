@@ -100,7 +100,7 @@ Two searches for formal verification or static analysis of Tensix kernels return
 09. A. Armstrong et al. [ISA Semantics for ARMv8-A, RISC-V, and CHERI-MIPS](https://www.cl.cam.ac.uk/~pes20/sail/sail-popl2019.pdf). POPL 2019.
 10. A. Reid. [Trustworthy Specifications of ARM v8-A and v8-M System Level Architecture](https://alastairreid.github.io/papers/FMCAD_16). FMCAD 2016.
 11. F. Mérillon et al. [Devil: An IDL for Hardware Programming](https://www.usenix.org/legacy/events/osdi00/full_papers/merillon/merillon_html/index.html). OSDI 2000.
-12. L. Ryzhyk et al. [Automatic Device Driver Synthesis with Termite](https://www.sigops.org/s/conferences/sosp/2009/papers/ryzhyk-sosp09.pdf). SOSP 2009.
+12. L. Ryzhyk et al. [Automatic Device Driver Synthesis with Termite](https://ww/w.sigops.org/s/conferences/sosp/2009/papers/ryzhyk-sosp09.pdf). SOSP 2009.
 13. J. Van Delm et al. [The Configuration Wall](https://arxiv.org/html/2511.10397v1). arXiv 2511.10397, 2025.
 14. Z. Rakamarić, A. Hu. [Automatic Inference of Frame Axioms Using Static Analysis](https://www-new.llvm.org/pubs/2008-09-ASE-FrameAxioms.pdf). ASE 2008.
 15. P. Klein, H. Lu, R. Netzer. [Detecting Race Conditions in Parallel Programs that Use Semaphores](https://arxiv.org/abs/cs/0208004). 2002.

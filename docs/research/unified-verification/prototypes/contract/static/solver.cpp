@@ -95,8 +95,6 @@ std::string Describe(const llvm::DebugLoc& location) {
     return (path.substr(path.rfind('/') + 1) + ":" + llvm::Twine(location.getLine())).str();
 }
 
-/** True if `value` depends on a volatile load or on inline assembly, directly or through the branches that select it.
- */
 bool ReadsDevice(const Value& value) {
     llvm::SmallPtrSet<const Value*, 32> seen;
     llvm::SmallVector<const Value*, 32> open{&value};
@@ -127,8 +125,6 @@ class LoopNumbers {
     llvm::LoopInfo loops_;
     mutable llvm::ScalarEvolution evolution_;
 
-    /** ScalarEvolution describes the value of the current iteration, which a stored symbol holds only after its
-     * definition. */
     [[nodiscard]] bool IsCurrentAt(const AbstractValue value, const Instruction& at) const {
         return IsCurrentAt(value.symbol, at);
     }
@@ -176,10 +172,6 @@ public:
         return evolution_.isKnownPredicateAt(CmpInst::ICMP_UGE, a, b, &at) ? Truth::kFalse : Truth::kUnknown;
     }
 
-    /**
-     * `left` and `right` are compared in the last iteration of the loop that `left` counts, provided that `at` runs in
-     * that iteration and that no hook in the loop satisfies `changes_window`.
-     */
     template <class Predicate>
     [[nodiscard]] bool ReachesInLastIteration(
         const AbstractValue left,
@@ -212,8 +204,6 @@ public:
     }
 };
 
-/** Functions without a body whose effect on the tracked state is known: SFPI builtins and two firmware memory helpers.
- */
 bool IsTrustedExternal(const llvm::Function* const callee) {
     constexpr std::array<llvm::StringLiteral, 2> kMemoryHelpers{
         "wzerorange", "_Z20l1_to_local_mem_copyPmS_11L1WordCount"};
@@ -251,7 +241,6 @@ public:
     }
 };
 
-/** Load from a constant array. Its result is one of the values in the array, whatever the index is. */
 struct TableLoad {
     const Value* index{nullptr};
     std::vector<std::uint32_t> values;
@@ -648,9 +637,28 @@ class Solver {
                 return instruction != nullptr ? "value@" + Describe(instruction->getDebugLoc()) : "value";
             }};
             const auto shown{outcome ? predicate : CmpInst::getInversePredicate(predicate)};
-            result.push_back(name(left) + " " + CmpInst::getPredicateName(shown).str() + " " + name(right));
+            const auto describe{[&](const Value* const first, const auto relation, const Value* const second) {
+                return name(first) + " " + CmpInst::getPredicateName(relation).str() + " " + name(second);
+            }};
+            result.push_back(
+                std::max(describe(left, shown, right), describe(right, CmpInst::getSwappedPredicate(shown), left)));
         }
+        llvm::sort(result);
+        result.erase(std::unique(result.begin(), result.end()), result.end());
         return result;
+    }
+
+    void OfferWitness(
+        SiteReport& report, const Requirement& requirement, const PathFacts& facts, const bool is_first) const {
+        auto path{DescribePath(facts)};
+        using Rank = std::tuple<bool, std::size_t, const std::vector<std::string>&, Clause, const Slot&>;
+        const auto rank{[](const Requirement& candidate, const std::vector<std::string>& conditions) -> Rank {
+            return {!candidate.in_last_iteration, conditions.size(), conditions, candidate.clause, candidate.slot};
+        }};
+        if (is_first || rank(requirement, path) < rank(report.witness, report.path)) {
+            report.witness = requirement;
+            report.path = std::move(path);
+        }
     }
 
     void Record(const Hook& hook, const Partition& before, const std::vector<Requirement>& requirements) {
@@ -675,15 +683,12 @@ class Solver {
             }
         }
         if (failed != nullptr) {
-            if (report.violated++ == 0) {
-                report.witness = *failed;
-                report.path = DescribePath(before.facts);
-            }
+            const bool is_first{report.violated++ == 0};
+            OfferWitness(report, *failed, before.facts, is_first);
         } else if (open != nullptr) {
-            const bool is_better{open->in_last_iteration && !report.witness.in_last_iteration};
-            if ((report.undecided++ == 0 || is_better) && report.violated == 0) {
-                report.witness = *open;
-                report.path = DescribePath(before.facts);
+            const bool is_first{report.undecided++ == 0};
+            if (report.violated == 0) {
+                OfferWitness(report, *open, before.facts, is_first);
             }
         } else {
             ++report.satisfied;
@@ -734,7 +739,6 @@ class Solver {
         return current;
     }
 
-    /** Merges partitions with equal property states and joins all of them when more than the limit remain. */
     std::vector<Partition> Compact(std::vector<Partition> partitions) {
         if (partitions.size() < 2) {
             return partitions;
@@ -756,6 +760,7 @@ class Solver {
             return {std::move(joined)};
         }
         std::vector<Partition> result;
+        result.reserve(merged.size());
         for (auto& [property, facts] : merged) {
             result.push_back({property, std::move(facts)});
         }

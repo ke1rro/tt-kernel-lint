@@ -92,7 +92,6 @@ void NarrowMemoryEffects(llvm::Module& module) {
     }
 }
 
-/** Turns a call through `select condition, f, g` into a branch between two direct calls. */
 void ResolveFunctionChoices(llvm::Module& module) {
     std::vector<llvm::CallBase*> calls;
     for (auto& function : module) {
@@ -129,7 +128,6 @@ bool IsPlainAccess(const llvm::User& user, const llvm::GlobalVariable& variable,
            store->getValueOperand()->getType() == variable.getValueType();
 }
 
-/** The loader rewrites initialized data before every launch, so a private scalar behaves like a local of `entry`. */
 void PromotePrivateScalars(llvm::Module& module, llvm::Function& entry) {
     std::vector<llvm::GlobalVariable*> scalars;
     for (auto& variable : module.globals()) {
@@ -224,6 +222,7 @@ llvm::Expected<LoweredThread> LowerThread(
     auto command{translated->command};
     std::erase(command.arguments, "-fsyntax-only");
     std::vector<std::string> extra;
+    extra.reserve(include_directories.size() + 9);
     for (const auto& directory : include_directories) {
         extra.push_back("-I" + directory);
     }

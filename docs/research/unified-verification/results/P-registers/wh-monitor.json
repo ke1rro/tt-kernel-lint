@@ -927,31 +927,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         }
        ]
       },
@@ -997,31 +997,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         }
        ]
       },
@@ -1067,31 +1067,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         }
        ]
       },
@@ -1137,31 +1137,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         }
        ]
       },
@@ -1207,31 +1207,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
-         "actual": 47
+         "expected": 1507852311,
+         "actual": 2260402223
         }
        ]
       },
@@ -1495,31 +1495,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         }
        ]
       },
@@ -1565,31 +1565,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         }
        ]
       },
@@ -1635,31 +1635,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         }
        ]
       },
@@ -1705,31 +1705,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         }
        ]
       },
@@ -1775,31 +1775,31 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         },
         {
-         "site": 52620,
+         "site": 52624,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 47,
-         "actual": 23
+         "expected": 2260402223,
+         "actual": 1507852311
         }
        ]
       },
@@ -2491,30 +2491,30 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         }
        ]
@@ -2561,30 +2561,30 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         }
        ]
@@ -2631,30 +2631,30 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         }
        ]
@@ -2701,30 +2701,30 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         }
        ]
@@ -2771,30 +2771,30 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         },
         {
-         "site": 53124,
+         "site": 53128,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 0,
-         "expected": 23,
+         "expected": 1507852311,
          "actual": 46
         }
        ]
@@ -3487,22 +3487,22 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         },
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         }
        ]
       },
@@ -3548,22 +3548,22 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         },
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         }
        ]
       },
@@ -3609,22 +3609,22 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         },
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         }
        ]
       },
@@ -3670,22 +3670,22 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         },
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         }
        ]
       },
@@ -3731,22 +3731,22 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         },
         {
-         "site": 52372,
+         "site": 52248,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 3,
          "expected": 15,
-         "actual": 23
+         "actual": 1336279063
         }
        ]
       },
@@ -3974,6 +3974,574 @@
     }
    }
   },
+  "add_exp_exp_fast_init_once": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1457608417,
+      1843490273,
+      2139127680,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 26,
+       "count": 3,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        }
+       ]
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1457608417,
+      1843490273,
+      2139127680,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 26,
+       "count": 3,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        }
+       ]
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1457608417,
+      1843490273,
+      2139127680,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 26,
+       "count": 3,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        }
+       ]
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1457608417,
+      1843490273,
+      2139127680,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 26,
+       "count": 3,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        }
+       ]
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1457608417,
+      1843490273,
+      2139127680,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 26,
+       "count": 3,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        },
+        {
+         "site": 52428,
+         "event": "registers",
+         "clause": "owner",
+         "unit": "SharedRegister",
+         "slot": 0,
+         "expected": 1507852311,
+         "actual": 1336279063
+        }
+       ]
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "add_exp_exp_fast_init_each": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1066483601,
+      1067728804,
+      1070809043,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 26,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 32,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1066483601,
+      1067728804,
+      1070809043,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 26,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 32,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1066483601,
+      1067728804,
+      1070809043,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 26,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 32,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1066483601,
+      1067728804,
+      1070809043,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 26,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 32,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 3,
+     "tiles": [
+      1066483601,
+      1067728804,
+      1070809043,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 26,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 32,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 24,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
   "matmul_exp_once": {
    "schedules": {
     "even": {
@@ -3992,13 +4560,13 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 55692,
+         "site": 55832,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
          "slot": 5,
          "expected": 65534,
-         "actual": 23
+         "actual": 1507852311
         }
        ]
       },
@@ -4690,7 +5258,7 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4699,7 +5267,7 @@
          "actual": 46
         },
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4751,7 +5319,7 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4760,7 +5328,7 @@
          "actual": 46
         },
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4812,7 +5380,7 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4821,7 +5389,7 @@
          "actual": 46
         },
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4873,7 +5441,7 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4882,7 +5450,7 @@
          "actual": 46
         },
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4934,7 +5502,7 @@
        "undecided": 0,
        "reports": [
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",
@@ -4943,7 +5511,7 @@
          "actual": 46
         },
         {
-         "site": 56000,
+         "site": 56136,
          "event": "registers",
          "clause": "owner",
          "unit": "SharedRegister",

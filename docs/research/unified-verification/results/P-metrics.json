@@ -1,0 +1,178 @@
+{
+ "lifecycle/wh/static": {
+  "false positive": 2,
+  "true negative": 73,
+  "true positive": 24,
+  "undecided": 1,
+  "precision": 0.923,
+  "recall": 1.0,
+  "f1": 0.96
+ },
+ "lifecycle/wh/monitor": {
+  "false negative": 2,
+  "false positive": 2,
+  "true negative": 73,
+  "true positive": 22,
+  "undecided": 1,
+  "precision": 0.917,
+  "recall": 0.917,
+  "f1": 0.917
+ },
+ "lifecycle/wh/sanitizer": {
+  "false negative": 9,
+  "false positive": 2,
+  "true negative": 73,
+  "true positive": 15,
+  "undecided": 0,
+  "precision": 0.882,
+  "recall": 0.625,
+  "f1": 0.732
+ },
+ "lifecycle/wh/checker": {
+  "false negative": 10,
+  "false positive": 19,
+  "true negative": 56,
+  "true positive": 14,
+  "undecided": 3,
+  "precision": 0.424,
+  "recall": 0.583,
+  "f1": 0.491
+ },
+ "lifecycle/bh/static": {
+  "false positive": 2,
+  "true negative": 73,
+  "true positive": 24,
+  "undecided": 1,
+  "precision": 0.923,
+  "recall": 1.0,
+  "f1": 0.96
+ },
+ "lifecycle/bh/monitor": {
+  "false negative": 2,
+  "false positive": 2,
+  "true negative": 73,
+  "true positive": 22,
+  "undecided": 1,
+  "precision": 0.917,
+  "recall": 0.917,
+  "f1": 0.917
+ },
+ "lifecycle/bh/sanitizer": {
+  "false negative": 11,
+  "false positive": 2,
+  "true negative": 73,
+  "true positive": 13,
+  "undecided": 0,
+  "precision": 0.867,
+  "recall": 0.542,
+  "f1": 0.667
+ },
+ "windows/wh/static": {
+  "true negative": 57,
+  "true positive": 15,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "windows/wh/monitor": {
+  "true negative": 57,
+  "true positive": 15,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "windows/wh/sanitizer": {
+  "false negative": 15,
+  "true negative": 57,
+  "undecided": 0,
+  "precision": null,
+  "recall": 0.0,
+  "f1": 0.0
+ },
+ "windows/wh/checker": {
+  "false negative": 11,
+  "false positive": 2,
+  "true negative": 55,
+  "true positive": 4,
+  "undecided": 0,
+  "precision": 0.667,
+  "recall": 0.267,
+  "f1": 0.381
+ },
+ "windows/bh/static": {
+  "true negative": 57,
+  "true positive": 15,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "windows/bh/monitor": {
+  "true negative": 57,
+  "true positive": 15,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "windows/bh/sanitizer": {
+  "false negative": 15,
+  "true negative": 57,
+  "undecided": 0,
+  "precision": null,
+  "recall": 0.0,
+  "f1": 0.0
+ },
+ "registers/wh/static": {
+  "true negative": 19,
+  "true positive": 5,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "registers/wh/monitor": {
+  "false positive": 2,
+  "true negative": 17,
+  "true positive": 5,
+  "undecided": 0,
+  "precision": 0.714,
+  "recall": 1.0,
+  "f1": 0.833
+ },
+ "registers/bh/static": {
+  "true negative": 21,
+  "true positive": 3,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "registers/bh/monitor": {
+  "false positive": 2,
+  "true negative": 19,
+  "true positive": 3,
+  "undecided": 0,
+  "precision": 0.6,
+  "recall": 1.0,
+  "f1": 0.75
+ },
+ "registers/card/static": {
+  "true negative": 17,
+  "true positive": 4,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ },
+ "registers/card/monitor": {
+  "true negative": 17,
+  "true positive": 4,
+  "undecided": 0,
+  "precision": 1.0,
+  "recall": 1.0,
+  "f1": 1.0
+ }
+}

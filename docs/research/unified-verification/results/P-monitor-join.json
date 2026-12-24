@@ -5,10 +5,19 @@
    "bilinear pack teardown teardown": [
     "violated-on-all-states"
    ],
+   "bilinear pack window WritableTiles[5]": [
+    "violated-on-all-states"
+   ],
    "bilinear unpack balance ReadableTiles[3]": [
     "violated-on-all-states"
    ],
    "bilinear unpack balance ReadableTiles[4]": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack window ReadableTiles[3]": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack window ReadableTiles[4]": [
     "violated-on-all-states"
    ],
    "compute_pool_2d pack teardown teardown": [
@@ -35,7 +44,7 @@
   },
   "missed": [],
   "undecided": [],
-  "claims_on_all_states": 10,
+  "claims_on_all_states": 13,
   "unconfirmed": []
  },
  "bh": {
@@ -44,10 +53,19 @@
    "bilinear pack teardown teardown": [
     "violated-on-all-states"
    ],
+   "bilinear pack window WritableTiles[5]": [
+    "violated-on-all-states"
+   ],
    "bilinear unpack balance ReadableTiles[3]": [
     "violated-on-all-states"
    ],
    "bilinear unpack balance ReadableTiles[4]": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack window ReadableTiles[3]": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack window ReadableTiles[4]": [
     "violated-on-all-states"
    ],
    "compute_pool_2d pack teardown teardown": [
@@ -70,17 +88,11 @@
    ],
    "sort_single_row_single_core pack window WritableTiles[3]": [
     "violated-on-all-states"
-   ],
-   "untilize_metal2 pack balance DestSection[0]": [
-    "violated-on-all-states"
-   ],
-   "welford_reduce_hw pack balance DestSection[0]": [
-    "violated-on-some-states"
    ]
   },
   "missed": [],
   "undecided": [],
-  "claims_on_all_states": 11,
+  "claims_on_all_states": 13,
   "unconfirmed": []
  }
 }

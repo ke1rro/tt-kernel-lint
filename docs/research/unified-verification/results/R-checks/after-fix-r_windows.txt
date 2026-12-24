@@ -1,0 +1,6 @@
+k_held_wraps {"unsound": {"81": {"static": [1, 0, 0], "monitor": 1}}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.0}
+k_large_count {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 87, "ms": 0.4}
+k_narrow_count {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 2, "ms": 0.1}
+k_opaque_result {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": ["next_value", "next_value"], "transfers": 17, "ms": 0.4}
+k_stale_condition {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 44, "ms": 0.2}
+k_wide_switch {"unsound": {}, "definite_but_not_observed": {}} {"gaps": [], "opaque_calls": [], "transfers": 162, "ms": 0.5}

@@ -37,14 +37,14 @@ Median over the same 50 Wormhole programs (49 kernels per thread) in four builds
 
 | `.text` in bytes | Off  | Device print only | Sanitizer | Monitor    |
 | ---------------- | ---- | ----------------- | --------- | ---------- |
-| UNPACK           | 1688 | 2812              | 10,472    | **19,396** |
-| MATH             | 1096 | 1720              | 7,216     | 8,044      |
+| UNPACK           | 1688 | 2812              | 10,472    | **19,428** |
+| MATH             | 1096 | 1720              | 7,216     | 8,068      |
 | PACK             | 2568 | 2568              | 8,028     | 10,008     |
 
 | Kernel time relative to off | Sanitizer | Monitor  |
 | --------------------------- | --------- | -------- |
 | UNPACK                      | 4.45      | **5.37** |
-| MATH                        | 5.01      | **5.38** |
+| MATH                        | 5.01      | **5.40** |
 | PACK                        | 3.56      | **4.30** |
 
 **This is a negative result.** The prototype's monitor is larger and slower than the sanitizer. It also checks more: windows on every wait, use and pop, registers, and teardown. Two consequences were observed.
@@ -65,9 +65,11 @@ Ways to reduce the cost, none of them measured:
 
 ## 7.4 Where the monitor is weaker than the static side
 
-- It uses the union of register footprints over all template instances. This causes its four false alarms in 63 register runs.
+- It uses the union of register footprints over all template instances. This causes its four false alarms in 69 register runs.
 - It sees only executed paths. Three contexts per chip of the TTNN corpus never ran.
-- Counts have 16 bits, like the hardware tile counters.
+- Counts have 16 bits, like the hardware tile counters. A wait for more than 65,535 items is therefore a precondition violation, and the monitor then reports falsely.
+- A register load on some paths only counts as a load, because the contract is declared and not observed.
+- It shares its rules and contracts with the static side. The three contract defects U10 to U12 were invisible to both.
 - It cannot see a defect in a path that the simulator build leaves out ([03](03-hardware-semantic-model.md), 3.5).
 
 Where it is stronger: run-time arguments, data-dependent loops and device registers, which cause most undecided static checks.

@@ -139,9 +139,9 @@
   ],
   "totals": {
    "kernels": 9939,
-   "events": 50240,
+   "events": 52216,
    "undecided": 136,
-   "reports": 289
+   "reports": 801
   },
   "reporting_programs": 8,
   "reports": {
@@ -155,7 +155,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:281",
+      "void ttc::monitor::Machine<@monitor.hpp:287",
       "void ttc::Exit<ttc::monitor::Machine<@rules.hpp:141",
       "auto llk::san::thread_exit<@api.h:161",
       "void llk::san::detail::exu_dispatch<llk::san::thread_exit<@types.h:627",
@@ -177,7 +177,7 @@
      "role": "unpack",
      "slot": 6,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -197,7 +197,7 @@
      "role": "unpack",
      "slot": 6,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -215,7 +215,7 @@
      "role": "unpack",
      "slot": 10,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -233,7 +233,7 @@
      "role": "unpack",
      "slot": 11,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -253,7 +253,7 @@
      "role": "unpack",
      "slot": 6,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -273,7 +273,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:281",
+      "void ttc::monitor::Machine<@monitor.hpp:287",
       "void ttc::Exit<ttc::monitor::Machine<@rules.hpp:141",
       "auto llk::san::thread_exit<@api.h:161",
       "void llk::san::detail::exu_dispatch<llk::san::thread_exit<@types.h:627",
@@ -295,7 +295,7 @@
      "role": "unpack",
      "slot": 0,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -315,7 +315,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -333,7 +333,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -351,7 +351,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -369,7 +369,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -387,7 +387,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -405,7 +405,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -423,7 +423,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -441,7 +441,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -454,6 +454,24 @@
    "ttnn-upsample_bilinear": [
     {
      "actual": 0,
+     "clause": "window",
+     "event": "window",
+     "expected": 0,
+     "kernel": "bilinear",
+     "role": "unpack",
+     "slot": 3,
+     "stack": [
+      "void ttc::monitor::Machine<@monitor.hpp:304",
+      "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
+      "auto llk::san::window_use<ttc::ReadableTiles, @api.h:133",
+      "void llk::san::detail::Apply<@api.h:28",
+      "void llk::san::window_use<ttc::ReadableTiles, @api.h:132"
+     ],
+     "unit": "ReadableTiles",
+     "count": 128
+    },
+    {
+     "actual": 0,
      "clause": "balance",
      "event": "window",
      "expected": 1,
@@ -461,11 +479,29 @@
      "role": "unpack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
       "void llk::san::window_close<ttc::ReadableTiles, @api.h:144"
+     ],
+     "unit": "ReadableTiles",
+     "count": 128
+    },
+    {
+     "actual": 0,
+     "clause": "window",
+     "event": "window",
+     "expected": 0,
+     "kernel": "bilinear",
+     "role": "unpack",
+     "slot": 4,
+     "stack": [
+      "void ttc::monitor::Machine<@monitor.hpp:304",
+      "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
+      "auto llk::san::window_use<ttc::ReadableTiles, @api.h:133",
+      "void llk::san::detail::Apply<@api.h:28",
+      "void llk::san::window_use<ttc::ReadableTiles, @api.h:132"
      ],
      "unit": "ReadableTiles",
      "count": 128
@@ -479,7 +515,7 @@
      "role": "unpack",
      "slot": 4,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -487,6 +523,24 @@
      ],
      "unit": "ReadableTiles",
      "count": 128
+    },
+    {
+     "actual": 0,
+     "clause": "window",
+     "event": "window",
+     "expected": 0,
+     "kernel": "bilinear",
+     "role": "pack",
+     "slot": 5,
+     "stack": [
+      "void ttc::monitor::Machine<@monitor.hpp:304",
+      "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
+      "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
+      "void llk::san::detail::Apply<@api.h:28",
+      "void llk::san::window_use<ttc::WritableTiles, @api.h:132"
+     ],
+     "unit": "WritableTiles",
+     "count": 256
     },
     {
      "actual": 2,
@@ -497,7 +551,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:281",
+      "void ttc::monitor::Machine<@monitor.hpp:287",
       "void ttc::Exit<ttc::monitor::Machine<@rules.hpp:141",
       "auto llk::san::thread_exit<@api.h:161",
       "void llk::san::detail::exu_dispatch<llk::san::thread_exit<@types.h:627",
@@ -679,11 +733,11 @@
   ],
   "totals": {
    "kernels": 19158,
-   "events": 75461,
-   "undecided": 700,
-   "reports": 293
+   "events": 77514,
+   "undecided": 702,
+   "reports": 801
   },
-  "reporting_programs": 11,
+  "reporting_programs": 8,
   "reports": {
    "ttnn-avg_pool2d": [
     {
@@ -695,7 +749,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:281",
+      "void ttc::monitor::Machine<@monitor.hpp:287",
       "void ttc::Exit<ttc::monitor::Machine<@rules.hpp:141",
       "auto llk::san::thread_exit<@api.h:161",
       "void llk::san::detail::exu_dispatch<llk::san::thread_exit<@types.h:627",
@@ -717,7 +771,7 @@
      "role": "unpack",
      "slot": 6,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -737,7 +791,7 @@
      "role": "unpack",
      "slot": 6,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -755,7 +809,7 @@
      "role": "unpack",
      "slot": 10,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -773,7 +827,7 @@
      "role": "unpack",
      "slot": 11,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -793,7 +847,7 @@
      "role": "unpack",
      "slot": 6,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -813,7 +867,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:281",
+      "void ttc::monitor::Machine<@monitor.hpp:287",
       "void ttc::Exit<ttc::monitor::Machine<@rules.hpp:141",
       "auto llk::san::thread_exit<@api.h:161",
       "void llk::san::detail::exu_dispatch<llk::san::thread_exit<@types.h:627",
@@ -835,7 +889,7 @@
      "role": "unpack",
      "slot": 0,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -855,7 +909,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -873,7 +927,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -891,7 +945,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -909,7 +963,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -927,7 +981,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -945,7 +999,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -963,7 +1017,7 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
@@ -981,57 +1035,35 @@
      "role": "pack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
       "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
       "void llk::san::detail::Apply<@api.h:28",
       "void llk::san::window_use<ttc::WritableTiles, @api.h:132"
      ],
      "unit": "WritableTiles",
-     "count": 2
-    }
-   ],
-   "ttnn-std_hw": [
-    {
-     "actual": 4,
-     "clause": "balance",
-     "event": "exit",
-     "expected": 0,
-     "kernel": "welford_reduce_hw",
-     "role": "pack",
-     "slot": 0,
-     "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
-      "void ttc::RequireClosed<ttc::monitor::Machine<@rules.hpp:198",
-      "auto llk::san::thread_exit<@api.h:158",
-      "void llk::san::detail::Apply<@api.h:28",
-      "void llk::san::thread_exit<@api.h:157"
-     ],
-     "unit": "DestSection",
-     "count": 1
-    }
-   ],
-   "ttnn-untilize_unpadding": [
-    {
-     "actual": 8,
-     "clause": "balance",
-     "event": "exit",
-     "expected": 0,
-     "kernel": "untilize_metal2",
-     "role": "pack",
-     "slot": 0,
-     "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
-      "void ttc::RequireClosed<ttc::monitor::Machine<@rules.hpp:198",
-      "auto llk::san::thread_exit<@api.h:158",
-      "void llk::san::detail::Apply<@api.h:28",
-      "void llk::san::thread_exit<@api.h:157"
-     ],
-     "unit": "DestSection",
      "count": 2
     }
    ],
    "ttnn-upsample_bilinear": [
+    {
+     "actual": 0,
+     "clause": "window",
+     "event": "window",
+     "expected": 0,
+     "kernel": "bilinear",
+     "role": "unpack",
+     "slot": 3,
+     "stack": [
+      "void ttc::monitor::Machine<@monitor.hpp:304",
+      "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
+      "auto llk::san::window_use<ttc::ReadableTiles, @api.h:133",
+      "void llk::san::detail::Apply<@api.h:28",
+      "void llk::san::window_use<ttc::ReadableTiles, @api.h:132"
+     ],
+     "unit": "ReadableTiles",
+     "count": 128
+    },
     {
      "actual": 0,
      "clause": "balance",
@@ -1041,11 +1073,29 @@
      "role": "unpack",
      "slot": 3,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
       "void llk::san::window_close<ttc::ReadableTiles, @api.h:144"
+     ],
+     "unit": "ReadableTiles",
+     "count": 128
+    },
+    {
+     "actual": 0,
+     "clause": "window",
+     "event": "window",
+     "expected": 0,
+     "kernel": "bilinear",
+     "role": "unpack",
+     "slot": 4,
+     "stack": [
+      "void ttc::monitor::Machine<@monitor.hpp:304",
+      "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
+      "auto llk::san::window_use<ttc::ReadableTiles, @api.h:133",
+      "void llk::san::detail::Apply<@api.h:28",
+      "void llk::san::window_use<ttc::ReadableTiles, @api.h:132"
      ],
      "unit": "ReadableTiles",
      "count": 128
@@ -1059,7 +1109,7 @@
      "role": "unpack",
      "slot": 4,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
+      "void ttc::monitor::Machine<@monitor.hpp:304",
       "void ttc::Close<ttc::monitor::Machine<@rules.hpp:171",
       "auto llk::san::window_close<ttc::ReadableTiles, @api.h:145",
       "void llk::san::detail::Apply<@api.h:28",
@@ -1067,6 +1117,24 @@
      ],
      "unit": "ReadableTiles",
      "count": 128
+    },
+    {
+     "actual": 0,
+     "clause": "window",
+     "event": "window",
+     "expected": 0,
+     "kernel": "bilinear",
+     "role": "pack",
+     "slot": 5,
+     "stack": [
+      "void ttc::monitor::Machine<@monitor.hpp:304",
+      "void ttc::Use<ttc::monitor::Machine<@rules.hpp:158",
+      "auto llk::san::window_use<ttc::WritableTiles, @api.h:133",
+      "void llk::san::detail::Apply<@api.h:28",
+      "void llk::san::window_use<ttc::WritableTiles, @api.h:132"
+     ],
+     "unit": "WritableTiles",
+     "count": 256
     },
     {
      "actual": 2,
@@ -1077,7 +1145,7 @@
      "role": "pack",
      "slot": 2,
      "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:281",
+      "void ttc::monitor::Machine<@monitor.hpp:287",
       "void ttc::Exit<ttc::monitor::Machine<@rules.hpp:141",
       "auto llk::san::thread_exit<@api.h:161",
       "void llk::san::detail::exu_dispatch<llk::san::thread_exit<@types.h:627",
@@ -1086,26 +1154,6 @@
       "void llk::san::thread_exit<@api.h:157"
      ],
      "unit": "Pack",
-     "count": 1
-    }
-   ],
-   "ttnn-var_hw": [
-    {
-     "actual": 4,
-     "clause": "balance",
-     "event": "exit",
-     "expected": 0,
-     "kernel": "welford_reduce_hw",
-     "role": "pack",
-     "slot": 0,
-     "stack": [
-      "void ttc::monitor::Machine<@monitor.hpp:298",
-      "void ttc::RequireClosed<ttc::monitor::Machine<@rules.hpp:198",
-      "auto llk::san::thread_exit<@api.h:158",
-      "void llk::san::detail::Apply<@api.h:28",
-      "void llk::san::thread_exit<@api.h:157"
-     ],
-     "unit": "DestSection",
      "count": 1
     }
    ]

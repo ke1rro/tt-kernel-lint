@@ -35,7 +35,6 @@ constexpr std::uint32_t kRegionBytes{1024};
 constexpr std::uint32_t kGoDone{0};
 constexpr std::size_t kThreads{3};
 
-/** Cycles that the reader waits before each push and that each compute thread waits before its first operation. */
 struct Schedule {
     std::uint32_t reader;
     std::array<std::uint32_t, kThreads> threads;
@@ -89,7 +88,6 @@ void PrintWords(const char* const name, const std::span<const std::uint32_t> wor
     std::printf("]");
 }
 
-/** Prints every new state of the monitor, because the simulator ends the process at the first undefined operation. */
 void PrintProgress(const std::size_t launch, const Words& region) {
     std::printf("PROGRESS {\"launch\":%zu,", launch);
     PrintWords("region", region);

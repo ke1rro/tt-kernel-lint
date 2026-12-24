@@ -23,7 +23,7 @@ Neither implies the other. A kernel that hangs at once is safe. A tool must say 
 
 A thread that waited for $`n`$ tiles holds them until it pops them, whatever the other threads do, because only the owner takes from a counter. So a per-thread analysis is sound for all interleavings. This covers a missing wait, a use beyond the waited count, a pop of more tiles than were waited for, and packing without a reservation.
 
-Both new backends find all 14 seeded window violations. The LLK Sanitizer finds none of them. The current static checker finds 4 and reports 2 correct threads. See [12](12-experimental-results.md).
+Both new backends find all 15 seeded window violations. The LLK Sanitizer finds none of them. The current static checker finds 4 and reports 2 correct threads. See [12](12-experimental-results.md).
 
 It does not cover the balance between threads. A kernel that waits, uses and pops correctly can still hang because its producer pushes too little.
 

@@ -1,46 +1,53 @@
 {
  "corpus": "WH TTNN, 489 contexts",
  "contexts_by_verdict": {
+  "insensitive": {
+   "undecided": 433,
+   "clean": 46,
+   "violated-on-all-states": 10,
+   "max_partitions": 1
+  },
   "cap1": {
    "undecided": 423,
    "clean": 46,
    "violated-on-all-states": 11,
-   "violated-on-some-states": 9
-  },
-  "cap16": {
-   "undecided": 349,
-   "clean": 115,
-   "violated-on-all-states": 11,
-   "violated-on-some-states": 14
-  },
-  "cap256": {
-   "undecided": 349,
-   "clean": 115,
-   "violated-on-all-states": 11,
-   "violated-on-some-states": 14
+   "violated-on-some-states": 9,
+   "max_partitions": 1
   },
   "cap4": {
    "undecided": 351,
    "clean": 115,
    "violated-on-all-states": 11,
-   "violated-on-some-states": 12
+   "violated-on-some-states": 12,
+   "max_partitions": 4
+  },
+  "cap16": {
+   "undecided": 349,
+   "clean": 115,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 14,
+   "max_partitions": 16
+  },
+  "cap64 (default)": {
+   "undecided": 348,
+   "clean": 115,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 15,
+   "max_partitions": 64
+  },
+  "cap256": {
+   "clean": 115,
+   "undecided": 348,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 15,
+   "max_partitions": 256
   },
   "distrust": {
-   "undecided": 462,
+   "undecided": 460,
    "clean": 5,
-   "violated-on-some-states": 14,
-   "violated-on-all-states": 8
-  },
-  "insensitive": {
-   "undecided": 433,
-   "clean": 46,
-   "violated-on-all-states": 10
-  },
-  "default": {
-   "clean": 115,
-   "undecided": 349,
-   "violated-on-all-states": 11,
-   "violated-on-some-states": 14
+   "violated-on-some-states": 15,
+   "violated-on-all-states": 9,
+   "max_partitions": 64
   }
  }
 }

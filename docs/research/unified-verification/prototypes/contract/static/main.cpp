@@ -350,7 +350,7 @@ int main(const int argc, const char* const* const argv) {
     llvm::cl::ParseCommandLineOptions(argc, argv, "Static backend of the unified contract prototype\n");
     tt::lint::CaptureFilter filter;
     filter.role = tt::lint::ParseThreadRole(role);
-    filter.kernel = kernel;
+    filter.kernel = kernel.getValue();
     auto contexts{tt::lint::ReadCaptureLog(jit_log, filter)};
     if (!contexts) {
         llvm::errs() << "error: " << toString(contexts.takeError()) << '\n';

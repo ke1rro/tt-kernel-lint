@@ -1,0 +1,8 @@
+k_conditional_load {"solver_reports": 1, "gaps": [{"undeclared_loads": 0, "undeclared_uses": 0, "unordered": 0}], "opaque_calls": [], "monitor_reports": 0, "runs_with_wrong_register": 1}
+k_undecodable_word {"solver_reports": 1, "gaps": [{"undeclared_loads": 0, "undeclared_uses": 0, "unordered": 0}], "opaque_calls": [], "monitor_reports": 2, "runs_with_wrong_register": 2}
+k_outlined_reader {"solver_reports": 2, "gaps": [{"undeclared_loads": 0, "undeclared_uses": 0, "unordered": 0}], "opaque_calls": ["outlined_reader"], "monitor_reports": 2, "runs_with_wrong_register": 2}
+k_partial_replay_cell {"solver_reports": 1, "gaps": [{"undeclared_loads": 0, "undeclared_uses": 8, "unordered": 0}], "opaque_calls": [], "monitor_reports": 0, "runs_with_wrong_register": 2}
+k_read_before_load {"solver_reports": 1, "gaps": [{"undeclared_loads": 0, "undeclared_uses": 0, "unordered": 1}], "opaque_calls": [], "monitor_reports": 0, "runs_with_wrong_register": 2}
+k_constant_read_by_replay {"solver_reports": 1, "gaps": [{"undeclared_loads": 0, "undeclared_uses": 1, "unordered": 0}], "opaque_calls": [], "monitor_reports": 0, "runs_with_wrong_register": 2}
+k_control_wrong_owner {"solver_reports": 1, "gaps": [], "opaque_calls": [], "monitor_reports": 2, "runs_with_wrong_register": 2}
+k_control_right_owner {"solver_reports": 0, "gaps": [], "opaque_calls": [], "monitor_reports": 0, "runs_with_wrong_register": 0}

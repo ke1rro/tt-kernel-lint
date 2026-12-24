@@ -33,7 +33,7 @@ struct SiteReport {
     std::uint32_t violated{0};
     std::uint32_t undecided{0};
     std::uint32_t silenced{0};
-    /** First violated requirement of the first violating state, or first undecided one when nothing is violated. */
+    /** A violated requirement of the state with the fewest branch facts, or an undecided one if nothing is violated. */
     Requirement witness{};
     /** Every requirement that some reaching state violates. The witness is one of them. */
     std::set<std::pair<Clause, Slot>> failed;
