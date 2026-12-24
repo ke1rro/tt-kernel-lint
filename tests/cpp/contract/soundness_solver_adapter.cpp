@@ -1,0 +1,80 @@
+#include "soundness_solver_adapter.hpp"
+
+#include <utility>
+
+#include "ttkl/contract/solver.hpp"
+
+#include "reference_semantics.hpp"
+
+namespace tt::lint::soundness {
+namespace {
+
+reference::Rule RuleOf(const contract::Clause clause) {
+    switch (clause) {
+        case contract::Clause::kSeat: return reference::Rule::kSeat;
+        case contract::Clause::kLive: return reference::Rule::kLive;
+        case contract::Clause::kField: return reference::Rule::kField;
+        case contract::Clause::kSnapshot: return reference::Rule::kSnapshot;
+        case contract::Clause::kTeardown: return reference::Rule::kDuty;
+        case contract::Clause::kWindow: return reference::Rule::kWindow;
+        case contract::Clause::kBalance: return reference::Rule::kBalance;
+        case contract::Clause::kAssertion: return reference::Rule::kAssertion;
+        case contract::Clause::kOwner: return reference::Rule::kOwner;
+    }
+    return reference::Rule::kSeat;
+}
+
+std::string NameOf(const contract::Clause clause, const contract::Slot slot, const contract::Names& names) {
+    const auto rule{RuleOf(clause)};
+    if (rule == reference::Rule::kAssertion) {
+        return reference::NameAssertion();
+    }
+    switch (slot.bank) {
+        case contract::Bank::kControl: break;
+        case contract::Bank::kOperand:
+        case contract::Bank::kSnapshot:
+        case contract::Bank::kRecord: return reference::NameFieldObligation(rule, names.Get(slot.field));
+        case contract::Bank::kWindow:
+            return reference::NameWindowObligation(
+                rule, slot.field / contract::kWindowInstances, slot.field % contract::kWindowInstances);
+        case contract::Bank::kRegister: return reference::NameRegisterObligation(slot.field);
+    }
+    return slot.unit == contract::kThreadUnit ? reference::NameWholeWindow(slot.field)
+                                              : reference::NameUnitObligation(rule, slot.unit);
+}
+
+}  // namespace
+
+std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings) {
+    contract::Names names;
+    contract::SolverOptions options;
+    options.partition_limit = settings.partition_limit;
+    options.path_sensitive = settings.is_path_sensitive;
+    constexpr std::uint32_t kIndependentWord{56};
+    contract::RegisterMap registers;
+    registers.independent.push_back({contract::StateSpace::kThreadConfig, kIndependentWord, ~0U});
+    const auto solved{contract::Solve(function, registers, names, options)};
+    std::vector<SiteVerdict> verdicts;
+    verdicts.reserve(solved.sites.size());
+    for (const auto& site : solved.sites) {
+        SiteVerdict verdict;
+        verdict.site = site.hook->site;
+        verdict.satisfied = site.satisfied;
+        verdict.violated = site.violated;
+        verdict.undecided = site.undecided;
+        verdict.silenced = site.silenced;
+        for (const auto& [clause, slot] : site.failed) {
+            verdict.violated_obligations.insert(NameOf(clause, slot, names));
+        }
+        for (const auto& [clause, slot] : site.unknown) {
+            verdict.open_obligations.insert(NameOf(clause, slot, names));
+        }
+        if (site.violated == 0 && site.undecided != 0 && site.witness.in_last_iteration) {
+            verdict.violating_counter = site.witness.expected.symbol;
+        }
+        verdicts.push_back(std::move(verdict));
+    }
+    return verdicts;
+}
+
+}  // namespace tt::lint::soundness

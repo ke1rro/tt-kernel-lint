@@ -4,6 +4,8 @@
 #include <vector>
 
 #include "llvm/ADT/DenseMap.h"
+#include "llvm/ADT/DenseSet.h"
+#include "llvm/ADT/MapVector.h"
 #include "llvm/IR/Function.h"
 
 #include "ttkl/contract/hook.hpp"
@@ -18,9 +20,12 @@ namespace tt::lint::contract {
 struct ScopedAccesses {
     /** Owner of the outermost scope around each access that has one. */
     llvm::DenseMap<const llvm::Instruction*, std::uint32_t> owners;
-    /** Accesses to shared registers outside every scope. */
+    /** Reads of shared registers outside every scope. */
     std::vector<const StateAccess*> unscoped_reads;
-    std::vector<const StateAccess*> unscoped_writes;
+    /** Shared registers that an instruction outside every scope may load, replayed instructions included. */
+    llvm::MapVector<const llvm::Instruction*, RegisterSet> unscoped_writes;
+    /** Hooks of functions without a contract for which a scope states the owner of what they load. */
+    llvm::DenseSet<const llvm::Instruction*> scoped_undescribed;
 };
 
 /**
@@ -28,8 +33,8 @@ struct ScopedAccesses {
  *
  * A scope uses a register when it may read it before it loads it, and it loads what it writes. A read or a write that
  * does not happen on every path through the scope counts as possible. Reads by recorded instructions and by
- * macro-operation templates belong to the scope that runs them, if a scope of the same owner recorded them. Scopes and
- * kUnsupported hooks inside another scope are removed from `hooks`.
+ * macro-operation templates belong to the scope that runs them, if a scope of the same owner recorded them. The same
+ * holds for what they load. Scopes inside another scope are removed from `hooks`.
  *
  * @param accesses Accesses of `function`, which must outlive the result.
  */

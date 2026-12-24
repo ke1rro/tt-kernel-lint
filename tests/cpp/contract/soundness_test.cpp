@@ -1,0 +1,508 @@
+#include <gtest/gtest.h>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "llvm/ADT/StringExtras.h"
+#include "llvm/IR/Instructions.h"
+#include "llvm/IR/LLVMContext.h"
+#include "llvm/IR/Module.h"
+#include "llvm/Support/Error.h"
+
+#include "soundness_checker.hpp"
+#include "soundness_markers.hpp"
+#include "soundness_solver_adapter.hpp"
+
+namespace tt::lint::soundness {
+namespace {
+
+using Outcomes = std::vector<std::string>;
+
+constexpr llvm::StringLiteral kReturn{"ret void\n"};
+
+std::string Issue(const std::string& word) {
+    return R"(call void asm sideeffect ".ttinsn $0", "r"(i32 )" + word + ")\n";
+}
+
+std::string Load(const unsigned constant) { return Issue(std::to_string(0x91000000U | (constant << 4U))); }
+
+std::string Read(const unsigned constant) { return Issue(std::to_string(0x84000000U | (constant << 16U))); }
+
+std::string Replay(const unsigned first, const unsigned count) {
+    return Issue(std::to_string(0x04000000U | (first << 14U) | (count << 4U)));
+}
+
+std::string Record(const unsigned first, const std::vector<std::string>& instructions) {
+    const auto count{static_cast<unsigned>(instructions.size())};
+    return Issue(std::to_string(0x04000001U | (first << 14U) | (count << 4U))) + llvm::join(instructions, "");
+}
+
+std::string WriteConfiguration(const unsigned address) { return Issue(std::to_string(0xb2000000U | (address << 16U))); }
+
+constexpr unsigned kNopWord{0x02000000};
+
+std::string Nop() { return Issue(std::to_string(kNopWord)); }
+
+std::string Template(const std::vector<unsigned>& words) {
+    constexpr unsigned kTemplate{0xffb80000};
+    std::string result;
+    for (std::size_t index{0}; index < words.size(); ++index) {
+        result += "store volatile i32 " + std::to_string(words[index]) + ", ptr inttoptr (i32 " +
+                  std::to_string(kTemplate + 4 * index) + " to ptr)\n";
+    }
+    return result;
+}
+
+std::string Operation(const unsigned owner, const std::string& body) {
+    const auto suffix{std::to_string(owner) + "()\n"};
+    return "call void @OperationEnter." + suffix + body + "call void @OperationLeave." + suffix;
+}
+
+std::string Repeat(const unsigned count, const llvm::StringRef statement) {
+    std::string result;
+    for (unsigned index{0}; index < count; ++index) {
+        result += statement;
+    }
+    return result;
+}
+
+class Kernel {
+    llvm::LLVMContext context_;
+    std::unique_ptr<llvm::Module> module_;
+    llvm::Function* function_{nullptr};
+
+    static std::string OutcomeOf(const SiteVerdict& verdict) {
+        if (verdict.violating_counter != nullptr) {
+            return "violated in the last iteration";
+        }
+        if (verdict.undecided != 0 || (verdict.violated != 0 && verdict.satisfied + verdict.silenced != 0)) {
+            return "undecided";
+        }
+        if (verdict.violated != 0) {
+            return "violated";
+        }
+        return verdict.satisfied != 0 ? "satisfied" : "silenced";
+    }
+
+public:
+    explicit Kernel(const llvm::StringRef body) :
+        module_(ParseWithShortNames(
+            context_, ("declare i32 @next_value()\ndefine void @kernel(i32 %a, i32 %b) {\n" + body + "}\n").str())),
+        function_(module_->getFunction("kernel")) {}
+
+    [[nodiscard]] Outcomes Verdicts(const llvm::StringRef hook, const SolverSettings& settings = {}) {
+        Outcomes result;
+        for (const auto& verdict : RunSolver(*function_, settings)) {
+            const auto* const call{llvm::dyn_cast<llvm::CallInst>(verdict.site)};
+            const auto name{call != nullptr ? ShortNameOf(*call) : "Exit"};
+            if (name.starts_with(hook)) {
+                result.push_back(OutcomeOf(verdict));
+            }
+        }
+        return result;
+    }
+
+    [[nodiscard]] Outcomes Contradictions(const SolverSettings& settings = {}) {
+        Outcomes result;
+        for (const auto& defect : llvm::cantFail(FindDefects(*function_, settings, {}))) {
+            result.push_back((Describe(defect.kind) + " " + defect.obligation).str());
+        }
+        return result;
+    }
+};
+
+TEST(LastIteration, CoversTheWholeWindow) {
+    Kernel kernel{R"(
+        call void @WindowOpen.1(i32 0, i32 %a)
+        br label %loop
+      loop:
+        %i = phi i32 [ 0, %0 ], [ %next, %loop ]
+        %next = add i32 %i, 1
+        call void @WindowCover.1(i32 0, i32 %next)
+        %more = icmp ne i32 %next, %a
+        br i1 %more, label %loop, label %done
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowCover"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(LastIteration, UsesTheItemAfterTheWindow) {
+    Kernel kernel{R"(
+        call void @WindowOpen.1(i32 0, i32 %a)
+        br label %loop
+      loop:
+        %i = phi i32 [ 0, %0 ], [ %next, %loop ]
+        %next = add i32 %i, 1
+        call void @WindowUse.1(i32 0, i32 %next)
+        %more = icmp ne i32 %next, %a
+        br i1 %more, label %loop, label %done
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated in the last iteration"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(SilentZones, DoNotHideTheOtherPath) {
+    Kernel kernel{R"(
+        %first = icmp eq i32 %a, 0
+        br i1 %first, label %quiet, label %loud
+      quiet:
+        call void @SilentPush()
+        br label %use
+      loud:
+        br label %use
+      use:
+        call void @WindowUse.0(i32 0, i32 0)
+        br i1 %first, label %restore, label %done
+      restore:
+        call void @SilentPop()
+        br label %done
+      done:
+        call void @WindowUse.0(i32 0, i32 1)
+        ret void
+    )"};
+    for (const SolverSettings settings : {SolverSettings{}, SolverSettings{1, true}, SolverSettings{64, false}}) {
+        EXPECT_EQ(kernel.Verdicts("WindowUse", settings).front(), "undecided");
+        EXPECT_NE(kernel.Verdicts("WindowUse", settings).back(), "silenced");
+        EXPECT_EQ(kernel.Contradictions(settings), Outcomes{});
+    }
+}
+
+TEST(SilentZones, SurviveDeepNesting) {
+    constexpr unsigned kWrapsAByte{256};
+    constexpr llvm::StringLiteral kUse{"call void @WindowUse.0(i32 0, i32 0)\n"};
+    Kernel kernel{
+        Repeat(kWrapsAByte, "call void @SilentPush()\n") + kUse.str() +
+        Repeat(kWrapsAByte, "call void @SilentPop()\n") + kUse.str() + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), (Outcomes{"silenced", "violated"}));
+}
+
+TEST(SilentZones, EndTheAnalysisOfAnUnbalancedLoop) {
+    Kernel kernel{R"(
+        br label %loop
+      loop:
+        call void @SilentPush()
+        %more = load volatile i1, ptr inttoptr (i32 64 to ptr)
+        br i1 %more, label %loop, label %done
+      done:
+        call void @WindowUse.0(i32 0, i32 0)
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"silenced"});
+}
+
+TEST(OpaqueCalls, ReplaceTheirPreviousResult) {
+    Kernel kernel{R"(
+        br label %loop
+      loop:
+        %count = phi i32 [ 8, %0 ], [ 1, %loop ]
+        %value = call i32 @next_value()
+        call void @WindowOpen.1(i32 0, i32 %count)
+        %stay = icmp eq i32 %value, 0
+        br i1 %stay, label %loop, label %done
+      done:
+        call void @WindowUse.1(i32 0, i32 4)
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Conditions, DoNotOutliveTheirOperands) {
+    Kernel kernel{R"(
+        call void @WindowOpen.1(i32 0, i32 1)
+        call void @WindowOpen.1(i32 1, i32 1)
+        call void @WindowDrop.1(i32 1)
+        br label %loop
+      loop:
+        %is_first = phi i1 [ true, %0 ], [ false, %next ]
+        %device = load volatile i32, ptr inttoptr (i32 64 to ptr)
+        %buffer = and i32 %device, 1
+        br i1 %is_first, label %compare, label %use
+      use:
+        call void @WindowUse.1(i32 %buffer, i32 0)
+        br label %compare
+      compare:
+        %scaled = mul i32 %buffer, 5
+        %index = add i32 %scaled, 2
+        %leave = icmp uge i32 %index, 3
+        br i1 %leave, label %done, label %next
+      next:
+        br label %loop
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Numbers, KeepCountsThatDoNotFitTheOtherOperand) {
+    Kernel kernel{R"(
+        %narrow = trunc i32 %a to i8
+        %is_large = icmp uge i8 %narrow, 128
+        br i1 %is_large, label %use, label %done
+      use:
+        %count = zext i8 %narrow to i32
+        call void @WindowOpen.1(i32 0, i32 %count)
+        call void @WindowUse.1(i32 0, i32 300)
+        call void @WindowCover.1(i32 0, i32 300)
+        br label %done
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Verdicts("WindowCover"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Numbers, KeepAllBitsOfAWideSwitch) {
+    Kernel kernel{R"(
+        %value = load volatile i64, ptr inttoptr (i32 64 to ptr)
+        switch i64 %value, label %done [ i64 4294967296, label %again ]
+      again:
+        switch i64 %value, label %use [ i64 0, label %done ]
+      use:
+        call void @WindowUse.0(i32 0, i32 0)
+        br label %done
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
+    constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
+    constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
+    constexpr llvm::StringLiteral kElsewhere{"%elsewhere = add i32 %a, 1\n"};
+    constexpr llvm::StringLiteral kReconfigure{"call void @Configure.1.1(i32 2)\n"};
+    const auto run{[&](const unsigned written, const llvm::StringRef change, const unsigned broadcast) {
+        return kConfigure.str() + kInit.str() + WriteConfiguration(5) + kElsewhere.str() + WriteConfiguration(written) +
+               change.str() + "call void @Execute.OperationFpuDatacopy.1(i32 " + std::to_string(broadcast) + ")\n" +
+               kReturn.str();
+    }};
+    Kernel other_field{run(5, "", 2)};
+    EXPECT_EQ(other_field.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(other_field.Contradictions(), Outcomes{});
+    Kernel other_operand{run(5, kReconfigure, 1)};
+    EXPECT_EQ(other_operand.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(other_operand.Contradictions(), Outcomes{});
+    Kernel unrelated{run(6, "", 2)};
+    EXPECT_EQ(unrelated.Verdicts("Execute"), Outcomes{"violated"});
+}
+
+TEST(UnreportedWrites, HideTheRecordsOfAnOperationThatMayBeSeated) {
+    Kernel kernel{
+        "%is_seated = icmp eq i32 %a, 0\nbr i1 %is_seated, label %init, label %write\ninit:\n"
+        "call void @Init.OperationFpuDatacopy.1(i32 1)\n" +
+        WriteConfiguration(5) + "br label %write\nwrite:\n" + WriteConfiguration(5) +
+        "call void @Execute.OperationFpuDatacopy.1(i32 2)\n" + kReturn.str()};
+    for (const SolverSettings settings : {SolverSettings{}, SolverSettings{1, false}}) {
+        EXPECT_EQ(kernel.Verdicts("Execute", settings), Outcomes{"undecided"});
+        EXPECT_EQ(kernel.Contradictions(settings), Outcomes{});
+    }
+}
+
+TEST(UnreportedWrites, MaySeatAnUnknownOperation) {
+    constexpr unsigned kSetMacroMask{0x03000000};
+    Kernel kernel{
+        "call void @Configure.1.1(i32 1)\n" + Issue(std::to_string(kSetMacroMask)) +
+        "call void @Execute.OperationFpuDatacopy.1(i32 1)\n" + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(UndescribedFunctions, MayStateWhatIsUnset) {
+    constexpr llvm::StringLiteral kUndescribed{"call void @Unsupported()\n"};
+    const auto execute{[](const unsigned format) {
+        return "call void @Execute.OperationFpuDatacopy.3(i32 1, i32 " + std::to_string(format) + ")\n";
+    }};
+    Kernel nothing_stated{kUndescribed.str() + execute(1) + kReturn.str()};
+    EXPECT_EQ(nothing_stated.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(nothing_stated.Contradictions(), Outcomes{});
+    const std::string init{"call void @Init.OperationFpuDatacopy.1(i32 1)\n"};
+    Kernel only_seated{init + kUndescribed.str() + execute(1) + kReturn.str()};
+    EXPECT_EQ(only_seated.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(only_seated.Contradictions(), Outcomes{});
+}
+
+TEST(UndescribedFunctions, KeepWhatIsKnown) {
+    Kernel kernel{R"(
+        call void @Configure.1.1(i32 1)
+        call void @Init.OperationFpuDatacopy.1(i32 1)
+        call void @Unsupported()
+        call void @Execute.OperationFpuDatacopy.3(i32 1, i32 1)
+        call void @Execute.OperationFpuDatacopy.3(i32 1, i32 2)
+        call void @WindowUse.1(i32 0, i32 0)
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("Execute"), (Outcomes{"satisfied", "violated"}));
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(UnreportedWrites, MayChangeAnyOperandWithoutAKnownPlace) {
+    const auto run{[](const std::string& other_word) {
+        return "call void @Configure.1.1(i32 1)\n" + WriteConfiguration(3) +
+               "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0xb2030000U) + ", i32 " +
+               other_word + "\n" + Issue("%word") + "call void @Init.OperationFpuDatacopy.0()\n" +
+               "call void @Execute.OperationFpuDatacopy.2(i32 1)\n" + kReturn.str();
+    }};
+    for (const unsigned other_word : {0U, 0xb2040000U}) {
+        Kernel kernel{run(std::to_string(other_word))};
+        EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{"undecided"});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }
+}
+
+TEST(SharedRegisters, BelongToTheOutermostOperation) {
+    const auto nested{Operation(1, Operation(2, Load(12)))};
+    Kernel same{nested + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(same.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied"}));
+    Kernel other{nested + Operation(2, Read(12)) + kReturn.str()};
+    EXPECT_EQ(other.Verdicts("OperationEnter"), (Outcomes{"satisfied", "violated"}));
+}
+
+TEST(SharedRegisters, DependOnTheTemplateArgumentsOfTheirOwner) {
+    const std::string init{"call void @OperationEnter.1.1()\n" + Load(12) + "call void @OperationLeave.1.1()\n"};
+    const auto execute{[](const std::string& owner) {
+        return "call void @OperationEnter." + owner + "()\n" + Read(12) + "call void @OperationLeave." + owner + "()\n";
+    }};
+    Kernel kernel{init + execute("1.1") + execute("1.2") + execute("2.1") + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated", "violated"}));
+}
+
+TEST(SharedRegisters, AreLostToAnUnreportedLoad) {
+    Kernel kernel{Operation(1, Load(12)) + Load(12) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(SharedRegisters, MayBeReadByAWordThatIsNotConstant) {
+    Kernel kernel{
+        "%source = and i32 %a, 983040\n%word = or i32 %source, 2214592512\n" + Operation(1, Issue("%word")) +
+        kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(SharedRegisters, MayBeReadByAnOpaqueCall) {
+    Kernel kernel{Operation(1, "call i32 @next_value()\n") + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+}
+
+TEST(SharedRegisters, AreNotLoadedForSureByOnePath) {
+    Kernel kernel{
+        "%is_set = icmp eq i32 %a, 0\n" +
+        Operation(1, "br i1 %is_set, label %load, label %skip\nload:\n" + Load(12) + "br label %skip\nskip:\n") +
+        Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(SharedRegisters, HaveOneOwnerPerReplaySlot) {
+    const auto record{Operation(1, Record(0, {Nop(), Nop(), Nop(), Nop()}))};
+    Kernel same{record + Operation(1, Replay(0, 4)) + kReturn.str()};
+    EXPECT_EQ(same.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied"}));
+    Kernel more{record + Operation(1, Replay(0, 8)) + kReturn.str()};
+    EXPECT_EQ(more.Verdicts("OperationEnter"), (Outcomes{"satisfied", "violated"}));
+}
+
+TEST(SharedRegisters, AreReadWhenTheRecordingRuns) {
+    const auto init{Operation(1, Load(12) + Record(0, {Read(12), Nop()}))};
+    const auto execute{Operation(1, Replay(0, 2))};
+    Kernel right{init + execute + kReturn.str()};
+    EXPECT_EQ(right.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied"}));
+    Kernel wrong{init + Operation(2, Load(12)) + execute + kReturn.str()};
+    EXPECT_EQ(wrong.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated"}));
+    EXPECT_EQ(wrong.Contradictions(), Outcomes{});
+}
+
+TEST(RegisterUses, MayFollowALoadOnOnePath) {
+    Kernel kernel{
+        "%is_set = icmp eq i32 %a, 0\n" +
+        Operation(
+            1, "br i1 %is_set, label %load, label %use\nload:\n" + Load(12) + "br label %use\nuse:\n" + Read(12)) +
+        kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(RegisterUses, MayBelongToALaterActivation) {
+    Kernel kernel{
+        "br label %loop\nloop:\n%is_last = load volatile i1, ptr inttoptr (i32 64 to ptr)\n"
+        "call void @OperationEnter.1()\nbr i1 %is_last, label %use, label %skip\nskip:\n"
+        "call void @OperationLeave.1()\nbr label %loop\nuse:\n" +
+        Read(12) + "call void @OperationLeave.1()\n" + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(RegisterUses, MayBeOneOfTwoWords) {
+    Kernel kernel{
+        "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0x840c0000U) + ", i32 " +
+        std::to_string(0x84000000U) + "\n" + Operation(1, Issue("%word")) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, MaySkipTheirTemplate) {
+    constexpr unsigned kRunLoops{0x01800000};
+    const auto program{[](const unsigned count) {
+        return Template({count, count, kNopWord, kNopWord, kNopWord, 0x840c0000, kNopWord, 0x840c0000, 0x840c0000});
+    }};
+    for (const unsigned count : {0U, 1U}) {
+        Kernel kernel{Operation(1, program(count) + Issue(std::to_string(kRunLoops))) + kReturn.str()};
+        EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }
+}
+
+TEST(MacroOperations, LoadRegisters) {
+    constexpr unsigned kLoad{0x910000c0};
+    Kernel kernel{
+        Operation(1, Load(12)) + Template({1, 1, kNopWord, kNopWord, kNopWord, kLoad, kNopWord, kLoad, kLoad}) +
+        Issue(std::to_string(0x01800000)) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Replays, LoadRegistersWhenTheyRun) {
+    const auto record{Operation(2, Record(0, {Load(12)}))};
+    Kernel by_operation{
+        record + Operation(1, Load(12)) + Operation(2, Replay(0, 1)) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(by_operation.Verdicts("OperationEnter").back(), "undecided");
+    EXPECT_EQ(by_operation.Contradictions(), Outcomes{});
+    Kernel by_kernel{record + Operation(1, Load(12)) + Replay(0, 1) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(by_kernel.Verdicts("OperationEnter").back(), "undecided");
+    EXPECT_EQ(by_kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Replays, MayLoadWhatTheyReadLater) {
+    Kernel kernel{Operation(1, Record(0, {Load(12), Read(12)}) + Replay(0, 2)) + kReturn.str()};
+    EXPECT_NE(kernel.Verdicts("OperationEnter"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Recordings, KeepWordsThatAlsoRunAtOnce) {
+    constexpr unsigned kRecordAndExecute{0x04000013};
+    const auto init{Load(12) + Issue(std::to_string(kRecordAndExecute)) + Read(12)};
+    Kernel kernel{Operation(1, init) + Operation(2, Load(12)) + Operation(1, Replay(0, 1)) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(UndescribedFunctions, MayStateWhatIsUnsetInsideAnOperation) {
+    Kernel kernel{
+        Operation(1, "call void @Unsupported()\n") + "call void @Execute.OperationFpuDatacopy.3(i32 1, i32 1)\n" +
+        kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+}  // namespace
+}  // namespace tt::lint::soundness

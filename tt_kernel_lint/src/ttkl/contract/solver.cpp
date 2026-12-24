@@ -97,28 +97,6 @@ std::string Describe(const llvm::DebugLoc& location) {
     return (path.substr(path.rfind('/') + 1) + ":" + llvm::Twine(location.getLine())).str();
 }
 
-bool ReadsDevice(const Value& value) {
-    llvm::SmallPtrSet<const Value*, 32> seen;
-    llvm::SmallVector<const Value*, 32> open{&value};
-    while (!open.empty()) {
-        const auto* const next{llvm::dyn_cast<Instruction>(open.pop_back_val())};
-        if (next == nullptr || !seen.insert(next).second) {
-            continue;
-        }
-        const auto* const call{llvm::dyn_cast<llvm::CallBase>(next)};
-        if (next->isVolatile() || (call != nullptr && call->isInlineAsm())) {
-            return true;
-        }
-        open.append(next->value_op_begin(), next->value_op_end());
-        if (const auto* const choice{llvm::dyn_cast<llvm::PHINode>(next)}) {
-            for (const auto* const source : choice->blocks()) {
-                open.push_back(source->getTerminator());
-            }
-        }
-    }
-    return false;
-}
-
 class LoopNumbers {
     llvm::TargetLibraryInfoImpl library_;
     llvm::TargetLibraryInfo library_view_;
@@ -178,6 +156,7 @@ public:
     [[nodiscard]] bool ReachesInLastIteration(
         const AbstractValue left,
         const AbstractValue right,
+        const CmpInst::Predicate relation,
         const Instruction& at,
         const Predicate& changes_window) const {
         if (!IsCurrentAt(left, at) || !IsCurrentAt(right, at)) {
@@ -201,8 +180,7 @@ public:
             return false;
         }
         const unsigned common{std::max(last->getType()->getIntegerBitWidth(), bound->getType()->getIntegerBitWidth())};
-        return evolution_.isKnownPredicateAt(
-            CmpInst::ICMP_UGE, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
+        return evolution_.isKnownPredicateAt(relation, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
     }
 };
 
@@ -216,7 +194,7 @@ bool IsTrustedExternal(const llvm::Function* const callee) {
 class SiteOracle final : public ComparisonOracle {
     const LoopNumbers& numbers_;
     const std::vector<Hook>& hooks_;
-    const Instruction& site_;
+    const Hook& hook_;
 
     [[nodiscard]] bool ChangesWindow(const llvm::Loop& loop) const {
         return llvm::any_of(hooks_, [&](const Hook& hook) {
@@ -232,14 +210,16 @@ class SiteOracle final : public ComparisonOracle {
     }
 
 public:
-    SiteOracle(const LoopNumbers& numbers, const std::vector<Hook>& hooks, const Instruction& site) :
-        numbers_(numbers), hooks_(hooks), site_(site) {}
+    SiteOracle(const LoopNumbers& numbers, const std::vector<Hook>& hooks, const Hook& hook) :
+        numbers_(numbers), hooks_(hooks), hook_(hook) {}
     [[nodiscard]] Truth Less(const AbstractValue left, const AbstractValue right) const override {
-        return numbers_.Less(left, right, site_);
+        return numbers_.Less(left, right, *hook_.site);
     }
-    [[nodiscard]] bool ReachesInLastIteration(const AbstractValue left, const AbstractValue right) const override {
+    [[nodiscard]] bool LeavesWindowInLastIteration(
+        const AbstractValue number, const AbstractValue held) const override {
+        const auto relation{hook_.kind == HookKind::kWindowCover ? CmpInst::ICMP_UGT : CmpInst::ICMP_UGE};
         return numbers_.ReachesInLastIteration(
-            left, right, site_, [&](const llvm::Loop& loop) { return ChangesWindow(loop); });
+            number, held, relation, *hook_.site, [&](const llvm::Loop& loop) { return ChangesWindow(loop); });
     }
 };
 
@@ -287,6 +267,7 @@ class Solver {
     std::map<const Hook*, SiteReport> reports_;
     std::set<CoverageGap> gap_index_;
     llvm::DenseMap<const Value*, TableLoad> tables_;
+    llvm::DenseSet<const Instruction*> scoped_undescribed_;
     bool recording_{false};
 
     [[nodiscard]] bool IsRepeated(const BasicBlock* const block) const { return cycle_.contains(block); }
@@ -673,8 +654,9 @@ class Solver {
     }
 
     static bool HasConfiguration(const PropertyState& property) {
-        return property.is_rest_unknown ||
-               llvm::any_of(property.slots, [](const auto& entry) { return entry.first.unit < kExecutionUnits; });
+        return property.unknown_groups == kAllSlotGroups || llvm::any_of(property.slots, [](const auto& entry) {
+                   return entry.first.unit < kExecutionUnits && entry.second != AbstractValue::Unset();
+               });
     }
 
     void RecordGap(const Hook& hook, const PropertyState& before) {
@@ -682,7 +664,11 @@ class Solver {
         switch (hook.kind) {
             case HookKind::kOpaque: AddGap(GapKind::kOpaqueCall, *hook.site); return;
             case HookKind::kWindowUnstated: AddGap(GapKind::kUnstatedBufferUse, *hook.site); return;
-            case HookKind::kUnsupported: AddGap(GapKind::kNoContract, *hook.site); return;
+            case HookKind::kUnsupported:
+                if (!scoped_undescribed_.contains(hook.site)) {
+                    AddGap(GapKind::kNoContract, *hook.site);
+                }
+                return;
             case HookKind::kWrite:
                 if (hook.clobber.is_unresolved) {
                     AddGap(GapKind::kUndecodedWrite, *hook.site);
@@ -713,9 +699,6 @@ class Solver {
         if (before.property.silent != 0 && !holds) {
             ++report.silenced;
             return;
-        }
-        if (hook.kind == HookKind::kAssertion) {
-            report.reads_device = ReadsDevice(*llvm::cast<llvm::CallBase>(hook.site)->getArgOperand(0));
         }
         const Requirement* failed{nullptr};
         const Requirement* open{nullptr};
@@ -753,7 +736,7 @@ class Solver {
         }
         std::vector<Requirement> requirements;
         const auto before{recording_ ? std::optional{partition} : std::nullopt};
-        const SiteOracle oracle{numbers_, result_.hooks, *hook.site};
+        const SiteOracle oracle{numbers_, result_.hooks, hook};
         ApplyHook(hook, values, oracle, partition.property, recording_ ? &requirements : nullptr);
         if (recording_) {
             Record(hook, *before, requirements);
@@ -1008,8 +991,9 @@ class Solver {
 
     void AddHardwareEffects(const Names& names) {
         const auto accesses{CollectAccesses(function_, options_.architecture)};
-        const auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
+        auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
         AddUnreportedWrites(accesses, scopes, registers_, names, result_.hooks);
+        scoped_undescribed_ = std::move(scopes.scoped_undescribed);
         for (const auto* const read : scopes.unscoped_reads) {
             AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read->site);
         }
