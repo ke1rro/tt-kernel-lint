@@ -69,6 +69,11 @@ struct FieldRegisters {
 /** Registers whose content no operation takes over from another one. */
 struct IndependentRegisters {
     std::string reason;
+    /**
+     * Whether this holds only for writes of the library, which restores the registers in time. A write in the code of
+     * the kernel, or in a library function that the kernel calls directly, is then like a write to any other register.
+     */
+    bool only_in_library{false};
     /** Every architecture when empty. */
     std::vector<Architecture> architectures;
     std::vector<RegisterReference> registers;

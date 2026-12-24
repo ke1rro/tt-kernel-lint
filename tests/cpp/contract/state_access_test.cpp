@@ -12,7 +12,8 @@
 namespace tt::lint::contract {
 namespace {
 
-bool HasUnresolvedAccess(const std::string& body) {
+template <class F>
+bool Inspect(const std::string& body, const F& inspect) {
     const std::string declarations{R"(
         @__instrn_buffer = external global [0 x i32]
         @cb_interface = external global i32
@@ -26,9 +27,25 @@ bool HasUnresolvedAccess(const std::string& body) {
     if (module == nullptr) {
         return true;
     }
-    const auto result{CollectAccesses(*module->getFunction("thread"), Architecture::kBlackhole)};
-    return std::ranges::any_of(
-        result.accesses, [](const StateAccess& access) { return access.effect.space == StateSpace::kUnresolved; });
+    return inspect(CollectAccesses(*module->getFunction("thread"), Architecture::kBlackhole));
+}
+
+bool HasUnresolvedAccess(const std::string& body) {
+    return Inspect(body, [](const ThreadAccesses& result) {
+        return std::ranges::any_of(
+            result.accesses, [](const StateAccess& access) { return access.effect.space == StateSpace::kUnresolved; });
+    });
+}
+
+bool HasUntracedStore(const std::string& pointer) {
+    const std::string values{R"(
+        %index = load volatile i32, ptr @cb_interface
+        %choice = icmp eq i32 %index, 0
+        %unknown = inttoptr i32 %index to ptr
+    )"};
+    return Inspect(
+        values + "%pointer = " + pointer + "\nstore volatile i32 1, ptr %pointer\nret void",
+        [](const ThreadAccesses& result) { return !result.untraced_stores.empty(); });
 }
 
 TEST(StateAccessTest, LoopBoundsLimitAnInstructionWord) {
@@ -60,6 +77,13 @@ TEST(StateAccessTest, OverlappingUnionKeepsTheOpcode) {
     end:
         ret void
     )"));
+}
+
+TEST(StateAccessTest, OneUnknownTargetLeavesAStoreUntraced) {
+    EXPECT_TRUE(HasUntracedStore("select i1 %choice, ptr @cb_interface, ptr %unknown"));
+    EXPECT_TRUE(HasUntracedStore("select i1 %choice, ptr %unknown, ptr inttoptr (i32 4096 to ptr)"));
+    EXPECT_TRUE(HasUntracedStore("select i1 %choice, ptr @__instrn_buffer, ptr %unknown"));
+    EXPECT_FALSE(HasUntracedStore("select i1 %choice, ptr @cb_interface, ptr inttoptr (i32 4096 to ptr)"));
 }
 
 TEST(StateAccessTest, AssertedBoundsLimitAnInstructionWord) {

@@ -26,7 +26,11 @@ dest_effects:
   - reason: Writes all datums of its result.
     hook: dest_receives_tiles(dst_tile_index, 1)
     functions: [
-      binary_reuse_dest_tiles, copy_tile, unary_bcast]
+      copy_tile, unary_bcast]
+  - reason: Computes each datum from the datums at the same place of the tile and of a tile that is complete.
+    hook: dest_combines_tiles(dst_tile_index, dst_tile_index)
+    functions: [
+      binary_reuse_dest_tiles]
   - reason: Writes all datums of its result.
     hook: dest_receives_tiles(start_dst_tile_index, ntiles)
     functions: [
@@ -945,11 +949,15 @@ independent:
   - reason: Every use sets the offset into the destination register before it reads it.
     registers:
       - {name: DEST_TARGET_REG_CFG_MATH_Offset, mask: 0xffffffff}
+  - reason: The library selects the section of the packer when it starts, and the next one when it ends a section.
+    only_in_library: true
+    registers:
       - {name: DEST_TARGET_REG_CFG_PACK_SEC0_Offset, mask: 0xffffffff}
       - {name: DEST_TARGET_REG_CFG_PACK_SEC1_Offset, mask: 0xffffffff}
       - {name: DEST_TARGET_REG_CFG_PACK_SEC2_Offset, mask: 0xffffffff}
       - {name: DEST_TARGET_REG_CFG_PACK_SEC3_Offset, mask: 0xffffffff}
   - reason: SFPU calls select the upper address modes at their start and the lower ones at their end.
+    only_in_library: true
     architectures: [wormhole]
     registers:
       - {name: ADDR_MOD_SET_Base, mask: 0xffffffff}

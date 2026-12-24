@@ -310,7 +310,7 @@ std::string DescribeAddressMode(const StringRef value, const std::string& phrase
     return value == "unknown" ? "may have been programmed by another operation since" : "holds " + phrase;
 }
 
-std::string Explain(const Finding& finding, const Hook& hook, const Clause clause) {
+std::string Explain(const Finding& finding, const Hook& hook, const Clause clause, const ThreadRole role) {
     if (finding.verdict == Verdict::kConditional && clause != Clause::kAssertion) {
         return "whether the thread holds enough of " + finding.slot + " here depends on " +
                llvm::join(finding.inputs, " and ");
@@ -344,9 +344,10 @@ std::string Explain(const Finding& finding, const Hook& hook, const Clause claus
                              Phrase(finding.actual, "0");
         case Clause::kBalance:
             if (hook.kind == HookKind::kExit && finding.slot.starts_with("UnmatchedSection")) {
-                return holds +
-                       "the kernel ends more sections of the destination register on the other one of the math and "
-                       "pack threads than on this one";
+                const bool is_math{role == ThreadRole::kMath};
+                return holds + "the " + (is_math ? "pack" : "math") + " thread ends " +
+                       (finding.actual == "unknown" ? "" : actual + " ") +
+                       "more sections of the destination register than the " + (is_math ? "math" : "pack") + " thread";
             }
             if (hook.kind == HookKind::kExit) {
                 return holds + finding.slot + " is still held when the kernel ends";
@@ -524,10 +525,15 @@ void DescribeResult(
         finding.slot = describer.State(witness.clause, witness.slot);
         finding.expected = describer.Value(witness.slot, witness.expected);
         finding.actual = describer.Value(witness.slot, witness.actual);
-        finding.message = Explain(finding, *site.hook, witness.clause);
+        finding.message = Explain(finding, *site.hook, witness.clause, report.kernel.role);
         finding.stack = StackOf(*site.hook->site);
         finding.kernel_frame = KernelFrame(finding.stack);
         finding.related = FindRelated(result, describer, *site.hook, witness.slot, finding.slot);
+        if (site.hook->kind == HookKind::kExit && !finding.related.empty()) {
+            finding.stack = finding.related.front().stack;
+            finding.kernel_frame = finding.related.front().kernel_frame;
+            finding.related.erase(finding.related.begin());
+        }
         finding.path = site.path;
         finding.failed = describer.List(site.failed);
         finding.unknown = describer.List(site.unknown);

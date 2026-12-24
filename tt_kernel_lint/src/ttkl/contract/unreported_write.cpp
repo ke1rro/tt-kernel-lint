@@ -86,6 +86,12 @@ Report Summarize(const Hook& hook) {
     return report;
 }
 
+bool IsCalledByLibrary(const llvm::Instruction& site) {
+    const llvm::DILocation* const place{site.getDebugLoc()};
+    const llvm::DILocation* const caller{place != nullptr ? place->getInlinedAt() : nullptr};
+    return caller != nullptr && IsLibraryFile(place->getFilename()) && IsLibraryFile(caller->getFilename());
+}
+
 struct UntrustedWrites {
     std::vector<const StateAccess*> unreported;
     std::vector<std::pair<const llvm::Instruction*, std::vector<Slot>>> unmentioned;
@@ -99,6 +105,7 @@ class EffectMap {
     llvm::DenseMap<CallFrame, llvm::SmallVector<Report, 2>> reports_;
     llvm::DenseSet<CallFrame> startup_;
     Footprint independent_;
+    Footprint restored_by_library_;
 
     [[nodiscard]] bool Learn(const StateAccess& access) {
         bool is_reported{false};
@@ -153,7 +160,7 @@ class EffectMap {
 
 public:
     EffectMap(const std::vector<Hook>& hooks, const Names& names, const RegisterMap& registers) :
-        independent_(registers.independent) {
+        independent_(registers.independent), restored_by_library_(registers.restored_by_library) {
         for (const auto& hook : hooks) {
             if (hook.kind != HookKind::kThreadInit) {
                 continue;
@@ -225,11 +232,12 @@ public:
         return result;
     }
 
-    void AddTo(Clobber& clobber, HardwareEffect write) const {
+    void AddTo(Clobber& clobber, HardwareEffect write, const bool is_library_code) const {
         const bool is_unresolved{write.space == StateSpace::kUnresolved};
         const bool programs_operation{write.space == StateSpace::kMacroOperation};
         if (write.address && !is_unresolved) {
             write.mask &= ~independent_.Overlap(write);
+            write.mask &= is_library_code ? ~restored_by_library_.Overlap(write) : ~0U;
         }
         if (write.mask == 0) {
             return;
@@ -310,7 +318,7 @@ void AddUnreportedWrites(
             continue;
         }
         Clobber clobber;
-        effects.AddTo(clobber, access->effect);
+        effects.AddTo(clobber, access->effect, IsCalledByLibrary(*access->site));
         const bool is_scoped{scopes.owners.contains(access->site)};
         clobber.is_uncovered &= clobber.is_unresolved || !is_scoped || contested.Contains(access->effect);
         if (clobber.HasEffect()) {

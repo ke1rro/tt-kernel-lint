@@ -1,27 +1,38 @@
 #include "ttkl/contract/kernel_lowering.hpp"
 
 #include "../error_util.hpp"
+#include "call_frame.hpp"
 #include "device_dialect.hpp"
 #include "stopwatch.hpp"
 
+#include <algorithm>
 #include <array>
+#include <set>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
 #include "clang/CodeGen/CodeGenAction.h"
+#include "clang/Frontend/CompilerInstance.h"
+#include "clang/Lex/Lexer.h"
+#include "clang/Lex/PPCallbacks.h"
+#include "clang/Lex/Preprocessor.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/Demangle/Demangle.h"
 #include "llvm/IR/IRBuilder.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/Instructions.h"
 #include "llvm/IR/Operator.h"
+#include "llvm/IR/PatternMatch.h"
 #include "llvm/IR/ReplaceConstant.h"
 #include "llvm/Passes/PassBuilder.h"
 #include "llvm/Support/VirtualFileSystem.h"
 #include "llvm/Transforms/IPO/AlwaysInliner.h"
 #include "llvm/Transforms/IPO/GlobalDCE.h"
 #include "llvm/Transforms/IPO/Internalize.h"
+#include "llvm/Transforms/InstCombine/InstCombine.h"
+#include "llvm/Transforms/Scalar/EarlyCSE.h"
 #include "llvm/Transforms/Scalar/SimplifyCFG.h"
 #include "llvm/Transforms/Utils/CallPromotionUtils.h"
 #include "llvm/Transforms/Utils/Mem2Reg.h"
@@ -34,16 +45,98 @@
 namespace tt::lint::contract {
 namespace {
 
+struct SourceLines {
+    std::string file;
+    unsigned first{0};
+    unsigned last{0};
+};
+
+class HiddenMathFinder final : public clang::PPCallbacks {
+    const clang::SourceManager& sources_;
+    const clang::LangOptions& language_;
+    std::vector<SourceLines>& hidden_;
+    std::set<std::pair<clang::FileID, unsigned>> thread_conditions_;
+    std::set<std::pair<clang::FileID, unsigned>> math_directives_;
+
+    [[nodiscard]] std::pair<clang::FileID, unsigned> LineOf(const clang::SourceLocation location) const {
+        const auto place{sources_.getExpansionLoc(location)};
+        return {sources_.getFileID(place), sources_.getExpansionLineNumber(place)};
+    }
+
+    void AddCondition(
+        const clang::SourceLocation location,
+        const clang::SourceLocation first,
+        const llvm::StringRef condition,
+        const bool is_negated) {
+        if (condition.contains("TRISC") || condition.contains("CHLKC_")) {
+            thread_conditions_.insert(LineOf(first));
+            if (is_negated || condition.contains('!') || condition.contains("MATH") ||
+                condition.contains("COMPILE_FOR_TRISC")) {
+                math_directives_.insert(LineOf(location));
+            }
+        }
+    }
+
+    [[nodiscard]] llvm::StringRef TextOf(const clang::SourceRange range) const {
+        return clang::Lexer::getSourceText(clang::CharSourceRange::getTokenRange(range), sources_, language_);
+    }
+
+public:
+    HiddenMathFinder(
+        const clang::SourceManager& sources, const clang::LangOptions& language, std::vector<SourceLines>& hidden) :
+        sources_(sources), language_(language), hidden_(hidden) {}
+
+    void If(const clang::SourceLocation location, const clang::SourceRange condition, ConditionValueKind) override {
+        AddCondition(location, location, TextOf(condition), false);
+    }
+    void Elif(
+        const clang::SourceLocation location,
+        const clang::SourceRange condition,
+        ConditionValueKind,
+        const clang::SourceLocation first) override {
+        AddCondition(location, first, TextOf(condition), false);
+    }
+    void Ifdef(const clang::SourceLocation location, const clang::Token& name, const clang::MacroDefinition&) override {
+        AddCondition(location, location, name.getIdentifierInfo()->getName(), false);
+    }
+    void Ifndef(
+        const clang::SourceLocation location, const clang::Token& name, const clang::MacroDefinition&) override {
+        AddCondition(location, location, name.getIdentifierInfo()->getName(), true);
+    }
+    void Else(const clang::SourceLocation location, const clang::SourceLocation first) override {
+        if (thread_conditions_.contains(LineOf(first))) {
+            math_directives_.insert(LineOf(location));
+        }
+    }
+    void SourceRangeSkipped(const clang::SourceRange range, clang::SourceLocation) override {
+        const auto begin{LineOf(range.getBegin())};
+        const auto end{LineOf(range.getEnd())};
+        const auto directive{math_directives_.lower_bound(begin)};
+        const llvm::StringRef file{sources_.getPresumedLoc(range.getBegin()).getFilename()};
+        if (directive != math_directives_.end() && *directive < end && !IsLibraryFile(file)) {
+            hidden_.push_back({file.str(), begin.second, end.second});
+        }
+    }
+};
+
 class ModuleFactory final : public clang::tooling::FrontendActionFactory {
     llvm::LLVMContext& context_;
     std::unique_ptr<llvm::Module>& module_;
+    std::vector<SourceLines>& hidden_math_;
 
     class Action final : public clang::EmitLLVMOnlyAction {
         std::unique_ptr<llvm::Module>& module_;
+        std::vector<SourceLines>& hidden_math_;
 
     public:
-        Action(llvm::LLVMContext& context, std::unique_ptr<llvm::Module>& module) :
-            clang::EmitLLVMOnlyAction(&context), module_(module) {}
+        Action(
+            llvm::LLVMContext& context, std::unique_ptr<llvm::Module>& module, std::vector<SourceLines>& hidden_math) :
+            clang::EmitLLVMOnlyAction(&context), module_(module), hidden_math_(hidden_math) {}
+        bool BeginSourceFileAction(clang::CompilerInstance& compiler) override {
+            compiler.getPreprocessor().addPPCallbacks(
+                std::make_unique<HiddenMathFinder>(compiler.getSourceManager(), compiler.getLangOpts(), hidden_math_));
+            return clang::EmitLLVMOnlyAction::BeginSourceFileAction(compiler);
+        }
         void EndSourceFileAction() override {
             clang::EmitLLVMOnlyAction::EndSourceFileAction();
             module_ = takeModule();
@@ -51,10 +144,88 @@ class ModuleFactory final : public clang::tooling::FrontendActionFactory {
     };
 
 public:
-    ModuleFactory(llvm::LLVMContext& context, std::unique_ptr<llvm::Module>& module) :
-        context_(context), module_(module) {}
-    std::unique_ptr<clang::FrontendAction> create() override { return std::make_unique<Action>(context_, module_); }
+    ModuleFactory(
+        llvm::LLVMContext& context, std::unique_ptr<llvm::Module>& module, std::vector<SourceLines>& hidden_math) :
+        context_(context), module_(module), hidden_math_(hidden_math) {}
+    std::unique_ptr<clang::FrontendAction> create() override {
+        return std::make_unique<Action>(context_, module_, hidden_math_);
+    }
 };
+
+bool Contains(const llvm::Function& function, const SourceLines& lines) {
+    const auto* const program{function.getSubprogram()};
+    if (program == nullptr || program->getLine() > lines.first ||
+        !llvm::StringRef{lines.file}.ends_with(program->getFilename())) {
+        return false;
+    }
+    return llvm::any_of(function, [&](const llvm::BasicBlock& block) {
+        return llvm::any_of(block, [&](const llvm::Instruction& instruction) {
+            const auto& place{instruction.getDebugLoc()};
+            return place && place.getLine() >= lines.last;
+        });
+    });
+}
+
+void ReportHiddenMath(llvm::Module& module, const std::vector<SourceLines>& hidden) {
+    const auto report{llvm::find_if(module, [](const llvm::Function& function) {
+        return !function.isDeclaration() &&
+               llvm::StringRef{llvm::demangle(function.getName())}.contains("llk::san::math_runs<false>");
+    })};
+    if (report == module.end()) {
+        return;
+    }
+    for (auto& function : module) {
+        if (llvm::none_of(hidden, [&](const SourceLines& lines) { return Contains(function, lines); })) {
+            continue;
+        }
+        std::vector<llvm::Instruction*> places;
+        for (auto& block : function) {
+            for (auto& instruction : block) {
+                if (llvm::isa<llvm::CallInst, llvm::ReturnInst>(instruction) && instruction.getDebugLoc()) {
+                    places.push_back(&instruction);
+                }
+            }
+        }
+        for (auto* const place : places) {
+            llvm::IRBuilder<>{place}.CreateCall(&*report);
+        }
+    }
+}
+
+void MergeNestedMasks(llvm::Module& module) {
+    using namespace llvm::PatternMatch;
+    for (auto& function : module) {
+        for (auto& block : function) {
+            for (auto& instruction : llvm::make_early_inc_range(block)) {
+                llvm::Value* source{nullptr};
+                const llvm::APInt* mask{nullptr};
+                if (!match(&instruction, m_And(m_Value(source), m_APInt(mask)))) {
+                    continue;
+                }
+                auto bits{*mask};
+                auto* root{source};
+                for (;;) {
+                    llvm::Value* inner{nullptr};
+                    const llvm::APInt* inner_mask{nullptr};
+                    if (match(root, m_ZExt(m_Value(inner)))) {
+                        bits = bits.trunc(inner->getType()->getScalarSizeInBits());
+                    } else if (match(root, m_And(m_Value(inner), m_APInt(inner_mask)))) {
+                        bits &= *inner_mask;
+                    } else {
+                        break;
+                    }
+                    root = inner;
+                }
+                if (root != source) {
+                    llvm::IRBuilder<> builder{&instruction};
+                    auto* const masked{builder.CreateAnd(root, llvm::ConstantInt::get(root->getType(), bits))};
+                    instruction.replaceAllUsesWith(builder.CreateZExt(masked, instruction.getType()));
+                    instruction.eraseFromParent();
+                }
+            }
+        }
+    }
+}
 
 void DescribeDeviceCalls(llvm::Module& module) {
     const auto effects{llvm::MemoryEffects::inaccessibleMemOnly()};
@@ -205,6 +376,15 @@ void InlineEverything(llvm::Module& module) {
     llvm::ModulePassManager passes;
     passes.addPass(builder.buildPerModuleDefaultPipeline(llvm::OptimizationLevel::O1));
     passes.run(module, module_analyses);
+    MergeNestedMasks(module);
+    module_analyses.clear();
+    llvm::FunctionPassManager merge;
+    merge.addPass(llvm::EarlyCSEPass());
+    merge.addPass(llvm::InstCombinePass());
+    merge.addPass(llvm::EarlyCSEPass());
+    llvm::ModulePassManager finish;
+    finish.addPass(llvm::createModuleToFunctionPassAdaptor(std::move(merge)));
+    finish.run(module, module_analyses);
 }
 
 void AssumeAssertions(llvm::Module& module) {
@@ -255,7 +435,8 @@ llvm::Expected<LoweredThread> LowerThread(const Context& context, const std::spa
 
     LoweredThread result;
     result.context = std::make_unique<llvm::LLVMContext>();
-    ModuleFactory factory{*result.context, result.module};
+    std::vector<SourceLines> hidden_math;
+    ModuleFactory factory{*result.context, result.module, hidden_math};
     const Stopwatch parsing;
     if (auto error{RunClangTool(command, overlays, factory)}) {
         return std::move(error);
@@ -266,6 +447,9 @@ llvm::Expected<LoweredThread> LowerThread(const Context& context, const std::spa
     }
     result.parse_seconds = parsing.Seconds();
     const Stopwatch optimizing;
+    if (context.kernel().role == ThreadRole::kPack) {
+        ReportHiddenMath(*result.module, hidden_math);
+    }
     InlineEverything(*result.module);
     AssumeAssertions(*result.module);
     result.optimize_seconds = optimizing.Seconds();

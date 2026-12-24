@@ -10,7 +10,8 @@ defined in docs/development/production-readiness/FUZZING_AND_ADVERSARIAL_VALIDAT
 
 With --regressions, the kernels of regressions/cases.json are checked first. An entry
 with "open" is a known defect of the tool. One with "limit" is a wrong answer that the
-tool keeps for now, with "reason". It is still counted as wrong. Both describe the
+tool keeps for now, with "reason". It is still counted as wrong. "formats" gives buffers
+other formats, as [format, tile size]. "open" and "limit" describe the
 answers that they cause in generated kernels, by class and by a broken rule or a part of
 a finding, so that a new cause stands out. Remove "open" or "limit" when it is fixed.
 
@@ -72,8 +73,8 @@ class Checker:
             "contract", executable, self.metal, work, timeout=TIMEOUT
         )
 
-    def answer(self, text, configuration, roles=oracle.ROLES):
-        """Return the Answer for each role of a kernel."""
+    def answer(self, text, configuration, roles=oracle.ROLES, formats=None):
+        """Return the Answer for each role. `formats` adds to the default ones."""
         arch, macros = configuration.split("-")
         directory = Path(tempfile.mkdtemp(dir=self.work))
         try:
@@ -84,7 +85,7 @@ class Checker:
                 self.metal,
                 self.sfpi,
                 macros == "on",
-                oracle.FORMATS,
+                oracle.FORMATS | (formats or {}),
             )
             return {role: self.backend.check(arch, log, role) for role in roles}
         finally:
@@ -222,7 +223,9 @@ def check_regressions(checker, pool, cases, configurations):
     def run(job):
         case, configuration = job
         text = (REGRESSIONS / f"{case['kernel']}.cpp").read_text()
-        answer = checker.answer(text, configuration, (case["role"],))[case["role"]]
+        role = case["role"]
+        formats = {int(buffer): use for buffer, use in case.get("formats", {}).items()}
+        answer = checker.answer(text, configuration, (role,), formats)[role]
         if answer.outcome == "failed":
             return answer.error.split("\n")[0]
         return answer.result["properties"][case["property"]]

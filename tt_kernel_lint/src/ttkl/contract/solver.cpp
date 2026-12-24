@@ -941,17 +941,24 @@ class Solver {
     }
 
     [[nodiscard]] const BasicBlock* FindEndlessBlock() const {
-        const BasicBlock* last{nullptr};
+        llvm::DenseSet<const BasicBlock*> ending;
+        llvm::SmallVector<const BasicBlock*> work;
+        bool returns{false};
         for (const auto& block : function_) {
-            if (!states_.contains(&block)) {
-                continue;
+            if (llvm::succ_empty(&block)) {
+                work.push_back(&block);
+                returns |= llvm::isa<llvm::ReturnInst>(block.getTerminator()) && states_.contains(&block);
             }
-            if (llvm::isa<llvm::ReturnInst>(block.getTerminator())) {
-                return nullptr;
-            }
-            last = &block;
         }
-        return last;
+        while (returns && !work.empty()) {
+            const auto* const block{work.pop_back_val()};
+            if (ending.insert(block).second) {
+                llvm::append_range(work, llvm::predecessors(block));
+            }
+        }
+        const auto endless{llvm::find_if(
+            function_, [&](const BasicBlock& block) { return states_.contains(&block) && !ending.contains(&block); })};
+        return endless == function_.end() ? nullptr : &*endless;
     }
 
     void FindCycles() {

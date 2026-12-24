@@ -27,6 +27,8 @@ struct RegisterMap {
     std::map<std::string, std::vector<RegisterBits>> fields;
     /** Registers whose content no operation takes over from another one. */
     std::vector<RegisterBits> independent;
+    /** Registers for which this is only true if the library writes them. */
+    std::vector<RegisterBits> restored_by_library;
     /** Numbers of the operations whose reads of stale SFPU data registers have no effect. */
     std::set<std::uint32_t> ignores_stale_data;
 

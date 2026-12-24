@@ -105,6 +105,12 @@ public:
 class PointerTargets {
     const llvm::DataLayout& layout_;
     std::set<const Value*> visited_;
+    bool has_unknown_{false};
+
+    void AddUnknown() {
+        is_exact = false;
+        has_unknown_ = true;
+    }
 
     void AddOperation(const llvm::Operator& operation, const std::uint32_t offset) {
         switch (operation.getOpcode()) {
@@ -119,7 +125,7 @@ class PointerTargets {
                     step != nullptr ? offset + static_cast<std::uint32_t>(step->getZExtValue()) : offset);
                 return;
             }
-            default: is_exact = false;
+            default: AddUnknown();
         }
     }
 
@@ -131,10 +137,16 @@ public:
 
     explicit PointerTargets(const llvm::DataLayout& layout) : layout_(layout) {}
 
-    [[nodiscard]] bool IsUntraced() const { return addresses.empty() && !is_instruction_buffer && !is_program_memory; }
+    [[nodiscard]] bool IsUntraced() const {
+        return has_unknown_ || (addresses.empty() && !is_instruction_buffer && !is_program_memory);
+    }
 
     void Add(const Value* const value, const std::uint32_t offset) {
-        if (addresses.size() > kMaximumTargets || (llvm::isa<llvm::PHINode>(value) && !visited_.insert(value).second)) {
+        if (addresses.size() > kMaximumTargets) {
+            AddUnknown();
+            return;
+        }
+        if (llvm::isa<llvm::PHINode>(value) && !visited_.insert(value).second) {
             is_exact = false;
             return;
         }
@@ -160,7 +172,7 @@ public:
         } else if (const auto* const operation{llvm::dyn_cast<llvm::Operator>(value)}) {
             AddOperation(*operation, offset);
         } else {
-            is_exact = false;
+            AddUnknown();
         }
     }
 };
@@ -563,7 +575,6 @@ class Collector {
         }};
         if (targets.is_instruction_buffer) {
             add_instruction();
-            return;
         }
         std::set<std::pair<StateSpace, std::optional<std::uint32_t>>> places;
         for (const auto address : targets.addresses) {
@@ -572,7 +583,7 @@ class Collector {
             const auto place{[&](const std::uint32_t word) {
                 return targets.is_exact && is_word ? std::optional{word} : std::nullopt;
             }};
-            if (region == kInstructionBuffer) {
+            if (region == kInstructionBuffer && !targets.is_instruction_buffer) {
                 add_instruction();
             } else if (region == kConfigBase) {
                 places.emplace(StateSpace::kConfig, place(index % ConfigurationBankWords(architecture_)));

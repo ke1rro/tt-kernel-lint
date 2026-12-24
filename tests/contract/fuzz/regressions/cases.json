@@ -218,5 +218,55 @@
   "role": "math",
   "property": "windows",
   "expected": ["violation"]
+ },
+ {
+  "kernel": "raw_section_of_packer",
+  "issue": "K25",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "raw_address_mode_base",
+  "issue": "K25",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "endless_after_early_return",
+  "issue": "K28",
+  "role": "math",
+  "property": "windows",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "hidden_math_code",
+  "issue": "K29",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "two_calls_in_one_macro",
+  "issue": "K29",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "reused_reduced_tile",
+  "issue": "P5",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "alternating_formats",
+  "issue": "P6",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["satisfied", "undecided"],
+  "formats": {"2": [0, 4096], "3": [8, 4096], "4": [9, 2048], "17": [5, 2048], "18": [0, 4096], "19": [6, 1088]}
  }
 ]

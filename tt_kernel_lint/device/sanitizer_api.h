@@ -341,10 +341,22 @@ constexpr bool only_configures(const char* code) {
     for (; *code != '\0' && *code != '<' && *code != '('; ++code) {
         names_configuration |= matches(code, "_init") || matches(code, "_reconfig");
     }
-    while (*code != '\0' && *code != ';') {
+    std::int32_t brackets{0};
+    std::int32_t parentheses{0};
+    for (; *code != '\0'; ++code) {
+        parentheses += static_cast<std::int32_t>(*code == '(') - static_cast<std::int32_t>(*code == ')');
+        if (parentheses == 0) {
+            brackets += static_cast<std::int32_t>(*code == '<') - static_cast<std::int32_t>(*code == '>');
+        }
+        if (*code == ')' && parentheses == 0 && brackets == 0) {
+            break;
+        }
+    }
+    const bool ends_call{*code == ')'};
+    while (*code == ')' || *code == ' ' || *code == ';') {
         ++code;
     }
-    return names_configuration && (*code == '\0' || code[1] == '\0');
+    return names_configuration && ends_call && *code == '\0';
 }
 
 /** The math thread runs code at this point of the kernel, which writes no tile if `IsConfiguration`. */
@@ -354,6 +366,9 @@ inline void math_runs() {
         has_undescribed_math = true;
     }
 }
+
+/** The analyzer calls this where the preprocessor removed code of the math thread. */
+template void math_runs<false>();
 
 /** Spans a function whose effect on the tiles of the destination register is described. */
 class DescribedMath {

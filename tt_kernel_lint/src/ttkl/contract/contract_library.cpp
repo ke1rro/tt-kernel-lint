@@ -110,6 +110,7 @@ template <>
 struct MappingTraits<IndependentRegisters> {
     static void mapping(IO& io, IndependentRegisters& entry) {
         io.mapRequired("reason", entry.reason);
+        io.mapOptional("only_in_library", entry.only_in_library);
         io.mapOptional("architectures", entry.architectures);
         io.mapRequired("registers", entry.registers);
     }
