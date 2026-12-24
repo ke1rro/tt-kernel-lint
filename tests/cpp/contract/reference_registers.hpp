@@ -11,10 +11,15 @@
 
 namespace tt::lint::reference {
 
-/** Shared registers 0 to 15 are the destinations of SFPCONFIG. The slots of the replay buffer follow. */
+/**
+ * Shared registers 0 to 15 are the destinations of SFPCONFIG. The slots of the replay buffer follow, and then the data
+ * registers LReg[0] to LReg[7].
+ */
 inline constexpr unsigned kSfpuRegisterCount{16};
 inline constexpr unsigned kReplaySlotCount{32};
-inline constexpr unsigned kRegisterCount{kSfpuRegisterCount + kReplaySlotCount};
+inline constexpr unsigned kFirstDataRegister{kSfpuRegisterCount + kReplaySlotCount};
+inline constexpr unsigned kDataRegisterCount{8};
+inline constexpr unsigned kRegisterCount{kFirstDataRegister + kDataRegisterCount};
 inline constexpr unsigned kTemplateWordCount{9};
 
 /**
@@ -24,6 +29,9 @@ inline constexpr unsigned kTemplateWordCount{9};
  * registers, as the ISA documentation describes them. Every register remembers which operation loaded it. Recorded
  * words act when they are replayed, on behalf of the operation that replays them. SFPLOADMACRO depends on what its
  * sequence selects. If the sequence is not known, because it does not come from immediate numbers, nothing else counts.
+ *
+ * Data registers count only on request. A load that keeps a half of the register also reads it. Every lane is taken as
+ * enabled. Data registers that scheduled instructions of SFPLOADMACRO read are not modelled.
  *
  * Functions that issue words take the operation of the outermost scope, or nullopt outside of every scope. They return
  * false when the hardware or the contracts leave the behaviour open, so that a run says nothing about the solver.
@@ -53,10 +61,13 @@ private:
     unsigned next_slot_{0};
     unsigned left_to_record_{0};
     bool is_executing_{true};
+    bool tracks_data_registers_{false};
 
     [[nodiscard]] static Loader LoaderOf(Operation operation);
     void Read(unsigned index, Operation operation, std::vector<Obligation>& violated) const;
     void Write(unsigned index, Operation operation);
+    void ReadLocal(unsigned local, Operation operation, std::vector<Obligation>& violated) const;
+    void WriteLocal(unsigned local, Operation operation);
     void LoadImmediate(std::uint32_t word);
     void Configure(std::uint32_t word, Operation operation);
     [[nodiscard]] bool RunSequence(unsigned sequence, Operation operation, std::vector<Obligation>& violated);
@@ -66,6 +77,7 @@ private:
     [[nodiscard]] bool Emit(std::uint32_t word, Operation operation, std::vector<Obligation>& violated);
 
 public:
+    explicit RegisterMachine(const bool tracks_data_registers) : tracks_data_registers_(tracks_data_registers) {}
     /** Forgets everything, as at the start of a thread. */
     void Reset();
     /** Whether the machine still waits for words to record. Nothing else may happen until it has them. */

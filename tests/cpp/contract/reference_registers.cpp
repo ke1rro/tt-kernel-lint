@@ -11,6 +11,7 @@ constexpr unsigned kBackdoor{12};
 constexpr unsigned kSequences{4};
 constexpr unsigned kMacroOptions{8};
 constexpr unsigned kLaneConfiguration{15};
+constexpr unsigned kImmediateFlag{1};
 
 constexpr std::uint32_t kNothingWord{0x02000000};
 
@@ -19,6 +20,7 @@ enum class Opcode : std::uint32_t {
     kNothing = 0x02,
     kMacroOperationMask = 0x03,
     kReplay = 0x04,
+    kLoad = 0x70,
     kLoadImmediate = 0x71,
     kStore = 0x72,
     kMove = 0x7c,
@@ -39,6 +41,18 @@ constexpr bool IsNop(const std::uint32_t word) { return OpcodeOf(word) == Opcode
 
 constexpr bool IsShared(const unsigned index) {
     return index < kLaneConfiguration ? index <= kMacroOptions || index >= kFirstConstant : index >= kSfpuRegisterCount;
+}
+
+constexpr bool LoadKeepsHalf(const unsigned mode) {
+    constexpr unsigned kLowHalfOnly{14};
+    constexpr unsigned kHighHalfOnly{15};
+    return mode == kLowHalfOnly || mode == kHighHalfOnly;
+}
+
+constexpr bool ImmediateKeepsHalf(const unsigned mode) {
+    constexpr unsigned kUpperHalf{8};
+    constexpr unsigned kLowerHalf{10};
+    return mode == kUpperHalf || (mode & kLowerHalf) == kLowerHalf;
 }
 
 struct ReplayWord {
@@ -113,10 +127,10 @@ RegisterMachine::Loader RegisterMachine::LoaderOf(const Operation operation) {
     return operation ? Loader{Origin::kOperation, *operation} : Loader{Origin::kUnreported, 0};
 }
 
-void RegisterMachine::Reset() { *this = {}; }
+void RegisterMachine::Reset() { *this = RegisterMachine{tracks_data_registers_}; }
 
 void RegisterMachine::Read(const unsigned index, const Operation operation, std::vector<Obligation>& violated) const {
-    if (!operation || !IsShared(index)) {
+    if (!operation || !IsShared(index) || (index >= kFirstDataRegister && !tracks_data_registers_)) {
         return;
     }
     const auto& loader{loaders_[index]};
@@ -127,6 +141,21 @@ void RegisterMachine::Read(const unsigned index, const Operation operation, std:
 }
 
 void RegisterMachine::Write(const unsigned index, const Operation operation) { loaders_[index] = LoaderOf(operation); }
+
+void RegisterMachine::ReadLocal(
+    const unsigned local, const Operation operation, std::vector<Obligation>& violated) const {
+    if (local < kDataRegisterCount) {
+        Read(kFirstDataRegister + local, operation, violated);
+    } else if (local >= kFirstConstant) {
+        Read(local, operation, violated);
+    }
+}
+
+void RegisterMachine::WriteLocal(const unsigned local, const Operation operation) {
+    if (local < kDataRegisterCount) {
+        Write(kFirstDataRegister + local, operation);
+    }
+}
 
 bool RegisterMachine::ReplaySlots(
     const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
@@ -166,9 +195,9 @@ void RegisterMachine::LoadImmediate(const std::uint32_t word) {
 
 void RegisterMachine::Configure(const std::uint32_t word, const Operation operation) {
     const unsigned target{Bits(word, 4, 4)};
+    const bool is_immediate{target >= kSequences && (word & kImmediateFlag) != 0};
     Write(target, operation);
     if (target >= kSequences && target < kMacroOptions) {
-        const bool is_immediate{Bits(word, 0, 1) != 0};
         sequences_.at(target - kSequences) = is_immediate ? std::optional{Bits(word, 8, 16)} : first_local_;
     }
 }
@@ -199,57 +228,93 @@ bool RegisterMachine::RunSequence(
 
 bool RegisterMachine::ExecuteOnSfpu(
     const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
-    const unsigned first{Bits(word, 16, 4)};
-    const unsigned second{Bits(word, 12, 4)};
-    const unsigned third{Bits(word, 8, 4)};
-    const auto execute{[&](const unsigned destination, const llvm::ArrayRef<unsigned> sources) {
-        if (destination >= kBackdoor) {
-            Write(destination - kBackdoor, operation);
-            return;
+    const unsigned loaded{Bits(word, 20, 4)};
+    const unsigned load_mode{Bits(word, 16, 4)};
+    const unsigned computed{Bits(word, 4, 4)};
+    const unsigned modifiers{Bits(word, 0, 4)};
+    const auto read{[&](const unsigned local) { ReadLocal(local, operation, violated); }};
+    const auto becomes_template{[&](const unsigned local) {
+        if (local >= kBackdoor) {
+            Write(local - kBackdoor, operation);
         }
-        if (destination == 0) {
+        return local >= kBackdoor;
+    }};
+    const auto compute{[&] {
+        if (computed == 0) {
             first_local_.reset();
         }
-        for (const auto source : sources) {
-            Read(source, operation, violated);
-        }
+        WriteLocal(computed, operation);
     }};
     switch (OpcodeOf(word)) {
         case Opcode::kNothing: return true;
         case Opcode::kConfigure:
-            if (!IsShared(Bits(word, 4, 4))) {
+            if (!IsShared(computed)) {
                 return false;
+            }
+            if (computed < kSequences || (modifiers & kImmediateFlag) == 0) {
+                read(0);
             }
             Configure(word, operation);
             return true;
-        case Opcode::kLoadImmediate:
-            if (Bits(word, 20, 4) >= kBackdoor) {
-                execute(Bits(word, 20, 4), {});
-            } else {
-                LoadImmediate(word);
+        case Opcode::kLoad:
+        case Opcode::kLoadImmediate: {
+            const bool is_immediate{OpcodeOf(word) == Opcode::kLoadImmediate};
+            if (becomes_template(loaded)) {
+                return true;
             }
-            return true;
-        case Opcode::kStore: {
-            const unsigned source{Bits(word, 20, 4)};
-            execute(source, source == kFirstConstant ? llvm::ArrayRef{source} : llvm::ArrayRef<unsigned>{});
+            if (is_immediate ? ImmediateKeepsHalf(load_mode) : LoadKeepsHalf(load_mode)) {
+                read(loaded);
+            }
+            if (is_immediate) {
+                LoadImmediate(word);
+            } else if (loaded == 0) {
+                first_local_.reset();
+            }
+            WriteLocal(loaded, operation);
             return true;
         }
+        case Opcode::kStore:
+            if (!becomes_template(loaded)) {
+                read(loaded);
+            }
+            return true;
         case Opcode::kMove: {
-            const bool is_special{(word & 8U) != 0};
-            execute(
-                Bits(word, 4, 4),
-                is_special == (third < kFirstConstant) ? llvm::ArrayRef{third} : llvm::ArrayRef<unsigned>{});
+            constexpr unsigned kFromConfiguration{8};
+            const unsigned source{Bits(word, 8, 4)};
+            if (becomes_template(computed)) {
+                return true;
+            }
+            if ((modifiers & kFromConfiguration) == 0) {
+                read(source);
+            } else if (source < kFirstConstant) {
+                Read(source, operation, violated);
+            }
+            compute();
             return true;
         }
         case Opcode::kMultiplyAdd:
         case Opcode::kAdd:
-        case Opcode::kMultiply: {
-            llvm::SmallVector<unsigned, 3> sources{first, second, third};
-            llvm::erase_if(sources, [](const unsigned source) { return source < kFirstConstant; });
-            execute(Bits(word, 4, 4), sources);
+        case Opcode::kMultiply:
+            if (becomes_template(computed)) {
+                return true;
+            }
+            if (modifiers != 0) {
+                return false;
+            }
+            for (const unsigned shift : {16U, 12U, 8U}) {
+                read(Bits(word, shift, 4));
+            }
+            compute();
+            return true;
+        case Opcode::kLoadMacro: {
+            const unsigned target{Bits(word, 20, 2) | (Bits(word, 0, 1) << 2U)};
+            first_local_.reset();
+            if (!RunSequence(Bits(word, 22, 2), operation, violated)) {
+                return false;
+            }
+            WriteLocal(target, operation);
             return true;
         }
-        case Opcode::kLoadMacro: first_local_.reset(); return RunSequence(Bits(word, 22, 2), operation, violated);
         default: return false;
     }
 }
@@ -331,7 +396,8 @@ void RegisterMachine::Havoc(
     constexpr unsigned kEffects{3};
     const auto effect{choices.Pick(kEffects)};
     std::uint64_t seed{effect == 2 ? choices.Value(64) : 0};
-    for (unsigned index{0}; index < kRegisterCount && effect != 0; ++index) {
+    const unsigned count{tracks_data_registers_ ? kRegisterCount : kFirstDataRegister};
+    for (unsigned index{0}; index < count && effect != 0; ++index) {
         const auto random{NextRandom(seed)};
         const Operation other{
             operation_count != 0 ? Operation{static_cast<std::uint32_t>((random >> 32U) % operation_count)}
@@ -343,7 +409,7 @@ void RegisterMachine::Havoc(
         } else {
             continue;
         }
-        if (index >= kSfpuRegisterCount) {
+        if (index >= kSfpuRegisterCount && index < kFirstDataRegister) {
             recorded_[index - kSfpuRegisterCount] = kNothingWord;
         }
     }

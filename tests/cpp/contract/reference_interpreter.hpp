@@ -53,11 +53,16 @@ class Interpreter {
     std::unique_ptr<const Program> program_;
     std::unique_ptr<RunMemory> memory_;
 
-    explicit Interpreter(std::unique_ptr<const Program> program);
+    Interpreter(std::unique_ptr<const Program> program, bool tracks_data_registers);
 
 public:
-    /** Translates `function`, which must outlive the interpreter. Fails if it contains an unsupported instruction. */
-    [[nodiscard]] static llvm::Expected<Interpreter> Create(const llvm::Function& function);
+    /**
+     * Translates `function`, which must outlive the interpreter. Fails if it contains an unsupported instruction.
+     *
+     * @param tracks_data_registers Whether an operation may only read what it loaded into LReg[0] to LReg[7] itself.
+     */
+    [[nodiscard]] static llvm::Expected<Interpreter> Create(
+        const llvm::Function& function, bool tracks_data_registers = false);
     Interpreter(Interpreter&&) noexcept;
     Interpreter& operator=(Interpreter&&) noexcept;
     ~Interpreter();

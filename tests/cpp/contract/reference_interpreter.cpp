@@ -278,7 +278,8 @@ struct RunMemory {
     std::vector<Obligation> violated_by_scope;
     std::vector<std::uint32_t> arguments;
 
-    explicit RunMemory(const Program& program) : state(program.vocabulary, program.likely_values) {}
+    RunMemory(const Program& program, const bool tracks_data_registers) :
+        state(program.vocabulary, program.likely_values), registers(tracks_data_registers) {}
 };
 
 namespace {
@@ -979,18 +980,18 @@ public:
 
 }  // namespace
 
-Interpreter::Interpreter(std::unique_ptr<const Program> program) :
-    program_(std::move(program)), memory_(std::make_unique<RunMemory>(*program_)) {}
+Interpreter::Interpreter(std::unique_ptr<const Program> program, const bool tracks_data_registers) :
+    program_(std::move(program)), memory_(std::make_unique<RunMemory>(*program_, tracks_data_registers)) {}
 Interpreter::Interpreter(Interpreter&&) noexcept = default;
 Interpreter& Interpreter::operator=(Interpreter&&) noexcept = default;
 Interpreter::~Interpreter() = default;
 
-llvm::Expected<Interpreter> Interpreter::Create(const llvm::Function& function) {
+llvm::Expected<Interpreter> Interpreter::Create(const llvm::Function& function, const bool tracks_data_registers) {
     auto program{Translator{function}.Run()};
     if (!program) {
         return program.takeError();
     }
-    return Interpreter{std::move(*program)};
+    return Interpreter{std::move(*program), tracks_data_registers};
 }
 
 RunStatus Interpreter::Run(Choices& choices, RunObserver& observer, const std::size_t step_limit) {
