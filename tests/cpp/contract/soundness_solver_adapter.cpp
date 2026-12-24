@@ -72,7 +72,7 @@ SolverReport RunSolver(llvm::Function& function, const SolverSettings& settings)
     for (const auto& site : solved.sites) {
         SiteVerdict verdict;
         verdict.is_register_use = site.hook->kind == contract::HookKind::kRegisterUse;
-        if (verdict.is_register_use && (site.hook->registers.read | site.hook->registers.maybe_read) == 0) {
+        if (verdict.is_register_use && site.hook->registers.Reads() == 0) {
             continue;
         }
         verdict.site = site.hook->site;

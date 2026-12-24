@@ -577,6 +577,28 @@ TEST(Replays, LoadRegistersWhenTheyRun) {
     EXPECT_EQ(by_kernel.Contradictions(), Outcomes{});
 }
 
+TEST(Replays, AreOnlyCertainForOwnRecordings) {
+    const auto on_one_path{[](const std::string& statements) {
+        return "%is_set = icmp eq i32 %a, 0\nbr i1 %is_set, label %some, label %all\nsome:\n" + statements +
+               "br label %all\nall:\n";
+    }};
+    Kernel loads{
+        on_one_path(Operation(1, Record(0, {Load(12)}))) + Operation(2, Load(12)) + Operation(1, Replay(0, 1)) +
+        Operation(2, Read(12)) + kReturn.str()};
+    EXPECT_EQ(loads.RegisterUses(), (Outcomes{"undecided", "undecided"}));
+    EXPECT_EQ(loads.Contradictions(), Outcomes{});
+    Kernel same_scope{
+        on_one_path(Operation(1, Record(0, {Load(12)}))) + Operation(2, Load(12)) +
+        Operation(1, Replay(0, 1) + Read(12)) + kReturn.str()};
+    EXPECT_EQ(same_scope.RegisterUses(), (Outcomes{"undecided", "undecided"}));
+    EXPECT_EQ(same_scope.Contradictions(), Outcomes{});
+    Kernel reads{
+        Operation(1, Record(0, {Read(12)})) + Operation(2, Record(0, {Nop()}) + Load(12)) + Operation(1, Replay(0, 1)) +
+        kReturn.str()};
+    EXPECT_EQ(reads.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(reads.Contradictions(), Outcomes{});
+}
+
 TEST(Replays, MayLoadWhatTheyReadLater) {
     Kernel kernel{Operation(1, Record(0, {Load(12), Read(12)}) + Replay(0, 2)) + kReturn.str()};
     EXPECT_NE(kernel.RegisterUses(), Outcomes{"violated"});

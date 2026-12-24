@@ -54,12 +54,25 @@ struct Use {
     RegisterSet certain_loads{0};
     RegisterSet runs{0};
     RegisterSet certain_runs{0};
+    RegisterSet content_reads{0};
+    RegisterSet content_loads{0};
 
     [[nodiscard]] Use WithoutCertainty() const { return {.reads = reads, .loads = loads, .runs = runs}; }
+
+    [[nodiscard]] Use AsContent() const {
+        return {
+            .reads = reads,
+            .loads = loads,
+            .runs = runs,
+            .content_reads = certain_reads | content_reads,
+            .content_loads = certain_loads | content_loads};
+    }
 
     void Then(const Use& next) {
         reads |= next.reads & ~certain_loads;
         certain_reads |= next.certain_reads & ~loads;
+        content_reads |= next.content_reads & ~loads;
+        content_loads |= next.content_loads;
         loads |= next.loads;
         certain_loads |= next.certain_loads;
         runs |= next.runs;
@@ -67,6 +80,8 @@ struct Use {
     }
 
     void Or(const Use& other) {
+        content_reads = (certain_reads | content_reads) & (other.certain_reads | other.content_reads);
+        content_loads = (certain_loads | content_loads) & (other.certain_loads | other.content_loads);
         reads |= other.reads;
         certain_reads &= other.certain_reads;
         loads |= other.loads;
@@ -286,7 +301,7 @@ class Execution {
 
     [[nodiscard]] Use WithSequences(Use use) const {
         use.reads |= own_.sequences.PossiblyUsed(use.runs);
-        use.certain_reads |= all_.sequences.AlwaysUsed(use.certain_runs);
+        use.content_reads |= all_.sequences.AlwaysUsed(use.certain_runs);
         return use;
     }
 
@@ -316,10 +331,12 @@ class Execution {
         run.Then(word(kFirstEnd));
         const auto second_end{word(kSecondEnd)};
         run.Then(all_.templates.MaySkipEnds() ? second_end.WithoutCertainty() : second_end);
-        result.reads |= run.certain_reads;
+        result.reads |= run.certain_reads | run.content_reads;
         result.certain_reads = run.certain_reads;
-        result.loads |= run.certain_loads;
+        result.content_reads = run.content_reads;
+        result.loads |= run.certain_loads | run.content_loads;
         result.certain_loads = run.certain_loads;
+        result.content_loads = run.content_loads;
         return result;
     }
 
@@ -340,7 +357,7 @@ public:
                 run.loads |= use.loads;
             }
         });
-        result.Then(run);
+        result.Then(run.AsContent());
         return result;
     }
 
@@ -380,11 +397,15 @@ struct Settled {
     }
 
     [[nodiscard]] Use Open(const Use& use) const {
+        const auto certain_reads{use.certain_reads & ~checked};
+        const auto certain_loads{use.certain_loads & ~loaded};
         return {
-            .reads = use.reads & ~use.certain_reads & ~possibly_read & ~checked,
-            .certain_reads = use.certain_reads & ~checked,
-            .loads = use.loads & ~use.certain_loads & ~possibly_loaded,
-            .certain_loads = use.certain_loads & ~loaded};
+            .reads = use.reads & ~use.certain_reads & ~use.content_reads & ~possibly_read & ~checked,
+            .certain_reads = certain_reads,
+            .loads = use.loads & ~use.certain_loads & ~use.content_loads & ~possibly_loaded,
+            .certain_loads = certain_loads,
+            .content_reads = use.content_reads & ~checked & ~certain_reads,
+            .content_loads = use.content_loads & ~loaded & ~certain_loads};
     }
 };
 
@@ -556,6 +577,7 @@ public:
                 } else if (ignores_stale_data(owner->second)) {
                     use.reads &= ~kSharedDataRegisters;
                     use.certain_reads &= ~kSharedDataRegisters;
+                    use.content_reads &= ~kSharedDataRegisters;
                 }
                 uses_[access.site].Then(use);
             }
@@ -610,10 +632,9 @@ private:
                 if ((point.use.reads & kSharedDataRegisters & ~settled.loaded) != 0) {
                     result.unscoped_reads.insert(point.site);
                 }
-                result.unscoped_writes[point.site] = open.loads | open.certain_loads;
+                result.unscoped_writes[point.site] = open.loads | open.certain_loads | open.content_loads;
                 return;
             }
-            needed |= open.reads | open.certain_reads;
             Hook hook;
             hook.kind = HookKind::kRegisterUse;
             hook.site = point.site;
@@ -622,18 +643,24 @@ private:
                 .read = open.certain_reads,
                 .maybe_read = open.reads,
                 .loaded = open.certain_loads,
-                .maybe_loaded = open.loads};
+                .maybe_loaded = open.loads,
+                .content = point.use.reads & (kSharedReplaySlots | kEverySequence),
+                .read_by_content = open.content_reads,
+                .loaded_by_content = open.content_loads};
+            needed |= hook.registers.Reads() | hook.registers.content;
             untraced_.push_back(std::move(hook));
         });
         for (auto& hook : untraced_) {
             hook.registers.loaded &= needed;
             hook.registers.maybe_loaded &= needed;
+            hook.registers.loaded_by_content &= needed;
         }
         for (auto& [site, registers] : result.unscoped_writes) {
             registers &= needed;
         }
         result.unscoped_writes.remove_if([](const auto& entry) { return entry.second == 0; });
-        std::erase_if(untraced_, [](const Hook& hook) { return !hook.registers.IsRelevant(); });
+        std::erase_if(
+            untraced_, [](const Hook& hook) { return (hook.registers.Reads() | hook.registers.Loads()) == 0; });
         hooks.insert(
             hooks.begin(), std::make_move_iterator(untraced_.begin()), std::make_move_iterator(untraced_.end()));
     }

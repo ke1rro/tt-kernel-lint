@@ -107,10 +107,16 @@ struct RegisterUse {
     RegisterSet loaded{0};
     /** Registers that it may load after it has read. */
     RegisterSet maybe_loaded{0};
+    /** Replay slots and sequences whose content it runs. */
+    RegisterSet content{0};
+    /** Registers that the content reads and loads if the owner loaded all of `content`. Otherwise it may do so. */
+    RegisterSet read_by_content{0};
+    RegisterSet loaded_by_content{0};
 
-    [[nodiscard]] constexpr bool IsRelevant() const noexcept {
-        return (read | maybe_read | loaded | maybe_loaded) != 0;
-    }
+    /** Returns every register that it can read. */
+    [[nodiscard]] constexpr RegisterSet Reads() const noexcept { return read | maybe_read | read_by_content; }
+    /** Returns every register that it can load. */
+    [[nodiscard]] constexpr RegisterSet Loads() const noexcept { return loaded | maybe_loaded | loaded_by_content; }
 };
 
 /** One state variable. */

@@ -218,11 +218,7 @@ class Comparison final : public reference::RunObserver {
         }
         const auto is_false{[&](const std::string& name) { return is_silent || !names.contains(name); }};
         const auto& claimed{verdict.violated_obligations};
-        const bool runs_foreign_words{llvm::any_of(violated, [](const reference::Obligation& obligation) {
-            return reference::RunsOtherWords(obligation.subject);
-        })};
-        const bool is_exact{verdict.violated == 1 && !runs_foreign_words};
-        if (is_exact ? llvm::any_of(claimed, is_false) : llvm::all_of(claimed, is_false)) {
+        if (verdict.violated == 1 ? llvm::any_of(claimed, is_false) : llvm::all_of(claimed, is_false)) {
             Add(DefectKind::kFalseViolation, site, *llvm::find_if(claimed, is_false));
         }
     }

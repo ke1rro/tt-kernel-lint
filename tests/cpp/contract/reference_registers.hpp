@@ -22,14 +22,6 @@ inline constexpr unsigned kDataRegisterCount{8};
 inline constexpr unsigned kRegisterCount{kFirstDataRegister + kDataRegisterCount};
 inline constexpr unsigned kTemplateWordCount{9};
 
-/** Returns whether shared register `index` is a replay slot or a sequence, whose content decides what else is read. */
-[[nodiscard]] constexpr bool RunsOtherWords(const unsigned index) {
-    constexpr unsigned kFirstSequence{4};
-    constexpr unsigned kLastSequence{7};
-    return (index >= kFirstSequence && index <= kLastSequence) ||
-           (index >= kSfpuRegisterCount && index < kFirstDataRegister);
-}
-
 /**
  * Contents of the shared registers of the MATH thread on Wormhole.
  *
