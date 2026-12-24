@@ -344,6 +344,11 @@ std::string DescribeChange(const Hook& hook, const std::string& operation, const
     }
 }
 
+bool IsSameChange(const RelatedEvent& left, const RelatedEvent& right) {
+    return left.message == right.message && left.stack.size() == right.stack.size() && left.stack.size() > 1 &&
+           std::equal(left.stack.begin() + 1, left.stack.end(), right.stack.begin() + 1);
+}
+
 std::vector<RelatedEvent> FindRelated(
     const SolverResult& result,
     const Describer& describer,
@@ -361,7 +366,9 @@ std::vector<RelatedEvent> FindRelated(
             RelatedEvent event{
                 DescribeChange(candidate, describer.Operation(candidate), name), StackOf(*candidate.site), 0};
             event.kernel_frame = KernelFrame(event.stack);
-            events.push_back(std::move(event));
+            if (llvm::none_of(events, [&](const RelatedEvent& known) { return IsSameChange(known, event); })) {
+                events.push_back(std::move(event));
+            }
         }
     }
     return events;

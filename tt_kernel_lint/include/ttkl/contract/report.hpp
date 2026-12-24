@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -59,6 +60,7 @@ struct SourceFrame {
     std::string file;
     unsigned line{0};
     unsigned column{0};
+    friend auto operator<=>(const SourceFrame&, const SourceFrame&) = default;
 };
 
 /** Another event that a finding depends on. */
@@ -146,7 +148,12 @@ struct ThreadReport {
     [[nodiscard]] Verdict Overall() const;
 };
 
-/** Writes findings as `file:line:column: ...` lines, followed by a summary of the thread. */
+/**
+ * Writes findings as `file:line:column: ...` lines, followed by a summary of the thread.
+ *
+ * Findings with the same message and the same origin are printed once, with the other places below. PrintJson() keeps
+ * all of them.
+ */
 void PrintText(const ThreadReport& report, llvm::raw_ostream& stream);
 
 /** Writes the report as one JSON object on one line. */
