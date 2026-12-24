@@ -317,7 +317,9 @@ class Collector {
                 effect.value = first_register_.Value();
             }
         }
-        const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
+        const bool has_alternatives{
+            llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front()) &&
+            effects.front().is_certain};
         for (const auto& effect : effects) {
             const auto first{result_.accesses.size()};
             Add(site, effect, std::nullopt, effect.is_certain);

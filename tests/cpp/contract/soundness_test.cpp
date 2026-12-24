@@ -506,6 +506,16 @@ TEST(RegisterUses, MayBeOneOfTwoWords) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(RegisterUses, MayBecomeATemplateInstead) {
+    constexpr unsigned kStoreConstant{0x72b00000};
+    constexpr unsigned kStoreData{0x72700000};
+    Kernel kernel{
+        "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(kStoreConstant) + ", i32 " +
+        std::to_string(kStoreData) + "\n" + Operation(1, Issue("%word")) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(MacroOperations, MaySkipTheirTemplate) {
     constexpr unsigned kRunLoops{0x01800000};
     constexpr unsigned kRead{0x840c9900};
