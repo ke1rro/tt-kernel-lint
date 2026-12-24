@@ -7,8 +7,8 @@ usage: mutate.py MANIFEST OUT.json --executable PATH [--split development|holdou
 MANIFEST is written by tests/corpus/unpack.py. For each rule and architecture, up to
 --limit mutants are drawn from the TTNN kernels of the split, evenly over the sources.
 
-SFPI GCC compiles the original and the mutant, and both are interpreted with the values
-1, 2 and 3 for all runtime arguments. The evidence for a thread is
+SFPI GCC compiles the original and the mutant, and both are interpreted with each of the
+RUNTIME_ARGUMENTS. The evidence for a thread is
 
   same code      the compiler produces the same program, so the mutant is equivalent
   not reached    another program, but no run comes to the changed statement
@@ -20,6 +20,9 @@ SFPI GCC compiles the original and the mutant, and both are interpreted with the
 
 RULES says which evidence proves that a mutant is invalid, and why, and which evidence
 in all threads proves that it is equivalent. "code" stands for any other program.
+
+The exit status is 1 if more than a tenth of the mutants does not compile, because such
+mutants say nothing about the tool, and 0 otherwise. It does not judge the answers.
 """
 
 import argparse
@@ -43,12 +46,13 @@ import backends  # isort: skip
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 INCLUDE = re.compile(r'#include "([^"]+)"')
 OBJECT_DIRECTORY = re.compile(r" -o (\S+)/trisc\d/")
-ARGUMENTS = r"\s*(?:<[^;{}]*>)?\s*\([^;{}]*\)\s*;"
+CALL_ARGUMENTS = r"\s*(?:<[^;{}]*>)?\s*\([^;{}]*\)\s*;"
 INIT = r"(?!\w*(?:init_common|uninit))\w*init\w*"
 BUFFER = r"[\w:]+(?:\.get_cb_id\(\))?"
 BUFFER_USE = re.compile(rf"\w*init\w*\s*(?:<[^;{{}}]*>)?\(\s*({BUFFER})\s*[,)]")
 LOOP = re.compile(r"\bfor\s*\([^{}]*\)\s*\{")
 TIMEOUT = 60
+MAX_UNCOMPILED = 0.1
 PROPERTIES = ("configuration", "windows", "shared-registers")
 DEFINITION = re.compile(r"\b(?:void\s+(?=\w+\s*\()|auto\s+(?=\w+\s*=\s*\[))(\w+)")
 SECTION = "reg_api.h: a section of Dst needs acquire, commit, wait and release"
@@ -60,7 +64,7 @@ TILES = "cb_api.h: tiles must be waited for or reserved before their use"
 def statements(text, pattern):
     """Yield the matches of calls to a function whose name matches `pattern`."""
     plain = COMMENT.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
-    call = rf"(?<=[;{{}}\n])\s*(?P<text>(?:\w+::)*{pattern}{ARGUMENTS})"
+    call = rf"(?<=[;{{}}\n])\s*(?P<text>(?:\w+::)*{pattern}{CALL_ARGUMENTS})"
     yield from re.finditer(call, plain)
 
 
@@ -197,8 +201,8 @@ SAME_CODE = frozenset({"same code"})
 SAME_TRACE = frozenset({"same code", "same trace"})
 Rule = collections.namedtuple("Rule", "mutants roles proof argument equivalent")
 MIXED = random.Random("arguments")
-ARGUMENTS = [(value,) * 64 for value in (1, 2, 3)]
-ARGUMENTS += [tuple(MIXED.choices((0, 1, 2), k=64)) for _ in range(4)]
+RUNTIME_ARGUMENTS = [(value,) * 64 for value in (1, 2, 3)]
+RUNTIME_ARGUMENTS += [tuple(MIXED.choices((0, 1, 2), k=64)) for _ in range(4)]
 COMPUTE = ("unpack", "math")
 RULES = {
     "delete init": Rule(delete(INIT), COMPUTE, "instructions", PROGRAMS, SAME_TRACE),
@@ -278,7 +282,7 @@ class Observation:
 
     `code` is None if the compiler rejects the kernel. `trace` and `inputs` are None if
     it cannot be interpreted. `inputs` leaves out the configuration. `ended` tells for
-    each of the ARGUMENTS whether the run came to an end. `unguarded` holds
+    each of the RUNTIME_ARGUMENTS whether the run came to an end. `unguarded` holds
     the buffers that are popped or pushed although their counters are never read. The
     hashes are only comparable between processes that were forked from the same parent.
     """
@@ -347,8 +351,8 @@ class Campaign:
             shutil.rmtree(directory)
 
     def runs(self, context, linked):
-        """Yield the trace of the program for each of the ARGUMENTS, or None."""
-        for arguments in ARGUMENTS:
+        """Yield the trace of the program for each of the RUNTIME_ARGUMENTS, or None."""
+        for arguments in RUNTIME_ARGUMENTS:
             core = device_code.Processor(context["arch"], linked, arguments)
             try:
                 yield core.run(context["role"])
@@ -588,6 +592,12 @@ def check_reached(campaign, pool, grouped, jobs, evidence):
             found[role] = "not reached"
 
 
+def tests_too_little(records):
+    """Return whether too many mutants do not compile to judge the tool."""
+    uncompiled = sum(record["label"] == "compile failure" for record in records)
+    return not records or uncompiled > MAX_UNCOMPILED * len(records)
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -616,6 +626,9 @@ def main():
     counts = collections.Counter((r["rule"], r["label"], r["class"]) for r in records)
     for key, count in sorted(counts.items()):
         print(f"{count:5} {' | '.join(key)}")
+    if tests_too_little(records):
+        print("too many mutants do not compile, the result is invalid", file=sys.stderr)
+        return 1
     return 0
 
 

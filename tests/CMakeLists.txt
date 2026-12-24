@@ -72,7 +72,7 @@ if(TARGET tt_kernel_lint_contract AND CMAKE_CXX_FLAGS MATCHES "fuzzer-no-link")
   target_link_options(ttkl_input_fuzz PRIVATE -fsanitize=fuzzer)
 endif()
 
-foreach(name check_sfpi jit_cli parse_ast)
+foreach(name check_sfpi jit_cli mutate parse_ast)
   add_test(NAME python_${name}
            COMMAND Python3::Interpreter -m unittest discover -s
                    "${CMAKE_CURRENT_SOURCE_DIR}" -p test_${name}.py)
