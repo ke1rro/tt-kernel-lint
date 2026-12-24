@@ -40,7 +40,7 @@ struct ThreadAccesses {
  * configuration. A word or an address that is only partly known produces an access that covers every possibility.
  * Running a macro-operation is a read of kMacroOperation. What its templates do is not expanded.
  */
-[[nodiscard]] ThreadAccesses CollectAccesses(const llvm::Function& function, Architecture architecture);
+[[nodiscard]] ThreadAccesses CollectAccesses(llvm::Function& function, Architecture architecture);
 
 /** Number of 32-bit words in one configuration bank. */
 [[nodiscard]] constexpr std::uint32_t ConfigurationBankWords(const Architecture architecture) noexcept {

@@ -36,6 +36,7 @@ RegisterSet SharedRegistersOf(const HardwareEffect& access) {
 namespace {
 
 constexpr std::uint32_t kFirstTemplate{2};
+constexpr std::uint32_t kLastTemplate{8};
 constexpr std::uint32_t kFirstSequence{4};
 constexpr std::uint32_t kSequences{4};
 constexpr RegisterSet kUsedByAnySequence{0x10f};
@@ -168,7 +169,8 @@ class ScopeTable {
     }
 
     void AddTemplate(Scope& scope, const StateAccess& access) {
-        if (access.effect.address && *access.effect.address < kFirstTemplate) {
+        const auto word{access.effect.address.value_or(kFirstTemplate)};
+        if (word < kFirstTemplate || word > kLastTemplate) {
             return;
         }
         const auto registers{access.template_word ? ReadBy(*access.template_word, architecture_) : kAllSharedRegisters};
