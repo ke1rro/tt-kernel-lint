@@ -435,7 +435,12 @@ class Collector {
             Add(call, {StateSpace::kSfpuConfig, AccessKind::kWrite, argument(call.arg_size() - 1), ~0U, std::nullopt});
         } else if (name.starts_with("sfp") && call.hasStructRetAttr()) {
             Add(call, {StateSpace::kSfpuData, AccessKind::kWrite, std::nullopt, 0, std::nullopt});
+            AddCompilerRecording(call);
         }
+    }
+
+    void AddCompilerRecording(const llvm::CallBase& call) {
+        Add(call, {StateSpace::kReplay, AccessKind::kWrite, std::nullopt, 0, std::nullopt});
     }
 
     void AddStore(const Instruction& site, const Value& pointer, const Value* const stored, const bool is_volatile) {

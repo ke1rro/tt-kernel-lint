@@ -183,5 +183,30 @@
   ],
   "labels": {},
   "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: all tiles are right."
+ },
+ "compiler_recording": {
+  "file": "compiler_recording.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: the second product is wrong on Wormhole, and the simulator stops at an invalid instruction on Blackhole. The SFPI compiler records the loop of sqrt_tile in the replay slots of matmul_init, because it only avoids slots that the same function records."
+ },
+ "compiler_recording_inlined": {
+  "file": "compiler_recording.cpp",
+  "edits": [
+   ["[[gnu::noinline]] void Setup()",
+    "ALWI void Setup()"],
+   ["void Multiply()",
+    "ALWI void Multiply()"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
+ },
+ "compiler_recording_restored": {
+  "file": "compiler_recording.cpp",
+  "edits": [
+   ["    tile_regs_release();\n    Multiply();\n",
+    "    tile_regs_release();\n    Setup();\n    Multiply();\n"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
  }
 }
