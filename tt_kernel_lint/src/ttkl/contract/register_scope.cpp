@@ -317,7 +317,7 @@ struct Recordings {
         if (access.recorded_slot) {
             replay.AddWord(*access.recorded_slot, *access.site, UseOf(effect, access.is_certain));
         } else if (effect.space == StateSpace::kReplay && is_write) {
-            effect.address ? replay.AddRecording(registers) : replay.AddUnknown(registers);
+            replay.AddRecording(registers);
         } else if (effect.space == StateSpace::kMacroOperation && is_write) {
             templates.AddWrite(access, architecture);
             const auto loads{UseOfTemplate(access, architecture).loads};
