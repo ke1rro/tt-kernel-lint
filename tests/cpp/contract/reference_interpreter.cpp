@@ -263,9 +263,7 @@ struct Program {
 
 struct RunMemory {
     struct Scope {
-        const Instruction* site{nullptr};
         std::uint32_t operation{0};
-        bool is_silent{false};
         unsigned nested{0};
     };
 
@@ -275,7 +273,6 @@ struct RunMemory {
     std::vector<Value> copied;
     std::optional<Scope> scope;
     std::vector<Obligation> violated;
-    std::vector<Obligation> violated_by_scope;
     std::vector<std::uint32_t> arguments;
 
     RunMemory(const Program& program, const bool tracks_data_registers) :
@@ -807,40 +804,51 @@ class Run {
         if (step.reports.empty() && (step.action == Action::kStoreTemplate || ProgramsMacroOperation(bits))) {
             memory_.state.ProgramUnseated(choices_);
         }
-        return step.action == Action::kStoreTemplate
-                   ? memory_.registers.StoreTemplate(step.detail, bits, CurrentOperation())
-                   : memory_.registers.Issue(bits, CurrentOperation(), memory_.violated_by_scope);
+        if (step.action == Action::kStoreTemplate) {
+            return memory_.registers.StoreTemplate(step.detail, bits, CurrentOperation());
+        }
+        memory_.violated.clear();
+        const bool is_defined{memory_.registers.Issue(bits, CurrentOperation(), memory_.violated)};
+        ReportRegisters(step, memory_.state.IsSilent());
+        return is_defined;
+    }
+
+    void ReportRegisters(const Step& step, const bool is_silent) {
+        if (memory_.scope) {
+            observer_.UseRegisters(*step.source, is_silent, memory_.violated);
+        }
     }
 
     bool CallUnknown(const Step& step) {
         if (memory_.registers.IsRecording()) {
             return false;
         }
+        const bool is_silent{memory_.state.IsSilent()};
         memory_.state.Havoc(choices_);
+        memory_.violated.clear();
         memory_.registers.Havoc(
             CurrentOperation(),
             static_cast<std::uint32_t>(program_.vocabulary.owner_count()),
             choices_,
-            memory_.violated_by_scope);
+            memory_.violated);
+        ReportRegisters(step, is_silent);
         if (step.result) {
             memory_.values[*step.result] = Chosen(step.result_width);
         }
         return true;
     }
 
-    void ReportScope() { observer_.Visit(*memory_.scope->site, memory_.scope->is_silent, memory_.violated_by_scope); }
-
-    bool EnterScope(const Step& step, const Event& event) {
+    bool EnterScope(const Event& event) {
         if (memory_.scope) {
             ++memory_.scope->nested;
             return true;
         }
-        memory_.scope = {step.source, event.owner, memory_.state.IsSilent(), 0};
-        memory_.violated_by_scope.clear();
+        memory_.scope = {event.owner, 0};
+        observer_.EnterOperation();
         return true;
     }
 
-    bool LeaveScope(const Step& step) {
+    bool LeaveScope() {
         if (!memory_.scope) {
             return false;
         }
@@ -848,9 +856,7 @@ class Run {
             --memory_.scope->nested;
             return true;
         }
-        ReportScope();
         memory_.scope.reset();
-        observer_.Visit(*step.source, memory_.state.IsSilent(), {});
         return true;
     }
 
@@ -863,8 +869,8 @@ class Run {
         switch (event.kind) {
             case EventKind::kRemark: return true;
             case EventKind::kUndescribed: memory_.state.HavocUnset(choices_); return true;
-            case EventKind::kEnterOperation: return EnterScope(step, event);
-            case EventKind::kLeaveOperation: return LeaveScope(step);
+            case EventKind::kEnterOperation: return EnterScope(event);
+            case EventKind::kLeaveOperation: return LeaveScope();
             case EventKind::kThreadInit: memory_.registers.Reset(); break;
             default: break;
         }
@@ -917,13 +923,10 @@ class Run {
         observer_.Visit(site, memory_.state.IsSilent(), memory_.violated);
     }
 
-    RunStatus Stop() {
+    [[nodiscard]] RunStatus Stop() const {
         constexpr std::uint32_t kMaxDepth{16};
         if (memory_.state.SilentDepth() > kMaxDepth) {
             return RunStatus::kUndefined;
-        }
-        if (memory_.scope && !memory_.violated_by_scope.empty()) {
-            ReportScope();
         }
         return RunStatus::kStepLimit;
     }
@@ -934,7 +937,6 @@ public:
         memory_.state.Reset();
         memory_.registers.Reset();
         memory_.scope.reset();
-        memory_.violated_by_scope.clear();
         memory_.values = program_.initial_values;
         for (std::size_t index{0}; index < program_.argument_widths.size(); ++index) {
             memory_.values[index] = Chosen(program_.argument_widths[index]);

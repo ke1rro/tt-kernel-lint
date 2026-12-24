@@ -16,6 +16,7 @@
 #include "llvm/IR/Instructions.h"
 
 #include "reference_interpreter.hpp"
+#include "reference_registers.hpp"
 
 namespace tt::lint::soundness {
 namespace {
@@ -168,7 +169,10 @@ struct Claim {
 
 class Comparison final : public reference::RunObserver {
     const reference::Interpreter& interpreter_;
+    bool has_undecoded_words_;
+    std::set<std::string> reported_in_operation_;
     llvm::DenseMap<const Instruction*, const SiteVerdict*> verdicts_;
+    llvm::DenseMap<const Instruction*, const SiteVerdict*> register_verdicts_;
     std::vector<Claim>& claims_;
     std::vector<std::pair<DefectKind, std::pair<const Instruction*, std::string>>> found_;
     std::set<std::pair<const Instruction*, reference::Obligation>> mentioned_;
@@ -200,14 +204,59 @@ class Comparison final : public reference::RunObserver {
         }
     }
 
+    void CheckDefiniteUse(
+        const Instruction& site,
+        const SiteVerdict& verdict,
+        const bool is_silent,
+        const llvm::ArrayRef<reference::Obligation> violated) {
+        if (verdict.violated == 0 || verdict.satisfied + verdict.undecided + verdict.silenced != 0) {
+            return;
+        }
+        std::set<std::string> names;
+        for (const auto& obligation : violated) {
+            names.insert(interpreter_.Name(obligation));
+        }
+        const auto is_false{[&](const std::string& name) { return is_silent || !names.contains(name); }};
+        const auto& claimed{verdict.violated_obligations};
+        const bool runs_foreign_words{llvm::any_of(violated, [](const reference::Obligation& obligation) {
+            return reference::RunsOtherWords(obligation.subject);
+        })};
+        const bool is_exact{verdict.violated == 1 && !runs_foreign_words};
+        if (is_exact ? llvm::any_of(claimed, is_false) : llvm::all_of(claimed, is_false)) {
+            Add(DefectKind::kFalseViolation, site, *llvm::find_if(claimed, is_false));
+        }
+    }
+
 public:
-    Comparison(
-        const reference::Interpreter& interpreter,
-        const std::vector<SiteVerdict>& verdicts,
-        std::vector<Claim>& claims) :
-        interpreter_(interpreter), claims_(claims) {
-        for (const auto& verdict : verdicts) {
-            verdicts_[verdict.site] = &verdict;
+    Comparison(const reference::Interpreter& interpreter, const SolverReport& report, std::vector<Claim>& claims) :
+        interpreter_(interpreter), has_undecoded_words_(report.has_undecoded_words), claims_(claims) {
+        for (const auto& verdict : report.sites) {
+            (verdict.is_register_use ? register_verdicts_ : verdicts_)[verdict.site] = &verdict;
+        }
+    }
+
+    void EnterOperation() override { reported_in_operation_.clear(); }
+
+    void UseRegisters(
+        const Instruction& site, const bool is_silent, const llvm::ArrayRef<reference::Obligation> violated) override {
+        ++visits_;
+        const auto* const verdict{register_verdicts_.lookup(&site)};
+        if (verdict != nullptr) {
+            CheckDefiniteUse(site, *verdict, is_silent, violated);
+        }
+        if (is_silent) {
+            return;
+        }
+        if (verdict != nullptr) {
+            reported_in_operation_.insert(verdict->violated_obligations.begin(), verdict->violated_obligations.end());
+            reported_in_operation_.insert(verdict->open_obligations.begin(), verdict->open_obligations.end());
+        }
+        violations_ += violated.size();
+        for (const auto& obligation : violated) {
+            const bool is_excused{has_undecoded_words_ && obligation.subject >= reference::kFirstDataRegister};
+            if (!is_excused && !reported_in_operation_.contains(interpreter_.Name(obligation))) {
+                Add(DefectKind::kMissedViolation, site, interpreter_.Name(obligation));
+            }
         }
     }
 
@@ -273,6 +322,7 @@ public:
         found_.clear();
         visits_ = 0;
         violations_ = 0;
+        reported_in_operation_.clear();
         for (auto& claim : claims_) {
             claim.is_seen = false;
             claim.is_violated = false;
@@ -365,15 +415,15 @@ llvm::Expected<std::vector<Defect>> FindDefects(
     if (!interpreter) {
         return interpreter.takeError();
     }
-    const auto verdicts{RunSolver(function, solver)};
+    const auto report{RunSolver(function, solver)};
     const llvm::DominatorTree dominators{function};
     const llvm::LoopInfo loops{dominators};
-    auto claims{ClaimsAboutLoops(verdicts, loops)};
+    auto claims{ClaimsAboutLoops(report.sites, loops)};
     Coverage covered;
-    CountVerdicts(verdicts, covered);
+    CountVerdicts(report.sites, covered);
     covered.last_iteration_claims = claims.size();
 
-    Comparison comparison{*interpreter, verdicts, claims};
+    Comparison comparison{*interpreter, report, claims};
     std::map<std::pair<DefectKind, const Instruction*>, Defect> defects;
     const auto execute{[&](RecordedChoices& choices) {
         const auto status{interpreter->Run(choices, comparison, probe.step_limit)};

@@ -25,9 +25,9 @@ std::string Issue(const std::string& word) {
     return R"(call void asm sideeffect ".ttinsn $0", "r"(i32 )" + word + ")\n";
 }
 
-std::string Load(const unsigned constant) { return Issue(std::to_string(0x91000000U | (constant << 4U))); }
+std::string Load(const unsigned constant) { return Issue(std::to_string(0x91000001U | (constant << 4U))); }
 
-std::string Read(const unsigned constant) { return Issue(std::to_string(0x84000000U | (constant << 16U))); }
+std::string Read(const unsigned constant) { return Issue(std::to_string(0x84009900U | (constant << 16U))); }
 
 std::string Replay(const unsigned first, const unsigned count) {
     return Issue(std::to_string(0x04000000U | (first << 14U) | (count << 4U)));
@@ -93,10 +93,20 @@ public:
 
     [[nodiscard]] Outcomes Verdicts(const llvm::StringRef hook, const SolverSettings& settings = {}) {
         Outcomes result;
-        for (const auto& verdict : RunSolver(*function_, settings)) {
+        for (const auto& verdict : RunSolver(*function_, settings).sites) {
             const auto* const call{llvm::dyn_cast<llvm::CallInst>(verdict.site)};
             const auto name{call != nullptr ? ShortNameOf(*call) : "Exit"};
             if (name.starts_with(hook)) {
+                result.push_back(OutcomeOf(verdict));
+            }
+        }
+        return result;
+    }
+
+    [[nodiscard]] Outcomes RegisterUses(const SolverSettings& settings = {}) {
+        Outcomes result;
+        for (const auto& verdict : RunSolver(*function_, settings).sites) {
+            if (verdict.is_register_use) {
                 result.push_back(OutcomeOf(verdict));
             }
         }
@@ -387,9 +397,9 @@ TEST(UnreportedWrites, MayChangeAnyOperandWithoutAKnownPlace) {
 TEST(SharedRegisters, BelongToTheOutermostOperation) {
     const auto nested{Operation(1, Operation(2, Load(12)))};
     Kernel same{nested + Operation(1, Read(12)) + kReturn.str()};
-    EXPECT_EQ(same.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied"}));
+    EXPECT_EQ(same.RegisterUses(), Outcomes{"satisfied"});
     Kernel other{nested + Operation(2, Read(12)) + kReturn.str()};
-    EXPECT_EQ(other.Verdicts("OperationEnter"), (Outcomes{"satisfied", "violated"}));
+    EXPECT_EQ(other.RegisterUses(), Outcomes{"violated"});
 }
 
 TEST(SharedRegisters, DependOnTheTemplateArgumentsOfTheirOwner) {
@@ -398,26 +408,26 @@ TEST(SharedRegisters, DependOnTheTemplateArgumentsOfTheirOwner) {
         return "call void @OperationEnter." + owner + "()\n" + Read(12) + "call void @OperationLeave." + owner + "()\n";
     }};
     Kernel kernel{init + execute("1.1") + execute("1.2") + execute("2.1") + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated", "violated"}));
+    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"satisfied", "violated", "violated"}));
 }
 
 TEST(SharedRegisters, AreLostToAnUnreportedLoad) {
     Kernel kernel{Operation(1, Load(12)) + Load(12) + Operation(1, Read(12)) + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(SharedRegisters, MayBeReadByAWordThatIsNotConstant) {
     Kernel kernel{
-        "%source = and i32 %a, 983040\n%word = or i32 %source, 2214592512\n" + Operation(1, Issue("%word")) +
+        "%source = and i32 %a, 983040\n%word = or i32 %source, 2214631680\n" + Operation(1, Issue("%word")) +
         kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(SharedRegisters, MayBeReadByAnOpaqueCall) {
     Kernel kernel{Operation(1, "call i32 @next_value()\n") + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
 }
 
 TEST(SharedRegisters, AreNotLoadedForSureByOnePath) {
@@ -425,25 +435,25 @@ TEST(SharedRegisters, AreNotLoadedForSureByOnePath) {
         "%is_set = icmp eq i32 %a, 0\n" +
         Operation(1, "br i1 %is_set, label %load, label %skip\nload:\n" + Load(12) + "br label %skip\nskip:\n") +
         Operation(1, Read(12)) + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(SharedRegisters, HaveOneOwnerPerReplaySlot) {
     const auto record{Operation(1, Record(0, {Nop(), Nop(), Nop(), Nop()}))};
     Kernel same{record + Operation(1, Replay(0, 4)) + kReturn.str()};
-    EXPECT_EQ(same.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied"}));
+    EXPECT_EQ(same.RegisterUses(), Outcomes{"satisfied"});
     Kernel more{record + Operation(1, Replay(0, 8)) + kReturn.str()};
-    EXPECT_EQ(more.Verdicts("OperationEnter"), (Outcomes{"satisfied", "violated"}));
+    EXPECT_EQ(more.RegisterUses(), Outcomes{"violated"});
 }
 
 TEST(SharedRegisters, AreReadWhenTheRecordingRuns) {
     const auto init{Operation(1, Load(12) + Record(0, {Read(12), Nop()}))};
     const auto execute{Operation(1, Replay(0, 2))};
     Kernel right{init + execute + kReturn.str()};
-    EXPECT_EQ(right.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied"}));
+    EXPECT_EQ(right.RegisterUses(), Outcomes{"satisfied"});
     Kernel wrong{init + Operation(2, Load(12)) + execute + kReturn.str()};
-    EXPECT_EQ(wrong.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated"}));
+    EXPECT_EQ(wrong.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(wrong.Contradictions(), Outcomes{});
 }
 
@@ -453,7 +463,7 @@ TEST(RegisterUses, MayFollowALoadOnOnePath) {
         Operation(
             1, "br i1 %is_set, label %load, label %use\nload:\n" + Load(12) + "br label %use\nuse:\n" + Read(12)) +
         kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
@@ -463,53 +473,74 @@ TEST(RegisterUses, MayBelongToALaterActivation) {
         "call void @OperationEnter.1()\nbr i1 %is_last, label %use, label %skip\nskip:\n"
         "call void @OperationLeave.1()\nbr label %loop\nuse:\n" +
         Read(12) + "call void @OperationLeave.1()\n" + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(RegisterUses, MayBeOneOfTwoWords) {
     Kernel kernel{
-        "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0x840c0000U) + ", i32 " +
-        std::to_string(0x84000000U) + "\n" + Operation(1, Issue("%word")) + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+        "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0x840c9900U) + ", i32 " +
+        std::to_string(0x84009900U) + "\n" + Operation(1, Issue("%word")) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(MacroOperations, MaySkipTheirTemplate) {
     constexpr unsigned kRunLoops{0x01800000};
-    const auto program{[](const unsigned count) {
-        return Template({count, count, kNopWord, kNopWord, kNopWord, 0x840c0000, kNopWord, 0x840c0000, 0x840c0000});
+    constexpr unsigned kRead{0x840c9900};
+    const auto run{[](const unsigned outer, const unsigned inner) {
+        return Operation(
+                   1,
+                   Template({outer, inner, kNopWord, kNopWord, kNopWord, kRead, kNopWord, kRead, kRead}) +
+                       Issue(std::to_string(kRunLoops))) +
+               kReturn.str();
     }};
-    for (const unsigned count : {0U, 1U}) {
-        Kernel kernel{Operation(1, program(count) + Issue(std::to_string(kRunLoops))) + kReturn.str()};
-        EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    for (const auto& kernel_text : {run(0, 1), run(1, 0), run(0x80, 1)}) {
+        Kernel kernel{kernel_text};
+        EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
         EXPECT_EQ(kernel.Contradictions(), Outcomes{});
     }
+    Kernel certain{run(1, 1)};
+    EXPECT_EQ(certain.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(certain.Contradictions(), Outcomes{});
 }
 
 TEST(MacroOperations, LoadRegisters) {
-    constexpr unsigned kLoad{0x910000c0};
+    constexpr unsigned kLoad{0x910000c1};
     Kernel kernel{
         Operation(1, Load(12)) + Template({1, 1, kNopWord, kNopWord, kNopWord, kLoad, kNopWord, kLoad, kLoad}) +
         Issue(std::to_string(0x01800000)) + Operation(1, Read(12)) + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "undecided"}));
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, DoNotRunASequenceThatIsOnlyCopied) {
+    constexpr unsigned kStoreSequence{0x91040641};
+    constexpr unsigned kCopySequence{0x7c000408};
+    constexpr unsigned kRunSequence{0x93000000};
+    const auto store{Issue(std::to_string(kStoreSequence))};
+    Kernel copied{Operation(1, store + Issue(std::to_string(kCopySequence))) + kReturn.str()};
+    EXPECT_EQ(copied.RegisterUses(), Outcomes{});
+    EXPECT_EQ(copied.Contradictions(), Outcomes{});
+    Kernel run{Operation(1, store + Issue(std::to_string(kRunSequence))) + kReturn.str()};
+    EXPECT_EQ(run.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(run.Contradictions(), Outcomes{});
 }
 
 TEST(Replays, LoadRegistersWhenTheyRun) {
     const auto record{Operation(2, Record(0, {Load(12)}))};
     Kernel by_operation{
         record + Operation(1, Load(12)) + Operation(2, Replay(0, 1)) + Operation(1, Read(12)) + kReturn.str()};
-    EXPECT_EQ(by_operation.Verdicts("OperationEnter").back(), "undecided");
+    EXPECT_EQ(by_operation.RegisterUses().back(), "violated");
     EXPECT_EQ(by_operation.Contradictions(), Outcomes{});
     Kernel by_kernel{record + Operation(1, Load(12)) + Replay(0, 1) + Operation(1, Read(12)) + kReturn.str()};
-    EXPECT_EQ(by_kernel.Verdicts("OperationEnter").back(), "undecided");
+    EXPECT_EQ(by_kernel.RegisterUses().back(), "undecided");
     EXPECT_EQ(by_kernel.Contradictions(), Outcomes{});
 }
 
 TEST(Replays, MayLoadWhatTheyReadLater) {
     Kernel kernel{Operation(1, Record(0, {Load(12), Read(12)}) + Replay(0, 2)) + kReturn.str()};
-    EXPECT_NE(kernel.Verdicts("OperationEnter"), Outcomes{"violated"});
+    EXPECT_NE(kernel.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
@@ -517,7 +548,7 @@ TEST(Recordings, KeepWordsThatAlsoRunAtOnce) {
     constexpr unsigned kRecordAndExecute{0x04000013};
     const auto init{Load(12) + Issue(std::to_string(kRecordAndExecute)) + Read(12)};
     Kernel kernel{Operation(1, init) + Operation(2, Load(12)) + Operation(1, Replay(0, 1)) + kReturn.str()};
-    EXPECT_EQ(kernel.Verdicts("OperationEnter"), (Outcomes{"satisfied", "satisfied", "violated"}));
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 

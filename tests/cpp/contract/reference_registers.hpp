@@ -22,6 +22,14 @@ inline constexpr unsigned kDataRegisterCount{8};
 inline constexpr unsigned kRegisterCount{kFirstDataRegister + kDataRegisterCount};
 inline constexpr unsigned kTemplateWordCount{9};
 
+/** Returns whether shared register `index` is a replay slot or a sequence, whose content decides what else is read. */
+[[nodiscard]] constexpr bool RunsOtherWords(const unsigned index) {
+    constexpr unsigned kFirstSequence{4};
+    constexpr unsigned kLastSequence{7};
+    return (index >= kFirstSequence && index <= kLastSequence) ||
+           (index >= kSfpuRegisterCount && index < kFirstDataRegister);
+}
+
 /**
  * Contents of the shared registers of the MATH thread on Wormhole.
  *
@@ -30,8 +38,9 @@ inline constexpr unsigned kTemplateWordCount{9};
  * words act when they are replayed, on behalf of the operation that replays them. SFPLOADMACRO depends on what its
  * sequence selects. If the sequence is not known, because it does not come from immediate numbers, nothing else counts.
  *
- * Data registers count only on request. A load that keeps a half of the register also reads it. Every lane is taken as
- * enabled. Data registers that scheduled instructions of SFPLOADMACRO read are not modelled.
+ * Data registers count only on request. A load that keeps a half of the register counts as a load of all of it, as the
+ * solver documents. Every lane is taken as enabled. Data registers that scheduled instructions of SFPLOADMACRO read are
+ * not modelled.
  *
  * Functions that issue words take the operation of the outermost scope, or nullopt outside of every scope. They return
  * false when the hardware or the contracts leave the behaviour open, so that a run says nothing about the solver.

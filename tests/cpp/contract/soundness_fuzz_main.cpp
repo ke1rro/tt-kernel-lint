@@ -132,7 +132,7 @@ void CheckSeed(const std::uint64_t seed, Progress& progress) {
     ++progress.functions;
     if (print_function) {
         llvm::outs() << PrintWithShortNames(*sample.module);
-        for (const auto& verdict : tt::lint::soundness::RunSolver(*sample.function, sample.solver)) {
+        for (const auto& verdict : tt::lint::soundness::RunSolver(*sample.function, sample.solver).sites) {
             llvm::outs() << *verdict.site << "\n    satisfied " << verdict.satisfied << " violated " << verdict.violated
                          << " undecided " << verdict.undecided << " silenced " << verdict.silenced << '\n';
         }

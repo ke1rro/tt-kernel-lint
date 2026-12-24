@@ -15,9 +15,7 @@ constexpr RegisterMachine::Operation kFirst{1};
 constexpr RegisterMachine::Operation kSecond{2};
 constexpr RegisterMachine::Operation kKernel{};
 
-constexpr std::uint32_t Load(const unsigned target, const unsigned mode = 0) {
-    return 0x70000000U | (target << 20U) | (mode << 16U);
-}
+constexpr std::uint32_t Load(const unsigned target) { return 0x70000000U | (target << 20U); }
 
 constexpr std::uint32_t LoadImmediate(const unsigned target, const unsigned mode) {
     return 0x71000000U | (target << 20U) | (mode << 16U);
@@ -86,16 +84,6 @@ TEST_F(DataRegisters, AreReadThroughEverySourceField) {
     EXPECT_EQ(Issue(Move(5, 6), kFirst), Registers{});
     EXPECT_EQ(Issue(Move(7, 6), kFirst), Registers{7});
     EXPECT_EQ(Issue(Store(6), kSecond), Registers{6});
-}
-
-TEST_F(DataRegisters, KeepTheirOwnerWhenHalfIsPreserved) {
-    LoadAll(kSecond);
-    for (const auto word : {Load(1, 14), Load(2, 15), LoadImmediate(3, 8), LoadImmediate(4, 10)}) {
-        EXPECT_EQ(Issue(word, kFirst).size(), 1U);
-    }
-    for (const auto word : {Load(5, 4), LoadImmediate(6, 4)}) {
-        EXPECT_EQ(Issue(word, kFirst), Registers{});
-    }
 }
 
 TEST_F(DataRegisters, FeedTheConfiguration) {

@@ -2,6 +2,8 @@
 
 #include <utility>
 
+#include "llvm/ADT/STLExtras.h"
+
 #include "ttkl/contract/hook.hpp"
 #include "ttkl/contract/solver.hpp"
 
@@ -53,7 +55,7 @@ bool TracksDataRegisters() {
     return (contract::kAllSharedRegisters & kDataRegisters) == kDataRegisters;
 }
 
-std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings) {
+SolverReport RunSolver(llvm::Function& function, const SolverSettings& settings) {
     contract::Names names;
     contract::SolverOptions options;
     options.partition_limit = settings.partition_limit;
@@ -62,10 +64,17 @@ std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSetting
     contract::RegisterMap registers;
     registers.independent.push_back({contract::StateSpace::kThreadConfig, kIndependentWord, ~0U});
     const auto solved{contract::Solve(function, registers, names, options)};
-    std::vector<SiteVerdict> verdicts;
-    verdicts.reserve(solved.sites.size());
+    SolverReport report;
+    report.has_undecoded_words = llvm::any_of(solved.gaps, [](const contract::CoverageGap& gap) {
+        return gap.kind == contract::CoverageGap::Kind::kUndecodedWrite;
+    });
+    report.sites.reserve(solved.sites.size());
     for (const auto& site : solved.sites) {
         SiteVerdict verdict;
+        verdict.is_register_use = site.hook->kind == contract::HookKind::kRegisterUse;
+        if (verdict.is_register_use && (site.hook->registers.read | site.hook->registers.maybe_read) == 0) {
+            continue;
+        }
         verdict.site = site.hook->site;
         verdict.satisfied = site.satisfied;
         verdict.violated = site.violated;
@@ -80,9 +89,9 @@ std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSetting
         if (site.violated == 0 && site.undecided != 0 && site.witness.in_last_iteration) {
             verdict.violating_counter = site.witness.expected.symbol;
         }
-        verdicts.push_back(std::move(verdict));
+        report.sites.push_back(std::move(verdict));
     }
-    return verdicts;
+    return report;
 }
 
 }  // namespace tt::lint::soundness

@@ -43,18 +43,6 @@ constexpr bool IsShared(const unsigned index) {
     return index < kLaneConfiguration ? index <= kMacroOptions || index >= kFirstConstant : index >= kSfpuRegisterCount;
 }
 
-constexpr bool LoadKeepsHalf(const unsigned mode) {
-    constexpr unsigned kLowHalfOnly{14};
-    constexpr unsigned kHighHalfOnly{15};
-    return mode == kLowHalfOnly || mode == kHighHalfOnly;
-}
-
-constexpr bool ImmediateKeepsHalf(const unsigned mode) {
-    constexpr unsigned kUpperHalf{8};
-    constexpr unsigned kLowerHalf{10};
-    return mode == kUpperHalf || (mode & kLowerHalf) == kLowerHalf;
-}
-
 struct ReplayWord {
     bool is_recording;
     bool is_executing;
@@ -229,7 +217,6 @@ bool RegisterMachine::RunSequence(
 bool RegisterMachine::ExecuteOnSfpu(
     const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
     const unsigned loaded{Bits(word, 20, 4)};
-    const unsigned load_mode{Bits(word, 16, 4)};
     const unsigned computed{Bits(word, 4, 4)};
     const unsigned modifiers{Bits(word, 0, 4)};
     const auto read{[&](const unsigned local) { ReadLocal(local, operation, violated); }};
@@ -261,9 +248,6 @@ bool RegisterMachine::ExecuteOnSfpu(
             const bool is_immediate{OpcodeOf(word) == Opcode::kLoadImmediate};
             if (becomes_template(loaded)) {
                 return true;
-            }
-            if (is_immediate ? ImmediateKeepsHalf(load_mode) : LoadKeepsHalf(load_mode)) {
-                read(loaded);
             }
             if (is_immediate) {
                 LoadImmediate(word);

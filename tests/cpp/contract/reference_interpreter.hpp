@@ -35,6 +35,15 @@ public:
      * @param violated Requirements that the concrete state violates.
      */
     virtual void Visit(const llvm::Instruction& site, bool is_silent, llvm::ArrayRef<Obligation> violated) = 0;
+    /** Called when an operation scope starts that is not inside another one. */
+    virtual void EnterOperation() = 0;
+    /**
+     * Called for each instruction word and each unknown call inside an operation scope.
+     *
+     * @param is_silent Whether violations are hidden at this point.
+     * @param violated Shared registers that the instruction read for the operation, although another one loaded them.
+     */
+    virtual void UseRegisters(const llvm::Instruction& site, bool is_silent, llvm::ArrayRef<Obligation> violated) = 0;
     /** Called for each executed branch. */
     virtual void Enter(const llvm::BasicBlock& from, const llvm::BasicBlock& to) = 0;
 };
