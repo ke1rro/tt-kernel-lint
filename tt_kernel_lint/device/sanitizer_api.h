@@ -236,6 +236,9 @@ inline void section_ends() {
     window_set<UnmatchedSection>(0, unmatched_sections > 0 ? unmatched_sections : 0);
 }
 
+/** Whether the math thread initialized a reduction that nothing uninitialized yet. */
+inline bool reduction_is_active{false};
+
 /** Number of tiles that each buffer got in order since the last push. */
 inline std::uint32_t packed_tiles[64]{};
 

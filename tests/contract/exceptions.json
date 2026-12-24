@@ -733,5 +733,56 @@
   "cases": [
    "kernels/two_sections_packed_twice"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
  }
 ]

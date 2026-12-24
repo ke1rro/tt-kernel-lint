@@ -393,5 +393,27 @@
   ],
   "labels": {},
   "evidence": "evidence/two-sections.json: both simulators give the first tile twice, as the kernel asks for. The second wait changes nothing while the section is held."
+ },
+ "reduce_cleared_twice": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty. The pack thread writes the default masks twice."
+ },
+ "reduce_cleared_without_reduction": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);",
+    "    const std::uint32_t reductions{get_arg_val<std::uint32_t>(0)};"],
+   ["    cb_wait_front(1, 1);\n    tile_regs_acquire();",
+    "    cb_wait_front(1, 1);\n    for (std::uint32_t i{0}; i < reductions; ++i) {\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);\n    tile_regs_acquire();"],
+   ["    copy_init(0);",
+    "    }\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty, so calling reduce_uninit after a loop without iterations changes nothing."
  }
 }

@@ -813,6 +813,22 @@ repairs:
       is_pack_reads_per_xy_plane(1),
     repaired: |-
       llk::san::pack_reads_per_plane == 1,
+  - header: llk_math_reduce_api.h
+    reason: The next repair needs to know whether a reduction is active.
+    count: 1
+    published: |-
+      SAN_HOOK(init<OperationFpuReduce>(
+    repaired: |-
+      llk::san::reduction_is_active = true;
+          SAN_HOOK(init<OperationFpuReduce>(
+  - header: llk_math_reduce_api.h
+    reason: _llk_math_reduce_uninit_ is empty, so a kernel may also call the function when no reduction is active.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationFpuReduce>());
+    repaired: |-
+      SAN_HOOK(if (reduction_is_active) uninit<OperationFpuReduce>());
+          llk::san::reduction_is_active = false;
   - header: api/compute/reg_api.h
     reason: The pack thread does not see that the math thread ends a section.
     count: 2
