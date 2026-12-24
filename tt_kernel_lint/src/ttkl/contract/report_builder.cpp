@@ -258,7 +258,7 @@ public:
             case ValueKind::kAtLeast: return ">=" + std::to_string(value.bits);
             case ValueKind::kConstant: break;
         }
-        if (slot.bank == Bank::kRegister) {
+        if (slot.bank == Bank::kRegister && slot.field < kFirstAddressMode) {
             return OwnerName(names_.Get(value.bits));
         }
         const bool is_operation{slot.bank == Bank::kControl && slot.unit != kThreadUnit && slot.field != kStatusField};
