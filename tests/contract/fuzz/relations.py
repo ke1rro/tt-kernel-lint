@@ -32,7 +32,8 @@ import generate
 
 OPAQUE = "const uint32_t opaque = get_arg_val<uint32_t>(7);"
 ENTRY = "void kernel_main() {"
-IDEMPOTENT = ("init", "sfpu_init", "format", "format_a", "format_b", "pack_format")
+FORMATS = ("format", "format_a", "format_b", "pack_format")
+IDEMPOTENT = ("init", "sfpu_init", "pack_init", *FORMATS)
 UNCERTAIN = ("conditional", "undecided", "incomplete")
 INDEPENDENT = (
     {"wait_front"},

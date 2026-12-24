@@ -8,7 +8,7 @@ INPUTS = (0, 1, 2, 3)
 OUTPUTS = (16, 17)
 ARGUMENTS = ("n0", "n1")
 FORMATTING = ("format", "format_a", "format_b", "format_from")
-PACK_FORMATTING = ("pack_format", "pack_format_from")
+PACK_FORMATTING = ("pack_format", "pack_format_from", "pack_init")
 CONFIGURING = ("init", "sfpu_init", "uninit", *FORMATTING, *PACK_FORMATTING)
 TARGETS = (
     ("unpack", "configuration", "program"),
@@ -27,6 +27,7 @@ TARGETS = (
     ("math", "configuration", "zero flag"),
     ("math", "windows", "section not closed"),
     ("pack", "windows", "section not closed"),
+    ("pack", "configuration", "layout"),
 )
 MUTATIONS_PER_KERNEL = 150
 BLOCKS = ("loop", "if", "outline")
@@ -51,6 +52,7 @@ CALLS = {
     "format_from": "reconfig_data_format({}, {}, {}, {})",
     "pack_format": "pack_reconfig_data_format({})",
     "pack_format_from": "pack_reconfig_data_format({}, {})",
+    "pack_init": "pack_init({})",
     "acquire": "tile_regs_acquire()",
     "commit": "tile_regs_commit()",
     "wait": "tile_regs_wait()",
@@ -202,8 +204,37 @@ def section(rng, operations, a, b, tiles, out, configuration):
     return body
 
 
+def mixed_phase(rng):
+    """Return one use of Dst that packs a reduced tile, and then an ordinary one."""
+    reductions = [name for name, op in oracle.OPERATIONS.items() if op.mask]
+    ordinary = rng.choice(sorted(set(oracle.OPERATIONS) - set(reductions)))
+    a, b = rng.sample(INPUTS, 2)
+    out = rng.choice(OUTPUTS)
+    tiles = rng.sample(range(oracle.DST_TILES), 2)
+    body = [("pack_format", out), ("reserve_back", out, 2)]
+    body += [("wait_front", buffer, 1) for buffer in (a, b)] + [("acquire",)]
+    for name, tile in zip((ordinary, rng.choice(sorted(reductions))), tiles):
+        body += [formatting(name, a, b), ("init", name, a, b)]
+        body.append(("run", name, a, b, 0, 0, tile))
+    body += [("commit",), ("wait",), ("pack", tiles[1], out), ("uninit",)]
+    body += [("pack", tiles[0], out), ("release",), ("push_back", out, 2)]
+    body += [("pop_front", buffer, 1) for buffer in (a, b)]
+    return [("loop", rng.choice((1, 2, *ARGUMENTS)), body)]
+
+
+def set_packer(rng, out):
+    """Return calls that prepare the packer for a buffer."""
+    if rng.random() < 0.7:
+        return [("pack_format", out)]
+    if rng.random() < 0.5:
+        return [("pack_format", out), ("pack_init", out)]
+    return [("pack_init", rng.choice(OUTPUTS)), ("pack_format", out)]
+
+
 def phase(rng, configuration):
     """Return statements that configure everything they need and undo what they must."""
+    if rng.random() < 0.1:
+        return mixed_phase(rng)
     a, b = rng.sample(INPUTS, 2)
     out, tiles = rng.choice(OUTPUTS), rng.choice((1, 1, 2, 4))
     first = rng.choice(sorted(oracle.OPERATIONS))
@@ -211,7 +242,7 @@ def phase(rng, configuration):
     if first == "copy" and rng.random() < 0.6:
         operations.append(rng.choice(("add", "sub", "mul")) + "_reuse_srcb")
     body = section(rng, operations, a, b, tiles, out, configuration)
-    before = [formatting(first, a, b), ("pack_format", out)]
+    before = [formatting(first, a, b), *set_packer(rng, out)]
     if len(operations) == 1:
         init = "init", first, a, b
         before.append(("outline", [init]) if rng.random() < 0.1 else init)
@@ -344,6 +375,6 @@ def broken_kernel(seed, configuration):
         if broken:
             fallback = fallback or (change, mutant)
         found = {entry[1] for entry in broken.get((role, name), ())}
-        if any(entry.startswith(rule or "") for entry in found):
+        if any((rule or "") in entry for entry in found):
             return change, mutant
     return fallback

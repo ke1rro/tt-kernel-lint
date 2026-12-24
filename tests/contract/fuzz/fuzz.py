@@ -9,10 +9,10 @@ MACROS is on or off for SFPLOADMACRO. The labels come from oracle.py. The classe
 defined in docs/development/production-readiness/FUZZING_AND_ADVERSARIAL_VALIDATION.md.
 
 With --regressions, the kernels of regressions/cases.json are checked first. An entry
-with "open" is a known defect of the tool, and one with "limit" is a wrong or missing
-answer that is accepted for the reason in "reason". Both describe the answers that they
-cause in generated kernels, by class and by a broken rule or a part of a finding. Such
-an answer is counted for the issue. Remove "open" or "limit" when the answer is right.
+with "open" is a known defect of the tool. One with "limit" is a wrong answer that the
+tool keeps for now, with "reason". It is still counted as wrong. Both describe the
+answers that they cause in generated kernels, by class and by a broken rule or a part of
+a finding, so that a new cause stands out. Remove "open" or "limit" when it is fixed.
 
 The exit status is 1 if an answer is wrong and does not belong to such an issue, if a
 regression kernel has another verdict than its entry says, or if an issue is fixed. It

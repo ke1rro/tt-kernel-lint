@@ -27,7 +27,7 @@
   "property": "configuration",
   "expected": ["satisfied"],
   "limit": {"class": "false positive", "finding": "snapshot:InputFormat"},
-  "reason": "The contract requires an init after every change of the format. The device code shows that this operation does not need it."
+  "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
  },
  {
   "kernel": "format_after_transpose_init",
@@ -36,7 +36,7 @@
   "property": "configuration",
   "expected": ["satisfied"],
   "limit": {"class": "false positive", "finding": "snapshot:Format"},
-  "reason": "The contract requires an init after every change of the format. The device code shows that this operation does not need it."
+  "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
  },
  {
   "kernel": "uninit_twice",
@@ -109,5 +109,13 @@
   "property": "configuration",
   "expected": ["violation", "undecided"],
   "open": {"class": "false negative", "rule": "mask"}
+ },
+ {
+  "kernel": "pack_init_of_other_format",
+  "issue": "K13",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation", "undecided"],
+  "open": {"class": "false negative", "rule": "layout"}
  }
 ]

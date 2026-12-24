@@ -16,6 +16,7 @@ A kernel is a list of statements. A statement is a tuple that starts with its ki
   ("format_a", a) ("format_b", b) reconfig_data_format_srca and _srcb
   ("pack_format", out)            pack_reconfig_data_format
   ("pack_format_from", old, out)
+  ("pack_init", out)
   ("acquire",) ("commit",) ("wait",) ("release",)
   ("wait_front", buffer, n) ("pop_front", buffer, n)
   ("reserve_back", buffer, n) ("push_back", buffer, n)
@@ -167,7 +168,7 @@ class Machine:
         self.effects = EFFECTS[configuration]
         self.arguments = arguments
         self.formats = {"unpack": {}, "math": {}}
-        self.pack_format = None
+        self.pack_format = self.pack_layout = None
         self.unpack = self.math = self.math_owner = None
         self.mask = ""
         self.keeps_zeros = False
@@ -234,7 +235,7 @@ class Machine:
         self.startup = "done" if first else "late"
         for role in ("unpack", "math"):
             self.formats[role] = {"A": FORMATS[a], "B": FORMATS[b]}
-        self.pack_format = FORMATS[out]
+        self.pack_format = self.pack_layout = FORMATS[out]
         self.mask = ""
 
     def set_format(self, source, buffer):
@@ -261,11 +262,17 @@ class Machine:
     def do_pack_format(self, out):
         if self.mask:
             self.report("pack", "assertions", "reconfiguration under a mask")
-        self.pack_format = FORMATS[out]
+        self.pack_format = self.pack_layout = FORMATS[out]
 
     def do_pack_format_from(self, old, out):
         if FORMATS[old] != FORMATS[out]:
             self.do_pack_format(out)
+
+    def do_pack_init(self, out):
+        """Apply the L1 offsets (Wormhole) or strides (Blackhole) of a format."""
+        if self.mask:
+            self.report("pack", "configuration", "init under a mask", False)
+        self.pack_layout = FORMATS[out]
 
     def do_init(self, name, a, b):
         operation = OPERATIONS[name]
@@ -439,6 +446,8 @@ class Machine:
         self.packed[buffer] += 1
         if self.pack_format != FORMATS[buffer]:
             self.report("pack", "configuration", "format")
+        if self.pack_layout != FORMATS[buffer]:
+            self.report("pack", "configuration", "layout")
         content = self.reduced.get((self.pack_section, dst))
         if self.mask != (content or ""):
             whole = content == "" and self.mask
