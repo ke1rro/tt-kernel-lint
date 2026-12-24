@@ -46,6 +46,24 @@ class WordReader {
     llvm::LoopInfo loops_;
     mutable llvm::ScalarEvolution evolution_;
 
+    [[nodiscard]] llvm::KnownBits KnownBitsOf(
+        const Value& value, const Instruction& at, const unsigned nested_unions) const {
+        constexpr unsigned kMaxNestedUnions{4};
+        auto known{llvm::computeKnownBits(&value, layout_, 0, &assumptions_, &at, &dominators_)};
+        if (known.isConstant()) {
+            return known;
+        }
+        const auto range{evolution_.getUnsignedRange(evolution_.getSCEV(const_cast<Value*>(&value)))};
+        auto result{known.unionWith(range.toKnownBits())};
+        const auto* const operation{llvm::dyn_cast<Instruction>(&value)};
+        if (operation != nullptr && operation->getOpcode() == Instruction::Or && nested_unions < kMaxNestedUnions) {
+            result = result.unionWith(
+                KnownBitsOf(*operation->getOperand(0), at, nested_unions + 1) |
+                KnownBitsOf(*operation->getOperand(1), at, nested_unions + 1));
+        }
+        return result.hasConflict() ? known : result;
+    }
+
 public:
     explicit WordReader(llvm::Function& function) :
         layout_(function.getParent()->getDataLayout()),
@@ -60,14 +78,7 @@ public:
         if (!value.getType()->isIntegerTy()) {
             return {};
         }
-        auto known{llvm::computeKnownBits(&value, layout_, 0, &assumptions_, &at, &dominators_)};
-        if (!known.isConstant()) {
-            const auto range{evolution_.getUnsignedRange(evolution_.getSCEV(const_cast<Value*>(&value)))};
-            if (const auto both{known.unionWith(range.toKnownBits())}; !both.hasConflict()) {
-                known = both;
-            }
-        }
-        known = known.zextOrTrunc(kWordBits);
+        const auto known{KnownBitsOf(value, at, 0).zextOrTrunc(kWordBits)};
         return {
             static_cast<std::uint32_t>((known.Zero | known.One).getZExtValue()),
             static_cast<std::uint32_t>(known.One.getZExtValue())};

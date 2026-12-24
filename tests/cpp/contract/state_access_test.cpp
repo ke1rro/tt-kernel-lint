@@ -46,6 +46,22 @@ TEST(StateAccessTest, LoopBoundsLimitAnInstructionWord) {
     )"));
 }
 
+TEST(StateAccessTest, OverlappingUnionKeepsTheOpcode) {
+    EXPECT_FALSE(HasUnresolvedAccess(R"(
+        br label %loop
+    loop:
+        %face = phi i32 [ 0, %entry ], [ %next, %loop ]
+        %offset = shl nuw nsw i32 %face, 2
+        %word = or i32 %offset, 269402116
+        store volatile i32 %word, ptr @__instrn_buffer
+        %next = add nuw nsw i32 %face, 1
+        %done = icmp eq i32 %next, 4
+        br i1 %done, label %end, label %loop
+    end:
+        ret void
+    )"));
+}
+
 TEST(StateAccessTest, AssertedBoundsLimitAnInstructionWord) {
     const std::string index{"%index = load i32, ptr @cb_interface\n"};
     const std::string bound{"%fits = icmp ult i32 %index, 8\ncall void @llvm.assume(i1 %fits)\n"};
