@@ -7,7 +7,8 @@ usage: run_corpus.py MANIFEST OUT.jsonl --backend NAME --executable PATH
 
 MANIFEST is written by tests/corpus/unpack.py. Each line of OUT.jsonl holds the identity
 of a context, the outcome (see backends.py), the findings, the full result of the
-backend and, with --measure, the wall time, CPU time and peak memory of the process.
+backend and, with --measure, the wall time, CPU time and peak memory of the process. The
+summary on the standard output has the time of each stage that the backend reports.
 
 --expect compares with an earlier OUT.jsonl, plain or as .xz, or with a file of
 tests/baseline. Contexts that are in only one of the two are differences, unless --arch
@@ -73,6 +74,16 @@ def compare(rows, reference, exact):
     return differences
 
 
+def describe_seconds(seconds):
+    seconds = sorted(seconds)
+    return {
+        "median": statistics.median(seconds),
+        "p95": seconds[int(0.95 * (len(seconds) - 1))],
+        "max": seconds[-1],
+        "sum": round(sum(seconds), 3),
+    }
+
+
 def summarize(rows):
     """Count the outcomes and describe the cost for each architecture and suite."""
     summary = {}
@@ -85,17 +96,21 @@ def summarize(rows):
             "undecided_checks": sum(len(row["undecided"]) for row in part),
         }
         if all(row["cost"] for row in part):
-            seconds = sorted(row["cost"]["seconds"] for row in part)
             memory = sorted(row["cost"]["max_rss_kib"] for row in part)
-            entry["seconds"] = {
-                "median": statistics.median(seconds),
-                "p95": seconds[int(0.95 * (len(seconds) - 1))],
-                "max": seconds[-1],
-                "sum": round(sum(seconds), 3),
-            }
+            entry["seconds"] = describe_seconds(row["cost"]["seconds"] for row in part)
             entry["max_rss_kib"] = {
                 "median": statistics.median(memory),
                 "max": memory[-1],
+            }
+        stages = [
+            row["result"]["seconds"]
+            for row in part
+            if "seconds" in (row["result"] or {})
+        ]
+        if stages:
+            entry["stages"] = {
+                stage: describe_seconds(seconds[stage] for seconds in stages)
+                for stage in stages[0]
             }
         summary["-".join(group)] = entry
     return summary
