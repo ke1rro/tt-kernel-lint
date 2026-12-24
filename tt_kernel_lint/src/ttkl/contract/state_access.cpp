@@ -268,8 +268,9 @@ class Collector {
     void Add(
         const Instruction& site,
         const HardwareEffect& effect,
-        const std::optional<InstructionWord> template_word = std::nullopt) {
-        const bool has_place{effect.address.has_value()};
+        const std::optional<InstructionWord> template_word = std::nullopt,
+        const bool is_certain = true) {
+        const bool has_place{effect.address.has_value() && is_certain};
         if (!IsRecording()) {
             result_.accesses.push_back({&site, effect, has_place, std::nullopt, template_word});
             return;
@@ -319,7 +320,7 @@ class Collector {
         const bool has_alternatives{llvm::count_if(effects, kTouchesSfpu) > 1 && IsTemplateWrite(effects.front())};
         for (const auto& effect : effects) {
             const auto first{result_.accesses.size()};
-            Add(site, effect);
+            Add(site, effect, std::nullopt, word.known == ~0U);
             for (auto index{first}; has_alternatives && index < result_.accesses.size(); ++index) {
                 alternatives_.push_back(index);
             }

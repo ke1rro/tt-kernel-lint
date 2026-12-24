@@ -428,6 +428,14 @@ TEST(RegisterUses, MayBelongToALaterActivation) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(RegisterUses, MayBeOneOfTwoWords) {
+    Kernel kernel{
+        "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(0x840c0000U) + ", i32 " +
+        std::to_string(0x84000000U) + "\n" + Operation(1, Issue("%word")) + kReturn.str()};
+    EXPECT_EQ(kernel.Verdicts("OperationEnter"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(MacroOperations, MaySkipTheirTemplate) {
     constexpr unsigned kRunLoops{0x01800000};
     const auto program{[](const unsigned count) {
