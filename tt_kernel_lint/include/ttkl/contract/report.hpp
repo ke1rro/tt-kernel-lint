@@ -31,6 +31,11 @@ inline constexpr std::size_t kProperties{4};
 enum class Verdict : std::uint8_t {
     /** Every requirement holds in every state, provided that the contracts describe the library correctly. */
     kSatisfied,
+    /**
+     * Every requirement that the thread determines by itself holds. An assertion of the library depends on data that
+     * the thread receives, and the analysis cannot tell whether it holds.
+     */
+    kConditional,
     /** Every checked requirement holds, but the analysis does not account for some code of the thread. */
     kIncomplete,
     /** The analysis cannot decide some requirement. */
@@ -69,7 +74,10 @@ struct Finding {
     std::string id;
     Property property{};
     Verdict verdict{};
-    /** `violated-on-all-states`, `violated-on-some-states`, `violated-in-last-iteration` or `undecided`. */
+    /**
+     * `violated-on-all-states`, `violated-on-some-states`, `violated-in-last-iteration`, `undecided` or
+     * `depends-on-input`.
+     */
     std::string detail;
     /** The kind of event that carries the requirement. */
     std::string event;
@@ -92,8 +100,11 @@ struct Finding {
     /** Every requirement that fails, and every one that is undecided, at the same event. */
     std::vector<std::string> failed;
     std::vector<std::string> unknown;
-    /** For assertions: `device` if the condition depends on a value that other cores or the hardware write. */
-    std::string origin;
+    /** For assertions: the condition and the message in the source of the library. */
+    std::string condition;
+    std::string explanation;
+    /** For assertions: names of the data that the thread receives and that the condition depends on. */
+    std::vector<std::string> inputs;
 };
 
 /** Code of the thread that the verdicts do not account for. */

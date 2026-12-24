@@ -13,7 +13,7 @@ namespace {
 using llvm::StringRef;
 
 constexpr StringRef kMarker{"void ttkl::marker::Event<"};
-constexpr StringRef kAssertion{"ttkl::marker::Assertion(bool)"};
+constexpr StringRef kAssertion{"ttkl::marker::Assertion(bool, char const*, char const*)"};
 constexpr StringRef kScope{"ttkl::marker::"};
 constexpr StringRef kLibraryScope{"llk::san::"};
 constexpr StringRef kOperandPrefix{"llk::san::Operand<(llk::san::Exu)"};

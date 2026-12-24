@@ -28,7 +28,7 @@ constexpr const char* kOverview{
     "  0  every requirement holds under the assumptions of the contracts\n"
     "  1  some requirement is violated, at least on some path\n"
     "  2  some context could not be analyzed, or the command line is wrong\n"
-    "  3  some requirement is undecided, or some code is not covered\n"};
+    "  3  some requirement is undecided or depends on data that the thread receives, or some code is not covered\n"};
 
 enum class OutputFormat : std::uint8_t { kText, kJson };
 
@@ -91,6 +91,7 @@ llvm::Expected<ContractLibrary> LoadContracts(const std::vector<std::string>& pa
 int StatusOf(const Verdict verdict) {
     switch (verdict) {
         case Verdict::kSatisfied: return kSatisfiedStatus;
+        case Verdict::kConditional:
         case Verdict::kIncomplete:
         case Verdict::kUndecided: return kUndecidedStatus;
         case Verdict::kPossibleViolation:

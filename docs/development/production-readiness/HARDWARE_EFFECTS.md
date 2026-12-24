@@ -41,7 +41,7 @@ The ISA pages are the first authority. They mark some behavior of current silico
 | `67`            | STOREREG                     | target `0xFFB00000 + 4 * bits 17:0`. NoC overlay (`0xFFB4____` to `0xFFB7____`): none. Otherwise unresolved                | ISA `STOREREG.md`, ttsim 4197                        |
 | `70`-`99`       | SFPU, except `91` and `93`   | see below                                                                                                                  | ISA page of each instruction                         |
 | `91`            | SFPCONFIG                    | writes SFPU word `bits 7:4`, except 9 and 10. Immediate forms give mask and value                                          | ISA `SFPCONFIG.md:35-125`                            |
-| `93`            | SFPLOADMACRO                 | reads sequence `4 + bits 23:22`, all four templates and the options word                                                   | ISA `SFPLOADMACRO.md`                                |
+| `93`            | SFPLOADMACRO                 | reads sequence `4 + bits 23:22`. The sequence decides about templates and options                                          | ISA `SFPLOADMACRO.md`                                |
 | `b0`            | WRCFG                        | writes word `bits 10:0`. Bit 15 set: the aligned group of four words                                                       | ISA `WRCFG.md:22-41`, ttsim 5896                     |
 | `b2`            | SETC16                       | writes thread word `bits 23:16`, mask `0xffff`, value `bits 15:0`                                                          | ISA `SETC16.md`, ttsim 5929                          |
 | `b3`-`b6`       | RMWCIB0 to RMWCIB3           | writes byte `opcode - 0xb3` of word `bits 7:0`, mask 23:16, data 15:8                                                      | ISA `RMWCIB.md`, ttsim 5952                          |
@@ -60,7 +60,7 @@ Bank sizes in words: configuration 188 (WH) and 224 (BH), thread configuration 5
 
 **Template write.** Any SFPU instruction except SFPCONFIG and SFPLOADMACRO with destination 12 to 15 is not executed. Its own bits go to template `destination - 12`. This holds while `DISABLE_BACKDOOR_LOAD` (lane configuration bit 1) is clear, which is the default. ISA `SFPCONFIG.md:54-56,138`. The destination is in bits 23:20 for SFPLOAD, SFPLOADI, SFPSTORE and SFPLUT, and in bits 7:4 for all others.
 
-One word cannot tell which case holds, so the table reports the template write and the constant reads of the executed form. No TT-Metal code that we found sets the bit, and comments say that it must stay clear: `ckernel_sfpu_topk_xl.h:449,761`, `ckernel_sfpu_mul_int32.h:117`. A solver that tracks the lane configuration can drop the reads.
+One word cannot tell which case holds, so the table reports the template write and the constant reads of the executed form. No TT-Metal code that we found sets the bit, and comments say that it must stay clear: `ckernel_sfpu_topk_xl.h:449,761`, `ckernel_sfpu_mul_int32.h:117`. The analysis drops the reads if no write in the thread can set the bit. It assumes that the bit is clear when the kernel starts.
 
 **Constant reads.** A source register 11 to 14 reads a programmable constant.
 
@@ -73,6 +73,8 @@ One word cannot tell which case holds, so the table reports the template write a
 | destination                                 | STORE, MULI, ADDI                                                                                         |
 | C as a register or as a configuration index | MOV. With modifier bit 3 it reads templates, sequences, options or the lane configuration                 |
 | none                                        | LOAD, LOADI, LUT, LUTFP32, PUSHC, POPC, ENCC, COMPC, TRANSP, NOP                                          |
+
+**SFPLOADMACRO.** The sequence has one byte for each sub-unit. Bits 2:0 select what the sub-unit runs, and values 4 to 7 select template 0 to 3. Bits 5:3 are the delay. The options word gives the store mode and the kind of delay, so it matters only if the sequence stores or delays something. `RegistersUsedBySequence()` implements this. The table reports only the read of the sequence, because the word does not determine the rest. The analysis follows the two SFPLOADI that fill `LReg[0]` before SFPCONFIG, so it knows most sequences. Without the content, every template and the options may be used. ISA `SFPLOADMACRO.md`, functional model.
 
 **Lane configuration.** Every SFPU instruction depends on it, and so do MOVA2D, MOVB2D, MOVD2A and MOVD2B. The table does not report these reads. A contract for an SFPU operation must name the lane configuration itself.
 

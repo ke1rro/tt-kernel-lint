@@ -1,6 +1,7 @@
 #include "ttkl/contract/report.hpp"
 
 #include <algorithm>
+#include <map>
 #include <utility>
 
 #include "llvm/ADT/StringRef.h"
@@ -65,8 +66,10 @@ llvm::json::Object Describe(const Finding& finding) {
     if (!finding.operation.empty()) {
         result["operation"] = finding.operation;
     }
-    if (!finding.origin.empty()) {
-        result["origin"] = finding.origin;
+    if (finding.property == Property::kAssertions) {
+        result["condition"] = finding.condition;
+        result["explanation"] = finding.explanation;
+        result["inputs"] = llvm::json::Array(finding.inputs);
     }
     return result;
 }
@@ -103,6 +106,7 @@ std::string_view PropertyName(const Property property) {
 std::string_view VerdictName(const Verdict verdict) {
     switch (verdict) {
         case Verdict::kSatisfied: return "satisfied";
+        case Verdict::kConditional: return "conditional";
         case Verdict::kIncomplete: return "incomplete";
         case Verdict::kUndecided: return "undecided";
         case Verdict::kPossibleViolation: return "possible-violation";
@@ -114,7 +118,12 @@ std::string_view VerdictName(const Verdict verdict) {
 Verdict ThreadReport::Overall() const { return *std::max_element(properties.begin(), properties.end()); }
 
 void PrintText(const ThreadReport& report, llvm::raw_ostream& stream) {
+    std::map<std::pair<llvm::StringRef, llvm::StringRef>, std::vector<const Finding*>> conditions;
     for (const auto& finding : report.findings) {
+        if (finding.verdict == Verdict::kConditional) {
+            conditions[{finding.condition, finding.message}].push_back(&finding);
+            continue;
+        }
         PrintLocation(finding.stack, finding.kernel_frame, stream);
         stream << VerdictName(finding.verdict) << ": " << finding.message << " [" << finding.id << "]\n";
         PrintStack(finding.stack, finding.kernel_frame, stream);
@@ -126,6 +135,15 @@ void PrintText(const ThreadReport& report, llvm::raw_ostream& stream) {
             stream << "note: " << event.message << '\n';
             PrintStack(event.stack, event.kernel_frame, stream);
         }
+    }
+    for (const auto& [text, findings] : conditions) {
+        const auto& first{*findings.front()};
+        PrintLocation(first.stack, first.kernel_frame, stream);
+        stream << VerdictName(first.verdict) << ": " << first.message << " [" << first.id << "]";
+        if (findings.size() > 1) {
+            stream << " (first of " << findings.size() << " places)";
+        }
+        stream << '\n';
     }
     for (const auto& code : report.uncovered) {
         PrintLocation(code.stack, code.kernel_frame, stream);

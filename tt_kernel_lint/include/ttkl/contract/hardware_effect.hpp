@@ -64,7 +64,8 @@ struct InstructionWord {
  * Reads are reported for kMacroOperation, kReplay and kSfpuConfig, which are the spaces whose content one operation can
  * leave behind for another. The lane configuration is an exception: every SFPU instruction depends on it, and only an
  * explicit move from it is reported. Reads of kConfig and kThreadConfig are not reported. Instructions that a
- * macro-operation, a replay or SFPLOADMACRO later issues are not expanded.
+ * macro-operation, a replay or SFPLOADMACRO later issues are not expanded. SFPLOADMACRO is reported as a read of its
+ * sequence only. RegistersUsedBySequence() tells what else it depends on.
  *
  * A write that selects the other configuration bank or resets a bank is reported as a kConfig write without address. An
  * SFPU instruction whose destination is 12 or higher is reported both as a template write and as an executed
@@ -74,6 +75,31 @@ struct InstructionWord {
  */
 [[nodiscard]] bool AppendInstructionEffects(
     InstructionWord word, Architecture architecture, llvm::SmallVectorImpl<HardwareEffect>& effects);
+
+/**
+ * Returns the SFPU configuration registers that SFPLOADMACRO uses when it runs `sequence`, one bit for each address.
+ *
+ * They are the instruction templates that the sequence issues, and the macro options if it stores or delays anything.
+ */
+[[nodiscard]] constexpr std::uint32_t RegistersUsedBySequence(const std::uint32_t sequence) noexcept {
+    constexpr std::uint32_t kSubunits{4};
+    constexpr std::uint32_t kStoreSubunit{3};
+    constexpr std::uint32_t kFirstTemplateSelector{4};
+    constexpr std::uint32_t kMacroOptions{1U << 8};
+    std::uint32_t registers{0};
+    for (std::uint32_t subunit{0}; subunit < kSubunits; ++subunit) {
+        const std::uint32_t step{sequence >> (8 * subunit)};
+        const std::uint32_t selector{step & 7U};
+        const std::uint32_t delay{(step >> 3) & 7U};
+        if (selector >= kFirstTemplateSelector) {
+            registers |= 1U << (selector - kFirstTemplateSelector);
+        }
+        if (selector != 0 && (delay != 0 || subunit == kStoreSubunit)) {
+            registers |= kMacroOptions;
+        }
+    }
+    return registers;
+}
 
 /** Returns the TT-Metal mnemonic of `opcode`, or an empty view when it is unassigned on `architecture`. */
 [[nodiscard]] std::string_view InstructionMnemonic(std::uint8_t opcode, Architecture architecture);

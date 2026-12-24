@@ -11,9 +11,14 @@ namespace tt::lint::contract {
 /**
  * Describes a solver result without references to the IR.
  *
+ * @param function The analyzed function, unchanged since the result was computed.
  * @param operations Names of the operations that own shared registers, as in HookAttachment::operations().
  */
 void DescribeResult(
-    const SolverResult& result, const Names& names, std::span<const std::string> operations, ThreadReport& report);
+    llvm::Function& function,
+    const SolverResult& result,
+    const Names& names,
+    std::span<const std::string> operations,
+    ThreadReport& report);
 
 }  // namespace tt::lint::contract

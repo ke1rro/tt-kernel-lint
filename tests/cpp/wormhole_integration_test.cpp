@@ -134,7 +134,7 @@ protected:
             GTEST_SKIP() << "set TTKL_SFPI_ROOT to an SFPI 7.90.0 installation";
         }
         sfpi_root_ = sfpi_root;
-        metal_root_ = Join(kSourceDirectory, "tt-metal");
+        metal_root_ = TTKL_TT_METAL_ROOT;
         if (!llvm::sys::fs::exists(Join(metal_root_, "tt_metal/hw/firmware/src/tt-1xx/trisck.cc"))) {
             GTEST_SKIP() << "the tt-metal submodule is not checked out";
         }
@@ -225,7 +225,7 @@ TEST_F(WormholeIntegrationTest, ParsesEveryComputeRoleOfACapture) {
         clang::ASTContext& ast_context{(*ast)->getASTContext()};
         const auto& schema{llvm::cantFail(lowering.SchemaFor(context.kernel().role))};
         auto analysis{AnalyzeKernel(ast_context, schema)};
-        ASSERT_TRUE(analysis) << llvm::toString(analysis.takeError());
+        ASSERT_TRUE(static_cast<bool>(analysis)) << llvm::toString(analysis.takeError());
         EXPECT_TRUE(analysis->solution.findings.empty());
         EXPECT_EQ(
             std::ranges::any_of(

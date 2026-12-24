@@ -7,8 +7,8 @@ Read this file first when the work continues. Then check `git status`, `git work
 | Item              | Value                                                                                                                                                               |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Branch            | `feat/unified-verification`                                                                                                                                         |
-| Milestones active | M0 (task C1), M1 (task P1, coordinator), M2 (task A1), M3 (task B1)                                                                                                 |
-| Agents            | A1, B1, C1 in the worktrees `/home/user/ttkl-env/wt/{a,b,c}`. Each keeps `wt/<x>-findings/STATUS.md`                                                                |
+| Milestones active | M0 (CI and docs left), M2 (task A1), M3 and M4 (P1, task B2)                                                                                                        |
+| Agents            | A1 and B2 in the worktrees `/home/user/ttkl-env/wt/{a,b}`. Each keeps `wt/<x>-findings/STATUS.md`                                                                   |
 | New assignment    | fuzzing and adversarial validation, recorded as milestone M7 in [ROADMAP.md](ROADMAP.md). It extends the work and does not reorder it                               |
 | Not committed     | documents of the user in `docs/` (`01-*` to `09-*`, `README.md`, `claude-research/`, `pipeline.py`, `probe.py`), `tt-isa-documentation/`, the zip. Leave them alone |
 
@@ -20,9 +20,22 @@ Read this file first when the work continues. Then check `git status`, `git work
 4. An owner of shared registers is a name with template arguments, not a hash.
 5. Silent zones never join with other states.
 6. Every write that no contract covers is listed as missing coverage and prevents an unqualified result.
+7. Operand fields name their registers in `fields:` of `specs/contracts/llk_contracts.yaml`. The names are looked up in `cfg_defines.h` of the analyzed tree.
+8. Shared registers include the SFPLOADMACRO configuration. The sequence content decides which templates an operation uses.
+
+## Reproduce the state
+
+```bash
+export TTKL_SFPI_ROOT=/home/user/ttkl-env/sfpi-7.90.0/sfpi TTKL_TT_METAL_ROOT=/home/user/ttkl-env/tt-metal
+cmake --build build && ctest --test-dir build -j 8 --output-on-failure
+/home/user/ttkl-env/tmp/both.sh NAME [--macros]   # both TTNN corpora, about one minute
+```
+
+`/home/user/ttkl-env/tmp/versus.py OLD NEW` compares two results, `gaps.py` lists missing coverage. The portable replacement is `tests/contract/run_corpus.py`.
 
 ## Next
 
-1. Compare the ported engine with the prototype on the TTNN corpora (`--overlay` of the prototype still works), then commit.
-2. Move the attachment into the tool, then change the semantics as listed above.
-3. Merge B1 as soon as the effect table is usable.
+1. Library assertions on runtime data keep about 70% of the TTNN contexts undecided. Report them as conditions on the environment.
+2. Review and merge A1 and B2.
+3. Instruction words with unknown opcode bits (`set_dst_write_addr`).
+4. Labelled kernels, LLK corpora and SFPLOADMACRO mode after every change of the engine.

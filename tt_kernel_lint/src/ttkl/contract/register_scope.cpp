@@ -1,6 +1,7 @@
 #include "ttkl/contract/register_scope.hpp"
 
 #include <algorithm>
+#include <array>
 #include <map>
 #include <optional>
 #include <utility>
@@ -35,6 +36,9 @@ RegisterSet SharedRegistersOf(const HardwareEffect& access) {
 namespace {
 
 constexpr std::uint32_t kFirstTemplate{2};
+constexpr std::uint32_t kFirstSequence{4};
+constexpr std::uint32_t kSequences{4};
+constexpr RegisterSet kUsedByAnySequence{0x10f};
 
 struct RegisterAccess {
     const llvm::Instruction* site;
@@ -47,18 +51,31 @@ struct Recording {
     RegisterSet registers;
 };
 
-struct Templates {
-    std::optional<RegisterSet> in_every_scope;
-    RegisterSet in_some_scope{0};
+struct Alternatives {
+    std::optional<RegisterSet> in_every;
+    RegisterSet in_some{0};
+
+    void Add(const RegisterSet certain, const RegisterSet possible) {
+        in_every = in_every.value_or(kAllSharedRegisters) & certain;
+        in_some |= possible;
+    }
 };
 
 struct OwnerRecordings {
     std::vector<Recording> replay;
-    Templates templates;
+    Alternatives macro_operations;
+    std::array<Alternatives, kSequences> sequences;
 
-    [[nodiscard]] RegisterSet Expand(RegisterSet registers) const {
+    [[nodiscard]] RegisterSet Expand(RegisterSet registers, const bool only_certain) const {
         for (const auto& [slot, read] : replay) {
             registers |= ((registers >> (kFirstReplayRegister + slot)) & 1U) != 0 ? read : 0;
+        }
+        for (std::uint32_t index{0}; index < kSequences; ++index) {
+            if (((registers >> (kFirstSequence + index)) & 1U) != 0) {
+                const auto& [in_every, in_some]{sequences.at(index)};
+                const auto possible{in_every ? in_some : kUsedByAnySequence};
+                registers |= only_certain ? in_every.value_or(0) : possible;
+            }
         }
         return registers;
     }
@@ -158,6 +175,16 @@ class ScopeTable {
         scope.templates = scope.templates.value_or(0) | registers;
     }
 
+    static void AddSequence(OwnerRecordings& recordings, const HardwareEffect& write) {
+        for (std::uint32_t index{0}; index < kSequences; ++index) {
+            if (write.address.value_or(kFirstSequence + index) == kFirstSequence + index) {
+                recordings.sequences.at(index).Add(
+                    write.value ? RegistersUsedBySequence(*write.value) : 0,
+                    write.value ? RegistersUsedBySequence(*write.value) : kUsedByAnySequence);
+            }
+        }
+    }
+
     void Add(Scope& scope, const StateAccess& access) {
         const auto& effect{access.effect};
         if (effect.space == StateSpace::kMacroOperation) {
@@ -171,6 +198,9 @@ class ScopeTable {
         const auto registers{SharedRegistersOf(effect)};
         if (registers == 0) {
             return;
+        }
+        if (effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite) {
+            AddSequence(recordings_[scope.owner], effect);
         }
         const RegisterAccess entry{access.site, access.is_certain ? registers : 0, registers};
         if (access.recorded_slot && effect.space != StateSpace::kUnresolved) {
@@ -186,9 +216,7 @@ class ScopeTable {
     void MergeTemplates() {
         for (const auto& [frame, scope] : scopes_) {
             if (scope.templates) {
-                auto& merged{recordings_[scope.owner].templates};
-                merged.in_some_scope |= *scope.templates;
-                merged.in_every_scope = merged.in_every_scope.value_or(kAllSharedRegisters) & *scope.templates;
+                recordings_[scope.owner].macro_operations.Add(*scope.templates, *scope.templates);
             }
         }
     }
@@ -196,14 +224,13 @@ class ScopeTable {
     void ExpandRuns(Scope& scope) {
         const auto& recordings{recordings_[scope.owner]};
         for (auto& read : scope.reads) {
-            read.certain = recordings.Expand(read.certain);
-            read.possible = recordings.Expand(read.possible);
+            read.certain = recordings.Expand(read.certain, true);
+            read.possible = recordings.Expand(read.possible, false);
         }
         for (const auto* const run : scope.runs) {
-            const auto& templates{recordings.templates};
-            const auto possible{recordings.Expand(templates.in_some_scope)};
-            if (possible != 0) {
-                scope.reads.push_back({run->site, recordings.Expand(templates.in_every_scope.value_or(0)), possible});
+            const auto& [in_every, in_some]{recordings.macro_operations};
+            if (const auto possible{recordings.Expand(in_some, false)}; possible != 0) {
+                scope.reads.push_back({run->site, recordings.Expand(in_every.value_or(0), true), possible});
             }
         }
     }
