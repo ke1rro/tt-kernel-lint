@@ -1,9 +1,14 @@
 #include "ttkl/contract/contract_library.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <iterator>
+#include <optional>
 #include <utility>
 
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/StringExtras.h"
+#include "llvm/ADT/StringRef.h"
 #include "llvm/Support/SourceMgr.h"
 #include "llvm/Support/YAMLTraits.h"
 #include "llvm/Support/raw_ostream.h"
@@ -154,7 +159,30 @@ struct MappingTraits<ContractLibrary> {
 namespace tt::lint::contract {
 namespace {
 
+constexpr std::size_t kMaxNesting{200};
 constexpr const char* kParseMessage{"cannot parse the contracts in '{0}':\n{1}"};
+constexpr const char* kNestingMessage{"cannot parse the contracts in '{0}': line {1} is nested deeper than {2} levels"};
+
+std::optional<std::size_t> FindDeeplyNestedLine(const llvm::StringRef text) {
+    constexpr llvm::StringLiteral kBlockIndicators{" \t-?"};
+    std::size_t open_brackets{0};
+    std::size_t number{0};
+    for (const auto line : llvm::split(text, '\n')) {
+        ++number;
+        std::size_t deepest{line.size() - line.ltrim(kBlockIndicators).size()};
+        for (const char character : line) {
+            if (character == '[' || character == '{') {
+                deepest = std::max(deepest, ++open_brackets);
+            } else if ((character == ']' || character == '}') && open_brackets > 0) {
+                --open_brackets;
+            }
+        }
+        if (deepest > kMaxNesting) {
+            return number;
+        }
+    }
+    return std::nullopt;
+}
 
 void CollectDiagnostic(const llvm::SMDiagnostic& diagnostic, void* const context) {
     llvm::raw_string_ostream stream{*static_cast<std::string*>(context)};
@@ -169,6 +197,9 @@ void MoveAppend(std::vector<T>& target, std::vector<T>& source) {
 }  // namespace
 
 llvm::Expected<ContractLibrary> ContractLibrary::Parse(const llvm::StringRef name, const llvm::StringRef text) {
+    if (const auto line{FindDeeplyNestedLine(text)}) {
+        return MakeError(kNestingMessage, name, *line, kMaxNesting);
+    }
     std::string diagnostics;
     llvm::yaml::Input input{llvm::MemoryBufferRef{text, name}, nullptr, CollectDiagnostic, &diagnostics};
     ContractLibrary library;
