@@ -46,6 +46,10 @@ def without(statements, paths, prefix=()):
             body = without(statement[2], paths, path)
             if body:
                 result.append((*statement[:2], body))
+        elif statement[0] == "outline":
+            body = without(statement[1], paths, path)
+            if body:
+                result.append(("outline", body))
         elif statement[0] == "if":
             blocks = [without(statement[2 + i], paths, path + (i,)) for i in (0, 1)]
             if any(blocks):
@@ -65,11 +69,13 @@ def simpler(statements):
         elif statement[0] == "if":
             yield generate.replace(statements, path, statement[2])
             yield generate.replace(statements, path, statement[3])
+        elif statement[0] == "outline":
+            yield generate.replace(statements, path, statement[1])
 
 
 def candidates(statements, size):
     """Yield kernels with `size` neighbouring calls removed."""
-    calls = [p for p, s in generate.walk(statements) if s[0] not in ("loop", "if")]
+    calls = [p for p, s in generate.walk(statements) if s[0] not in generate.BLOCKS]
     for start in range(0, len(calls), size):
         yield without(statements, set(calls[start : start + size]))
 
@@ -90,7 +96,8 @@ def minimize(checker, pool, statements, configuration, failure):
 
     No single call, loop or branch can be removed from the result without losing the
     failure or breaking another rule. A rule that the given kernel keeps is also kept by
-    the result, so that a valid kernel stays valid. `pool` runs the checks of one round in parallel.
+    the result, so that a valid kernel stays valid. `pool` runs the checks of one round
+    in parallel.
     """
 
     allowed = rules(statements, configuration)

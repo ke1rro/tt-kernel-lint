@@ -4,6 +4,7 @@ A kernel is a list of statements. A statement is a tuple that starts with its ki
 
   ("loop", count, body)           count is a number or the name of an argument
   ("if", argument, then, else)    takes `then` if the argument is not zero
+  ("outline", body)               a call of a function that is not inlined
   ("startup", a, b, out)          compute_kernel_hw_startup, a to SrcA and b to SrcB
   ("init", operation, a, b)       for an entry of OPERATIONS and its circular buffers
   ("run", operation, a, b, tile_a, tile_b, dst)
@@ -172,6 +173,8 @@ class Machine:
         self.zero_flag = True
         self.registers = {}
         self.initialized = set()
+        self.function = ()
+        self.recorders = {}
         self.startup = "missing"
         self.math_owns = self.pack_owns = False
         self.waited = collections.Counter()
@@ -198,6 +201,10 @@ class Machine:
             elif kind == "if":
                 taken = 0 if self.arguments[statement[1]] else 1
                 self.run(statement[2 + taken], path + (taken,))
+            elif kind == "outline":
+                caller, self.function = self.function, path
+                self.run(statement[1], path)
+                self.function = caller
             elif kind != "text":
                 self.path = path
                 self.visits[path] += 1
@@ -237,11 +244,13 @@ class Machine:
                     self.formats[role][source] = FORMATS[new]
 
     def do_pack_format(self, out):
+        if self.mask:
+            self.report("pack", "assertions", "reconfiguration under a mask")
         self.pack_format = FORMATS[out]
 
     def do_pack_format_from(self, old, out):
         if FORMATS[old] != FORMATS[out]:
-            self.pack_format = FORMATS[out]
+            self.do_pack_format(out)
 
     def do_init(self, name, a, b):
         operation = OPERATIONS[name]
@@ -251,6 +260,7 @@ class Machine:
             self.zero_flag = name != "copy"
         for slot in operation.slots:
             self.registers[f"slot{slot}"] = operation.math
+            self.recorders[slot] = self.function
         if operation.mask:
             self.mask = operation.mask
 
@@ -299,14 +309,51 @@ class Machine:
         if dst >= DST_TILES:
             self.report("math", "windows", "dst index")
 
+    def overwrite_recorded_slots(self, name):
+        """Apply the slots that the compiler records by itself for an operation.
+
+        It avoids the slots that the function of the operation records explicitly.
+        """
+        if "recorded" not in self.effects[name]:
+            return
+        first, last = map(int, self.effects[name]["recorded"].split("-"))
+        for slot in range(first, last + 1):
+            if self.recorders.get(slot, self.function) != self.function:
+                self.registers[f"slot{slot}"] = "compiler"
+
     def do_sfpu_init(self, name):
         self.initialized.add(name)
-        for register, value in self.effects[name].get("init", {}).items():
-            self.registers[register] = (name, value) if value == "?" else value
+        self.apply(name, "init")
+
+    def apply(self, name, part):
+        """Apply the writes of an init or of an operation.
+
+        A value that depends on an argument is stored with the name of the operation.
+        The content of a data register is stored with the name and the part.
+        """
+        for register, value in self.effects[name].get(part, {}).items():
+            if value == "kept":
+                value = name, part
+            elif value == "?":
+                value = name, value
+            self.registers[register] = value
+
+    def check_data_register(self, name, register):
+        """Report a data register that no longer has what the init of `name` loaded.
+
+        Another init could load the same values, so that case is not certain.
+        """
+        writer, part = self.registers.get(register, (None, "uses"))
+        if writer != name:
+            certain = part == "uses"
+            self.report("math", "shared-registers", register, certain)
 
     def do_sfpu(self, name):
         different = False
         for register, wanted in self.effects[name].get("needs", {}).items():
+            if wanted == "kept":
+                self.check_data_register(name, register)
+                continue
             actual = self.registers.get(register, "startup")
             if wanted == "?":
                 wanted = name, "?"
@@ -322,8 +369,8 @@ class Machine:
         if name not in self.initialized and not different:
             for part in ("configuration", "shared-registers"):
                 self.report("math", part, "init of an equal operation", False)
-        for register, value in self.effects[name].get("uses", {}).items():
-            self.registers[register] = (name, value) if value == "?" else value
+        self.apply(name, "uses")
+        self.overwrite_recorded_slots(name)
         self.use_dst(0)
 
     def do_acquire(self):
@@ -389,6 +436,8 @@ def argument_names(statements):
         if statement[0] == "loop":
             names |= {statement[1]} if isinstance(statement[1], str) else set()
             names |= argument_names(statement[2])
+        elif statement[0] == "outline":
+            names |= argument_names(statement[1])
         elif statement[0] == "if":
             names |= {statement[1]}
             names |= argument_names(statement[2]) | argument_names(statement[3])

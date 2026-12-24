@@ -26,6 +26,7 @@ TARGETS = (
     ("math", "configuration", "address6"),
 )
 MUTATIONS_PER_KERNEL = 150
+BLOCKS = ("loop", "if", "outline")
 HEADERS = (
     "common",
     "compute_kernel_api",
@@ -81,11 +82,20 @@ def render(statements):
     lines += sorted(
         {f'#include "{oracle.EFFECTS["calls"][name][0]}"' for name in names}
     )
+    positions = {}
+    functions = {}
+    for path, statement in walk(statements):
+        if statement[0] == "outline":
+            functions[path] = f"part{len(functions)}"
+            lines.append(f"__attribute__((noinline)) void {functions[path]}() {{")
+            for index, inner in enumerate(statement[1]):
+                lines.append(code_of(inner))
+                positions[(*path, index)] = len(lines)
+            lines.append("}")
     lines.append("void kernel_main() {")
     for index, name in enumerate(ARGUMENTS):
         if name in oracle.argument_names(statements):
             lines.append(f"const uint32_t {name} = get_arg_val<uint32_t>({index});")
-    positions = {}
 
     def write(block, prefix):
         for index, statement in enumerate(block):
@@ -100,6 +110,9 @@ def render(statements):
                 write(statement[2], path + (0,))
                 lines.append("} else {")
                 write(statement[3], path + (1,))
+            elif statement[0] == "outline":
+                lines.append(f"{functions[path]}();")
+                continue
             else:
                 lines.append(code_of(statement))
                 positions[path] = len(lines)
@@ -126,6 +139,8 @@ def walk(statements, prefix=()):
         yield path, statement
         if statement[0] == "loop":
             yield from walk(statement[2], path)
+        elif statement[0] == "outline":
+            yield from walk(statement[1], path)
         elif statement[0] == "if":
             yield from walk(statement[2], path + (0,))
             yield from walk(statement[3], path + (1,))
@@ -139,6 +154,8 @@ def replace(statements, path, new):
     outer = statements[index]
     if outer[0] == "loop":
         changed = (*outer[:2], replace(outer[2], rest, new))
+    elif outer[0] == "outline":
+        changed = ("outline", replace(outer[1], rest, new))
     else:
         blocks = list(outer[2:])
         blocks[rest[0]] = replace(blocks[rest[0]], rest[1:], new)
@@ -193,7 +210,8 @@ def phase(rng, configuration):
     body = section(rng, operations, a, b, tiles, out, configuration)
     before = [formatting(first, a, b), ("pack_format", out)]
     if len(operations) == 1:
-        before.append(("init", first, a, b))
+        init = "init", first, a, b
+        before.append(("outline", [init]) if rng.random() < 0.1 else init)
     if rng.random() < 0.3:
         body = before + body
         before = []
@@ -251,13 +269,15 @@ def valid_kernel(seed, configuration):
 
 def mutate(rng, statements):
     """Return (kind of change, kernel) with one random change."""
-    calls = [(p, s) for p, s in walk(statements) if s[0] not in ("loop", "if")]
+    calls = [(p, s) for p, s in walk(statements) if s[0] not in BLOCKS]
     path, statement = rng.choice(calls)
     change = rng.choice(("delete", "operand", "operand", "move", "guard", "duplicate"))
     if change == "delete":
         return change, replace(statements, path, [])
     if change == "duplicate":
         return change, replace(statements, path, [statement, statement])
+    if change == "guard" and inside_function(statements, path):
+        change = "operand"
     if change == "guard":
         guarded = ("if", rng.choice(ARGUMENTS), [statement], [])
         return change, replace(statements, path, [guarded])
@@ -272,6 +292,14 @@ def mutate(rng, statements):
             replace(statements, path, []), target, [statement, other]
         )
     return change, replace(statements, path, [other_operand(rng, statement)])
+
+
+def inside_function(statements, path):
+    """Whether a statement is in a function without access to runtime arguments."""
+    return any(
+        outer[0] == "outline" and path[: len(place)] == place
+        for place, outer in walk(statements)
+    )
 
 
 def other_operand(rng, statement):

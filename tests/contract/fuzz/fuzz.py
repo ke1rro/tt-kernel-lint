@@ -84,9 +84,12 @@ class Checker:
 def classify(statements, configuration, answers):
     """Yield (role, property, label, verdict, class) for each judged property.
 
-    A violation of "assertions" in a thread without a broken rule is an "assertion".
+    "assertions" is only judged if a rule about it is broken, or if the tool reports a
+    violation. Such a report in a thread without a broken rule is an "assertion".
     """
     labels = oracle.judge(statements, configuration)
+    _, lines = generate.render(statements)
+    broken = describe(statements, configuration, lines)
     for role, answer in answers.items():
         if answer.outcome == "failed":
             timeout = answer.error.startswith("timeout")
@@ -98,10 +101,28 @@ def classify(statements, configuration, answers):
             found = CLASSES.get(label, {}).get(verdicts[name], "unknown")
             if found == "false negative" and reported_elsewhere(answer):
                 found = "found by another property"
+            elif found.endswith("false positive"):
+                others = {entry[3] for entry in broken if entry[0] != role}
+                if violated_lines(answer, name) <= others:
+                    found = "found in another thread"
             yield role, name, label, verdicts[name], found
-        whole = all(labels.label(role, name) == "holds" for name in PROPERTIES)
-        if whole and "violation" in verdicts["assertions"]:
-            yield role, "assertions", "", verdicts["assertions"], "assertion"
+        label = labels.label(role, "assertions")
+        if label == "broken":
+            verdict = verdicts["assertions"]
+            yield role, "assertions", label, verdict, CLASSES[label][verdict]
+        elif "violation" in verdicts["assertions"]:
+            whole = all(labels.label(role, name) == "holds" for name in PROPERTIES)
+            if whole:
+                yield role, "assertions", label, verdicts["assertions"], "assertion"
+
+
+def violated_lines(answer, name):
+    """Return the kernel lines of the violations of a property."""
+    return {
+        site["location"]["line"] if isinstance(site["location"], dict) else 0
+        for site in answer.result["sites"]
+        if site["property"] == name and site["verdict"].startswith("violated")
+    }
 
 
 def reported_elsewhere(answer):

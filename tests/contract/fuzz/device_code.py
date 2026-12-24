@@ -71,6 +71,12 @@ OP_LOAD, OP_LOADI, OP_STORE, OP_MOV = 0x70, 0x71, 0x72, 0x7C
 OP_CONFIG, OP_SWAP, OP_LOADMACRO = 0x91, 0x92, 0x93
 WITHOUT_RESULT = {OP_STORE, 0x7B, 0x87, 0x88, 0x8A, 0x8B, 0x8C, 0x8F}
 THREE_OPERANDS = {0x84, 0x85, 0x86, 0x98}
+OP_LUT, OP_LUTFP32, OP_TRANSPOSE = 0x73, 0x95, 0x8C
+OP_NOP, OP_SHIFT_WORDS, SHIFT_BY_IMMEDIATE = 0x8F, 0x94, 6
+IMMEDIATE_ARITHMETIC = {0x74, 0x75}
+TARGET_IS_SOURCE = {0x7E, 0x7F, 0x8D}
+TARGET_IS_SOURCE_WITHOUT_IMMEDIATE = {0x79, 0x7A, 0x82, 0x83, 0x89}
+DATA_REGISTERS = 8
 SFPU_OPERATIONS = range(0x70, 0x9A)
 FIRST_CONSTANT, FIRST_TEMPLATE_WRITE = 11, 12
 
@@ -95,6 +101,7 @@ class Trace:
     instruction uses. `sfpu_writes` and `replay_writes` map the number of the latest
     mark to the registers and slots that were written after it, `sfpu_reads` and
     `replay_reads` to the ones that were read before they were written.
+    `data_writes` and `data_reads` do the same for the SFPU data registers.
     """
 
     events: list = field(default_factory=list)
@@ -102,6 +109,8 @@ class Trace:
     replay_reads: dict = field(default_factory=dict)
     sfpu_writes: dict = field(default_factory=dict)
     sfpu_reads: dict = field(default_factory=dict)
+    data_writes: dict = field(default_factory=dict)
+    data_reads: dict = field(default_factory=dict)
 
     def segments(self, first, last):
         """Yield (state, events) for each time that execution goes from one mark to the
@@ -319,6 +328,11 @@ class Tensix:
             return
         operation = word >> 24
         inputs = self.inputs(word) if operation in SFPU_OPERATIONS else ()
+        if operation in SFPU_OPERATIONS:
+            written = self.trace.data_writes.setdefault(self.mark, set())
+            reads = self.trace.data_reads.setdefault(self.mark, set())
+            reads |= data_sources(word) - written
+            written |= data_targets(word)
         for name, value in inputs:
             if name not in self.trace.sfpu_writes.get(self.mark, {}):
                 self.trace.sfpu_reads.setdefault(self.mark, {})[name] = value
@@ -457,6 +471,57 @@ class Tensix:
     def write(self, name, value):
         self.registers[name] = value
         self.trace.sfpu_writes.setdefault(self.mark, {})[name] = value
+
+
+def data_sources(word):
+    """Return the numbers of the SFPU data registers that an instruction reads."""
+    operation, target = word >> 24, word >> 4 & 15
+    if operation == OP_STORE:
+        used = [word >> 20 & 15]
+    elif operation in (OP_LOAD, OP_LOADI, OP_LOADMACRO, OP_NOP):
+        used = []
+    elif operation == OP_SHIFT_WORDS and word & 15 == SHIFT_BY_IMMEDIATE:
+        used = [word >> 12 & 15]
+    elif operation == OP_LUT:
+        used = range(4)
+    elif operation == OP_LUTFP32:
+        used = range(7)
+    elif operation == OP_TRANSPOSE:
+        used = range(DATA_REGISTERS)
+    elif operation in IMMEDIATE_ARITHMETIC:
+        used = [target]
+    elif operation == OP_CONFIG:
+        used = [] if word & 1 else [0]
+    else:
+        used = [word >> 8 & 15]
+        if operation in THREE_OPERANDS or operation == 0x8E:
+            used.append(word >> 12 & 15)
+        if operation in THREE_OPERANDS:
+            used.append(word >> 16 & 15)
+        if operation in (OP_SWAP, *TARGET_IS_SOURCE):
+            used.append(target)
+        if operation in TARGET_IS_SOURCE_WITHOUT_IMMEDIATE and not word & 1:
+            used.append(target)
+    return {register for register in used if register < DATA_REGISTERS}
+
+
+def data_targets(word):
+    """Return the numbers of the SFPU data registers that an instruction writes.
+
+    An SFPLOADMACRO counts as a write of all, because its templates are not decoded.
+    """
+    operation = word >> 24
+    if operation in (OP_LOAD, OP_LOADI, OP_LUT):
+        used = [word >> 20 & 7]
+    elif operation in (OP_TRANSPOSE, OP_LOADMACRO):
+        used = range(DATA_REGISTERS)
+    elif operation == OP_SWAP:
+        used = [word >> 4 & 15, word >> 8 & 15]
+    elif operation in WITHOUT_RESULT or operation == OP_CONFIG:
+        used = []
+    else:
+        used = [word >> 4 & 15]
+    return {register for register in used if register < DATA_REGISTERS}
 
 
 def is_nop(word):
