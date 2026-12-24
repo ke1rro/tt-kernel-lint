@@ -1,5 +1,6 @@
 #include "soundness_markers.hpp"
 
+#include <optional>
 #include <set>
 
 #include "llvm/ADT/DenseMap.h"
@@ -66,11 +67,6 @@ std::string OperandsOf(const UnitShape& shape) {
 }
 
 class FrameBuilder {
-    struct Frame {
-        llvm::DISubprogram* function{nullptr};
-        llvm::DILocation* call{nullptr};
-    };
-
     llvm::LLVMContext& context_;
     llvm::DIBuilder builder_;
     llvm::DIFile* file_;
@@ -97,6 +93,10 @@ class FrameBuilder {
     }
 
 public:
+    struct Frame {
+        llvm::DISubprogram* function{nullptr};
+        llvm::DILocation* call{nullptr};
+    };
     using Stack = llvm::SmallVector<Frame, 4>;
 
     explicit FrameBuilder(llvm::Function& function) :
@@ -147,6 +147,20 @@ std::string DeclarationsOf(const StringRef text) {
         result += declaration + llvm::join(types, ", ") + ")\n";
     }
     return result;
+}
+
+const llvm::Value* IssuedWord(const llvm::Instruction& instruction) {
+    if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&instruction)}) {
+        return store->getValueOperand();
+    }
+    const auto* const call{llvm::dyn_cast<llvm::CallInst>(&instruction)};
+    return call != nullptr && call->isInlineAsm() && call->arg_size() == 1 ? call->getArgOperand(0) : nullptr;
+}
+
+bool WritesThreadConfiguration(const llvm::Instruction& instruction) {
+    constexpr std::uint64_t kThreadConfiguration{0xb2};
+    const auto* const word{llvm::dyn_cast_or_null<llvm::ConstantInt>(IssuedWord(instruction))};
+    return word != nullptr && word->getZExtValue() >> 24U == kThreadConfiguration;
 }
 
 }  // namespace
@@ -275,7 +289,7 @@ llvm::Function* MarkerFactory::ForScope(
     return DeclareEvent(kind, subject + "EEE", short_name, {}, {});
 }
 
-llvm::Function* MarkerFactory::Assertion() { return Declare("_ZN4ttkl6marker9AssertionEb", "Assertion", {true}); }
+llvm::Function* MarkerFactory::Assertion() { return Declare("_ZN4ttkl6marker9AssertionEbPKcS2_", "Assertion", {true}); }
 
 llvm::Function* MarkerFactory::FromShortName(const StringRef name) {
     llvm::SmallVector<StringRef, 3> parts;
@@ -332,7 +346,7 @@ void DescribeScopes(llvm::Function& function) {
         return call != nullptr ? ShortNameOf(*call) : StringRef{};
     }};
     if (llvm::none_of(llvm::instructions(function), [&](const llvm::Instruction& instruction) {
-            return name_of(instruction).starts_with("OperationEnter");
+            return name_of(instruction).starts_with("OperationEnter") || WritesThreadConfiguration(instruction);
         })) {
         return;
     }
@@ -340,16 +354,26 @@ void DescribeScopes(llvm::Function& function) {
     llvm::DenseMap<const llvm::BasicBlock*, FrameBuilder::Stack> entered{{&function.getEntryBlock(), frames.Outside()}};
     for (auto* const block : llvm::ReversePostOrderTraversal<llvm::Function*>(&function)) {
         auto stack{entered.lookup(block)};
+        std::optional<FrameBuilder::Frame> reporter;
         for (auto& instruction : *block) {
             const auto name{name_of(instruction)};
             const bool is_leave{name.starts_with("OperationLeave")};
             if (name.starts_with("OperationEnter")) {
                 stack.push_back(frames.Call("operation", stack.back()));
             }
-            const bool is_scope_marker{is_leave || name.starts_with("OperationEnter")};
-            const auto frame{
-                is_scope_marker ? frames.Call(is_leave ? "~OperationScope" : "OperationScope", stack.back())
-                                : stack.back()};
+            auto frame{stack.back()};
+            if (is_leave || name.starts_with("OperationEnter")) {
+                frame = frames.Call(is_leave ? "~OperationScope" : "OperationScope", frame);
+                reporter.reset();
+            } else if (!name.empty()) {
+                frame = frames.Call("reporter", frame);
+                const bool programs_hardware{name.starts_with("Init.") || name.contains("onfigure.")};
+                reporter = programs_hardware ? std::optional{frame} : std::nullopt;
+            } else if (reporter && WritesThreadConfiguration(instruction)) {
+                frame = *reporter;
+            } else {
+                reporter.reset();
+            }
             instruction.setDebugLoc(frames.Location(name.empty() ? frame : frames.Call("hook", frame)));
             if (is_leave) {
                 stack.pop_back();

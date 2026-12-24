@@ -89,7 +89,8 @@ std::optional<EventKind> KindOf(const StringRef name) {
         .Case("Init", EventKind::kInit)
         .Case("Execute", EventKind::kExecute)
         .Case("Uninit", EventKind::kUninit)
-        .Cases("Unsupported", "WindowUnstated", EventKind::kRemark)
+        .Case("Unsupported", EventKind::kUndescribed)
+        .Case("WindowUnstated", EventKind::kRemark)
         .Case("WindowOpen", EventKind::kOpen)
         .Case("WindowUse", EventKind::kUse)
         .Case("WindowCover", EventKind::kCover)
@@ -167,7 +168,7 @@ std::optional<Event> DecodeMarker(const llvm::CallBase& call, Vocabulary& vocabu
     }
     const auto demangled{llvm::demangle(callee->getName())};
     const StringRef text{demangled};
-    if (text == "ttkl::marker::Assertion(bool)") {
+    if (text == "ttkl::marker::Assertion(bool, char const*, char const*)") {
         Event event;
         event.kind = EventKind::kAssertion;
         return event;
@@ -233,6 +234,7 @@ void ProtocolState::Reset() {
     for (auto& window : held_) {
         window.clear();
     }
+    programmed_.clear();
     silent_ = 0;
 }
 
@@ -268,6 +270,81 @@ void ProtocolState::ResetUnit(const unsigned unit) {
             current_[field].reset();
             snapshot_[field].reset();
             parameters_[field].reset();
+        }
+    }
+}
+
+void ProtocolState::HavocOperation(const unsigned unit, std::uint64_t& seed) {
+    llvm::SmallVector<std::uint32_t, 4> operations;
+    for (std::uint32_t operation{0}; operation < vocabulary_.operation_count(); ++operation) {
+        if (vocabulary_.OperationUnit(operation) == unit) {
+            operations.push_back(operation);
+        }
+    }
+    if (operations.empty() || NextRandom(seed) % 4 == 0) {
+        return;
+    }
+    units_[unit].seat = operations[NextRandom(seed) % operations.size()];
+    units_[unit].is_live = NextRandom(seed) % 4 != 0;
+    if (units_[unit].duty && NextRandom(seed) % 2 != 0) {
+        units_[unit].duty = operations[NextRandom(seed) % operations.size()];
+    }
+    for (std::uint32_t field{0}; field < current_.size(); ++field) {
+        if (vocabulary_.FieldUnit(field) == unit) {
+            auto& recorded{vocabulary_.IsParameter(field) ? parameters_[field] : snapshot_[field]};
+            recorded = Scramble(recorded, seed);
+        }
+    }
+}
+
+void ProtocolState::HavocUnset(Choices& choices) {
+    std::uint64_t seed{choices.Value(64)};
+    for (unsigned unit{0}; unit < kUnitCount; ++unit) {
+        if (!units_[unit].seat) {
+            HavocOperation(unit, seed);
+        }
+    }
+    for (std::uint32_t field{0}; field < current_.size(); ++field) {
+        if (!vocabulary_.IsParameter(field) && !current_[field]) {
+            current_[field] = Scramble(current_[field], seed);
+        }
+    }
+}
+
+void ProtocolState::Program(const std::uint32_t address, const Event& event) {
+    auto& programmed{programmed_[address]};
+    if (event.kind == EventKind::kInit) {
+        programmed.operations.insert(event.operation);
+        return;
+    }
+    for (const auto& field : event.fields) {
+        if (field.number) {
+            programmed.fields.insert(*field.number);
+        }
+    }
+}
+
+void ProtocolState::Overwrite(const std::uint32_t address, Choices& choices) {
+    const auto position{programmed_.find(address)};
+    if (position == programmed_.end()) {
+        return;
+    }
+    std::uint64_t seed{choices.Value(64)};
+    for (unsigned unit{0}; unit < kUnitCount; ++unit) {
+        if (units_[unit].seat && position->second.operations.contains(*units_[unit].seat)) {
+            HavocOperation(unit, seed);
+        }
+    }
+    for (const auto field : position->second.fields) {
+        current_[field] = Scramble(current_[field], seed);
+    }
+}
+
+void ProtocolState::ProgramUnseated(Choices& choices) {
+    std::uint64_t seed{choices.Value(64)};
+    for (unsigned unit{0}; unit < kUnitCount; ++unit) {
+        if (!units_[unit].seat) {
+            HavocOperation(unit, seed);
         }
     }
 }
@@ -439,6 +516,7 @@ void ProtocolState::Apply(
         case EventKind::kDrop: ApplyToWindow(event, arguments, violated); return;
         case EventKind::kSilentPush: ++silent_; return;
         case EventKind::kSilentPop: --silent_; return;
+        case EventKind::kUndescribed:
         case EventKind::kRemark:
         case EventKind::kEnterOperation:
         case EventKind::kLeaveOperation: return;

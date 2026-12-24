@@ -22,7 +22,7 @@ using Outcomes = std::vector<std::string>;
 constexpr llvm::StringLiteral kReturn{"ret void\n"};
 
 std::string Issue(const std::string& word) {
-    return "call void asm sideeffect \".ttinsn $0\", \"r\"(i32 " + word + ")\n";
+    return R"(call void asm sideeffect ".ttinsn $0", "r"(i32 )" + word + ")\n";
 }
 
 std::string Load(const unsigned constant) { return Issue(std::to_string(0x91000000U | (constant << 4U))); }

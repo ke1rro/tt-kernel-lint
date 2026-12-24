@@ -33,6 +33,7 @@ constexpr unsigned kTemplateWords{9};
 constexpr std::uint32_t kInstructionBuffer{0xffe40000};
 constexpr std::uint32_t kMacroOperationTemplate{0xffb80000};
 constexpr std::uint32_t kNothing{0x02000000};
+constexpr std::uint32_t kSetMacroMask{0x03000000};
 
 class Random {
     std::mt19937_64 engine_;
@@ -57,6 +58,7 @@ struct Features {
     bool silence{false};
     bool split_silence{false};
     bool remarks{false};
+    bool unreported_writes{false};
     bool unknown_calls{false};
     bool tables{false};
     bool narrow{false};
@@ -92,6 +94,7 @@ Features ChooseFeatures(Random& random) {
     features.wrap_flags = random.Chance(15);
     features.windows = random.Chance(80) || !(features.operations || features.registers || features.assertions);
     features.split_silence &= random.Chance(50);
+    features.unreported_writes = features.operations && random.Chance(40);
     return features;
 }
 
@@ -413,6 +416,7 @@ class Generator {
             Mark(
                 markers_.Configure(random_.Chance(50) ? "Configure" : "Reconfigure", operation.unit, stated),
                 arguments);
+            ProgramReported(40);
             return;
         }
         constexpr std::array<llvm::StringRef, 7> kKinds{
@@ -430,6 +434,24 @@ class Generator {
             }
         }
         Mark(markers_.ForOperation(kind, operation, stated), arguments);
+        ProgramReported(kind == "Init" ? 60 : 0);
+    }
+
+    std::uint32_t ThreadConfigurationWord() { return 0xb2000000U | ((1 + random_.Below(3)) << 16U) | random_.Below(3); }
+
+    void ProgramReported(const unsigned chance) {
+        if (features_.unreported_writes && random_.Chance(chance)) {
+            Issue(Constant(kNumberWidth, ThreadConfigurationWord()));
+        }
+    }
+
+    void UnreportedWrite() {
+        const auto style{random_.Below(10)};
+        const auto word{style < 8 ? ThreadConfigurationWord() : kSetMacroMask};
+        Issue(
+            style == 7
+                ? builder_.CreateSelect(Condition(0), Constant(kNumberWidth, word), Constant(kNumberWidth, kNothing))
+                : Constant(kNumberWidth, word));
     }
 
     void Issue(Value* const word) {
@@ -526,9 +548,8 @@ class Generator {
     void RunMacroOperation() {
         constexpr std::uint32_t kLoops{0x01800000};
         constexpr std::uint32_t kMasked{0x01000000};
-        constexpr std::uint32_t kSetMask{0x03000000};
         if (random_.Chance(20)) {
-            Issue(Constant(kNumberWidth, kSetMask | random_.Below(4)));
+            Issue(Constant(kNumberWidth, kSetMacroMask | random_.Below(4)));
         }
         Issue(Constant(
             kNumberWidth, random_.Chance(60) ? kLoops : kMasked | (random_.Below(3) << 16U) | random_.Below(4)));
@@ -931,6 +952,9 @@ class Generator {
         }
         if (features_.assertions) {
             hooks.push_back(&Generator::AssertionHook);
+        }
+        if (features_.unreported_writes) {
+            hooks.push_back(&Generator::UnreportedWrite);
         }
         if (features_.registers && random_.Chance(IsInOperation() ? 75 : 20)) {
             hooks.assign({&Generator::RegisterAccess});

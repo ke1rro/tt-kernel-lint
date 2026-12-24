@@ -85,8 +85,9 @@ public:
 /**
  * Gives every instruction the debug location that it has after inlining.
  *
- * What runs between an `OperationEnter` and its `OperationLeave` becomes one inlined function. Does nothing in a
- * function without scopes. The scopes must be balanced on every path.
+ * What runs between an `OperationEnter` and its `OperationLeave` becomes one inlined function. So does every other
+ * hook, and the function of an `Init` or a `Configure` includes the SETC16 words that directly follow it. Does nothing
+ * in a function without scopes and without such words. The scopes must be balanced on every path.
  */
 void DescribeScopes(llvm::Function& function);
 

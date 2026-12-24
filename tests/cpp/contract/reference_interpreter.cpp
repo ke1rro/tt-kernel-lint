@@ -13,6 +13,7 @@
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/IR/Constants.h"
+#include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/DataLayout.h"
 #include "llvm/IR/GlobalVariable.h"
 #include "llvm/IR/InlineAsm.h"
@@ -69,6 +70,7 @@ struct Step {
     std::uint64_t offset{0};
     llvm::SmallVector<std::int64_t, 1> scales;
     llvm::SmallVector<unsigned, 1> widths;
+    llvm::SmallVector<unsigned, 1> reports;
     const Instruction* source{nullptr};
 };
 
@@ -231,6 +233,10 @@ bool IsSupportedIntrinsic(const llvm::Intrinsic::ID id) {
          llvm::Intrinsic::cttz})};
     return llvm::is_contained(kSupported, id);
 }
+
+constexpr bool WritesThreadConfiguration(const std::uint32_t word) { return word >> 24U == 0xb2; }
+
+constexpr bool ProgramsMacroOperation(const std::uint32_t word) { return word >> 24U == 0x03; }
 
 bool CanProducePoison(const Instruction& instruction) {
     if (llvm::isa<llvm::GetElementPtrInst>(instruction)) {
@@ -406,6 +412,27 @@ class Translator {
         step.width = WidthOf(*source.getOperand(0));
     }
 
+    static bool IsInlinedInto(const llvm::DILocation* place, const llvm::DILocation& call) {
+        while (place != nullptr && (place->getScope()->getSubprogram() != call.getScope()->getSubprogram() ||
+                                    place->getInlinedAt() != call.getInlinedAt())) {
+            place = place->getInlinedAt();
+        }
+        return place != nullptr;
+    }
+
+    llvm::SmallVector<unsigned, 1> ReportsAround(const Instruction& instruction) const {
+        llvm::SmallVector<unsigned, 1> reports;
+        for (const auto& [marker, number] : events_) {
+            const auto kind{program_->events[number].kind};
+            const llvm::DILocation* const place{marker->getDebugLoc()};
+            if ((kind == EventKind::kInit || kind == EventKind::kConfigure) && place != nullptr &&
+                place->getInlinedAt() != nullptr && IsInlinedInto(instruction.getDebugLoc(), *place->getInlinedAt())) {
+                reports.push_back(number);
+            }
+        }
+        return reports;
+    }
+
     std::optional<Step> TranslateCall(const llvm::CallBase& call) {
         if (const auto event{events_.find(&call)}; event != events_.end()) {
             auto step{NewStep(Action::kEvent, call)};
@@ -443,6 +470,7 @@ class Translator {
             }
             auto step{NewStep(Action::kIssueWord, call)};
             step.operands.push_back(Operand(*call.getArgOperand(0)));
+            step.reports = ReportsAround(call);
             return step;
         }
         const bool is_harmless{call.onlyReadsMemory() || call.onlyAccessesArgMemory()};
@@ -472,6 +500,7 @@ class Translator {
             return std::nullopt;
         }
         auto step{NewStep(is_template ? Action::kStoreTemplate : Action::kIssueWord, store)};
+        step.reports = ReportsAround(store);
         step.operands.push_back(Operand(*store.getValueOperand()));
         step.detail = is_template ? static_cast<unsigned>((*address - kMacroOperationTemplate) / kWordBytes) : 0;
         return step;
@@ -750,12 +779,33 @@ class Run {
         return memory_.scope ? std::optional{memory_.scope->operation} : std::nullopt;
     }
 
+    bool WriteThreadConfiguration(const Step& step, const std::uint32_t word) {
+        constexpr std::uint32_t kAddresses{57};
+        const std::uint32_t address{(word >> 16U) & 0xffU};
+        if (address == 0 || address >= kAddresses) {
+            return false;
+        }
+        for (const auto event : step.reports) {
+            memory_.state.Program(address, program_.events[event]);
+        }
+        if (step.reports.empty()) {
+            memory_.state.Overwrite(address, choices_);
+        }
+        return true;
+    }
+
     bool AccessRegisters(const Step& step) {
         const auto& word{memory_.values[step.operands[0]]};
         if (word.is_poison) {
             return false;
         }
         const auto bits{static_cast<std::uint32_t>(word.bits)};
+        if (step.action == Action::kIssueWord && WritesThreadConfiguration(bits)) {
+            return !memory_.registers.IsRecording() && WriteThreadConfiguration(step, bits);
+        }
+        if (step.reports.empty() && (step.action == Action::kStoreTemplate || ProgramsMacroOperation(bits))) {
+            memory_.state.ProgramUnseated(choices_);
+        }
         return step.action == Action::kStoreTemplate
                    ? memory_.registers.StoreTemplate(step.detail, bits, CurrentOperation())
                    : memory_.registers.Issue(bits, CurrentOperation(), memory_.violated_by_scope);
@@ -811,6 +861,7 @@ class Run {
         }
         switch (event.kind) {
             case EventKind::kRemark: return true;
+            case EventKind::kUndescribed: memory_.state.HavocUnset(choices_); return true;
             case EventKind::kEnterOperation: return EnterScope(step, event);
             case EventKind::kLeaveOperation: return LeaveScope(step);
             case EventKind::kThreadInit: memory_.registers.Reset(); break;

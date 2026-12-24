@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -56,6 +57,8 @@ enum class EventKind : std::uint8_t {
     kInit,
     kExecute,
     kUninit,
+    /** A function without a contract, which may configure whatever nobody configured before. */
+    kUndescribed,
     /** States a gap in the contracts and changes nothing. */
     kRemark,
     kOpen,
@@ -144,6 +147,11 @@ class ProtocolState {
     std::vector<Field> parameters_;
     std::array<std::map<std::uint32_t, std::uint32_t>, kWindowCount> held_;
     std::uint32_t silent_{0};
+    struct Programmed {
+        std::set<std::uint32_t> operations;
+        std::set<std::uint32_t> fields;
+    };
+    std::map<std::uint32_t, Programmed> programmed_;
 
     [[nodiscard]] std::uint32_t Held(unsigned window, std::uint32_t instance) const;
     void SetHeld(unsigned window, std::uint32_t instance, std::uint32_t count);
@@ -154,6 +162,7 @@ class ProtocolState {
         const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated) const;
     void ApplyToWindow(const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
     void RequireFinished(std::vector<Obligation>& violated) const;
+    void HavocOperation(unsigned unit, std::uint64_t& seed);
     void HavocUnit(unsigned unit, Choices& choices);
 
 public:
@@ -169,11 +178,19 @@ public:
     /**
      * Executes one hook and appends the requirements that the state violates to `violated`.
      *
-     * A kSilentPop needs an open silent zone. Operation scopes have no effect here.
+     * A kSilentPop needs an open silent zone. Operation scopes have no effect here. Use HavocUnset for kUndescribed.
      */
     void Apply(const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
     /** Lets an unknown effect change every unit and window. */
     void Havoc(Choices& choices);
+    /** Lets a function without a contract state what is unset, and seat operations on units without one. */
+    void HavocUnset(Choices& choices);
+    /** Remembers that a function which reports `event` writes configuration word `address`. */
+    void Program(std::uint32_t address, const Event& event);
+    /** Lets a function that reports nothing change whatever depends on configuration word `address`. */
+    void Overwrite(std::uint32_t address, Choices& choices);
+    /** Lets a function that reports nothing program the macro-operation expander for an operation of its own. */
+    void ProgramUnseated(Choices& choices);
 };
 
 }  // namespace tt::lint::reference
