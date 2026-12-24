@@ -919,3 +919,11 @@ repairs:
     repaired: |-
       SAN_HOOK(execute<OperationPackFastTilizeWh>(
               StateVal<Operand<Exu::Pack>::ReduceMask>(0),
+  - header: ckernel_sfpu_polygamma.h
+    architectures: [blackhole]
+    reason: Clang accepts the attribute of a lambda only after its parameters. The SFPI compiler accepts both places.
+    count: 1
+    published: |-
+      [] __attribute__((always_inline)) (sfpi::vFloat x, int pwr, sfpi::vFloat val = 1.0f) {
+    repaired: |-
+      [](sfpi::vFloat x, int pwr, sfpi::vFloat val = 1.0f) __attribute__((always_inline)) {

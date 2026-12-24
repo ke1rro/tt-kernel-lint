@@ -25,10 +25,10 @@ States: **confirmed** (reproduced by a test or by reading the code), **suspected
 
 ## Coverage
 
-| ID  | Issue                                                                                                                                 | State     |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| V1  | `reduce_init` and `reduce_uninit` change the PACK edge masks without a hook. A pack after a reduction without cleanup is not found    | fixed     |
-| V2  | `polygamma_tile` on Blackhole: Clang rejects `ckernel_sfpu_polygamma.h:74`, the SFPI compiler accepts it. The tool ends with an error | confirmed |
+| ID  | Issue                                                                                                                                                             | State |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| V1  | `reduce_init` and `reduce_uninit` change the PACK edge masks without a hook. A pack after a reduction without cleanup is not found                                | fixed |
+| V2  | `polygamma_tile` on Blackhole: Clang rejects `ckernel_sfpu_polygamma.h:74`, the SFPI compiler accepts it. The tool ended with an error. Test: `kernels/polygamma` | fixed |
 
 ## Reproducibility
 
