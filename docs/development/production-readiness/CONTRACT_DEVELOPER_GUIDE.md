@@ -1,0 +1,265 @@
+# Contract developer guide
+
+This guide shows how to teach `tt-contract-check` about LLK functions, how to test that, and how to read the answers. No step needs a change to the solver.
+
+The tool attaches **hooks** to TT-Metal headers in memory while Clang parses a kernel. A hook states what a function needs or changes. The analyzer follows the hooks along every path of the thread. For everything without a hook it reads the Tensix instructions themselves. The rules behind the hooks are in [rules.hpp](../../../tt_kernel_lint/include/ttkl/contract/rules.hpp).
+
+| What you want to change                              | File                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------ |
+| what an LLK function needs or changes                | `specs/contracts/llk_contracts.yaml`                   |
+| which hooks exist                                    | `tt_kernel_lint/device/sanitizer_api.h`                |
+| what an instruction reads and writes                 | `tt_kernel_lint/src/ttkl/contract/hardware_effect.cpp` |
+| kernels with known answers                           | `tests/contract/kernels/`, `tests/contract/cases/`     |
+| differences between the tool and the labels, and why | `tests/contract/exceptions.json`                       |
+
+## Setup
+
+```bash
+python3 scripts/environment/setup.py --check
+export TTKL_SFPI_ROOT=/path/to/sfpi TTKL_TT_METAL_ROOT=/path/to/tt-metal
+cmake -S . -B build -G Ninja -DBUILD_KERNELS=OFF && cmake --build build -j 16
+```
+
+CTest skips the labelled kernels when one of the two variables is missing.
+
+The built-in contracts are compiled into the tool. To try a change without a build, put it in a file of its own and pass `--contracts FILE`. The tool adds the file to the built-in contracts.
+
+## 1. Add a contract for an LLK function
+
+### Tiles that a function uses
+
+`llk_unpack_AB_sub_bcast_col_custom` in `sdpa` had no contract, so the tool reported the gap `unstated-buffer-use`. The implementation loads one tile of operand B and `ct_dim` tiles of operand A:
+
+```yaml
+statements:
+  - header: experimental/llk_unpack_AB_sub_bcast_col_custom_api.h
+    function: llk_unpack_AB_sub_bcast_col_custom
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, tile_index_a + ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+```
+
+- `header` is the path below an include directory of the kernel. The function must be defined there as `inline` or `ALWI`.
+- Hooks run at the start of the function. They can use its parameters, its template parameters, functions, arrays, and names with a namespace such as `math::src_zero_flag_srca_fmt`. A misspelled parameter is an error.
+- If the header changes and the function disappears, the tool stops with an error instead of skipping the contract.
+
+Read the implementation before you write the contract. The comment above a function is not evidence.
+
+### Configuration that an operation needs
+
+`tilizeA_B_*` is an operation that the published headers mark as unsupported. Three parts describe it.
+
+1. `declarations` adds the C++ type of the operation with its fields. `Hoistable::No` means that it must be uninitialized before another operation is initialized.
+
+   ```yaml
+   declarations:
+     - |-
+       struct OperationUnpackTilizeAB : Operation<Exu::Unpack, Hoistable::No> {
+           template <typename T>
+           using Field = StateField<OperationUnpackTilizeAB, T>;
+           struct BlockCtDim : Field<std::uint32_t> {};
+           struct NarrowTile : Field<bool> {};
+           struct ZeroA : Field<bool> {};
+           using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
+       };
+   ```
+
+2. `statements` gives `init`, `execute` and `uninit` hooks to the functions. `replaces_unsupported: true` removes the published `SAN_HOOK(unsupported())`.
+
+   ```yaml
+   - header: llk_unpack_tilize_api.h
+     function: llk_unpack_tilizeA_B_uninit
+     replaces_unsupported: true
+     hooks:
+       - >-
+         uninit<OperationUnpackTilizeAB>(
+         StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operand)]))
+   ```
+
+3. `restored_at_startup` lists the operation if a kernel may end without the uninit. This needs evidence, because the default is the stricter rule.
+
+The values of the operation itself (`BlockCtDim`) are compared between `init` and `execute`. Values of an operand (`Operand<Exu::Unpack>::…`) are compared with what the last `configure` or `reconfigure` stated.
+
+### Hooks
+
+| Hook                                                    | Meaning                                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------- |
+| `configure(StateVal<Field>(value)…)`                    | programs operand fields from scratch, and starts the unit        |
+| `reconfigure(StateVal<Field>(value)…)`                  | changes operand fields                                           |
+| `init<Op>(…)`, `execute<Op>(…)`, `uninit<Op>(…)`        | life of an operation                                             |
+| `window_open<W>(instance, count)`                       | waits for or reserves `count` items. Repeating it adds nothing   |
+| `window_use<W>(instance, index)`                        | uses item `index`                                                |
+| `window_cover<W>(instance, count)`                      | uses the first `count` items                                     |
+| `window_close<W>(instance, count)`, `window_drop<W>(…)` | gives `count` items or all items back                            |
+| `window_set<W>(instance, count)`                        | states how many items are held now                               |
+| `unsupported()`                                         | no contract. The instructions decide which state becomes unknown |
+
+`W` is `ReadableTiles`, `WritableTiles`, `DestSection` or `UnmatchedSection`.
+
+### Values in shared SFPU registers
+
+SFPU constants, SFPLOADMACRO templates, replay slots, data registers and address modes are shared by all operations of the thread. The analyzer finds loads and reads in the instructions. A contract only has to say which functions belong together. For a pair `NAME_init` and `NAME` of the compute API this is automatic. Other groups need a name:
+
+```yaml
+operations:
+  - name: ema
+    functions: [ema_init, ema_clear_previous_output, ema_tile]
+```
+
+## 2. Correct a contract
+
+- **A hook that the tool adds:** edit its entry under `statements`.
+
+- **A hook or an assertion of the published header:** add an entry under `repairs`. It replaces exact text, and `count` is the number of places. If the text no longer occurs that often, the tool stops with an error, so an update of TT-Metal cannot silently disable a repair.
+
+  ```yaml
+  repairs:
+    - header: llk_math_reduce_api.h
+      reason: _llk_math_reduce_uninit_ is empty, so a kernel may also call the function when no reduction is active.
+      count: 1
+      published: |-
+        SAN_HOOK(uninit<OperationFpuReduce>());
+      repaired: |-
+        SAN_HOOK(if (reduction_is_active) uninit<OperationFpuReduce>());
+            llk::san::reduction_is_active = false;
+  ```
+
+- **A wrong entry under `independent`:** this list names registers that no operation takes over from another one. A wrong entry hides defects. The flag `ALU_ACC_CTRL_Zero_Flag_disabled_src` was on it by mistake, and the tool missed that a reconfiguration after `copy_init` drops the sign of -0.0. Move such a register to `fields` and state its value with hooks.
+
+Add a kernel that shows the wrong answer first. Then change the contract.
+
+## 3. Add semantics of one architecture
+
+Every entry accepts `architectures: [wormhole]` or `architectures: [blackhole]`. Without it, the entry applies to both.
+
+```yaml
+restored_at_startup:
+  - operations: [OperationFpuFastTilizeWh]
+    architectures: [blackhole]
+    reason: The initialization changes no register that the cleanup restores.
+```
+
+Two entries for the same function, one for each architecture, are fine. `llk_unpack_tilizeA_B` is an example.
+
+Register addresses do not belong in the contracts. `fields` and `independent` use the names of `cfg_defines.h`, and the tool reads the addresses from the headers of the kernel's architecture.
+
+```yaml
+fields:
+  - field: Fpu::KeepsZeroSign
+    registers:
+      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
+```
+
+An operand field with such an entry becomes unknown when an instruction without a contract writes one of its bits.
+
+## 4. Add the footprint of an instruction
+
+`kInstructions` in `hardware_effect.cpp` has one row for each opcode. `Effect` selects how the word is decoded, and `Operands` describes the registers of SFPU instructions. [HARDWARE_EFFECTS.md](HARDWARE_EFFECTS.md) lists the sources.
+
+1. Find the instruction in the ISA documentation of the architecture, and in `ckernel_ops.h`. If they disagree, write it down in HARDWARE_EFFECTS.md.
+
+2. Change the row. Use `kAnywhere` if the effect is not clear. Never use `kVolatile` for an instruction that keeps state.
+
+3. Add the encoded word to `tests/cpp/contract/tt_metal_instructions.hpp`. Compile the macro of `ckernel_ops.h` to get it, and do not compute it by hand.
+
+4. Add the expected effect to `tests/cpp/contract/hardware_effect_test.cpp`. This row says that `SFPSTORE` reads a constant and uses address mode 7 on Wormhole:
+
+   ```cpp
+   {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]; read mode[7]"},
+   ```
+
+The test `ClassifiesExactlyTheOpcodesOfTtMetal` fails if TT-Metal has an opcode without a row. The test `KeepsWhatAPartiallyKnownWordDetermines` covers words of which only some bits are known.
+
+## 5. Add tests for right and wrong kernels
+
+Write the right kernel to `tests/contract/kernels/NAME.cpp`. Derive the wrong one from it by an edit, so that both differ in one thing only. This is the entry in `cases.json` for a missing `tile_regs_release`:
+
+```json
+"two_sections": {
+ "file": "two_sections.cpp",
+ "labels": {},
+ "evidence": "evidence/two-sections.json: both simulators give both tiles in every launch."
+},
+"two_sections_one_release": {
+ "file": "two_sections.cpp",
+ "edits": [
+  ["    tile_regs_release();\n\n    tile_regs_acquire();\n",
+   "\n    tile_regs_acquire();\n"]
+ ],
+ "labels": {"pack": "violated"},
+ "evidence": "evidence/two-sections.json: on both simulators the second output tile repeats the first."
+}
+```
+
+- A label says what is true, not what the tool answers. Take it from a simulator, a card or the implementation, and say so in `evidence`.
+- Threads without a label are right.
+- If the tool cannot give the true answer, keep the label and add an entry with a reason to `exceptions.json`. The test also fails when an exception is no longer needed.
+- A kernel that is right although it looks wrong is as useful as a wrong one. `two_sections_packed_twice` is an example.
+
+```bash
+python3 tests/contract/run_cases.py --backend contract --executable build/tt-contract-check \
+  --arch wh --arch bh --only two_sections --jobs 8
+ctest --test-dir build -j 16 --output-on-failure
+```
+
+`--keep DIR` keeps the generated logs, so that you can run the tool on one kernel by hand.
+
+Then run the fuzzers. The first one compares the solver with an independent interpreter, the second one mutates and generates kernels:
+
+```bash
+build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
+python3 tests/contract/fuzz/fuzz.py --help
+```
+
+## 6. Check a real kernel
+
+1. Run the program once with `TT_METAL_LOG_KERNELS_COMPILE_COMMANDS=1` and an empty kernel cache, and keep its output. The tool needs the generated files in the cache, so do not delete it.
+
+2. Check all contexts of the log, or only one:
+
+   ```bash
+   build/tt-contract-check --input-log run.log
+   build/tt-contract-check --input-log run.log --kernel reduce_hw --role pack
+   build/tt-contract-check --input-log run.log --format=json > report.jsonl
+   ```
+
+3. Read the last line of each thread first. It has one verdict for each property.
+
+A finding names the operation, the state it needs, the state it finds, and the places that established that state:
+
+```text
+add_compute.cpp:22:5: violation: OperationFpuEltwiseUnaryDatacopy needs KeepsZeroSign to be 1, but it is configured to 0 [operand-configuration]
+```
+
+Set the same `TT_METAL_*` variables as in production. A kernel compiled with `TT_METAL_DISABLE_SFPLOADMACRO=1` is another program than the one that runs without it.
+
+## 7. Understand incomplete results
+
+| Verdict              | Meaning                                                                                | Exit status |
+| -------------------- | -------------------------------------------------------------------------------------- | ----------- |
+| `satisfied`          | every requirement holds on every path, given the contracts                             | 0           |
+| `conditional`        | a requirement depends on data that the thread receives, for example a runtime argument | 3           |
+| `incomplete`         | some code that matters has no description                                              | 3           |
+| `undecided`          | everything is described, but the analysis cannot decide the requirement                | 3           |
+| `possible-violation` | a requirement fails on some path                                                       | 1           |
+| `violation`          | a requirement fails in every state that reaches the place                              | 1           |
+
+A context that cannot be analyzed ends with status 2. `satisfied` covers only the properties in the report. It says nothing about results, performance or the order of threads.
+
+A gap says what is missing:
+
+| Gap                      | Reason                                                          | What to do                                                   |
+| ------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------ |
+| `no-contract`            | the function calls `unsupported()`                              | section 1                                                    |
+| `unstated-buffer-use`    | the function addresses a buffer, but no hook says which tiles   | add `window_use` or `window_cover`                           |
+| `uncovered-write`        | an instruction writes configuration that no contract describes  | add the register to `fields` or `independent`, with a reason |
+| `unscoped-register-read` | SFPU code outside every known operation reads a shared register | add a group to `operations`                                  |
+| `undecoded-instruction`  | the word of the instruction is not known at compile time        | often a value from a runtime argument. Check the caller      |
+| `unknown-assembly`       | assembly other than `.ttinsn` and `sw`                          | describe it in `state_access.cpp`                            |
+| `untraced-store`         | a volatile store to an address that is not known                | check the address computation                                |
+| `opaque-call`            | a call that is not inlined, for example through a pointer       | nothing is known after it                                    |
+| `unbalanced-silent-zone` | `LLK_SAN_SILENT_ZONE` differs between paths                     | fix the header                                               |
+
+Do not remove a gap by declaring a register independent without evidence. An honest `incomplete` is better than a wrong `satisfied`.
