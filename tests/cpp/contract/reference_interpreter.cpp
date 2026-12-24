@@ -807,7 +807,9 @@ class Run {
             return false;
         }
         const auto bits{static_cast<std::uint32_t>(word.bits)};
+        memory_.violated.clear();
         if (step.action == Action::kIssueWord && WritesThreadConfiguration(bits)) {
+            ReportRegisters(step, memory_.state.IsSilent());
             return !memory_.registers.IsRecording() && WriteThreadConfiguration(step, bits);
         }
         if (step.reports.empty() && (step.action == Action::kStoreTemplate || ProgramsMacroOperation(bits))) {
@@ -816,7 +818,6 @@ class Run {
         if (step.action == Action::kStoreTemplate) {
             return memory_.registers.StoreTemplate(step.detail, bits, CurrentOperation());
         }
-        memory_.violated.clear();
         const bool is_defined{memory_.registers.Issue(bits, CurrentOperation(), memory_.violated)};
         ReportRegisters(step, memory_.state.IsSilent());
         return is_defined;
