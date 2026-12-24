@@ -338,5 +338,173 @@
   ],
   "labels": {"unpack": "violated", "math": "violated", "pack": "violated"},
   "evidence": "compute_kernel_hw_startup.h: it must be called exactly once, before any other call of the compute API. Nothing else in the kernel programs the tile descriptors of the unpacker and the relative addresses of the packer."
+ },
+ "copy_zero_sign": {
+  "file": "copy_zero_sign.cpp",
+  "labels": {},
+  "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 1.0 in every launch."
+ },
+ "copy_zero_sign_lost": {
+  "file": "copy_zero_sign.cpp",
+  "edits": [
+   ["    reconfig_data_format_srca(kInput);\n    copy_init(kInput);\n",
+    "    copy_init(kInput);\n    reconfig_data_format_srca(kInput);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 0.0 in every launch, because the reconfiguration clears the flag that copy_init sets. See the comment on the flag in cmath_common.h."
+ },
+ "copy_zero_sign_kept": {
+  "file": "copy_zero_sign.cpp",
+  "edits": [
+   ["    reconfig_data_format_srca(kInput);\n    copy_init(kInput);\n",
+    "    copy_init(kInput);\n    reconfig_data_format_srca(kSameFormat, kInput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 1.0 in every launch. The formats are equal, so nothing is reconfigured."
+ },
+ "two_sections": {
+  "file": "two_sections.cpp",
+  "labels": {},
+  "evidence": "evidence/two-sections.json: both simulators give both tiles in every launch."
+ },
+ "two_sections_one_release": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    tile_regs_release();\n\n    tile_regs_acquire();\n",
+    "\n    tile_regs_acquire();\n"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/two-sections.json: on both simulators the second output tile repeats the first."
+ },
+ "two_sections_one_commit": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    copy_tile(kFirst, 0, 0);\n    tile_regs_commit();\n",
+    "    copy_tile(kFirst, 0, 0);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/two-sections.json: the kernel hangs on both simulators, because the packer waits for a second section."
+ },
+ "two_sections_packed_twice": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    tile_regs_release();\n\n    tile_regs_acquire();\n    copy_tile(kSecond, 0, 0);\n    tile_regs_commit();\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "evidence/two-sections.json: both simulators give the first tile twice, as the kernel asks for. The second wait changes nothing while the section is held."
+ },
+ "reduce_cleared_twice": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty. The pack thread writes the default masks twice."
+ },
+ "reduce_cleared_without_reduction": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);",
+    "    const std::uint32_t reductions{get_arg_val<std::uint32_t>(0)};"],
+   ["    cb_wait_front(1, 1);\n    tile_regs_acquire();",
+    "    cb_wait_front(1, 1);\n    for (std::uint32_t i{0}; i < reductions; ++i) {\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);\n    tile_regs_acquire();"],
+   ["    copy_init(0);",
+    "    }\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty, so calling reduce_uninit after a loop without iterations changes nothing."
+ },
+ "reduce_mask_early": {
+  "file": "reduce_mask_early.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-early.json: on both simulators the packed tile is incomplete in every launch. reduce.h: every tile that is packed while the state of reduce_init is in effect loses the data outside the result."
+ },
+ "reduce_mask_after_pack": {
+  "file": "reduce_mask_early.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::MAX, ReduceDim::REDUCE_COL>(kInput, kScaler, kOutput);\n    pack_result();\n",
+    "    pack_result();\n    reduce_init<PoolType::MAX, ReduceDim::REDUCE_COL>(kInput, kScaler, kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/reduce-mask-early.json: both simulators give the complete tile."
+ },
+ "pack_other_format": {
+  "file": "pack_other_format.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/pack-other-format.json: with another format in buffer 17, the tile is wrong on the Wormhole simulator, and the Blackhole simulator stops at the pack instruction. pack_init programs the distance of the faces for the format of its buffer, but not the format."
+ },
+ "pack_other_format_init_again": {
+  "file": "pack_other_format.cpp",
+  "edits": [
+   ["    pack_init(kOtherFormat);\n",
+    "    pack_init(kOtherFormat);\n    pack_init(kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/pack-other-format.json: both simulators give the right tile."
+ },
+ "pack_other_format_reconfigured": {
+  "file": "pack_other_format.cpp",
+  "edits": [
+   ["    pack_init(kOtherFormat);\n",
+    "    pack_init(kOtherFormat);\n    pack_reconfig_data_format(kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/pack-other-format.json: both simulators give the right tile."
+ },
+ "pack_untilize_uninit_twice": {
+  "file": "pack_untilize_uninit_twice.cpp",
+  "labels": {},
+  "evidence": "evidence/block-functions.json: both simulators give the same tiles with one and with two calls."
+ },
+ "reduce_mask_tilize": {
+  "file": "reduce_mask_tilize.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/block-functions.json: on both simulators the tile of tilize_block is incomplete."
+ },
+ "reduce_mask_tilize_cleared": {
+  "file": "reduce_mask_tilize.cpp",
+  "edits": [
+   ["    tilize_init(0, 1, 16);",
+    "    reduce_uninit();\n    tilize_init(0, 1, 16);"]
+  ],
+  "labels": {},
+  "evidence": "evidence/block-functions.json: both simulators give the complete tile."
+ },
+ "reduce_mask_two_tiles": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-two-tiles.json: on both simulators the second tile is incomplete."
+ },
+ "reduce_mask_two_tiles_cleared": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "edits": [
+   ["    pack_tile(1, 16);\n    tile_regs_release();\n    reduce_uninit();\n",
+    "    reduce_uninit();\n    pack_tile(1, 16);\n    tile_regs_release();\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/reduce-mask-two-tiles.json: both simulators give the complete second tile."
+ },
+ "reduce_mask_copy_first": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::SUM, ReduceDim::REDUCE_SCALAR>(0, 1, 16);\n    tile_regs_acquire();\n",
+    "    copy_init(0);\n    tile_regs_acquire();\n    copy_tile(0, 0, 1);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_SCALAR>(0, 1, 16);\n"],
+   ["    fill_tile_init();\n    fill_tile(1, 2.0f);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-two-tiles.json: on both simulators the second tile is incomplete."
+ },
+ "unary_max": {
+  "file": "unary_max.cpp",
+  "labels": {},
+  "evidence": "Device code of both architectures: unary_max_tile reads no data register before it loads it. The copies of a register to itself come from in_use() of SFPI and produce no instruction."
+ },
+ "unmentioned_write": {
+  "file": "unmentioned_write.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "evidence/unmentioned-write.json: both simulators stop at add_tiles, because integer math needs integer formats. With 0 instead of 1 the sum is right."
  }
 }

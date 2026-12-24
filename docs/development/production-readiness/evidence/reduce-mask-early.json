@@ -1,0 +1,46 @@
+{
+ "program": "tests/contract/kernels/reduce_mask_early.cpp with the edits of tests/contract/kernels/cases.json",
+ "input": "tile 2.0, scaler 1.0, Float16_b. A sum is given as first word and checksum when the words of a tile differ.",
+ "results": {
+  "wormhole_simulator": {
+   "reduce_mask_early": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "1073758208+1256097221",
+     "1073758208+1256097221"
+    ],
+    "every_launch_equal": true
+   },
+   "reduce_mask_after_pack": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "1073758208+1256097221"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "reduce_mask_early": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "1073758208+2779383237",
+     "1073758208+1256097221"
+    ],
+    "every_launch_equal": true
+   },
+   "reduce_mask_after_pack": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "1073758208+1256097221"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

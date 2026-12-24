@@ -140,13 +140,19 @@ std::set<std::string> TemplateValues(const Definition& definition) {
     return result;
 }
 
+bool IsInline(const Definition& definition) {
+    return ContainsWord(definition.specifiers, "inline") || ContainsWord(definition.specifiers, "ALWI");
+}
+
 std::optional<StringRef> FindUnboundName(const StringRef hook, const Definition& definition) {
     const auto parameters{Identifiers(definition.parameters)};
     const auto values{TemplateValues(definition)};
     for (const auto name : Identifiers(hook)) {
-        const auto rest{hook.substr(static_cast<std::size_t>(name.end() - hook.begin())).ltrim()};
+        const auto start{static_cast<std::size_t>(name.begin() - hook.begin())};
+        const auto rest{hook.substr(start + name.size()).ltrim()};
         const bool is_global{
-            rest.starts_with("(") || rest.starts_with("<") || rest.starts_with("::") || rest.starts_with("[")};
+            hook.take_front(start).ends_with("::") || rest.starts_with("(") || rest.starts_with("<") ||
+            rest.starts_with("::") || rest.starts_with("[")};
         const bool is_variable{llvm::isLower(name.front()) && !is_global && name != "true" && name != "false"};
         if (is_variable && !llvm::is_contained(parameters, name) && !values.contains(name.str())) {
             return name;
@@ -313,7 +319,7 @@ class Attacher {
         std::vector<Insertion> insertions;
         std::vector<std::size_t> replaced;
         for (const auto& definition : FindDefinitions(*text)) {
-            if (definition.name != statement.function || !ContainsWord(definition.specifiers, "inline")) {
+            if (definition.name != statement.function || !IsInline(definition)) {
                 continue;
             }
             if (statement.replaces_unsupported) {

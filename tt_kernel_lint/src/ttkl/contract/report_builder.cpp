@@ -26,7 +26,8 @@ namespace {
 using llvm::StringRef;
 using ValueKind = AbstractValue::Kind;
 
-constexpr std::array<StringRef, kWindowKinds> kWindowNames{"DestSection", "ReadableTiles", "WritableTiles"};
+constexpr std::array<StringRef, kWindowKinds> kWindowNames{
+    "DestSection", "ReadableTiles", "WritableTiles", "UnmatchedSection"};
 
 constexpr StringRef EventName(const HookKind kind) {
     switch (kind) {
@@ -35,6 +36,7 @@ constexpr StringRef EventName(const HookKind kind) {
         case HookKind::kInit: return "init";
         case HookKind::kExecute: return "execute";
         case HookKind::kUninit: return "uninit";
+        case HookKind::kKeep: return "keep";
         case HookKind::kUnsupported: return "unsupported";
         case HookKind::kThreadInit: return "thread-init";
         case HookKind::kSilentPush: return "silent-push";
@@ -43,6 +45,7 @@ constexpr StringRef EventName(const HookKind kind) {
         case HookKind::kWindowUse: return "use";
         case HookKind::kWindowCover: return "cover";
         case HookKind::kWindowClose: return "close";
+        case HookKind::kWindowSet: return "set";
         case HookKind::kWindowDrop: return "drop";
         case HookKind::kWindowUnstated: return "unstated-use";
         case HookKind::kOperationEnter: return "enter";
@@ -256,7 +259,7 @@ public:
             case ValueKind::kAtLeast: return ">=" + std::to_string(value.bits);
             case ValueKind::kConstant: break;
         }
-        if (slot.bank == Bank::kRegister) {
+        if (slot.bank == Bank::kRegister && slot.field < kFirstAddressMode) {
             return OwnerName(names_.Get(value.bits));
         }
         const bool is_operation{slot.bank == Bank::kControl && slot.unit != kThreadUnit && slot.field != kStatusField};
@@ -335,6 +338,11 @@ std::string Explain(const Finding& finding, const Hook& hook, const Clause claus
                        : "the first " + expected + " tiles of " + finding.slot + " are used, but the thread holds " +
                              Phrase(finding.actual, "0");
         case Clause::kBalance:
+            if (hook.kind == HookKind::kExit && finding.slot.starts_with("UnmatchedSection")) {
+                return holds +
+                       "the kernel ends more sections of the destination register on the other one of the math and "
+                       "pack threads than on this one";
+            }
             if (hook.kind == HookKind::kExit) {
                 return holds + finding.slot + " is still held when the kernel ends";
             }
@@ -370,6 +378,7 @@ std::string DescribeChange(const Hook& hook, const std::string& operation, const
         case HookKind::kWrite: return "an instruction that no contract describes may change " + slot + " here";
         case HookKind::kOpaque: return "a call that cannot be analyzed may change " + slot + " here";
         case HookKind::kWindowOpen: return "tiles of " + slot + " are acquired here";
+        case HookKind::kWindowSet: return "a section of the destination register ends here";
         case HookKind::kWindowClose:
         case HookKind::kWindowDrop: return "tiles of " + slot + " are given back here";
         default: return slot + " changes here";

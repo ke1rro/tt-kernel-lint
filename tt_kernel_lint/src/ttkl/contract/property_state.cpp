@@ -246,6 +246,8 @@ void ApplyWindow(const Hook& hook, const std::vector<AbstractValue>& values, Sta
         Open(machine, slot, amount);
     } else if (hook.kind == HookKind::kWindowClose) {
         Close(machine, slot, amount);
+    } else if (hook.kind == HookKind::kWindowSet) {
+        Set(machine, slot, amount);
     } else if (hook.kind == HookKind::kWindowCover) {
         Cover(machine, slot, amount);
     } else {
@@ -395,6 +397,7 @@ void ApplyHook(
             }
             return;
         }
+        case HookKind::kKeep:
         case HookKind::kWindowUnstated: return;
         case HookKind::kUnsupported: ApplyUndescribedFunction(hook, state); return;
         case HookKind::kWrite: ApplyWrite(hook, state); return;
@@ -412,6 +415,7 @@ void ApplyHook(
         case HookKind::kWindowUse:
         case HookKind::kWindowCover:
         case HookKind::kWindowClose:
+        case HookKind::kWindowSet:
         case HookKind::kWindowDrop: ApplyWindow(hook, values, machine); return;
         case HookKind::kAssertion: {
             const auto holds{StaticMachine::Equal(values[0], AbstractValue::Constant(1))};
@@ -419,7 +423,9 @@ void ApplyHook(
             return;
         }
         case HookKind::kExit:
-            RequireClosed(machine, Slot{kThreadUnit, Bank::kWindow, WindowField(Window::kDestSection, 0)});
+            for (const auto window : {Window::kDestSection, Window::kUnmatchedSection}) {
+                RequireClosed(machine, Slot{kThreadUnit, Bank::kWindow, WindowField(window, 0)});
+            }
             for (const auto& unit : hook.units) {
                 Exit(machine, UnitSlots{unit, hook.records}, hook.open_operations);
             }
@@ -446,6 +452,7 @@ bool MayChange(const Hook& hook, const Slot slot) {
         case HookKind::kUnsupported: return !is_thread_slot;
         case HookKind::kWindowOpen:
         case HookKind::kWindowClose:
+        case HookKind::kWindowSet:
         case HookKind::kWindowDrop:
             return slot.bank == Bank::kWindow &&
                    slot.field / kWindowInstances == static_cast<std::uint32_t>(hook.window);

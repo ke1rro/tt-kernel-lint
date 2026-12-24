@@ -18,6 +18,8 @@ enum class HookKind : std::uint8_t {
     kInit,
     kExecute,
     kUninit,
+    /** Operand fields that the enclosing function writes but leaves as they were for its callers. */
+    kKeep,
     /** The enclosing function reports that it has no contract. */
     kUnsupported,
     kThreadInit,
@@ -27,6 +29,8 @@ enum class HookKind : std::uint8_t {
     kWindowUse,
     kWindowCover,
     kWindowClose,
+    /** States how many items the window holds now. */
+    kWindowSet,
     kWindowDrop,
     /** The enclosing function addresses a buffer without saying which tiles. */
     kWindowUnstated,
@@ -67,8 +71,10 @@ enum class Window : std::uint8_t {
     kReadableTiles,
     /** Tiles of a circular buffer that the thread reserved. */
     kWritableTiles,
+    /** Sections of the destination register that the other thread ended and this one did not. */
+    kUnmatchedSection,
 };
-inline constexpr std::uint32_t kWindowKinds{3};
+inline constexpr std::uint32_t kWindowKinds{4};
 /** Circular buffers of a core. Window slots number their field `kind * kWindowInstances + instance`. */
 inline constexpr std::uint32_t kWindowInstances{64};
 
@@ -78,7 +84,7 @@ inline constexpr std::uint32_t kWindowInstances{64};
 }
 
 /** Whether the hook states what its enclosing function does to the configuration of an execution unit. */
-[[nodiscard]] constexpr bool IsConfigurationReport(const HookKind kind) noexcept { return kind <= HookKind::kUninit; }
+[[nodiscard]] constexpr bool IsConfigurationReport(const HookKind kind) noexcept { return kind <= HookKind::kKeep; }
 
 /**
  * Registers of the MATH thread that one operation loads and later calls of it rely on. The low bits stand for the

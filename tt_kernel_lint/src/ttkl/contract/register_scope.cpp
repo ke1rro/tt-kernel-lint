@@ -139,6 +139,14 @@ Use UseOf(const InstructionWord word, const Architecture architecture) {
     return effects.size() > 1 && MayBecomeTemplate(effects) ? result.WithoutCertainty() : result;
 }
 
+Use UseOfTemplateWord(const std::optional<InstructionWord> word, const Architecture architecture) {
+    if (!word) {
+        return kAnyUse;
+    }
+    const bool is_unused{word->known == ~std::uint32_t{0} && word->bits == 0};
+    return is_unused ? Use{} : UseOf(*word, architecture);
+}
+
 template <class F>
 void ForEachBit(const RegisterSet registers, const std::uint32_t first, const std::uint32_t count, const F& visit) {
     for (std::uint32_t index{0}; index < count; ++index) {
@@ -234,7 +242,7 @@ class TemplateContents {
         const std::uint32_t index, const std::optional<InstructionWord> word, const Architecture architecture) {
         constexpr std::uint32_t kSmallestCountMask{0x7f};
         if (index >= kFirstTemplate) {
-            const auto use{word ? UseOf(*word, architecture) : kAnyUse};
+            const auto use{UseOfTemplateWord(word, architecture)};
             auto& known{words_.at(index)};
             known ? known->Or(use) : void(known = use);
             may_skip_ends_ |= index == kFirstEnd && (!word || MayBeNop(*word));
@@ -275,7 +283,7 @@ Use UseOfTemplate(const StateAccess& access, const Architecture architecture) {
     if (!is_template) {
         return {};
     }
-    return access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse;
+    return UseOfTemplateWord(access.template_word, architecture);
 }
 
 struct Recordings {

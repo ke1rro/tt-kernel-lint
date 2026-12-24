@@ -487,6 +487,19 @@ TEST(AddressModes, AreUsedByTemplatesOutsideOfOperations) {
     EXPECT_EQ(uncertain.Contradictions(), Outcomes{});
 }
 
+TEST(AddressModes, AreNotUsedByUnusedWordsOfATemplate) {
+    constexpr unsigned kRunMasked{0x01000000};
+    constexpr unsigned kUnknownWord{0x1a000000};
+    const auto run{[](const unsigned unused) {
+        return Template({0, 0, unused, kNopWord, unused, unused, unused, kNopWord, unused}) +
+               Issue(std::to_string(kRunMasked)) + kReturn.str();
+    }};
+    Kernel empty{run(0)};
+    EXPECT_EQ(empty.RegisterUses(), Outcomes{});
+    Kernel unknown{run(kUnknownWord)};
+    EXPECT_NE(unknown.RegisterUses(), Outcomes{});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};

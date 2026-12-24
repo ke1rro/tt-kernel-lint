@@ -244,7 +244,8 @@
    "kernels/reduce_mask_reload",
    "kernels/reduce_mask_reload_left",
    "kernels/reduce_mask_untilize_left",
-   "kernels/fast_tilize_masked"
+   "kernels/fast_tilize_masked",
+   "kernels/reduce_mask_tilize"
   ]
  },
  {
@@ -268,7 +269,8 @@
    "kernels/reduce_mask_reload",
    "kernels/reduce_mask_reload_left",
    "kernels/reduce_mask_untilize_left",
-   "kernels/fast_tilize_masked"
+   "kernels/fast_tilize_masked",
+   "kernels/reduce_mask_tilize"
   ]
  },
  {
@@ -684,6 +686,188 @@
   "reason": "allows one initialized SFPU operation, but these program the same address mode",
   "cases": [
    "kernels/address_modes_of_equal"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the flag that keeps the sign of zero",
+  "cases": [
+   "kernels/copy_zero_sign_lost"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "applies the rule for tile_regs_acquire to every thread, although the unpacker takes no part in it",
+  "cases": [
+   "kernels/two_sections_one_commit"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one tile_regs_wait in a section, although a second one changes nothing",
+  "cases": [
+   "kernels/two_sections_packed_twice"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the tiles that a reduction mask truncates",
+  "cases": [
+   "kernels/reduce_mask_early",
+   "kernels/reduce_mask_two_tiles",
+   "kernels/reduce_mask_copy_first"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the distance of the faces, which pack_init programs for the format of its buffer",
+  "cases": [
+   "kernels/pack_other_format"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows pack_untilize_uninit only after pack_untilize_init, although a second call has no effect",
+  "cases": [
+   "kernels/pack_untilize_uninit_twice"
+  ]
+ },
+ {
+  "backends": [
+   "contract"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The hook of the function does not mention a register that the function programs. The value counts as unknown, so the kernel is never satisfied",
+  "cases": [
+   "kernels/unmentioned_write"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for registers that a kernel programs itself",
+  "cases": [
+   "kernels/unmentioned_write"
   ]
  }
 ]

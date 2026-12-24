@@ -25,6 +25,8 @@ statements:
     hooks:
       - >-
         window_drop<DestSection>(0)
+      - >-
+        section_ends()
   - header: llk_pack_common.h
     function: _llk_packer_wait_for_math_done_
     hooks:
@@ -37,6 +39,371 @@ statements:
         window_drop<DestSection>(0)
       - >-
         dest_released()
+      - >-
+        section_ends()
+  - header: cmath_common.h
+    function: _configure_src_zero_flag_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(disable))
+  - header: cmath_common.h
+    function: _configure_default_zero_flag_state_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt)))
+  # A copy keeps -0.0, except from the two 8-bit floating-point formats, whose encodings share the low four bits. See
+  # _configure_copy_zero_flag_state_. A copy that unpacks straight to the destination register does not use the flag.
+  - header: api/compute/tile_move_copy.h
+    function: copy_tile
+    hooks:
+      - >-
+        MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
+        execute<OperationFpuEltwiseUnaryDatacopy>(
+        StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+  - header: api/compute/tile_move_copy.h
+    function: copy_block
+    hooks:
+      - >-
+        MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
+        execute<OperationFpuEltwiseUnaryDatacopy>(
+        StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+  # Fast tilize saves these registers when it starts, reprograms them, and restores them when it ends.
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_fast_tilize_init
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA,
+        Operand<Exu::Unpack>::FaceHeightB,
+        Operand<Exu::Unpack>::NumFacesB,
+        Operand<Exu::Unpack>::InputFormatB,
+        Operand<Exu::Unpack>::OutputFormatB>()
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    function: llk_unpack_fast_tilize_init
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA>()
+  - header: llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_init
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::DestWidth32,
+        Operand<Exu::Pack>::InputFormat>()
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_init
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::DestWidth32>()
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_fast_tilize_uninit
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA,
+        Operand<Exu::Unpack>::FaceHeightB,
+        Operand<Exu::Unpack>::NumFacesB,
+        Operand<Exu::Unpack>::InputFormatB,
+        Operand<Exu::Unpack>::OutputFormatB>()
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    function: llk_unpack_fast_tilize_uninit
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA>()
+  - header: llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_uninit
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::DestWidth32,
+        Operand<Exu::Pack>::InputFormat>()
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_uninit
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::DestWidth32>()
+  # The initialization shortens a face to one row for operand A, and the uninitialization restores it.
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_init
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA>()
+  # A copy of 32-bit data selects another format of source A for its own instructions and deselects it at the end.
+  - header: llk_math_eltwise_unary_datacopy.h
+    function: _llk_math_eltwise_unary_datacopy_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Fpu>::Format>()
+  # The flag for integers belongs to both sources, but each reconfiguration derives it from the formats that it gets.
+  - header: llk_math_common.h
+    function: _llk_math_hw_configure_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_
+    hooks:
+      - >-
+        if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_srca_
+    hooks:
+      - >-
+        if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srca_data_format)))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_srcb_
+    hooks:
+      - >-
+        if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srcb_data_format)))
+  - header: api/compute/eltwise_binary.h
+    function: add_tiles
+    hooks:
+      - >-
+        MATH(execute<OperationFpuEltwiseBinary>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(unpack_dst_format[icb0]) || is_int8_or_int32_format(unpack_dst_format[icb1]))))
+  - header: api/compute/eltwise_binary.h
+    function: sub_tiles
+    hooks:
+      - >-
+        MATH(execute<OperationFpuEltwiseBinary>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(unpack_dst_format[icb0]) || is_int8_or_int32_format(unpack_dst_format[icb1]))))
+  - header: api/compute/eltwise_binary.h
+    function: mul_tiles
+    hooks:
+      - >-
+        MATH(execute<OperationFpuEltwiseBinary>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(unpack_dst_format[icb0]) || is_int8_or_int32_format(unpack_dst_format[icb1]))))
+  # The packer finds the faces of a tile through offsets on Wormhole and strides on Blackhole. pack_init also programs
+  # them, for the buffer that it gets.
+  - header: cpack_common.h
+    function: set_packer_l1_offset
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::FaceStride>(
+        IS_BFP_FORMAT(pack_dst_format) ? 1 : face_r_dim * datum_size_in_bytes(pack_dst_format)))
+  - header: cpack_common.h
+    function: set_packer_strides
+    architectures: [blackhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::FaceStride>(datum_size_in_bytes(pack_src_format)))
+  - header: llk_pack_tile_api.h
+    function: llk_pack
+    architectures: [wormhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        IS_BFP_FORMAT(pack_dst_format[get_output_id(output)]) ? 1
+        : get_output_face_r_dim(get_output_id(output)) * datum_size_in_bytes(pack_dst_format[get_output_id(output)])))
+  - header: llk_pack_tile_api.h
+    function: llk_matmul_pack
+    architectures: [wormhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        IS_BFP_FORMAT(pack_dst_format[get_output_id(output)]) ? 1
+        : get_output_face_r_dim(get_output_id(output)) * datum_size_in_bytes(pack_dst_format[get_output_id(output)])))
+  - header: llk_pack_tile_api.h
+    function: llk_pack
+    architectures: [blackhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        datum_size_in_bytes(pack_src_format[get_output_id(output)])))
+  - header: llk_pack_tile_api.h
+    function: llk_matmul_pack
+    architectures: [blackhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        datum_size_in_bytes(pack_src_format[get_output_id(output)])))
+  # The math thread writes the destination register, but the packer has to know which of its tiles are reductions.
+  - header: api/compute/tile_move_copy.h
+    function: copy_tile
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(dst_tile_index, 1))
+  - header: api/compute/tile_move_copy.h
+    function: copy_block
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(start_dst_tile_index, ntiles))
+  - header: api/compute/eltwise_binary.h
+    function: add_tiles
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/eltwise_binary.h
+    function: sub_tiles
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/eltwise_binary.h
+    function: mul_tiles
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/eltwise_binary.h
+    function: binary_reuse_dest_tiles
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(dst_tile_index, 1))
+  - header: api/compute/bcast.h
+    function: unary_bcast
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(dst_tile_index, 1))
+  - header: api/compute/bcast.h
+    function: add_tiles_bcast_rows
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: add_tiles_bcast_cols
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: add_tiles_bcast_scalar
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: sub_tiles_bcast_rows
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: sub_tiles_bcast_cols
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: sub_tiles_bcast_scalar
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: mul_tiles_bcast_rows
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: mul_tiles_bcast_cols
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: mul_tiles_bcast_scalar
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/bcast.h
+    function: any_tiles_bcast
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/matmul.h
+    function: matmul_tiles
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/matmul.h
+    function: matmul_block
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, ct_dim * rt_dim))
+  - header: api/compute/matmul.h
+    function: matmul_block_math_dynamic_throttle
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, ct_dim * rt_dim))
+  - header: api/compute/transpose.h
+    function: transpose_tile
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/tilize.h
+    function: tilize_block
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(0, 1))
+  - header: api/compute/pack_untilize.h
+    function: pack_untilize_block
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(0, block_ct_dim))
+  - header: api/compute/eltwise_unary/fill.h
+    function: fill_tile
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/eltwise_unary/fill.h
+    function: fill_tile_int
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/eltwise_unary/fill.h
+    function: fill_tile_bitcast
+    hooks:
+      - >-
+        PACK(dest_receives_tiles(idst, 1))
+  - header: api/compute/reduce.h
+    function: reduce_tile
+    hooks:
+      - >-
+        PACK(dest_receives_reduction(idst, 1))
+  - header: api/compute/reduce.h
+    function: reduce_tile_math
+    hooks:
+      - >-
+        PACK(dest_receives_reduction(idst, 1))
+  - header: api/compute/compute_kernel_api.h
+    function: sfpu_reduce
+    hooks:
+      - >-
+        PACK(dest_receives_reduction(idst, ct_dim * rt_dim))
+  - header: api/compute/reduce.h
+    function: reduce_init
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: experimental/llk_unpack_AB_sub_bcast_col_custom_api.h
+    function: llk_unpack_AB_sub_bcast_col_custom
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, tile_index_a + ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: experimental/llk_unpack_AB_reduce_custom_api.h
+    function: llk_unpack_AB_reduce_block_max_row
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, row_start_index + block_ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, 0)
   - header: llk_pack_common.h
     function: _llk_pack_reduce_mask_config_
     hooks:
@@ -114,7 +481,7 @@ statements:
     function: llk_pack
     hooks:
       - >-
-        if (dest_holds_tiles()) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+        if (dest_holds_tiles(tile_index, 1)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         window_use<DestSection>(0, tile_index)
       - >-
@@ -123,7 +490,7 @@ statements:
     function: llk_matmul_pack
     hooks:
       - >-
-        if (dest_holds_tiles()) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+        if (dest_holds_tiles(start_tile_index, ntiles)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
@@ -139,7 +506,7 @@ statements:
     function: llk_pack_untilize
     hooks:
       - >-
-        if (dest_holds_tiles()) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+        if (dest_holds_tiles(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
       - >-
         window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
       - >-
@@ -438,7 +805,12 @@ fields:
       - {name: ALU_FORMAT_SPEC_REG0_SrcA}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  - field: Fpu::IntegerMath
+    registers:
       - {name: ALU_ACC_CTRL_INT8_math_enabled}
+  - field: Fpu::KeepsZeroSign
+    registers:
+      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
   - field: Pack::InputFormat
     registers:
       - {name: THCON_SEC0_REG1_In_data_format}
@@ -452,6 +824,9 @@ fields:
       - {name: ALU_FORMAT_SPEC_REG2_Dstacc}
       - {name: ALU_FORMAT_SPEC_REG_Dstacc_val}
       - {name: ALU_FORMAT_SPEC_REG_Dstacc_override}
+  - field: Pack::InputFormat
+    architectures: [wormhole]
+    registers:
       - {name: PCK0_ADDR_CTRL_XY_REG_0_Xstride}
       - {name: PCK0_ADDR_CTRL_XY_REG_0_Ystride}
       - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
@@ -475,32 +850,27 @@ fields:
       - {name: THCON_SEC1_REG8_Exp_threshold_en}
       - {name: THCON_SEC1_REG8_Exp_threshold}
       - {name: PCK_DEST_RD_CTRL_Read_unsigned}
-  - field: Pack::OutputFormat
+  - field: Pack::FaceStride
     architectures: [wormhole]
     registers:
       - {name: THCON_SEC0_REG8_L1_Dest_addr}
       - {name: THCON_SEC1_REG1_L1_Dest_addr}
       - {name: THCON_SEC1_REG8_L1_Dest_addr}
+  - field: Pack::FaceStride
+    architectures: [blackhole]
+    registers:
+      - {name: PCK0_ADDR_CTRL_XY_REG_0_Xstride}
+      - {name: PCK0_ADDR_CTRL_XY_REG_0_Ystride}
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Wstride}
   - field: Pack::OutputFormat
     architectures: [blackhole]
     registers:
       - {name: THCON_SEC0_REG1_Pac_LF8_4b_exp}
   - field: Pack::FaceHeight
-    architectures: [wormhole]
-    registers:
-      - {name: THCON_SEC0_REG8_L1_Dest_addr}
-      - {name: THCON_SEC1_REG1_L1_Dest_addr}
-      - {name: THCON_SEC1_REG8_L1_Dest_addr}
-  - field: Pack::FaceHeight
-    architectures: [blackhole]
     registers: []
   - field: Pack::TileWidth
-    architectures: [wormhole]
     registers: []
-  - field: Pack::TileWidth
-    architectures: [blackhole]
-    registers:
-      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
   - field: Pack::NumFaces
     registers:
       - {name: THCON_SEC0_REG1_Exp_section_size}
@@ -576,9 +946,6 @@ independent:
     architectures: [wormhole]
     registers:
       - {name: ADDR_MOD_SET_Base, mask: 0xffffffff}
-  - reason: Each FPU operation sets the flag that it needs. See the comment on the flag in cmath_common.h.
-    registers:
-      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
   - reason: The kernel chooses these modes. No operation requires one of them.
     registers:
       - {name: STACC_RELU_ApplyRelu}
@@ -716,7 +1083,38 @@ repairs:
     repaired: |-
       llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
   - header: sanitizer/operation.h
-    reason: The published model has no field for the datums that the packer replaces by zero.
+    reason: The published model has no fields for two flags of the math unit. One keeps -0.0, the other selects integers.
+    count: 1
+    published: |-
+      struct Format : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Fpu>,
+              /* Fields */
+              Format>;
+    repaired: |-
+      struct Format : Field<std::uint32_t>
+          {
+          };
+
+          struct KeepsZeroSign : Field<bool>
+          {
+          };
+
+          struct IntegerMath : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Fpu>,
+              /* Fields */
+              Format,
+              KeepsZeroSign,
+              IntegerMath>;
+  - header: sanitizer/operation.h
+    reason: The published model has no fields for the datums that the packer replaces by zero and for the distance of faces.
     count: 1
     published: |-
       struct NarrowTile : Field<std::uint32_t>
@@ -735,10 +1133,54 @@ repairs:
           {
           };
 
+          struct FaceStride : Field<std::uint32_t>
+          {
+          };
+
           using Struct = StateStruct<
               Operand<Exu::Pack>,
               /* Fields */
               ReduceMask,
+              FaceStride,
+  - header: llk_pack_untilize_api.h
+    architectures: [wormhole]
+    reason: The next repair needs to know whether the operation is active.
+    count: 1
+    published: |-
+      SAN_HOOK(init<OperationPackUntilize>(
+    repaired: |-
+      llk::san::pack_untilize_is_active = true;
+          SAN_HOOK(init<OperationPackUntilize>(
+  - header: llk_pack_untilize_api.h
+    architectures: [blackhole]
+    reason: The operation needs the strides that belong to its format, and the next repair needs to know whether it is active.
+    count: 1
+    published: |-
+      SAN_HOOK(init<OperationPackUntilize>(
+    repaired: |-
+      llk::san::pack_untilize_is_active = true;
+          SAN_HOOK(init<OperationPackUntilize>(
+              StateVal<Operand<Exu::Pack>::FaceStride>(datum_size_in_bytes(pack_src_format)),
+  - header: llk_pack_untilize_api.h
+    architectures: [wormhole]
+    reason: _llk_pack_untilize_uninit_ is empty, so a kernel may also call the function when the operation is not active.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationPackUntilize>());
+    repaired: |-
+      SAN_HOOK(if (pack_untilize_is_active) uninit<OperationPackUntilize>());
+          llk::san::pack_untilize_is_active = false;
+  - header: llk_pack_untilize_api.h
+    architectures: [blackhole]
+    reason: The function only programs a stride for the given format, so a kernel may also call it when the operation is not active.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::InputFormat>(pack_src_format)));
+    repaired: |-
+      SAN_HOOK(if (pack_untilize_is_active)
+                   uninit<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::InputFormat>(pack_src_format)));
+          SAN_HOOK(reconfigure(StateVal<Operand<Exu::Pack>::FaceStride>(datum_size_in_bytes(pack_src_format))));
+          llk::san::pack_untilize_is_active = false;
   - header: cpack_common.h
     reason: The next repair uses the state of the hooks.
     count: 1
@@ -754,76 +1196,142 @@ repairs:
       is_pack_reads_per_xy_plane(1),
     repaired: |-
       llk::san::pack_reads_per_plane == 1,
-  - header: api/compute/tile_move_copy.h
-    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+  - header: llk_math_reduce_api.h
+    reason: The next repair needs to know whether a reduction is active.
     count: 1
     published: |-
-      MATH((llk_math_eltwise_unary_datacopy<
+      SAN_HOOK(init<OperationFpuReduce>(
     repaired: |-
-      PACK((llk::san::dest_receives_tile()));
-      MATH((llk_math_eltwise_unary_datacopy<
-  - header: api/compute/tile_move_copy.h
-    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+      llk::san::reduction_is_active = true;
+          SAN_HOOK(init<OperationFpuReduce>(
+  - header: llk_math_reduce_api.h
+    reason: _llk_math_reduce_uninit_ is empty, so a kernel may also call the function when no reduction is active.
     count: 1
     published: |-
-      MATH((llk_math_eltwise_unary_datacopy_block<
+      SAN_HOOK(uninit<OperationFpuReduce>());
     repaired: |-
-      PACK((llk::san::dest_receives_tile()));
-      MATH((llk_math_eltwise_unary_datacopy_block<
-  - header: api/compute/eltwise_binary.h
-    reason: The pack thread does not see that the function writes a whole tile to the destination register.
-    count: 4
-    published: |-
-      MATH((llk_math_eltwise_binary<
-    repaired: |-
-      PACK((llk::san::dest_receives_tile()));
-      MATH((llk_math_eltwise_binary<
-  - header: api/compute/bcast.h
-    reason: The pack thread does not see that the function writes a whole tile to the destination register.
-    count: 10
-    published: |-
-      MATH((llk_math_eltwise_binary<
-    repaired: |-
-      PACK((llk::san::dest_receives_tile()));
-      MATH((llk_math_eltwise_binary<
-  - header: api/compute/matmul.h
-    reason: The pack thread does not see that the function writes a whole tile to the destination register.
-    count: 4
-    published: |-
-      MATH((llk_math_matmul<
-    repaired: |-
-      PACK((llk::san::dest_receives_tile()));
-      MATH((llk_math_matmul<
-  - header: api/compute/transpose.h
-    reason: The pack thread does not see that the function writes a whole tile to the destination register.
+      SAN_HOOK(if (reduction_is_active) uninit<OperationFpuReduce>());
+          llk::san::reduction_is_active = false;
+  - header: api/compute/reg_api.h
+    reason: The pack thread does not see that the math thread ends a section.
     count: 2
     published: |-
-      MATH((llk_math_eltwise_unary_datacopy<
+      MATH((llk_math_dest_section_done<
     repaired: |-
-      PACK((llk::san::dest_receives_tile()));
-      MATH((llk_math_eltwise_unary_datacopy<
-  - header: api/compute/reduce.h
-    reason: The pack thread does not see that the function writes a reduction to the destination register.
-    count: 6
-    published: |-
-      MATH((llk_math_reduce<
-    repaired: |-
-      PACK((llk::san::dest_receives_reduction()));
-      MATH((llk_math_reduce<
-  - header: api/compute/compute_kernel_api.h
-    reason: The pack thread does not see that the function writes a reduction to the destination register.
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/reg_api.h
+    reason: The math thread does not see that the pack thread ends a section.
     count: 2
     published: |-
-      MATH(SFPU_UNARY_CALL(
-              DST_SYNC_MODE,
-              is_fp32_dest_acc_en,
-              calculate_reduce,
+      PACK((llk_pack_dest_section_done<
     repaired: |-
-      PACK((llk::san::dest_receives_reduction()));
-          MATH(SFPU_UNARY_CALL(
-              DST_SYNC_MODE,
-              is_fp32_dest_acc_en,
-              calculate_reduce,
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/tilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 3
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/tilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 3
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/pack_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/pack_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/2_0/tilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/experimental/2_0/tilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/2_0/pack_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/experimental/2_0/pack_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/reg_api.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((_llk_pack_dest_section_done_<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((_llk_pack_dest_section_done_<
+  - header: api/compute/experimental/fast_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 2
+    published: |-
+      MATH((_llk_math_dest_section_done_<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((_llk_math_dest_section_done_<
+  - header: api/compute/experimental/fast_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 2
+    published: |-
+      PACK((_llk_pack_dest_section_done_<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((_llk_pack_dest_section_done_<
   - header: experimental/llk_unpack_fast_tilize_api.h
     architectures: [blackhole]
     reason: The published hooks do not describe the Blackhole implementation of the operation.

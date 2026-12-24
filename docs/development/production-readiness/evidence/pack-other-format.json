@@ -1,0 +1,256 @@
+{
+ "program": "tests/contract/kernels/pack_other_format.cpp. The name of a case is the order of the calls (own: buffer 16, other: buffer 17, reconfig: pack_reconfig_data_format) and the format of buffer 17.",
+ "input": "tile 1.0, Float16_b. A tile whose words differ is given as first word and checksum.",
+ "results": {
+  "wormhole_simulator": {
+   "own_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "none_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "1065369472+1971888325",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "1065369472+2686113221",
+     "1065369472+2686113221"
+    ],
+    "every_launch_equal": true
+   },
+   "other_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "1065369472+1971888325",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_own_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_own_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_own_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_reconfig_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_reconfig_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_reconfig_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "reconfig_other_reconfig_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "reconfig_other_reconfig_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "reconfig_other_reconfig_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "own_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "none_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_bfp8": {
+    "launches": 1,
+    "done": false,
+    "abort": "ERROR: UnsupportedFunctionality: tensix_pacr: read_intf_sel=15 with pack_row=2 dst_access_mode=0",
+    "every_launch_equal": true
+   },
+   "other_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_bfp4": {
+    "launches": 1,
+    "done": false,
+    "abort": "ERROR: UnsupportedFunctionality: tensix_pacr: read_intf_sel=15 with pack_row=2 dst_access_mode=0",
+    "every_launch_equal": true
+   },
+   "other_own_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_own_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_own_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_reconfig_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_reconfig_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "other_reconfig_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "reconfig_other_reconfig_bfp8": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "reconfig_other_reconfig_float32": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "reconfig_other_reconfig_bfp4": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x3f803f80",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

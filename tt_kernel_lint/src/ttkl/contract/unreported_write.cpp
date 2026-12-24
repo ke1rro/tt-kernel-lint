@@ -66,10 +66,16 @@ std::string OperandName(const Slot slot, const Names& names) {
 struct Report {
     std::optional<Operation> initialized;
     std::vector<Slot> stated;
+    std::vector<Slot> mentioned;
 };
 
 Report Summarize(const Hook& hook) {
     Report report;
+    for (const auto& argument : hook.arguments) {
+        if (argument.slot.bank == Bank::kOperand) {
+            report.mentioned.push_back(argument.slot);
+        }
+    }
     if (hook.kind == HookKind::kInit) {
         report.initialized = Operation{hook.units.front().unit, hook.operation};
     } else if (hook.kind == HookKind::kConfigure || hook.kind == HookKind::kReconfigure) {
@@ -79,6 +85,11 @@ Report Summarize(const Hook& hook) {
     }
     return report;
 }
+
+struct UntrustedWrites {
+    std::vector<const StateAccess*> unreported;
+    std::vector<std::pair<const llvm::Instruction*, std::vector<Slot>>> unmentioned;
+};
 
 class EffectMap {
     std::map<Slot, Footprint> operands_;
@@ -96,7 +107,7 @@ class EffectMap {
                 return true;
             }
             is_reported = true;
-            for (const auto& [initialized, stated] : found->second) {
+            for (const auto& [initialized, stated, mentioned] : found->second) {
                 if (initialized) {
                     operations_[*initialized].Add(access.effect);
                 }
@@ -109,6 +120,30 @@ class EffectMap {
             return true;
         });
         return is_reported;
+    }
+
+    [[nodiscard]] std::vector<Slot> UnmentionedFields(const StateAccess& access) const {
+        std::vector<Slot> fields;
+        if (!access.effect.address || access.effect.space == StateSpace::kUnresolved) {
+            return fields;
+        }
+        for (const auto slot : described_) {
+            if (operands_.at(slot).Overlap(access.effect) != 0) {
+                fields.push_back(slot);
+            }
+        }
+        if (fields.empty()) {
+            return fields;
+        }
+        ForEachFrame(*access.site, [&](const CallFrame& frame) {
+            if (const auto found{reports_.find(frame)}; found != reports_.end()) {
+                for (const auto& report : found->second) {
+                    std::erase_if(fields, [&](const Slot slot) { return llvm::is_contained(report.mentioned, slot); });
+                }
+            }
+            return !fields.empty();
+        });
+        return fields;
     }
 
     static bool MayDescribeOperands(const StateSpace space) {
@@ -158,14 +193,19 @@ public:
         return is_reported;
     }
 
-    [[nodiscard]] std::vector<const StateAccess*> LearnFrom(const ThreadAccesses& accesses) {
-        std::vector<const StateAccess*> unreported;
+    [[nodiscard]] UntrustedWrites LearnFrom(const ThreadAccesses& accesses) {
+        UntrustedWrites result;
         for (const auto& access : accesses.accesses) {
-            if (access.effect.access == AccessKind::kWrite && !Learn(access)) {
-                unreported.push_back(&access);
+            if (access.effect.access != AccessKind::kWrite) {
+                continue;
+            }
+            if (!Learn(access)) {
+                result.unreported.push_back(&access);
+            } else if (auto fields{UnmentionedFields(access)}; !fields.empty()) {
+                result.unmentioned.emplace_back(access.site, std::move(fields));
             }
         }
-        return unreported;
+        return result;
     }
 
     void AddTo(Clobber& clobber, HardwareEffect write) const {
@@ -241,7 +281,7 @@ void AddUnreportedWrites(
     std::erase_if(
         hooks, [&](const Hook& hook) { return hook.kind == HookKind::kUnsupported && effects.IsReported(*hook.site); });
     llvm::MapVector<const llvm::Instruction*, Clobber> clobbers;
-    const auto unreported{effects.LearnFrom(accesses)};
+    const auto [unreported, unmentioned]{effects.LearnFrom(accesses)};
     ContestedWords contested;
     for (const auto* const access : unreported) {
         if (const auto owner{scopes.owners.find(access->site)}; owner != scopes.owners.end()) {
@@ -259,6 +299,10 @@ void AddUnreportedWrites(
         if (clobber.HasEffect()) {
             clobbers[access->site].Merge(clobber);
         }
+    }
+    for (const auto& [site, fields] : unmentioned) {
+        auto& operands{clobbers[site].operands};
+        operands.insert(operands.end(), fields.begin(), fields.end());
     }
     for (const auto& [site, registers_loaded] : scopes.unscoped_writes) {
         clobbers[site].registers |= registers_loaded;

@@ -201,6 +201,7 @@ class SiteOracle final : public ComparisonOracle {
             switch (hook.kind) {
                 case HookKind::kWindowOpen:
                 case HookKind::kWindowClose:
+                case HookKind::kWindowSet:
                 case HookKind::kWindowDrop:
                 case HookKind::kOpaque:
                 case HookKind::kThreadInit: return loop.contains(hook.site);
