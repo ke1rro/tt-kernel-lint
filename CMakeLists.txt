@@ -146,40 +146,7 @@ option(TTKL_BUILD_TESTS "Build the tt-kernel-lint GoogleTest suite" OFF)
 
 if(TTKL_BUILD_TESTS)
   enable_testing()
-  find_package(GTest REQUIRED)
-  add_executable(
-    tt_kernel_lint_tests
-    tests/cpp/capture_test.cpp tests/cpp/init_operation_pairing_test.cpp
-    tests/cpp/jit_capture_test.cpp tests/cpp/translator_test.cpp
-    tests/cpp/wormhole_integration_test.cpp)
-  target_link_libraries(tt_kernel_lint_tests PRIVATE tt_kernel_lint_analysis
-                                                     GTest::gtest_main)
-  target_compile_definitions(
-    tt_kernel_lint_tests PRIVATE TTKL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
-  add_test(NAME tt_kernel_lint_tests COMMAND tt_kernel_lint_tests)
-
-  add_executable(tt_kernel_lint_kernel_api_tests tests/cpp/kernel_api_test.cpp)
-  target_link_libraries(tt_kernel_lint_kernel_api_tests
-                        PRIVATE tt_kernel_lint_kernel_api GTest::gtest_main)
-  add_test(NAME tt_kernel_lint_kernel_api_tests
-           COMMAND tt_kernel_lint_kernel_api_tests)
-
-  add_executable(
-    tt_kernel_lint_dataflow_tests
-    tests/cpp/analysis/mop_oracle_test.cpp tests/cpp/analysis/origin_test.cpp
-    tests/cpp/analysis/solver_test.cpp
-    tests/cpp/analysis/transfer_function_test.cpp)
-  target_link_libraries(tt_kernel_lint_dataflow_tests
-                        PRIVATE tt_kernel_lint_dataflow GTest::gtest_main)
-  add_test(NAME tt_kernel_lint_dataflow_tests
-           COMMAND tt_kernel_lint_dataflow_tests)
-
-  add_executable(tt_kernel_lint_api_lowering_tests
-                 tests/cpp/analysis/kernel_api_lowering_test.cpp)
-  target_link_libraries(tt_kernel_lint_api_lowering_tests
-                        PRIVATE tt_kernel_lint_api_lowering GTest::gtest_main)
-  add_test(NAME tt_kernel_lint_api_lowering_tests
-           COMMAND tt_kernel_lint_api_lowering_tests)
+  add_subdirectory(tests)
 endif()
 
 option(BUILD_KERNELS
