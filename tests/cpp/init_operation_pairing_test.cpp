@@ -144,7 +144,7 @@ TEST_F(InitializationCheckerTest, IsolatesVariantsAcrossFailuresAndFollowsTempla
         })"};
     for (const bool enabled : {true, false, false, true}) {
         auto analysis{Check(math_, source, enabled)};
-        ASSERT_TRUE(analysis) << llvm::toString(analysis.takeError());
+        ASSERT_TRUE(static_cast<bool>(analysis)) << llvm::toString(analysis.takeError());
         EXPECT_EQ(analysis->program.procedures.size(), 2U);
         EXPECT_EQ(analysis->program.events.size(), 5U);
         EXPECT_EQ(analysis->solution.findings.size(), enabled ? 0U : 1U);
@@ -214,7 +214,7 @@ TEST_F(InitializationCheckerTest, FollowsConstructorsAndKnownFunctionPointers) {
         })"};
     for (const bool enabled : {false, true}) {
         auto result{Check(math_, source, enabled)};
-        ASSERT_TRUE(result) << llvm::toString(result.takeError());
+        ASSERT_TRUE(static_cast<bool>(result)) << llvm::toString(result.takeError());
         ASSERT_EQ(result->solution.findings.size(), enabled ? 0U : 1U);
         if (!enabled) {
             const auto& finding{result->solution.findings.front()};
@@ -286,7 +286,7 @@ TEST(ComputeThreadTest, AppliesTheRoleAndSpecializationOncePerCall) {
             ASSERT_FALSE(unknown);
             EXPECT_NE(llvm::toString(unknown.takeError()).find("eltwise_binary_type"), std::string::npos);
         } else {
-            ASSERT_TRUE(unknown) << llvm::toString(unknown.takeError());
+            ASSERT_TRUE(static_cast<bool>(unknown)) << llvm::toString(unknown.takeError());
             EXPECT_TRUE(unknown->solution.findings.empty());
         }
     }
