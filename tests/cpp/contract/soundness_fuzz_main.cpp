@@ -152,10 +152,8 @@ void CheckSeed(const std::uint64_t seed, Progress& progress) {
     auto defects{FindDefects(*sample.function, sample.solver, Effort(seed), &progress.coverage)};
     if (!defects) {
         ++progress.unsupported;
-        const auto reason{toString(defects.takeError())};
-        if (print_function) {
-            llvm::outs() << reason << '\n';
-        }
+        llvm::outs() << "seed " << seed << ": " << toString(defects.takeError()) << '\n';
+        llvm::outs().flush();
         return;
     }
     progress.defects += defects->empty() ? 0 : 1;
