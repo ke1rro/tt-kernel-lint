@@ -43,7 +43,14 @@ FIXTURES = {
     for arch, name in backends.ARCHITECTURES.items()
 }
 FAMILIES = ("lifecycle", "windows", "registers")
-OUTCOMES = ("violated", "undecided", "incomplete", "satisfied", "failed")
+OUTCOMES = (
+    "violated",
+    "undecided",
+    "incomplete",
+    "conditional",
+    "satisfied",
+    "failed",
+)
 
 
 def complete(labels, name):
@@ -175,9 +182,9 @@ def confusion(rows):
 def print_matrix(matrix):
     for arch, table in matrix.items():
         print(f"\n{arch}: label by outcome")
-        print(" " * 10 + "".join(f"{outcome:>11}" for outcome in OUTCOMES))
+        print(" " * 10 + "".join(f"{outcome:>12}" for outcome in OUTCOMES))
         for label, row in table.items():
-            print(f"{label:10}" + "".join(f"{row[name]:11}" for name in OUTCOMES))
+            print(f"{label:10}" + "".join(f"{row[name]:12}" for name in OUTCOMES))
 
 
 def main():

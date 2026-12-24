@@ -5,17 +5,18 @@
 /**
  * Replacement for TT-Metal's llk_assert.h while tt-contract-check parses a kernel.
  *
- * Every asserted condition becomes an argument of a marker call, so that the analyzer can decide it.
+ * Every asserted condition becomes an argument of a marker call, so that the analyzer can decide it. The texts of the
+ * condition and of the message are passed along for diagnostics.
  */
 namespace ttkl::marker {
 
-void Assertion(bool condition) noexcept;
+void Assertion(bool condition, const char* condition_text, const char* message) noexcept;
 
 }  // namespace ttkl::marker
 
 inline bool llk_assert_fp32_dest_acc_en = false;
 
-#define LLK_ASSERT(condition, message) ttkl::marker::Assertion(static_cast<bool>(condition))
+#define LLK_ASSERT(condition, message) ttkl::marker::Assertion(static_cast<bool>(condition), #condition, message)
 
 /** Keeps assignments to assertion state and drops blocks that read configuration registers back. */
 #define LLK_ASSERT_BLOCK(block_call)                                      \

@@ -132,6 +132,7 @@ add_library(
   tt_kernel_lint/src/ttkl/contract/report_builder.cpp
   tt_kernel_lint/src/ttkl/contract/solver.cpp
   tt_kernel_lint/src/ttkl/contract/state_access.cpp
+  tt_kernel_lint/src/ttkl/contract/thread_input.cpp
   tt_kernel_lint/src/ttkl/contract/unreported_write.cpp)
 target_include_directories(tt_kernel_lint_contract
                            PRIVATE tt_kernel_lint/src/ttkl)

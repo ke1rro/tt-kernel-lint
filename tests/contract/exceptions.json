@@ -30,6 +30,7 @@
   "role": "pack",
   "outcomes": [
    "undecided",
+   "incomplete",
    "satisfied"
   ],
   "reason": "issue V1: no hook covers the packer edge masks of a reduction",

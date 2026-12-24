@@ -3,15 +3,22 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <tuple>
 #include <utility>
 
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/ADT/Twine.h"
 #include "llvm/Analysis/CFG.h"
+#include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/DebugInfoMetadata.h"
+#include "llvm/IR/InstrTypes.h"
 #include "llvm/Support/Path.h"
+
+#include "ttkl/contract/thread_input.hpp"
 
 namespace tt::lint::contract {
 namespace {
@@ -174,17 +181,17 @@ class Describer {
 
     [[nodiscard]] std::string OwnerName(StringRef owner) const {
         owner.consume_front("ttkl::marker::Owner<");
-        const auto [number, arguments]{owner.split(',')};
+        owner.consume_back(">");
+        llvm::SmallVector<StringRef, 8> arguments;
+        owner.split(arguments, ',');
+        for (auto& argument : arguments) {
+            argument = argument.trim().rtrim("ul");
+        }
         std::uint32_t id{0};
-        if (number.trim("u> ").getAsInteger(10, id) || id >= operations_.size()) {
+        if (arguments.front().getAsInteger(10, id) || id >= operations_.size()) {
             return owner.str();
         }
-        std::string values;
-        for (const char character : arguments.drop_back(arguments.empty() ? 0 : 1)) {
-            if (character != 'u' && character != ' ') {
-                values += character;
-            }
-        }
+        const auto values{llvm::join(llvm::drop_begin(arguments), ", ")};
         return values.empty() ? operations_[id] : operations_[id] + "<" + values + ">";
     }
 
@@ -265,6 +272,17 @@ std::string Phrase(const std::string& value, const StringRef unset) {
     return StringRef{value}.starts_with(">=") ? "at least " + value.substr(2) : value;
 }
 
+std::string ExplainAssertion(const Finding& finding) {
+    auto text{"the library requires " + finding.condition};
+    if (!finding.explanation.empty()) {
+        text += " (" + finding.explanation + ")";
+    }
+    if (finding.verdict == Verdict::kConditional) {
+        return text + ", which depends on " + llvm::join(finding.inputs, " and ");
+    }
+    return text + (finding.verdict == Verdict::kUndecided ? ", which the analysis cannot decide" : ", which is false");
+}
+
 std::string Explain(const Finding& finding, const Hook& hook, const Clause clause) {
     const bool is_certain{finding.verdict != Verdict::kUndecided};
     const auto expected{Phrase(finding.expected, "nothing")};
@@ -302,8 +320,7 @@ std::string Explain(const Finding& finding, const Hook& hook, const Clause claus
             }
             return expected + " tiles of " + finding.slot + " are given back, but the thread holds " +
                    Phrase(finding.actual, "0");
-        case Clause::kAssertion:
-            return is_certain ? "an assertion of the library fails" : "cannot decide an assertion of the library";
+        case Clause::kAssertion: return ExplainAssertion(finding);
         case Clause::kOwner:
             return finding.operation + " relies on " + finding.slot + ", which was last loaded by " + actual;
     }
@@ -361,6 +378,24 @@ std::pair<Verdict, StringRef> Judge(const SiteReport& site) {
                : std::pair{Verdict::kUndecided, StringRef{"undecided"}};
 }
 
+void DescribeAssertion(const llvm::CallBase& assertion, const OriginTracer& tracer, Finding& finding) {
+    StringRef text;
+    if (llvm::getConstantStringInfo(assertion.getArgOperand(1), text)) {
+        finding.condition = text;
+    }
+    if (llvm::getConstantStringInfo(assertion.getArgOperand(2), text)) {
+        finding.explanation = text;
+    }
+    const auto origin{tracer.Trace(*assertion.getArgOperand(0))};
+    for (const auto input : origin.inputs) {
+        finding.inputs.emplace_back(ThreadInputName(input));
+    }
+    if (finding.verdict == Verdict::kUndecided && !origin.inputs.empty() && !origin.is_partial) {
+        finding.verdict = Verdict::kConditional;
+        finding.detail = "depends-on-input";
+    }
+}
+
 void Raise(ThreadReport& report, const Property property, const Verdict verdict) {
     auto& current{report.properties.at(static_cast<std::size_t>(property))};
     current = std::max(current, verdict);
@@ -369,11 +404,13 @@ void Raise(ThreadReport& report, const Property property, const Verdict verdict)
 }  // namespace
 
 void DescribeResult(
+    llvm::Function& function,
     const SolverResult& result,
     const Names& names,
     const std::span<const std::string> operations,
     ThreadReport& report) {
     const Describer describer{names, operations};
+    const OriginTracer tracer{function};
     for (const auto& site : result.sites) {
         if (site.silenced != 0) {
             ++report.silenced;
@@ -382,7 +419,12 @@ void DescribeResult(
             report.satisfied += site.silenced == 0 ? 1 : 0;
             continue;
         }
-        const auto [verdict, detail]{Judge(site)};
+        Finding finding;
+        std::tie(finding.verdict, finding.detail) = Judge(site);
+        if (site.hook->kind == HookKind::kAssertion) {
+            DescribeAssertion(*llvm::cast<llvm::CallBase>(site.hook->site), tracer, finding);
+        }
+        const auto verdict{finding.verdict};
         for (const auto& requirement : site.failed) {
             Raise(report, PropertyOf(requirement.first), verdict);
         }
@@ -394,11 +436,8 @@ void DescribeResult(
                 is_witness && site.violated == 0 ? verdict : Verdict::kUndecided);
         }
         const auto& witness{site.witness};
-        Finding finding;
         finding.id = DiagnosticId(witness.clause, witness.slot);
         finding.property = PropertyOf(witness.clause);
-        finding.verdict = verdict;
-        finding.detail = detail;
         finding.event = EventName(site.hook->kind);
         finding.operation = describer.Operation(*site.hook);
         finding.clause = ClauseName(witness.clause);
@@ -412,9 +451,6 @@ void DescribeResult(
         finding.path = site.path;
         finding.failed = describer.List(site.failed);
         finding.unknown = describer.List(site.unknown);
-        if (witness.clause == Clause::kAssertion) {
-            finding.origin = site.reads_device ? "device" : "thread";
-        }
         report.findings.push_back(std::move(finding));
     }
     for (const auto& gap : result.gaps) {
