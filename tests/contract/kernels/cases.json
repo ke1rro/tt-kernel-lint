@@ -429,5 +429,10 @@
   ],
   "labels": {},
   "evidence": "evidence/reduce-mask-early.json: both simulators give the complete tile."
+ },
+ "unary_max": {
+  "file": "unary_max.cpp",
+  "labels": {},
+  "evidence": "Device code of both architectures: unary_max_tile reads no data register before it loads it. The copies of a register to itself come from in_use() of SFPI and produce no instruction."
  }
 }
