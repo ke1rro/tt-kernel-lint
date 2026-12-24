@@ -64,6 +64,14 @@ if(TARGET tt_kernel_lint_contract)
                                             --jobs=4 --runs=128)
 endif()
 
+# Coverage-guided fuzzing needs instrumented libraries. Configure with Clang and
+# CMAKE_CXX_FLAGS=-fsanitize=fuzzer-no-link,address,undefined.
+if(TARGET tt_kernel_lint_contract AND CMAKE_CXX_FLAGS MATCHES "fuzzer-no-link")
+  add_executable(ttkl_input_fuzz cpp/fuzz/input_fuzz.cpp)
+  target_link_libraries(ttkl_input_fuzz PRIVATE tt_kernel_lint_contract)
+  target_link_options(ttkl_input_fuzz PRIVATE -fsanitize=fuzzer)
+endif()
+
 foreach(name check_sfpi jit_cli parse_ast)
   add_test(NAME python_${name}
            COMMAND Python3::Interpreter -m unittest discover -s
