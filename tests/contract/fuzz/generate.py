@@ -24,6 +24,9 @@ TARGETS = (
     ("pack", "windows", None),
     ("math", "shared-registers", "replay slot"),
     ("math", "shared-registers", "address6"),
+    ("math", "configuration", "zero flag"),
+    ("math", "windows", "section not closed"),
+    ("pack", "windows", "section not closed"),
 )
 MUTATIONS_PER_KERNEL = 150
 BLOCKS = ("loop", "if", "outline")
