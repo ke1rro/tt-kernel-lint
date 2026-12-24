@@ -1,8 +1,11 @@
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <vector>
+
+#include "llvm/ADT/STLExtras.h"
 
 #include "reference_registers.hpp"
 
@@ -118,6 +121,28 @@ TEST_F(DataRegisters, AreAccessedWhenARecordingRuns) {
     EXPECT_EQ(Issue(Store(2), kSecond), Registers{});
     EXPECT_EQ(Issue(Replay(2, 0), kFirst), Registers{1});
     EXPECT_EQ(Issue(Store(2), kFirst), Registers{});
+}
+
+TEST(RegisterMachine, IssuesOnlyTheWordsThatAMaskedLoopEnables) {
+    constexpr std::uint32_t kNop{0x02000000};
+    constexpr std::array<std::uint32_t, 9> kWords{0, 0, 0, Store(3), 0, 0, 0, kNop, 0};
+    constexpr unsigned kFlags{1};
+    constexpr std::uint32_t kRunOnce{0x01000000};
+    constexpr std::uint32_t kSkipOnce{0x01000001};
+    const AddressModePlan plan;
+    RegisterMachine machine{true, plan};
+    for (const auto& [index, word] : llvm::enumerate(kWords)) {
+        EXPECT_TRUE(machine.StoreTemplate(static_cast<unsigned>(index), word, kFirst));
+    }
+    RegisterFindings found;
+    EXPECT_TRUE(machine.Issue(kSkipOnce, kFirst, found));
+    EXPECT_TRUE(found.violated.empty());
+    EXPECT_TRUE(machine.Issue(kRunOnce, kFirst, found));
+    EXPECT_EQ(found.violated.size(), 1U);
+    for (const std::uint32_t flags : {1U, 2U, 3U}) {
+        EXPECT_TRUE(machine.StoreTemplate(kFlags, flags, kFirst));
+        EXPECT_FALSE(machine.Issue(kRunOnce, kFirst, found));
+    }
 }
 
 TEST(RegisterMachine, IgnoresDataRegistersUnlessRequested) {

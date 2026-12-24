@@ -131,7 +131,9 @@ bool MayBecomeTemplate(const llvm::ArrayRef<HardwareEffect> effects) {
 
 Use UseOf(const InstructionWord word, const Architecture architecture) {
     llvm::SmallVector<HardwareEffect, 4> effects;
-    static_cast<void>(AppendInstructionEffects(word, architecture, effects));
+    if (!AppendInstructionEffects(word, architecture, effects)) {
+        return kAnyUse;
+    }
     Use result;
     for (const auto& effect : effects) {
         result.Then(UseOf(effect, effect.is_certain));
@@ -199,6 +201,7 @@ public:
 class ReplayContents {
     struct Slot {
         unsigned recordings{0};
+        bool may_hold_anything{false};
         std::map<const llvm::Instruction*, Use> words;
     };
     std::array<Slot, kReplaySlots> slots_;
@@ -210,12 +213,21 @@ public:
         });
     }
 
+    void AddUnknown(const RegisterSet registers) {
+        ForEachBit(registers, kFirstReplayRegister, kReplaySlots, [&](const std::uint32_t slot) {
+            slots_.at(slot).may_hold_anything = true;
+        });
+    }
+
     void AddWord(const std::uint32_t slot, const llvm::Instruction& site, const Use& use) {
         slots_.at(slot).words[&site].Then(use);
     }
 
     [[nodiscard]] Use At(const std::uint32_t slot) const {
-        const auto& [recordings, words]{slots_.at(slot)};
+        const auto& [recordings, may_hold_anything, words]{slots_.at(slot)};
+        if (may_hold_anything) {
+            return kAnyUse;
+        }
         if (words.empty()) {
             return {};
         }
@@ -297,7 +309,7 @@ struct Recordings {
         const bool is_write{effect.access == AccessKind::kWrite};
         if (effect.space == StateSpace::kUnresolved) {
             sequences.AddWrite(registers, std::nullopt);
-            replay.AddRecording(registers);
+            replay.AddUnknown(registers);
             templates.AddUnknownWrite();
         } else if (effect.space == StateSpace::kSfpuConfig && is_write) {
             sequences.AddWrite(registers, effect.value);
@@ -310,7 +322,7 @@ struct Recordings {
             templates.AddWrite(access, architecture);
             const auto loads{UseOfTemplate(access, architecture).loads};
             sequences.AddWrite(loads, std::nullopt);
-            replay.AddRecording(loads);
+            replay.AddUnknown(loads);
         }
     }
 
