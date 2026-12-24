@@ -1,0 +1,1051 @@
+#include "soundness_generator.hpp"
+
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <optional>
+#include <random>
+#include <utility>
+#include <vector>
+
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/IR/Constants.h"
+#include "llvm/IR/DIBuilder.h"
+#include "llvm/IR/IRBuilder.h"
+#include "llvm/IR/InlineAsm.h"
+#include "llvm/IR/Instructions.h"
+#include "llvm/IR/Verifier.h"
+#include "llvm/Passes/PassBuilder.h"
+#include "llvm/Support/raw_ostream.h"
+
+#include "soundness_markers.hpp"
+
+namespace tt::lint::soundness {
+namespace {
+
+using llvm::BasicBlock;
+using llvm::Value;
+
+constexpr unsigned kNumberWidth{32};
+constexpr unsigned kReplaySlots{32};
+constexpr unsigned kSharedConstants{3};
+constexpr unsigned kFirstSharedConstant{12};
+constexpr unsigned kReplayCell{8};
+
+class Random {
+    std::mt19937_64 engine_;
+
+public:
+    explicit Random(const std::uint64_t seed) : engine_(seed) {}
+    std::uint64_t Bits() { return engine_(); }
+    unsigned Below(const std::size_t limit) { return static_cast<unsigned>(engine_() % limit); }
+    bool Chance(const unsigned percent) { return Below(100) < percent; }
+    template <class Range>
+    auto& From(Range&& range) {
+        return *std::next(std::begin(range), Below(std::size(range)));
+    }
+};
+
+/** Program features that one seed uses. */
+struct Features {
+    bool windows{true};
+    bool operations{false};
+    bool registers{false};
+    bool assertions{false};
+    bool silence{false};
+    bool contracts{false};
+    bool split_scopes{false};
+    bool unsupported{false};
+    bool unknown_calls{false};
+    bool tables{false};
+    bool narrow{false};
+    bool wide{false};
+    bool switches{false};
+    bool selects{false};
+    bool loops{true};
+    bool extreme_numbers{false};
+    bool symbolic_windows{false};
+    bool raw_words{false};
+    bool wrap_flags{false};
+};
+
+Features ChooseFeatures(Random& random) {
+    Features features;
+    for (auto* const feature :
+         {&features.operations,
+          &features.registers,
+          &features.assertions,
+          &features.silence,
+          &features.contracts,
+          &features.unsupported,
+          &features.split_scopes,
+          &features.unknown_calls,
+          &features.tables,
+          &features.narrow,
+          &features.wide,
+          &features.switches,
+          &features.selects,
+          &features.extreme_numbers,
+          &features.symbolic_windows}) {
+        *feature = random.Chance(35);
+    }
+    features.loops = random.Chance(80);
+    features.raw_words = random.Chance(15);
+    features.wrap_flags = random.Chance(15);
+    features.windows = random.Chance(80) || !(features.operations || features.registers || features.assertions);
+    features.split_scopes &= random.Chance(50);
+    if (features.raw_words) {
+        features.registers = false;
+        features.contracts = true;
+    }
+    return features;
+}
+
+/** Inlined function that a contract belongs to, as debug information describes it. */
+struct InlinedFrame {
+    llvm::DISubprogram* function{nullptr};
+    llvm::DILocation* call{nullptr};
+};
+
+struct OpenLoop {
+    BasicBlock* header{nullptr};
+    BasicBlock* exit{nullptr};
+    std::vector<llvm::PHINode*> phis;
+    std::vector<std::pair<BasicBlock*, Value*>> leaving;
+    unsigned step{1};
+    std::size_t scopes{0};
+};
+
+enum class Scope : std::uint8_t { kSilence, kContract };
+
+class Generator {
+    Random random_;
+    Features features_;
+    llvm::Module& module_;
+    llvm::Function& function_;
+    MarkerFactory markers_;
+    llvm::IRBuilder<> builder_;
+    llvm::DIBuilder debug_;
+    llvm::DIFile* file_{nullptr};
+    std::vector<InlinedFrame> frames_;
+    unsigned next_line_{1};
+
+    std::vector<unsigned> units_;
+    std::vector<std::uint64_t> constants_;
+    std::vector<Value*> values_;
+    std::vector<OpenLoop> loops_;
+    std::vector<Scope> scopes_;
+    std::vector<std::uint32_t*> accessed_;
+    unsigned locked_scopes_{0};
+    int budget_{0};
+    llvm::GlobalVariable* device_{nullptr};
+    llvm::GlobalVariable* table_{nullptr};
+    unsigned table_width_{kNumberWidth};
+    unsigned table_size_{0};
+
+    llvm::IntegerType* Integer(const unsigned width) { return builder_.getIntNTy(width); }
+
+    llvm::ConstantInt* Constant(const unsigned width, const std::uint64_t bits) {
+        return llvm::ConstantInt::get(builder_.getContext(), llvm::APInt(width, bits, false, true));
+    }
+
+    Value* Remember(Value* const value) {
+        if (!llvm::isa<llvm::Constant>(value)) {
+            values_.push_back(value);
+        }
+        return value;
+    }
+
+    std::uint64_t AnyConstant() {
+        const auto base{random_.From(constants_)};
+        const auto style{random_.Below(8)};
+        return style == 0 ? base + 1 : (style == 1 ? base - 1 : (style == 2 ? random_.Below(4) : base));
+    }
+
+    unsigned AnyWidth() {
+        if (features_.narrow && random_.Chance(35)) {
+            return random_.Chance(70) ? 8 : 16;
+        }
+        return features_.wide && random_.Chance(40) ? 64 : kNumberWidth;
+    }
+
+    Value* Existing(const unsigned width) {
+        std::vector<Value*> fitting;
+        for (auto* const value : values_) {
+            if (value->getType()->isIntegerTy(width)) {
+                fitting.push_back(value);
+            }
+        }
+        if (fitting.empty()) {
+            return nullptr;
+        }
+        const std::size_t recent{std::min<std::size_t>(fitting.size(), 4)};
+        return random_.Chance(60) ? fitting[fitting.size() - 1 - random_.Below(recent)] : random_.From(fitting);
+    }
+
+    Value* Resize(Value* const value, const unsigned width) {
+        const unsigned present{value->getType()->getIntegerBitWidth()};
+        if (present == width) {
+            return value;
+        }
+        if (present > width) {
+            return Remember(builder_.CreateTrunc(value, Integer(width)));
+        }
+        const bool is_signed{present != 1 && random_.Chance(35)};
+        return Remember(
+            is_signed ? builder_.CreateSExt(value, Integer(width)) : builder_.CreateZExt(value, Integer(width)));
+    }
+
+    Value* DeviceValue(const unsigned width) {
+        if (random_.Chance(70)) {
+            auto* const load{builder_.CreateLoad(Integer(width), device_, true)};
+            return Remember(load);
+        }
+        const auto name{"read_device" + std::to_string(width)};
+        auto* const reader{llvm::cast<llvm::Function>(
+            module_.getOrInsertFunction(name, llvm::FunctionType::get(Integer(width), false)).getCallee())};
+        reader->setOnlyReadsMemory();
+        reader->setDoesNotThrow();
+        return Remember(builder_.CreateCall(reader));
+    }
+
+    Value* UnknownCall(const unsigned width) {
+        const auto name{"next_value" + std::to_string(width)};
+        auto* const callee{llvm::cast<llvm::Function>(
+            module_.getOrInsertFunction(name, llvm::FunctionType::get(Integer(width), false)).getCallee())};
+        callee->setDoesNotThrow();
+        return Remember(builder_.CreateCall(callee));
+    }
+
+    Value* TableEntry() {
+        Value* index{Number(kNumberWidth, 1)};
+        if (random_.Chance(70)) {
+            index = Remember(builder_.CreateAnd(index, Constant(kNumberWidth, table_size_ - 1)));
+        }
+        auto* const place{builder_.CreateInBoundsGEP(
+            table_->getValueType(), table_, {Constant(kNumberWidth, 0), index})};
+        return Remember(builder_.CreateLoad(Integer(table_width_), place));
+    }
+
+    Value* Operation(const unsigned width, const unsigned depth) {
+        constexpr std::array kOperators{
+            llvm::Instruction::Add, llvm::Instruction::Add,  llvm::Instruction::Sub,  llvm::Instruction::Mul,
+            llvm::Instruction::And, llvm::Instruction::And,  llvm::Instruction::Or,   llvm::Instruction::Xor,
+            llvm::Instruction::Shl, llvm::Instruction::LShr, llvm::Instruction::AShr, llvm::Instruction::UDiv,
+            llvm::Instruction::URem};
+        const auto operation{random_.From(kOperators)};
+        auto* const left{Number(width, depth)};
+        const bool is_shift{llvm::Instruction::isShift(operation)};
+        const bool is_division{operation == llvm::Instruction::UDiv || operation == llvm::Instruction::URem};
+        Value* right{nullptr};
+        if (is_shift) {
+            right = Constant(width, random_.Below(std::min(width, random_.Chance(80) ? 4U : width)));
+        } else if (is_division) {
+            right = Constant(width, 1 + random_.Below(5));
+        } else if (operation == llvm::Instruction::Mul) {
+            right = Constant(width, 2 + random_.Below(5));
+        } else if (operation == llvm::Instruction::And && random_.Chance(70)) {
+            right = Constant(width, 1 + random_.Below(7));
+        } else {
+            right = random_.Chance(60) ? Constant(width, AnyConstant()) : Number(width, depth);
+        }
+        auto* const result{builder_.CreateBinOp(operation, left, right)};
+        if (auto* const instruction{llvm::dyn_cast<llvm::OverflowingBinaryOperator>(result)};
+            instruction != nullptr && llvm::isa<llvm::Instruction>(result) && features_.wrap_flags &&
+            random_.Chance(50)) {
+            auto* const wrapping{llvm::cast<llvm::Instruction>(result)};
+            wrapping->setHasNoUnsignedWrap(random_.Chance(50));
+            wrapping->setHasNoSignedWrap(random_.Chance(50));
+        }
+        return Remember(result);
+    }
+
+    Value* Number(const unsigned width, const unsigned depth) {
+        const auto style{random_.Below(100)};
+        if (depth == 0 || style < 35) {
+            auto* const known{Existing(width)};
+            return known != nullptr && !random_.Chance(20) ? known : Constant(width, AnyConstant());
+        }
+        if (style < 50) {
+            return Constant(width, AnyConstant());
+        }
+        if (style < 68) {
+            return Operation(width, depth - 1);
+        }
+        if (style < 78) {
+            const unsigned source{AnyWidth()};
+            return source == width && !values_.empty() ? Resize(random_.From(values_), width)
+                                                       : Resize(Number(source, depth - 1), width);
+        }
+        if (style < 85 && features_.selects) {
+            auto* const condition{Condition(depth - 1)};
+            auto* const chosen{Number(width, depth - 1)};
+            return Remember(builder_.CreateSelect(condition, chosen, Number(width, depth - 1)));
+        }
+        if (style < 90 && features_.tables) {
+            return Resize(TableEntry(), width);
+        }
+        if (style < 92) {
+            constexpr std::array kChoices{
+                llvm::Intrinsic::umin, llvm::Intrinsic::umax, llvm::Intrinsic::smin, llvm::Intrinsic::smax};
+            const auto chosen{random_.From(kChoices)};
+            auto* const left{Number(width, depth - 1)};
+            return Remember(builder_.CreateBinaryIntrinsic(chosen, left, Number(width, depth - 1)));
+        }
+        if (style < 93) {
+            return Remember(builder_.CreateFreeze(Number(width, depth - 1)));
+        }
+        return DeviceValue(width);
+    }
+
+    Value* Comparison(const unsigned depth) {
+        constexpr std::array kPredicates{
+            llvm::CmpInst::ICMP_EQ,  llvm::CmpInst::ICMP_EQ,  llvm::CmpInst::ICMP_NE,  llvm::CmpInst::ICMP_ULT,
+            llvm::CmpInst::ICMP_ULT, llvm::CmpInst::ICMP_ULE, llvm::CmpInst::ICMP_UGT, llvm::CmpInst::ICMP_UGE,
+            llvm::CmpInst::ICMP_SLT, llvm::CmpInst::ICMP_SLE, llvm::CmpInst::ICMP_SGT, llvm::CmpInst::ICMP_SGE};
+        const unsigned width{AnyWidth()};
+        auto* const left{Number(width, depth)};
+        auto* const right{random_.Chance(70) ? Constant(width, AnyConstant()) : Number(width, depth)};
+        return Remember(builder_.CreateICmp(random_.From(kPredicates), left, right));
+    }
+
+    Value* Condition(const unsigned depth) {
+        const auto style{random_.Below(100)};
+        if (style < 20) {
+            if (auto* const known{Existing(1)}) {
+                return known;
+            }
+        }
+        if (style < 30) {
+            return Remember(builder_.CreateTrunc(DeviceValue(random_.Chance(50) ? kNumberWidth : 8), Integer(1)));
+        }
+        if (style < 45 && depth != 0) {
+            auto* const left{Condition(depth - 1)};
+            auto* const right{Condition(depth - 1)};
+            switch (random_.Below(5)) {
+                case 0: return Remember(builder_.CreateAnd(left, right));
+                case 1: return Remember(builder_.CreateOr(left, right));
+                case 2: return Remember(builder_.CreateLogicalAnd(left, right));
+                case 3: return Remember(builder_.CreateLogicalOr(left, right));
+                default: return Remember(builder_.CreateNot(left));
+            }
+        }
+        return Comparison(std::min(depth, 1U));
+    }
+
+    void EnterFrame(const llvm::StringRef name) {
+        if (!features_.raw_words) {
+            return;
+        }
+        auto* const type{debug_.createSubroutineType(debug_.getOrCreateTypeArray({}))};
+        auto* const place{
+            llvm::DILocation::getDistinct(builder_.getContext(), next_line_++, 1, frames_.back().function, frames_.back().call)};
+        auto* const function{debug_.createFunction(
+            file_, name, name, file_, next_line_, type, next_line_, llvm::DINode::FlagZero, llvm::DISubprogram::SPFlagDefinition)};
+        frames_.push_back({function, place});
+        UseLocation();
+    }
+
+    void LeaveFrame() {
+        if (features_.raw_words) {
+            frames_.pop_back();
+            UseLocation();
+        }
+    }
+
+    void UseLocation() {
+        if (features_.raw_words) {
+            builder_.SetCurrentDebugLocation(llvm::DILocation::get(
+                builder_.getContext(), next_line_++, 1, frames_.back().function, frames_.back().call));
+        }
+    }
+
+    llvm::CallInst* Mark(llvm::Function* const marker, const llvm::ArrayRef<Value*> arguments = {}) {
+        EnterFrame("hook");
+        auto* const call{builder_.CreateCall(marker, arguments)};
+        LeaveFrame();
+        return call;
+    }
+
+    Value* Amount() {
+        if (random_.Chance(45)) {
+            return Constant(kNumberWidth, AnyConstant());
+        }
+        if (features_.narrow && random_.Chance(30)) {
+            return Remember(builder_.CreateZExt(Number(random_.Chance(70) ? 8 : 16, 1), Integer(kNumberWidth)));
+        }
+        return Number(kNumberWidth, 2);
+    }
+
+    Value* Instance(const unsigned window) {
+        if (window == 0) {
+            return Constant(kNumberWidth, 0);
+        }
+        if (!features_.symbolic_windows || random_.Chance(50)) {
+            return Constant(kNumberWidth, random_.Below(random_.Chance(95) ? 3 : 70));
+        }
+        auto* const base{random_.Chance(80) ? Number(kNumberWidth, 1) : Resize(Number(8, 1), kNumberWidth)};
+        return Remember(builder_.CreateAnd(base, Constant(kNumberWidth, random_.Chance(80) ? 1 : 1 + random_.Below(3))));
+    }
+
+    void WindowHook() {
+        constexpr std::array<llvm::StringRef, 9> kKinds{
+            "WindowOpen", "WindowOpen", "WindowOpen", "WindowUse", "WindowUse", "WindowUse", "WindowCover",
+            "WindowClose", "WindowDrop"};
+        const unsigned window{random_.Below(3)};
+        const auto kind{random_.From(kKinds)};
+        llvm::SmallVector<Value*, 2> arguments{Instance(window)};
+        if (kind != "WindowDrop") {
+            arguments.push_back(Amount());
+        }
+        Mark(markers_.ForWindow(kind, window), arguments);
+    }
+
+    Value* FieldValue(const FieldShape& field) {
+        if (field.is_flag) {
+            return random_.Chance(50) ? Constant(1, random_.Below(2)) : Condition(1);
+        }
+        return random_.Chance(50) ? Constant(kNumberWidth, AnyConstant()) : Number(kNumberWidth, 1);
+    }
+
+    void OperationHook() {
+        std::vector<OperationShape> fitting;
+        for (const auto& operation : Operations()) {
+            if (llvm::is_contained(units_, operation.unit)) {
+                fitting.push_back(operation);
+            }
+        }
+        const auto& operation{random_.From(fitting)};
+        const auto operands{Units()[operation.unit].operands};
+        if (random_.Chance(25)) {
+            const auto stated{1 + random_.Below((1U << operands.size()) - 1)};
+            llvm::SmallVector<Value*, 3> arguments;
+            for (const auto [index, field] : llvm::enumerate(operands)) {
+                if (((stated >> index) & 1U) != 0) {
+                    arguments.push_back(FieldValue(field));
+                }
+            }
+            Mark(markers_.Configure(random_.Chance(50) ? "Configure" : "Reconfigure", operation.unit, stated), arguments);
+            return;
+        }
+        constexpr std::array<llvm::StringRef, 7> kKinds{"Init", "Init", "Init", "Execute", "Execute", "Execute", "Uninit"};
+        const auto kind{random_.From(kKinds)};
+        const auto count{operation.parameters.size() + operands.size()};
+        const auto parameters{(1U << operation.parameters.size()) - 1};
+        const std::uint32_t stated{random_.Chance(70) ? parameters : random_.Below(std::size_t{1} << count)};
+        llvm::SmallVector<Value*, 4> arguments;
+        for (unsigned index{0}; index < count; ++index) {
+            if (((stated >> index) & 1U) != 0) {
+                arguments.push_back(FieldValue(
+                    index < operation.parameters.size() ? operation.parameters[index]
+                                                        : operands[index - operation.parameters.size()]));
+            }
+        }
+        Mark(markers_.ForOperation(kind, operation, stated), arguments);
+    }
+
+    std::uint32_t AnyOwner() { return 1 + random_.Below(2); }
+
+    void RegisterHook() {
+        const auto mask{random_.Chance(70) ? 1U << random_.Below(7) : random_.Below(128)};
+        Mark(
+            markers_.ForRegisters(random_.Chance(50) ? "RegistersUse" : "RegistersLoad"),
+            {Constant(kNumberWidth, mask), Constant(kNumberWidth, AnyOwner())});
+    }
+
+    void Unsupported() {
+        Mark(markers_.Plain("RegistersForget"));
+        Mark(markers_.ForUnits("Unsupported", units_));
+    }
+
+    void Issue(Value* const word) {
+        auto* const type{llvm::FunctionType::get(builder_.getVoidTy(), {builder_.getInt32Ty()}, false)};
+        auto* const text{llvm::InlineAsm::get(type, ".ttinsn $0", "r", true)};
+        auto* const call{builder_.CreateCall(text, {word})};
+        call->setMemoryEffects(llvm::MemoryEffects::inaccessibleMemOnly());
+    }
+
+    void Touch(const std::uint32_t cells) {
+        for (auto* const accessed : accessed_) {
+            *accessed |= cells;
+        }
+    }
+
+    static std::uint32_t CellsOf(const unsigned first, const unsigned length) {
+        std::uint32_t cells{0};
+        for (unsigned slot{first}; slot < std::min(first + length, kReplaySlots); ++slot) {
+            cells |= 1U << (kSharedConstants + slot / kReplayCell);
+        }
+        return cells;
+    }
+
+    std::uint32_t RegisterWord() {
+        const unsigned index{random_.Below(kSharedConstants)};
+        const std::uint32_t target{kFirstSharedConstant + index};
+        Touch(1U << index);
+        switch (random_.Below(5)) {
+            case 0:
+            case 1: return 0x91000000U | (target << 4U) | (random_.Below(16) << 8U);
+            case 2: return 0x84000000U | (target << (8U + 4U * random_.Below(3)));
+            case 3: return 0x7c000000U | (target << 8U);
+            default: return 0x72000000U | (target << 20U);
+        }
+    }
+
+    void RawWords() {
+        constexpr std::uint32_t kReplay{0x04000000U};
+        constexpr std::uint32_t kHarmless{0x02000000U};
+        const auto style{random_.Below(100)};
+        if (style < 55) {
+            Issue(Constant(kNumberWidth, RegisterWord()));
+            return;
+        }
+        if (style < 62) {
+            const auto first{RegisterWord()};
+            Issue(builder_.CreateSelect(
+                Condition(0), Constant(kNumberWidth, first), Constant(kNumberWidth, RegisterWord())));
+            return;
+        }
+        const unsigned length{random_.Chance(50) ? kReplayCell : 1 + random_.Below(6)};
+        const unsigned first{
+            random_.Chance(60) ? kReplayCell * random_.Below(4) : random_.Below(kReplaySlots - length + 1)};
+        const std::uint32_t place{(first << 14U) | (length << 4U)};
+        Touch(CellsOf(first, length));
+        if (style < 80) {
+            Touch((1U << kSharedConstants) - 1);
+            Issue(Constant(kNumberWidth, kReplay | place));
+            return;
+        }
+        Issue(Constant(kNumberWidth, kReplay | place | 1U | (random_.Chance(30) ? 2U : 0U)));
+        for (unsigned word{0}; word < length; ++word) {
+            Issue(Constant(kNumberWidth, random_.Chance(20) ? RegisterWord() : kHarmless));
+        }
+    }
+
+    void SilentZone(const unsigned depth) {
+        Mark(markers_.Plain("SilentPush"));
+        scopes_.push_back(Scope::kSilence);
+        Statements(depth, 1 + random_.Below(4));
+        if (!IsFinished()) {
+            CloseScope(Scope::kSilence);
+        }
+        scopes_.pop_back();
+    }
+
+    void CloseScope(const Scope scope) {
+        Mark(markers_.Plain(scope == Scope::kSilence ? "SilentPop" : "ContractPop"));
+    }
+
+    void ContractedFunction(const unsigned depth) {
+        const auto owner{AnyOwner()};
+        const bool forgets{features_.unsupported && random_.Chance(50)};
+        const bool covers{!accessed_.empty() || random_.Chance(85)};
+        auto* const owner_value{Constant(kNumberWidth, owner)};
+        std::uint32_t accessed{0};
+        EnterFrame("operation" + std::to_string(owner));
+        EnterFrame("Contract");
+        auto* const uses{Mark(
+            markers_.ForRegisters("RegistersUse"), {Constant(kNumberWidth, random_.Below(128)), owner_value})};
+        if (forgets) {
+            Mark(markers_.ForUnits("Unsupported", units_));
+        }
+        if (covers) {
+            Mark(markers_.Plain("ContractPush"));
+        }
+        LeaveFrame();
+        accessed_.push_back(&accessed);
+        ++locked_scopes_;
+        Statements(depth, 1 + random_.Below(5));
+        --locked_scopes_;
+        accessed_.pop_back();
+        EnterFrame("~Contract");
+        if (covers) {
+            CloseScope(Scope::kContract);
+        }
+        auto* const loads{Mark(
+            markers_.ForRegisters("RegistersLoad"), {Constant(kNumberWidth, random_.Below(128)), owner_value})};
+        LeaveFrame();
+        LeaveFrame();
+        if (features_.raw_words) {
+            for (auto* const marker : {uses, loads}) {
+                marker->setArgOperand(0, Constant(kNumberWidth, accessed));
+            }
+        }
+    }
+
+    void SplitScope(const unsigned depth) {
+        auto* const condition{Condition(1)};
+        const bool is_silence{!features_.contracts || random_.Chance(50)};
+        const auto guard{[&](const llvm::StringRef kind) {
+            auto* const taken{NewBlock()};
+            auto* const after{NewBlock()};
+            builder_.CreateCondBr(condition, taken, after);
+            builder_.SetInsertPoint(taken);
+            Mark(markers_.Plain(kind));
+            builder_.CreateBr(after);
+            builder_.SetInsertPoint(after);
+        }};
+        guard(is_silence ? "SilentPush" : "ContractPush");
+        ++locked_scopes_;
+        Statements(depth, 1 + random_.Below(4));
+        --locked_scopes_;
+        guard(is_silence ? "SilentPop" : "ContractPop");
+    }
+
+    BasicBlock* NewBlock() { return BasicBlock::Create(builder_.getContext(), "", &function_); }
+
+    [[nodiscard]] bool IsFinished() { return builder_.GetInsertBlock()->getTerminator() != nullptr; }
+
+    void CloseScopesDownTo(const std::size_t count) {
+        for (std::size_t index{scopes_.size()}; index > count; --index) {
+            CloseScope(scopes_[index - 1]);
+        }
+    }
+
+    void Return() {
+        CloseScopesDownTo(0);
+        builder_.CreateRetVoid();
+    }
+
+    Value* NextValue(const llvm::PHINode& phi, const OpenLoop& loop) {
+        const unsigned width{phi.getType()->getIntegerBitWidth()};
+        if (&phi == loop.phis.front() && random_.Chance(90)) {
+            return builder_.CreateAdd(loop.phis.front(), Constant(width, loop.step));
+        }
+        if (random_.Chance(30)) {
+            const auto other{llvm::find_if(loop.phis, [&](const llvm::PHINode* const candidate) {
+                return candidate != &phi && candidate->getType() == phi.getType();
+            })};
+            if (other != loop.phis.end()) {
+                return *other;
+            }
+        }
+        return random_.Chance(15) && features_.unknown_calls && features_.windows ? UnknownCall(width)
+                                                                                  : Number(width, 2);
+    }
+
+    void Repeat(OpenLoop& loop, Value* const condition) {
+        std::vector<Value*> next;
+        for (const auto* const phi : loop.phis) {
+            next.push_back(NextValue(*phi, loop));
+        }
+        auto* const from{builder_.GetInsertBlock()};
+        for (const auto& [phi, value] : llvm::zip_equal(loop.phis, next)) {
+            phi->addIncoming(value, from);
+        }
+        if (condition == nullptr) {
+            builder_.CreateBr(loop.header);
+        } else {
+            builder_.CreateCondBr(condition, loop.header, loop.exit);
+        }
+    }
+
+    void Leave() {
+        auto& loop{loops_.back()};
+        CloseScopesDownTo(loop.scopes);
+        const auto style{random_.Below(3)};
+        if (style == 0) {
+            Repeat(loop, nullptr);
+            return;
+        }
+        loop.leaving.emplace_back(builder_.GetInsertBlock(), Number(kNumberWidth, 0));
+        builder_.CreateBr(loop.exit);
+    }
+
+    Value* LoopBound(const unsigned width) {
+        return random_.Chance(75) ? Constant(width, AnyConstant()) : Number(width, 1);
+    }
+
+    Value* StaysInside(const OpenLoop& loop, Value* const counter) {
+        constexpr std::array kPredicates{
+            llvm::CmpInst::ICMP_ULT, llvm::CmpInst::ICMP_ULT, llvm::CmpInst::ICMP_NE,  llvm::CmpInst::ICMP_NE,
+            llvm::CmpInst::ICMP_ULE, llvm::CmpInst::ICMP_SLT, llvm::CmpInst::ICMP_SLE, llvm::CmpInst::ICMP_SGT,
+            llvm::CmpInst::ICMP_UGT};
+        if (random_.Chance(12)) {
+            return Condition(1);
+        }
+        const unsigned width{loop.phis.front()->getType()->getIntegerBitWidth()};
+        return Remember(builder_.CreateICmp(random_.From(kPredicates), counter, LoopBound(width)));
+    }
+
+    void Loop(const unsigned depth) {
+        OpenLoop loop;
+        loop.header = NewBlock();
+        loop.exit = NewBlock();
+        loop.scopes = scopes_.size();
+        const unsigned width{AnyWidth()};
+        loop.step = random_.Chance(75) ? 1 : (random_.Chance(50) ? ~0U : 2);
+        const auto start{random_.Chance(70) ? random_.Below(3) : AnyConstant()};
+        std::vector<Value*> initial{random_.Chance(85) ? Constant(width, start) : Number(width, 1)};
+        for (unsigned extra{random_.Below(3)}; extra > 0; --extra) {
+            initial.push_back(Number(AnyWidth(), 1));
+        }
+        auto* const before{builder_.GetInsertBlock()};
+        const std::size_t outside{values_.size()};
+        builder_.CreateBr(loop.header);
+        builder_.SetInsertPoint(loop.header);
+        for (auto* const value : initial) {
+            auto* const phi{builder_.CreatePHI(value->getType(), 2)};
+            phi->addIncoming(value, before);
+            loop.phis.push_back(phi);
+            values_.push_back(phi);
+        }
+        const bool checks_first{random_.Chance(60)};
+        std::size_t at_exit{values_.size()};
+        if (checks_first) {
+            auto* const body{NewBlock()};
+            auto* const condition{StaysInside(loop, loop.phis.front())};
+            loop.leaving.emplace_back(loop.header, Number(kNumberWidth, 0));
+            builder_.CreateCondBr(condition, body, loop.exit);
+            at_exit = values_.size();
+            builder_.SetInsertPoint(body);
+        }
+        loops_.push_back(std::move(loop));
+        Statements(depth - 1, 1 + random_.Below(5));
+        loop = std::move(loops_.back());
+        loops_.pop_back();
+        if (checks_first) {
+            Repeat(loop, nullptr);
+        } else {
+            auto* const counter{
+                random_.Chance(50) ? loop.phis.front()
+                                   : Remember(builder_.CreateAdd(
+                                         loop.phis.front(), Constant(width, loop.step)))};
+            auto* const condition{StaysInside(loop, counter)};
+            loop.leaving.emplace_back(nullptr, Number(kNumberWidth, 0));
+            Repeat(loop, condition);
+            loop.leaving.back().first = builder_.GetInsertBlock();
+            if (loop.leaving.size() == 1) {
+                at_exit = values_.size();
+            }
+        }
+        values_.resize(at_exit);
+        builder_.SetInsertPoint(loop.exit);
+        if (random_.Chance(40)) {
+            auto* const merged{builder_.CreatePHI(Integer(kNumberWidth), 2)};
+            for (const auto& [block, value] : loop.leaving) {
+                merged->addIncoming(value, block);
+            }
+            values_.push_back(merged);
+        }
+        if (random_.Chance(20)) {
+            values_.resize(outside);
+        }
+    }
+
+    struct Arm {
+        BasicBlock* end;
+        Value* value;
+    };
+
+    void Merge(const std::vector<Arm>& arms, BasicBlock* const after) {
+        for (const auto& arm : arms) {
+            llvm::BranchInst::Create(after, arm.end);
+        }
+        builder_.SetInsertPoint(after);
+        UseLocation();
+        if (arms.size() > 1 && random_.Chance(70)) {
+            auto* const merged{builder_.CreatePHI(arms.front().value->getType(), 2)};
+            for (const auto& arm : arms) {
+                merged->addIncoming(arm.value, arm.end);
+            }
+            values_.push_back(merged);
+        }
+    }
+
+    void Branch(const unsigned depth) {
+        const unsigned width{AnyWidth()};
+        auto* const condition{Condition(1)};
+        auto* const taken{NewBlock()};
+        auto* const skipped{NewBlock()};
+        auto* const after{NewBlock()};
+        builder_.CreateCondBr(condition, taken, skipped);
+        std::vector<Arm> arms;
+        const std::size_t common{values_.size()};
+        builder_.SetInsertPoint(taken);
+        const auto escape{random_.Below(100)};
+        Statements(depth, random_.Below(3));
+        if (locked_scopes_ == 0 && escape < 15) {
+            Return();
+        } else if (locked_scopes_ == 0 && escape < 35 && !loops_.empty()) {
+            Leave();
+        } else {
+            arms.push_back({nullptr, Number(width, 1)});
+            arms.back().end = builder_.GetInsertBlock();
+        }
+        values_.resize(common);
+        builder_.SetInsertPoint(skipped);
+        if (random_.Chance(50)) {
+            Statements(depth, 1 + random_.Below(2));
+        }
+        arms.push_back({nullptr, Number(width, 1)});
+        arms.back().end = builder_.GetInsertBlock();
+        values_.resize(common);
+        Merge(arms, after);
+    }
+
+    void Switch(const unsigned depth) {
+        const unsigned width{features_.wide && random_.Chance(60) ? 64 : AnyWidth()};
+        const unsigned result{AnyWidth()};
+        auto* const selector{Number(width, 1)};
+        auto* const other{NewBlock()};
+        auto* const after{NewBlock()};
+        auto* const choice{builder_.CreateSwitch(selector, other)};
+        std::vector<Arm> arms;
+        const std::size_t common{values_.size()};
+        llvm::SmallPtrSet<llvm::ConstantInt*, 4> used;
+        BasicBlock* target{nullptr};
+        for (unsigned option{2 + random_.Below(3)}; option > 0; --option) {
+            auto number{AnyConstant()};
+            if (width == 64 && random_.Chance(40)) {
+                number += std::uint64_t{1} << kNumberWidth;
+            }
+            auto* const value{Constant(width, number)};
+            if (!used.insert(value).second) {
+                continue;
+            }
+            if (target != nullptr && random_.Chance(25)) {
+                choice->addCase(value, target);
+                continue;
+            }
+            target = NewBlock();
+            choice->addCase(value, target);
+            builder_.SetInsertPoint(target);
+            Statements(depth, random_.Below(3));
+            arms.push_back({nullptr, Number(result, 1)});
+            arms.back().end = builder_.GetInsertBlock();
+            values_.resize(common);
+        }
+        builder_.SetInsertPoint(other);
+        Statements(depth, random_.Below(2));
+        arms.push_back({nullptr, Number(result, 1)});
+        arms.back().end = builder_.GetInsertBlock();
+        values_.resize(common);
+        Merge(arms, after);
+    }
+
+    void Statement(const unsigned depth) {
+        const auto style{random_.Below(100)};
+        if (depth != 0) {
+            if (style < 12) {
+                Branch(depth - 1);
+                return;
+            }
+            if (style < 22 && features_.loops) {
+                Loop(depth);
+                return;
+            }
+            if (style < 27 && features_.switches) {
+                Switch(depth - 1);
+                return;
+            }
+            if (style < 31 && features_.silence) {
+                SilentZone(depth - 1);
+                return;
+            }
+            if (style < 36 && features_.contracts) {
+                ContractedFunction(depth - 1);
+                return;
+            }
+            if (style < 39 && features_.split_scopes && !features_.raw_words) {
+                SplitScope(depth - 1);
+                return;
+            }
+        }
+        if (style < 42 && features_.unsupported) {
+            Unsupported();
+        } else if (style < 45 && features_.unknown_calls) {
+            UnknownCall(random_.Chance(70) ? kNumberWidth : AnyWidth());
+        } else if (style < 48) {
+            Number(AnyWidth(), 2);
+        } else {
+            Hook();
+        }
+    }
+
+    void Hook() {
+        llvm::SmallVector<void (Generator::*)(), 4> hooks;
+        if (features_.windows) {
+            hooks.push_back(&Generator::WindowHook);
+        }
+        if (features_.operations) {
+            hooks.push_back(&Generator::OperationHook);
+        }
+        if (features_.registers) {
+            hooks.push_back(&Generator::RegisterHook);
+        }
+        if (features_.assertions) {
+            hooks.push_back(&Generator::AssertionHook);
+        }
+        if (features_.raw_words && (!accessed_.empty() || random_.Chance(30))) {
+            hooks.assign({&Generator::RawWords});
+        }
+        if (!hooks.empty()) {
+            (this->*random_.From(hooks))();
+        }
+    }
+
+    void AssertionHook() { Mark(markers_.Assertion(), {Condition(2)}); }
+
+    void Statements(const unsigned depth, const unsigned count) {
+        for (unsigned index{0}; index < count && budget_ > 0; ++index) {
+            --budget_;
+            UseLocation();
+            Statement(depth);
+        }
+    }
+
+    void ChooseConstants() {
+        constexpr std::array<std::uint64_t, 12> kExtreme{
+            127, 128, 255, 256, 300, 65535, 65536, 0x7fffffff, 0x80000000, 0xffffffff, 0x100000000, 0x100000002};
+        for (unsigned count{2 + random_.Below(3)}; count > 0; --count) {
+            constants_.push_back(random_.Below(random_.Chance(70) ? 5 : 10));
+        }
+        if (features_.extreme_numbers) {
+            constants_.push_back(random_.From(kExtreme));
+        }
+    }
+
+    void DeclareGlobals() {
+        device_ = new llvm::GlobalVariable{
+            module_, Integer(64), false, llvm::GlobalValue::ExternalLinkage, nullptr, "device"};
+        table_width_ = features_.narrow && random_.Chance(40) ? 8 : kNumberWidth;
+        table_size_ = random_.Chance(50) ? 2 : 4;
+        llvm::SmallVector<llvm::Constant*, 4> entries;
+        const bool is_uniform{random_.Chance(20)};
+        for (unsigned index{0}; index < table_size_; ++index) {
+            entries.push_back(
+                is_uniform && index != 0 ? entries.front() : Constant(table_width_, AnyConstant()));
+        }
+        auto* const type{llvm::ArrayType::get(Integer(table_width_), table_size_)};
+        table_ = new llvm::GlobalVariable{
+            module_, type, true, llvm::GlobalValue::InternalLinkage, llvm::ConstantArray::get(type, entries), "table"};
+    }
+
+    void DescribeFunction() {
+        file_ = debug_.createFile("generated.cpp", "/");
+        debug_.createCompileUnit(llvm::dwarf::DW_LANG_C_plus_plus, file_, "generator", true, "", 0);
+        auto* const type{debug_.createSubroutineType(debug_.getOrCreateTypeArray({}))};
+        auto* const description{debug_.createFunction(
+            file_, "kernel", "kernel", file_, 1, type, 1, llvm::DINode::FlagZero, llvm::DISubprogram::SPFlagDefinition)};
+        function_.setSubprogram(description);
+        module_.addModuleFlag(llvm::Module::Warning, "Debug Info Version", llvm::DEBUG_METADATA_VERSION);
+        frames_.push_back({description, nullptr});
+        UseLocation();
+    }
+
+public:
+    Generator(llvm::Function& function, const std::uint64_t seed) :
+        random_(seed),
+        features_(ChooseFeatures(random_)),
+        module_(*function.getParent()),
+        function_(function),
+        markers_(module_, MarkerNamespace()),
+        builder_(BasicBlock::Create(module_.getContext(), "", &function)),
+        debug_(module_) {}
+
+    void Run() {
+        constexpr std::array<std::array<unsigned, 2>, 3> kThreads{{{0, 0}, {1, 2}, {3, 3}}};
+        for (const auto unit : random_.From(kThreads)) {
+            if (!llvm::is_contained(units_, unit)) {
+                units_.push_back(unit);
+            }
+        }
+        if (features_.raw_words) {
+            DescribeFunction();
+        }
+        ChooseConstants();
+        DeclareGlobals();
+        if (random_.Chance(90)) {
+            Mark(markers_.ForUnits("ThreadInit", units_));
+        }
+        for (unsigned count{random_.Below(3)}; count > 0; --count) {
+            DeviceValue(AnyWidth());
+        }
+        for (auto& argument : function_.args()) {
+            values_.push_back(&argument);
+        }
+        budget_ = 4 + static_cast<int>(random_.Below(30));
+        while (budget_ > 0) {
+            Statements(3, 1);
+        }
+        Return();
+        debug_.finalize();
+    }
+
+    SolverSettings ChooseSettings() {
+        constexpr std::array<std::size_t, 8> kLimits{64, 64, 64, 1, 2, 3, 4, 8};
+        SolverSettings settings;
+        settings.partition_limit = random_.From(kLimits);
+        settings.is_path_sensitive = !random_.Chance(15);
+        settings.distrusts_unreported = features_.raw_words && random_.Chance(50);
+        return settings;
+    }
+
+    std::string ChoosePasses() {
+        constexpr std::array<llvm::StringRef, 14> kPasses{
+            "instcombine<no-verify-fixpoint>", "simplifycfg", "gvn", "jump-threading", "loop(loop-rotate)",
+            "loop(indvars)", "loop-mssa(licm)", "early-cse", "sccp", "reassociate", "sink", "correlated-propagation",
+            "loop-mssa(simple-loop-unswitch<nontrivial>)", "tailcallelim"};
+        const auto style{random_.Below(100)};
+        if (style < 45) {
+            return {};
+        }
+        if (style < 65) {
+            return "default<O1>";
+        }
+        std::string passes;
+        for (unsigned count{1 + random_.Below(4)}; count > 0; --count) {
+            passes += (passes.empty() ? "" : ",") + random_.From(kPasses).str();
+        }
+        return "function(" + passes + ")";
+    }
+};
+
+void Optimize(llvm::Module& module, const llvm::StringRef passes) {
+    llvm::LoopAnalysisManager loop_analyses;
+    llvm::FunctionAnalysisManager function_analyses;
+    llvm::CGSCCAnalysisManager component_analyses;
+    llvm::ModuleAnalysisManager module_analyses;
+    llvm::PipelineTuningOptions tuning;
+    tuning.LoopVectorization = false;
+    tuning.SLPVectorization = false;
+    tuning.LoopUnrolling = false;
+    llvm::PassBuilder builder{nullptr, tuning};
+    builder.registerModuleAnalyses(module_analyses);
+    builder.registerCGSCCAnalyses(component_analyses);
+    builder.registerFunctionAnalyses(function_analyses);
+    builder.registerLoopAnalyses(loop_analyses);
+    builder.crossRegisterProxies(loop_analyses, function_analyses, component_analyses, module_analyses);
+    llvm::ModulePassManager manager;
+    llvm::cantFail(builder.parsePassPipeline(manager, passes));
+    manager.run(module, module_analyses);
+}
+
+}  // namespace
+
+GeneratedCase Generate(const std::uint64_t seed) {
+    GeneratedCase result;
+    result.context = std::make_unique<llvm::LLVMContext>();
+    result.module = std::make_unique<llvm::Module>("generated", *result.context);
+    result.module->setDataLayout("e-m:e-p:32:32-i64:64-n32-S128");
+    result.module->setTargetTriple("riscv32-unknown-elf");
+    auto* const number{llvm::Type::getInt32Ty(*result.context)};
+    auto* const type{llvm::FunctionType::get(llvm::Type::getVoidTy(*result.context), {number, number}, false)};
+    result.function = llvm::Function::Create(type, llvm::GlobalValue::ExternalLinkage, "kernel", *result.module);
+    result.function->setDoesNotThrow();
+    Generator generator{*result.function, seed};
+    generator.Run();
+    result.solver = generator.ChooseSettings();
+    result.passes = generator.ChoosePasses();
+    if (llvm::verifyModule(*result.module, &llvm::errs())) {
+        llvm::report_fatal_error("the generator produced an invalid module");
+    }
+    if (!result.passes.empty()) {
+        Optimize(*result.module, result.passes);
+    }
+    return result;
+}
+
+}  // namespace tt::lint::soundness
