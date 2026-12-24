@@ -262,6 +262,76 @@ TEST(OpaqueCalls, ReplaceTheirPreviousResult) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(LoopValues, ChangeTogether) {
+    Kernel kernel{R"(
+        call void @WindowSet.1(i32 0, i32 1)
+        call void @WindowSet.1(i32 1, i32 1)
+        br label %loop
+      loop:
+        %index = phi i32 [ 0, %0 ], [ 1, %step ]
+        %previous = phi i32 [ 0, %0 ], [ %index, %step ]
+        %is_second = phi i1 [ false, %0 ], [ true, %step ]
+        br i1 %is_second, label %use, label %step
+      step:
+        call void @WindowSet.1(i32 1, i32 2)
+        br label %loop
+      use:
+        call void @WindowUse.1(i32 0, i32 %previous)
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"satisfied"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(LoopValues, DifferFromTheirSuccessors) {
+    Kernel kernel{R"(
+        call void @WindowSet.1(i32 0, i32 1)
+        call void @WindowSet.1(i32 1, i32 1)
+        br label %loop
+      loop:
+        %value = phi i32 [ 0, %0 ], [ %next, %first ], [ %next, %second ]
+        %previous = phi i32 [ 0, %0 ], [ %value, %first ], [ %value, %second ]
+        %round = phi i32 [ 0, %0 ], [ 1, %first ], [ 2, %second ]
+        %next = load volatile i32, ptr inttoptr (i32 64 to ptr)
+        switch i32 %round, label %compare [ i32 0, label %first
+                                            i32 1, label %second ]
+      first:
+        call void @WindowSet.1(i32 1, i32 2)
+        br label %loop
+      second:
+        call void @WindowSet.1(i32 1, i32 3)
+        br label %loop
+      compare:
+        %is_equal = icmp eq i32 %value, %previous
+        br i1 %is_equal, label %done, label %use
+      use:
+        call void @WindowUse.1(i32 0, i32 1)
+        br label %done
+      done:
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowUse"), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(LoopValues, ReplaceThePreviousOnesInTheState) {
+    Kernel kernel{R"(
+        br label %loop
+      loop:
+        %is_second = phi i1 [ false, %0 ], [ true, %open ]
+        %count = load volatile i32, ptr inttoptr (i32 64 to ptr)
+        br i1 %is_second, label %cover, label %open
+      open:
+        call void @WindowSet.1(i32 0, i32 %count)
+        br label %loop
+      cover:
+        call void @WindowCover.1(i32 0, i32 %count)
+        ret void
+    )"};
+    EXPECT_EQ(kernel.Verdicts("WindowCover"), Outcomes{"undecided"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(Conditions, DoNotOutliveTheirOperands) {
     Kernel kernel{R"(
         call void @WindowOpen.1(i32 0, i32 1)
@@ -846,6 +916,7 @@ TEST(MacroOperations, MayIssueAnythingIfAWordIsNotKnown) {
     constexpr unsigned kLoadRegister{0x7000c000};
     Kernel kernel{
         Operation(2, Issue(std::to_string(kLoadRegister))) + Operation(1, MayIssue(kStoreRegister)) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"satisfied", "undecided"}));
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
