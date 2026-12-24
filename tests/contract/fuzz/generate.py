@@ -362,19 +362,22 @@ def other_operand(rng, statement):
 def broken_kernel(seed, configuration):
     """Return (kind of change, statements) for a kernel that breaks a rule.
 
-    The rule is chosen by the seed. If no single change of the valid kernel breaks it,
-    another rule is broken instead.
+    The rule is chosen by the seed. A change that breaks only this rule of the property
+    is preferred to one that breaks others, too, and that to one that breaks only other
+    rules.
     """
     statements = valid_kernel(seed, configuration)
     rng = random.Random(f"broken {seed} {configuration}")
     role, name, rule = TARGETS[seed % len(TARGETS)]
-    fallback = None
+    partly = fallback = None
     for _ in range(MUTATIONS_PER_KERNEL):
         change, mutant = mutate(rng, statements)
         broken = oracle.judge(mutant, configuration).broken
         if broken:
             fallback = fallback or (change, mutant)
-        found = {entry[1] for entry in broken.get((role, name), ())}
-        if any((rule or "") in entry for entry in found):
+        hits = [(rule or "") in entry[1] for entry in broken.get((role, name), ())]
+        if hits and all(hits):
             return change, mutant
-    return fallback
+        if any(hits):
+            partly = partly or (change, mutant)
+    return partly or fallback
