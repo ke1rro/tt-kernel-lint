@@ -45,29 +45,36 @@ All twelve are fixed. These tests fail without the fix or contain the kernel tha
 | U11 | labelled kernels `kernels/block_*`, regression kernel `tilize_short_wait`                                          |
 | U12 | labelled kernels `kernels/library_assertion*`                                                                      |
 
-## Found by the kernel campaign (K1 to K17)
+## Found by the kernel campaign (K1 to K17) and the independent review (K18 to K24)
 
 The regression kernels are in `tests/contract/fuzz/regressions/`.
 
-| ID  | Issue                                                                                                                                                | State          | Test                                                     |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | -------------------------------------------------------- |
-| K1  | The SFPI compiler records SFPU loops in replay slots by itself, see S16                                                                              | fixed          | `kernels/compiler_recording`                             |
-| K2  | Clang rejects a lambda attribute of `polygamma_tile` on Blackhole, see V2                                                                            | fixed          | `lambda_attribute`                                       |
-| K3  | A pack beyond the reserved tiles was satisfied, because the position of the packer was not counted                                                   | fixed          | `pack_beyond_reserved`                                   |
-| K4  | An SFPU operation without its init was satisfied, because a missing init left the address modes unchecked                                            | fixed          | `sfpu_without_init`                                      |
-| K5  | A format change after an init is a definite violation of the published contract. The device code is the same with a second init                      | **open limit** | `format_after_init`, `format_after_transpose_init`       |
-| K6  | A second `uninit` was a false violation                                                                                                              | fixed          | `uninit_twice`, `pack_untilize_uninit_twice`             |
-| K7  | A missing `compute_kernel_hw_startup` was satisfied                                                                                                  | fixed          | `reduce_without_startup`                                 |
-| K8  | `reduce_init` before the pack of an ordinary tile was satisfied                                                                                      | fixed          | `pack_under_later_mask`                                  |
-| K9  | A reconfiguration that lets a copy drop the sign of zero was satisfied                                                                               | fixed          | `zero_flag_same_format`, `zero_flag_other_format`        |
-| K10 | A section that is not ended or not released was satisfied                                                                                            | fixed          | `missing_commit`, `missing_release`                      |
-| K11 | Address modes that another SFPU operation left behind were not checked                                                                               | fixed          | `address_mode_of_topk`                                   |
-| K12 | An ordinary tile beside a reduced one was satisfied under the edge masks                                                                             | fixed          | `pack_beside_reduced_tile`                               |
-| K13 | `pack_init` for another format was satisfied, because its contract omits a register that it writes                                                   | fixed          | `pack_init_of_other_format`                              |
-| K14 | A tilize that waits for too few pages of row-major data was satisfied                                                                                | fixed          | `tilize_short_wait`                                      |
-| K15 | The edge masks were checked against the wrong section if the math thread is ahead of the pack thread                                                 | fixed          | `pack_section_before_reduction`                          |
-| K16 | `rand_tile` and `copy_dest_values` over a reduced tile were not seen                                                                                 | fixed          | `pack_random_over_reduction`, `pack_copy_over_reduction` |
-| K17 | An SFPU operation relies on constants that another operation loaded with equal values. The tool compares owners, not values, and reports a violation | **open limit** | campaign seeds 1485 and 1690                             |
+| ID  | Issue                                                                                                                                                                              | State          | Test                                                                        |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------- |
+| K1  | The SFPI compiler records SFPU loops in replay slots by itself, see S16                                                                                                            | fixed          | `kernels/compiler_recording`                                                |
+| K2  | Clang rejects a lambda attribute of `polygamma_tile` on Blackhole, see V2                                                                                                          | fixed          | `lambda_attribute`                                                          |
+| K3  | A pack beyond the reserved tiles was satisfied, because the position of the packer was not counted                                                                                 | fixed          | `pack_beyond_reserved`                                                      |
+| K4  | An SFPU operation without its init was satisfied, because a missing init left the address modes unchecked                                                                          | fixed          | `sfpu_without_init`                                                         |
+| K5  | A format change after an init is a definite violation of the published contract. The device code is the same with a second init                                                    | **open limit** | `format_after_init`, `format_after_transpose_init`                          |
+| K6  | A second `uninit` was a false violation                                                                                                                                            | fixed          | `uninit_twice`, `pack_untilize_uninit_twice`                                |
+| K7  | A missing `compute_kernel_hw_startup` was satisfied                                                                                                                                | fixed          | `reduce_without_startup`                                                    |
+| K8  | `reduce_init` before the pack of an ordinary tile was satisfied                                                                                                                    | fixed          | `pack_under_later_mask`                                                     |
+| K9  | A reconfiguration that lets a copy drop the sign of zero was satisfied                                                                                                             | fixed          | `zero_flag_same_format`, `zero_flag_other_format`                           |
+| K10 | A section that is not ended or not released was satisfied                                                                                                                          | fixed          | `missing_commit`, `missing_release`                                         |
+| K11 | Address modes that another SFPU operation left behind were not checked                                                                                                             | fixed          | `address_mode_of_topk`                                                      |
+| K12 | An ordinary tile beside a reduced one was satisfied under the edge masks                                                                                                           | fixed          | `pack_beside_reduced_tile`                                                  |
+| K13 | `pack_init` for another format was satisfied, because its contract omits a register that it writes                                                                                 | fixed          | `pack_init_of_other_format`                                                 |
+| K14 | A tilize that waits for too few pages of row-major data was satisfied                                                                                                              | fixed          | `tilize_short_wait`                                                         |
+| K15 | The edge masks were checked against the wrong section if the math thread is ahead of the pack thread                                                                               | fixed          | `pack_section_before_reduction`                                             |
+| K16 | `rand_tile` and `copy_dest_values` over a reduced tile were not seen                                                                                                               | fixed          | `pack_random_over_reduction`, `pack_copy_over_reduction`                    |
+| K17 | An SFPU operation relies on constants that another operation loaded with equal values. The tool compares owners, not values, and reports a violation                               | **open limit** | campaign seeds 1485 and 1690                                                |
+| K18 | A tile that an SFPU binary operation or a function without a contract wrote was satisfied under the edge masks. Math code that no contract describes now makes the section unknown | fixed          | `pack_binary_beside_reduction`, `pack_custom_result_under_mask`             |
+| K19 | A result of a row reduction was satisfied under the edge masks of another dimension                                                                                                | fixed          | `pack_under_mask_of_other_dimension`                                        |
+| K20 | `read_tile_value` and `get_tile_address` without a wait for the tile were satisfied                                                                                                | fixed          | `read_value_without_wait`                                                   |
+| K21 | A function without a contract was satisfied inside every operation scope, although a scope tracks only registers of the SFPU. Now only scopes with nothing but SFPU code count     | fixed          | `block_reduction_with_stale_init`                                           |
+| K22 | A write that no contract covers was not reported if it runs before the startup function                                                                                            | fixed          | `write_before_startup`                                                      |
+| K23 | A kernel that never ends was satisfied, although its sections are only compared at the end                                                                                         | fixed          | `endless_kernel`                                                            |
+| K24 | SFPU code that reaches past the tile it is called with was satisfied beyond the section. Now the address of each SFPU load and store counts                                        | fixed          | `mask_tile_beyond_section`, `sort_beyond_section`, `average_beyond_section` |
 
 ## Precision
 
@@ -80,10 +87,11 @@ The regression kernels are in `tests/contract/fuzz/regressions/`.
 
 ## Coverage
 
-| ID  | Issue                                                                                                                                                             | State |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
-| V1  | `reduce_init` and `reduce_uninit` change the PACK edge masks without a hook. A pack after a reduction without cleanup is not found                                | fixed |
-| V2  | `polygamma_tile` on Blackhole: Clang rejects `ckernel_sfpu_polygamma.h:74`, the SFPI compiler accepts it. The tool ended with an error. Test: `kernels/polygamma` | fixed |
+| ID  | Issue                                                                                                                                                                                                           | State      |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| V1  | `reduce_init` and `reduce_uninit` change the PACK edge masks without a hook. A pack after a reduction without cleanup is not found                                                                              | fixed      |
+| V2  | `polygamma_tile` on Blackhole: Clang rejects `ckernel_sfpu_polygamma.h:74`, the SFPI compiler accepts it. The tool ended with an error. Test: `kernels/polygamma`                                               | fixed      |
+| V3  | `transpose_dest` and several functions in `experimental/` publish only `unsupported()`. The tool answers `incomplete` for them. 86 contexts of the LLK corpus changed from `satisfied` to `incomplete` with K21 | open limit |
 
 ## Reproducibility
 

@@ -105,17 +105,17 @@ A broken kernel is a valid one with one change: a call is deleted, moved, duplic
 
 ### Mutation of real kernels
 
-`mutate.py` changes one statement of a kernel from the TTNN corpus. SFPI GCC compiles the original and the mutant, and both are interpreted with the values 1, 2 and 3 for all runtime arguments. The evidence for a thread is one of these:
+`mutate.py` changes one statement of a kernel from the TTNN corpus. SFPI GCC compiles the original and the mutant, and both are interpreted with seven sets of runtime arguments: all 1, all 2, all 3, and four fixed random sets of the values 0, 1 and 2. The evidence for a thread is one of these:
 
-| Evidence        | Meaning                                                                    |
-| --------------- | -------------------------------------------------------------------------- |
-| same code       | the compiler produces the same program                                     |
-| not reached     | another program, but no run comes to the changed statement                 |
-| same trace      | the same unpack, compute and pack instructions with the same configuration |
-| configuration   | the same instructions with another configuration                           |
-| instructions    | the unit executes other instructions                                       |
-| not guarded     | a buffer is popped or pushed, but its counters are never checked           |
-| not interpreted | the interpreter gives up, for example after 3,000,000 instructions         |
+| Evidence        | Meaning                                                                                                                                   |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| same code       | the compiler produces the same program                                                                                                    |
+| not reached     | another program, but no run comes to the changed statement                                                                                |
+| same trace      | the same unpack, compute and pack instructions with the same configuration                                                                |
+| configuration   | the same instructions with another configuration                                                                                          |
+| instructions    | the unit executes other instructions                                                                                                      |
+| not guarded     | a buffer is popped or pushed, but its counters are never checked                                                                          |
+| not interpreted | the interpreter gives up, for example after 3,000,000 instructions, or a run of the original ends and the same run of the mutant does not |
 
 `RULES` in `mutate.py` states for each of the 21 rules which evidence proves that a mutant is invalid, and which evidence in all threads proves that it is equivalent. A deleted `uninit` without an effect is "unknown", because the headers demand the call. A new finding on an equivalent mutant is a "false positive". "Violated before" means that the original was already violated and nothing new is found.
 
@@ -139,4 +139,27 @@ A broken kernel is a valid one with one change: a call is deleted, moved, duplic
 
 ## Solver campaign
 
-To be written with the results of task A1.
+`ttkl_contract_fuzz` generates LLVM functions with the markers that hooks leave behind, runs the solver on them, and compares each answer with a reference interpreter. It needs no TT-Metal and no device.
+
+The interpreter shares no code with the solver. It executes one path at a time with concrete values and has no joins, no widening and no symbolic values. `reference_semantics.cpp` states the rules, and `reference_registers.cpp` states what instructions do to shared registers. If a function has few unknown inputs, all of them are enumerated. Otherwise random runs are used, so a missed violation is certain, but its absence is not a proof.
+
+| Answer of the tool                   | Wrong if                                            |
+| ------------------------------------ | --------------------------------------------------- |
+| satisfied                            | one run breaks the requirement                      |
+| violated in every state              | one run reaches the place and keeps the requirement |
+| violated in the last iteration       | a run shows that it is not the last iteration       |
+| possible violation, undecided, a gap | never. These answers are counted as "open"          |
+
+The generator covers nested and irregular loops, `phi` cycles, switches, calls that are not inlined, partition limits from 1 up, silent zones, all four windows, operation scopes with replay and macro-operations, and raw configuration writes. `soundness_reducer.cpp` shrinks a failing function. Each confirmed defect has a test in `soundness_test.cpp`.
+
+### Input fuzzing
+
+`ttkl_input_fuzz` is a libFuzzer target for the three readers of untrusted text and bits. The first byte selects the reader: capture logs with the command translation, contract files, or instruction words. It is built only if the compiler flags enable coverage:
+
+```bash
+cmake -S . -B build-fuzz -G Ninja -DBUILD_KERNELS=OFF \
+  -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize=vptr"
+cmake --build build-fuzz --target ttkl_input_fuzz
+```
+
+Clang itself parses the kernels, and it is not a target.

@@ -82,6 +82,36 @@ Read the implementation before you write the contract. The comment above a funct
 
 The values of the operation itself (`BlockCtDim`) are compared between `init` and `execute`. Values of an operand (`Operand<Exu::Unpack>::…`) are compared with what the last `configure` or `reconfigure` stated.
 
+### Tiles that math code writes
+
+The packer has to know whether a tile of the destination register is a full tile or the result of a reduction, because a reduction needs edge masks. The pack thread does not compile the code inside `MATH(...)`. The tool therefore replaces the empty macro of the pack thread with a marker that says that math code runs here.
+
+Without a description, such code may have written any tile, and a later pack under edge masks is `undecided`. The section `dest_effects` describes the functions of the compute API:
+
+```yaml
+dest_effects:
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_in0, idst_in1)
+    functions: [atan2_binary_tile, div_binary_tile]
+  - reason: Configures units, moves pointers or waits.
+    functions: ["*init*", "*reconfig*", "tile_regs_*"]
+```
+
+| Hook                                          | Use it if the function                                                                |
+| --------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `dest_receives_tiles(first, count)`           | writes every datum of these tiles                                                     |
+| `dest_receives_reduction(first, count, mask)` | leaves a reduction. `mask` is 1 for a row, 2 for a column and 3 for a scalar          |
+| `dest_combines_tiles(to, from...)`            | computes each datum of `to` from the datums at the same place of the tiles `from`     |
+| none                                          | writes no tile, or states the result in another way. The entry only removes the doubt |
+
+- The entry applies to every inline function of the compute API with a matching name. The first matching entry counts.
+- A name that matches no function is an error, and so is a hook that uses a parameter which one of the functions does not have.
+- Only functions whose result has the same layout as their input may use `dest_combines_tiles`. A sort or a transpose moves datums, so leave it out.
+
+### Tiles that SFPU code reaches
+
+No contract is needed for this. The library passes the first tile to `_llk_math_eltwise_sfpu_start_`, and the analyzer reads the address of each SFPU load and store after it. An address that is one tile further on counts as a use of the next tile. The analyzer does not follow the address counter, so it sees the first tile that an instruction can reach, not the last one.
+
 ### Hooks
 
 | Hook                                                    | Meaning                                                          |
@@ -94,6 +124,7 @@ The values of the operation itself (`BlockCtDim`) are compared between `init` an
 | `window_cover<W>(instance, count)`                      | uses the first `count` items                                     |
 | `window_close<W>(instance, count)`, `window_drop<W>(…)` | gives `count` items or all items back                            |
 | `window_set<W>(instance, count)`                        | states how many items are held now                               |
+| `window_base<W>(instance, index)`                       | SFPU addresses in the calling function count from item `index`   |
 | `keeps<Field, …>()`                                     | programs these fields, but restores them before they matter      |
 | `unsupported()`                                         | no contract. The instructions decide which state becomes unknown |
 
@@ -257,16 +288,17 @@ A context that cannot be analyzed ends with status 2. `satisfied` covers only th
 
 A gap says what is missing:
 
-| Gap                      | Reason                                                          | What to do                                                   |
-| ------------------------ | --------------------------------------------------------------- | ------------------------------------------------------------ |
-| `no-contract`            | the function calls `unsupported()`                              | section 1                                                    |
-| `unstated-buffer-use`    | the function addresses a buffer, but no hook says which tiles   | add `window_use` or `window_cover`                           |
-| `uncovered-write`        | an instruction writes configuration that no contract describes  | add the register to `fields` or `independent`, with a reason |
-| `unscoped-register-read` | SFPU code outside every known operation reads a shared register | add a group to `operations`                                  |
-| `undecoded-instruction`  | the word of the instruction is not known at compile time        | often a value from a runtime argument. Check the caller      |
-| `unknown-assembly`       | assembly other than `.ttinsn` and `sw`                          | describe it in `state_access.cpp`                            |
-| `untraced-store`         | a volatile store to an address that is not known                | check the address computation                                |
-| `opaque-call`            | a call that is not inlined, for example through a pointer       | nothing is known after it                                    |
-| `unbalanced-silent-zone` | `LLK_SAN_SILENT_ZONE` differs between paths                     | fix the header                                               |
+| Gap                      | Reason                                                                       | What to do                                                   |
+| ------------------------ | ---------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `no-contract`            | the function calls `unsupported()`, so its state and its tiles are not known | section 1                                                    |
+| `unstated-buffer-use`    | the function addresses a buffer, but no hook says which tiles                | add `window_use` or `window_cover`                           |
+| `uncovered-write`        | an instruction writes configuration that no contract describes               | add the register to `fields` or `independent`, with a reason |
+| `unscoped-register-read` | SFPU code outside every known operation reads a shared register              | add a group to `operations`                                  |
+| `undecoded-instruction`  | the word of the instruction is not known at compile time                     | often a value from a runtime argument. Check the caller      |
+| `unknown-assembly`       | assembly other than `.ttinsn` and `sw`                                       | describe it in `state_access.cpp`                            |
+| `untraced-store`         | a volatile store to an address that is not known                             | check the address computation                                |
+| `opaque-call`            | a call that is not inlined, for example through a pointer                    | nothing is known after it                                    |
+| `endless-kernel`         | no path reaches the end of the kernel, so what it leaves open is not checked | check one iteration with a loop that ends                    |
+| `unbalanced-silent-zone` | `LLK_SAN_SILENT_ZONE` differs between paths                                  | fix the header                                               |
 
 Do not remove a gap by declaring a register independent without evidence. An honest `incomplete` is better than a wrong `satisfied`.
