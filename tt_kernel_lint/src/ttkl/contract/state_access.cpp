@@ -304,9 +304,8 @@ class Collector {
     }
 
     void AddWord(const Instruction& site, const InstructionWord word) {
-        constexpr auto kTouchesSfpu{[](const HardwareEffect& effect) {
-            return effect.space == StateSpace::kSfpuConfig || effect.space == StateSpace::kAddressMode;
-        }};
+        constexpr auto kTouchesSfpu{
+            [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuConfig; }};
         const bool is_recorded{IsRecording()};
         llvm::SmallVector<HardwareEffect, 4> effects;
         static_cast<void>(AppendInstructionEffects(word, architecture_, effects));
@@ -324,7 +323,8 @@ class Collector {
         for (const auto& effect : effects) {
             const auto first{result_.accesses.size()};
             Add(site, effect, std::nullopt, effect.is_certain);
-            for (auto index{first}; has_alternatives && index < result_.accesses.size(); ++index) {
+            const bool is_alternative{has_alternatives && effect.space != StateSpace::kAddressMode};
+            for (auto index{first}; is_alternative && index < result_.accesses.size(); ++index) {
                 alternatives_.push_back(index);
             }
         }

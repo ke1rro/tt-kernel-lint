@@ -404,6 +404,13 @@ TEST(AddressModes, AreUsedByCompiledCode) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(AddressModes, AreUsedByAWordThatBecomesATemplate) {
+    constexpr unsigned kStoreIntoTemplate{0x72c00000};
+    Kernel kernel{Operation(1, Issue(std::to_string(kStoreIntoTemplate))) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
