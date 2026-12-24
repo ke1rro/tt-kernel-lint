@@ -90,15 +90,20 @@ void PrintLocation(const std::vector<SourceFrame>& stack, const std::size_t kern
     }
 }
 
+std::string FormatPlace(const RelatedEvent& event) {
+    if (event.stack.empty()) {
+        return "";
+    }
+    return Format(event.kernel_frame < event.stack.size() ? event.stack[event.kernel_frame] : event.stack.back());
+}
+
 using FindingGroup = std::vector<const Finding*>;
 
 std::vector<FindingGroup> GroupByCause(const std::vector<Finding>& findings) {
     using Cause = std::tuple<Verdict, llvm::StringRef, llvm::StringRef, std::string>;
     std::map<Cause, FindingGroup> groups;
     for (const auto& finding : findings) {
-        const bool has_origin{!finding.related.empty() && !finding.related.front().stack.empty()};
-        const auto origin{
-            has_origin ? Format(finding.related.front().stack[finding.related.front().kernel_frame]) : ""};
+        const auto origin{finding.related.empty() ? "" : FormatPlace(finding.related.front())};
         groups[{finding.verdict, finding.id, finding.message, origin}].push_back(&finding);
     }
     std::vector<FindingGroup> result;
