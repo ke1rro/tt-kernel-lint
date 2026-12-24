@@ -267,15 +267,27 @@ public:
     [[nodiscard]] Use At(const std::uint32_t index) const { return words_.at(index).value_or(Use{}); }
 };
 
+bool WritesTemplate(const HardwareEffect& effect) {
+    return effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite &&
+           effect.address.value_or(kFirstTemplate) >= kFirstTemplate;
+}
+
 Use UseOfTemplate(const StateAccess& access, const Architecture architecture) {
-    const auto& effect{access.effect};
-    const bool is_template{
-        effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite &&
-        effect.address.value_or(kFirstTemplate) >= kFirstTemplate};
-    if (!is_template) {
+    if (!WritesTemplate(access.effect)) {
         return {};
     }
     return access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse;
+}
+
+bool IsDecoded(const StateAccess& access, const Architecture architecture) {
+    constexpr auto kIsUnresolved{[](const HardwareEffect& effect) { return effect.space == StateSpace::kUnresolved; }};
+    if (!WritesTemplate(access.effect)) {
+        return !kIsUnresolved(access.effect);
+    }
+    llvm::SmallVector<HardwareEffect, 4> effects;
+    static_cast<void>(
+        AppendInstructionEffects(access.template_word.value_or(InstructionWord{}), architecture, effects));
+    return llvm::none_of(effects, kIsUnresolved);
 }
 
 struct Recordings {
@@ -565,6 +577,7 @@ class ScopeTable {
     std::vector<Hook> untraced_;
     std::map<std::uint32_t, Recordings> recordings_;
     Recordings all_;
+    Recordings decoded_;
     AddressModes address_modes_;
 
     [[nodiscard]] const CallFrame* OutermostAround(const llvm::Instruction& site) const {
@@ -580,6 +593,14 @@ class ScopeTable {
     [[nodiscard]] std::optional<std::uint32_t> OwnerOf(const llvm::Instruction& site) const {
         const auto* const frame{OutermostAround(site)};
         return frame != nullptr ? std::optional{owners_.find(*frame)->second} : std::nullopt;
+    }
+
+    [[nodiscard]] RegisterSet UnscopedReads(const StateAccess& access) const {
+        if (access.effect.space == StateSpace::kUnresolved) {
+            return 0;
+        }
+        const auto run{Execution{decoded_, all_}.Of(access)};
+        return UseOf(access.effect, false).reads | (run.reads & kSharedAddressModes);
     }
 
     void AddUntraced(const Hook& hook) {
@@ -623,6 +644,9 @@ public:
         ScopedAccesses result;
         for (const auto& access : accesses.accesses) {
             all_.Add(access, architecture);
+            if (IsDecoded(access, architecture)) {
+                decoded_.Add(access, architecture);
+            }
             const auto owner{OwnerOf(*access.site)};
             address_modes_.Add(access, owner.value_or(kNoOwner));
             address_modes_.AddUnknown(UseOfTemplate(access, architecture).loads, owner.value_or(kNoOwner));
@@ -647,8 +671,7 @@ public:
                 const bool is_scoped{owner != result.owners.end()};
                 auto use{Execution{is_scoped ? recordings_[owner->second] : all_, all_}.Of(access)};
                 if (!is_scoped) {
-                    const bool is_unresolved{access.effect.space == StateSpace::kUnresolved};
-                    use.reads &= is_unresolved ? 0 : UseOf(access.effect, false).reads | kSharedAddressModes;
+                    use.reads = UnscopedReads(access);
                 } else if (ignores_stale_data(owner->second)) {
                     use.reads &= ~kSharedDataRegisters;
                     use.certain_reads &= ~kSharedDataRegisters;

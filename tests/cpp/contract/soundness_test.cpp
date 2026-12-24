@@ -487,6 +487,18 @@ TEST(AddressModes, AreUsedByTemplatesOutsideOfOperations) {
     EXPECT_EQ(uncertain.Contradictions(), Outcomes{});
 }
 
+TEST(AddressModes, AreNotUsedByUnknownTemplatesOutsideOfOperations) {
+    constexpr unsigned kFirstTemplate{0xffb80000};
+    constexpr unsigned kRunLoops{0x01800000};
+    const auto run{
+        "store volatile i32 %a, ptr inttoptr (i32 " + std::to_string(kFirstTemplate + 8) + " to ptr)\n" +
+        Issue(std::to_string(kRunLoops))};
+    Kernel outside{run + kReturn.str()};
+    EXPECT_EQ(outside.RegisterUses(), Outcomes{});
+    Kernel inside{Operation(1, run) + kReturn.str()};
+    EXPECT_EQ(inside.RegisterUses(), Outcomes{"undecided"});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
