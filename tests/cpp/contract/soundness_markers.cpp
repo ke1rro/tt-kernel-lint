@@ -179,7 +179,7 @@ llvm::ArrayRef<OperationShape> Operations() {
          {"OperationFpuDatacopy", 1, false, kBroadcast},
          {"OperationFpuReduce", 1, true, kPool},
          {"OperationSfpuUnary", 2, false, {}},
-         {"OperationSfpuBinary", 2, true, {}},
+         {"OperationSfpuBinary", 2, true, {}, true},
          {"OperationPack", 3, false, {}},
          {"OperationPackUntilize", 3, true, kTransposed}}};
     return kOperations;
@@ -263,7 +263,7 @@ llvm::Function* MarkerFactory::ForOperation(
     const auto subject{
         "N4ttkl6marker9OperationIN" + qualified + "E" + UnitLiteral(operation.unit) +
         (operation.needs_uninit ? "Lb1E" : "Lb0E") + Group(qualified, parameters) +
-        OperandsOf(Units()[operation.unit]) + "EE"};
+        OperandsOf(Units()[operation.unit]) + (operation.may_stay_open ? "Lb1E" : "") + "EE"};
     return DeclareEvent(kind, subject, (kind + "." + operation.name + "." + llvm::Twine(stated)).str(), fields, flags);
 }
 

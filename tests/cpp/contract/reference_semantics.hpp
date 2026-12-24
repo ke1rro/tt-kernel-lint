@@ -101,9 +101,10 @@ class Vocabulary {
     std::vector<unsigned> field_units_;
     std::vector<bool> is_parameter_;
     std::vector<unsigned> operation_units_;
+    std::vector<bool> may_stay_open_;
 
 public:
-    std::uint32_t AddOperation(llvm::StringRef name, unsigned unit);
+    std::uint32_t AddOperation(llvm::StringRef name, unsigned unit, bool may_stay_open);
     std::uint32_t AddOwner(llvm::StringRef name);
     std::uint32_t AddField(llvm::StringRef name, unsigned unit, bool is_parameter);
     [[nodiscard]] const std::string& FieldName(const std::uint32_t field) const { return field_names_[field]; }
@@ -111,6 +112,8 @@ public:
     /** Whether `field` belongs to an operation and not to the operands of the unit. */
     [[nodiscard]] bool IsParameter(const std::uint32_t field) const { return is_parameter_[field]; }
     [[nodiscard]] unsigned OperationUnit(const std::uint32_t operation) const { return operation_units_[operation]; }
+    /** Whether a kernel may end before `operation` is uninitialized. */
+    [[nodiscard]] bool MayStayOpen(const std::uint32_t operation) const { return may_stay_open_[operation]; }
     [[nodiscard]] std::size_t field_count() const { return field_names_.size(); }
     [[nodiscard]] std::size_t operation_count() const { return operation_units_.size(); }
     [[nodiscard]] std::size_t owner_count() const { return owners_.size(); }

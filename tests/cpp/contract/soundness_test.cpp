@@ -314,6 +314,27 @@ TEST(Numbers, KeepAllBitsOfAWideSwitch) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(EndOfTheKernel, AcceptsAnOperationThatMayStayOpen) {
+    const std::string stays_open{"call void @Init.OperationSfpuBinary.0()\n"};
+    const std::string needs_uninit{"call void @Init.OperationFpuReduce.0()\n"};
+    const auto check{[](const std::string& body, const llvm::StringRef expected) {
+        Kernel kernel{body + kReturn.str()};
+        EXPECT_EQ(kernel.Verdicts("Exit"), Outcomes{expected.str()});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    check(stays_open, "satisfied");
+    check(needs_uninit, "violated");
+    check(stays_open + needs_uninit, "violated");
+    check(
+        "%is_first = icmp eq i32 %a, 0\nbr i1 %is_first, label %first, label %last\nfirst:\n" + stays_open +
+            "br label %last\nlast:\n",
+        "satisfied");
+
+    Kernel replaced{stays_open + "call void @Init.OperationSfpuUnary.0()\n" + kReturn.str()};
+    EXPECT_EQ(replaced.Verdicts("Init.OperationSfpuUnary"), Outcomes{"violated"});
+    EXPECT_EQ(replaced.Contradictions(), Outcomes{});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
