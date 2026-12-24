@@ -189,6 +189,7 @@ constexpr auto kBlackholeWords = std::to_array<EncodedMacro>({
     {"TT_OP_UNPACR_NOP(0, 0, 0, 0, 0, 0, 1, 0, 0)", 0x43000010},
     {"TT_OP_CFGSHIFTMASK(1, 3, 31, 0, 3, 66)", 0xb8bf8342},
     {"TT_OP_STREAMWRCFG(0, 5, 70)", 0xb7002846},
+    {"TT_OP_STREAMWRCFG(0, 5, 230)", 0xb70028e6},
     {"TT_OP_SFPARECIP(12, 11, 1, 1)", 0x9900cb11},
     {"TT_OP_SFPARECIP(12, 11, 1, 0)", 0x9900cb10},
     {"TT_OP_RESOURCEDECL(1, 1, 1)", 0x05002011},
