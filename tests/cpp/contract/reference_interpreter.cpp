@@ -237,6 +237,10 @@ bool IsSupportedIntrinsic(const llvm::Intrinsic::ID id) {
 
 constexpr bool WritesThreadConfiguration(const std::uint32_t word) { return word >> 24U == 0xb2; }
 
+constexpr std::pair<std::uint32_t, std::uint32_t> SplitConfigurationWord(const std::uint32_t word) {
+    return {(word >> 16U) & 0xffU, word & 0xffffU};
+}
+
 constexpr bool ProgramsMacroOperation(const std::uint32_t word) { return word >> 24U == 0x03; }
 
 bool CanProducePoison(const Instruction& instruction) {
@@ -259,6 +263,7 @@ struct Program {
     std::vector<unsigned> argument_widths;
     std::vector<std::string> tables;
     std::vector<std::uint32_t> likely_values;
+    AddressModePlan address_modes;
     bool may_become_undefined{false};
 };
 
@@ -274,13 +279,67 @@ struct RunMemory {
     std::vector<Value> copied;
     std::optional<Scope> scope;
     std::vector<Obligation> violated;
+    RegisterFindings found;
     std::vector<std::uint32_t> arguments;
 
     RunMemory(const Program& program, const bool tracks_data_registers) :
-        state(program.vocabulary, program.likely_values), registers(tracks_data_registers) {}
+        state(program.vocabulary, program.likely_values), registers(tracks_data_registers, program.address_modes) {}
 };
 
 namespace {
+
+struct OpenScope {
+    AddressModePlan::Operation operation;
+    unsigned nested{0};
+};
+
+void AddLoads(const Step& step, const Program& program, OpenScope& scope, AddressModePlan& plan) {
+    if (step.action == Action::kEvent) {
+        const auto& event{program.events[step.detail]};
+        if (event.kind == EventKind::kEnterOperation) {
+            scope.operation ? void(++scope.nested) : void(scope.operation = event.owner);
+        } else if (event.kind == EventKind::kLeaveOperation) {
+            scope.nested != 0 ? void(--scope.nested) : scope.operation.reset();
+        }
+    } else if (step.action == Action::kUnknownCall) {
+        plan.AddUnknownCall(scope.operation);
+    } else if (step.action == Action::kIssueWord) {
+        const auto* const store{llvm::dyn_cast<llvm::StoreInst>(step.source)};
+        const auto* const issued{store != nullptr ? store->getValueOperand() : step.source->getOperand(0)};
+        const auto* const constant{llvm::dyn_cast<llvm::ConstantInt>(issued)};
+        if (constant == nullptr) {
+            plan.AddUnknownWord(scope.operation);
+            return;
+        }
+        const auto word{static_cast<std::uint32_t>(constant->getZExtValue())};
+        const auto [address, value]{SplitConfigurationWord(word)};
+        if (const auto mode{AddressModeAt(address)}; mode && WritesThreadConfiguration(word)) {
+            plan.Add(scope.operation, *mode, AddressModeContent(value));
+        }
+    }
+}
+
+AddressModePlan PlanAddressModes(const Program& program) {
+    AddressModePlan plan;
+    std::vector<std::optional<OpenScope>> entered(program.blocks.size());
+    entered.front() = OpenScope{};
+    std::vector<unsigned> open{0};
+    while (!open.empty()) {
+        const auto index{open.back()};
+        open.pop_back();
+        auto scope{*entered[index]};
+        for (const auto& step : program.blocks[index].steps) {
+            AddLoads(step, program, scope, plan);
+        }
+        for (const auto& edge : program.blocks[index].edges) {
+            if (!entered[edge.target]) {
+                entered[edge.target] = scope;
+                open.push_back(edge.target);
+            }
+        }
+    }
+    return plan;
+}
 
 class Translator {
     const llvm::Function& function_;
@@ -424,8 +483,9 @@ class Translator {
         for (const auto& [marker, number] : events_) {
             const auto kind{program_->events[number].kind};
             const llvm::DILocation* const place{marker->getDebugLoc()};
-            if ((kind == EventKind::kInit || kind == EventKind::kConfigure) && place != nullptr &&
-                place->getInlinedAt() != nullptr && IsInlinedInto(instruction.getDebugLoc(), *place->getInlinedAt())) {
+            constexpr std::array kReporters{EventKind::kInit, EventKind::kConfigure, EventKind::kReconfigure};
+            if (llvm::is_contained(kReporters, kind) && place != nullptr && place->getInlinedAt() != nullptr &&
+                IsInlinedInto(instruction.getDebugLoc(), *place->getInlinedAt())) {
                 reports.push_back(number);
             }
         }
@@ -478,7 +538,16 @@ class Translator {
                 Fail(call);
                 return std::nullopt;
             }
-            return NewStep(Action::kCompiledCode, call);
+            auto step{NewStep(Action::kCompiledCode, call)};
+            if (callee->getName() == "__builtin_rvtt_sfpload") {
+                const auto& mode{*call.getArgOperand(call.arg_size() - 1)};
+                if (!mode.getType()->isIntegerTy(32)) {
+                    Fail(call);
+                    return std::nullopt;
+                }
+                step.operands.push_back(Operand(mode));
+            }
+            return step;
         }
         const bool is_harmless{call.onlyReadsMemory() || call.onlyAccessesArgMemory()};
         return NewStep(is_harmless ? Action::kChoose : Action::kUnknownCall, call);
@@ -650,6 +719,7 @@ public:
             return llvm::createStringError(failure_);
         }
         program_->likely_values.assign(likely_values_.begin(), likely_values_.end());
+        program_->address_modes = PlanAddressModes(*program_);
         return std::move(program_);
     }
 };
@@ -788,10 +858,11 @@ class Run {
 
     bool WriteThreadConfiguration(const Step& step, const std::uint32_t word) {
         constexpr std::uint32_t kAddresses{57};
-        const std::uint32_t address{(word >> 16U) & 0xffU};
+        const auto [address, value]{SplitConfigurationWord(word)};
         if (address == 0 || address >= kAddresses) {
             return false;
         }
+        memory_.registers.WriteThreadConfiguration(address, value);
         for (const auto event : step.reports) {
             memory_.state.Program(address, program_.events[event]);
         }
@@ -807,7 +878,7 @@ class Run {
             return false;
         }
         const auto bits{static_cast<std::uint32_t>(word.bits)};
-        memory_.violated.clear();
+        memory_.found.Clear();
         if (step.action == Action::kIssueWord && WritesThreadConfiguration(bits)) {
             ReportRegisters(step, memory_.state.IsSilent());
             return !memory_.registers.IsRecording() && WriteThreadConfiguration(step, bits);
@@ -818,15 +889,28 @@ class Run {
         if (step.action == Action::kStoreTemplate) {
             return memory_.registers.StoreTemplate(step.detail, bits, CurrentOperation());
         }
-        const bool is_defined{memory_.registers.Issue(bits, CurrentOperation(), memory_.violated)};
+        const bool is_defined{memory_.registers.Issue(bits, CurrentOperation(), memory_.found)};
         ReportRegisters(step, memory_.state.IsSilent());
         return is_defined;
     }
 
     void ReportRegisters(const Step& step, const bool is_silent) {
-        if (memory_.scope) {
-            observer_.UseRegisters(*step.source, is_silent, memory_.violated);
+        observer_.UseRegisters(*step.source, is_silent, memory_.found);
+    }
+
+    bool RunCompiledCode(const Step& step) {
+        memory_.found.Clear();
+        if (!step.operands.empty()) {
+            const auto& mode{memory_.values[step.operands[0]]};
+            constexpr std::uint64_t kModes{4};
+            if (mode.is_poison || mode.bits >= kModes) {
+                return false;
+            }
+            memory_.registers.LoadFromDst(static_cast<unsigned>(mode.bits), CurrentOperation(), memory_.found);
         }
+        memory_.registers.RunCompiledCode(CurrentOperation(), choices_);
+        ReportRegisters(step, memory_.state.IsSilent());
+        return !memory_.registers.IsRecording();
     }
 
     bool CallUnknown(const Step& step) {
@@ -835,12 +919,9 @@ class Run {
         }
         const bool is_silent{memory_.state.IsSilent()};
         memory_.state.Havoc(choices_);
-        memory_.violated.clear();
+        memory_.found.Clear();
         memory_.registers.Havoc(
-            CurrentOperation(),
-            static_cast<std::uint32_t>(program_.vocabulary.owner_count()),
-            choices_,
-            memory_.violated);
+            CurrentOperation(), static_cast<std::uint32_t>(program_.vocabulary.owner_count()), choices_, memory_.found);
         ReportRegisters(step, is_silent);
         if (step.result) {
             memory_.values[*step.result] = Chosen(step.result_width);
@@ -854,7 +935,7 @@ class Run {
             return true;
         }
         memory_.scope = {event.owner, 0};
-        observer_.EnterOperation();
+        observer_.EnterRegion();
         return true;
     }
 
@@ -867,6 +948,7 @@ class Run {
             return true;
         }
         memory_.scope.reset();
+        observer_.EnterRegion();
         return true;
     }
 
@@ -881,7 +963,10 @@ class Run {
             case EventKind::kUndescribed: memory_.state.HavocUnset(choices_); return true;
             case EventKind::kEnterOperation: return EnterScope(event);
             case EventKind::kLeaveOperation: return LeaveScope();
-            case EventKind::kThreadInit: memory_.registers.Reset(); break;
+            case EventKind::kThreadInit:
+                memory_.registers.Reset();
+                observer_.EnterRegion();
+                break;
             default: break;
         }
         memory_.arguments.clear();
@@ -904,9 +989,7 @@ class Run {
             case Action::kIssueWord:
             case Action::kStoreTemplate: return AccessRegisters(step);
             case Action::kUnknownCall: return CallUnknown(step);
-            case Action::kCompiledCode:
-                memory_.registers.RunCompiledCode(CurrentOperation(), choices_);
-                return !memory_.registers.IsRecording();
+            case Action::kCompiledCode: return RunCompiledCode(step);
             default: break;
         }
         const auto value{Evaluate(step)};
@@ -1019,7 +1102,8 @@ std::string Interpreter::Name(const Obligation& obligation) const {
     switch (obligation.rule) {
         case Rule::kSeat:
         case Rule::kLive:
-        case Rule::kDuty: return NameUnitObligation(obligation.rule, obligation.group);
+        case Rule::kDuty:
+        case Rule::kStartup: return NameUnitObligation(obligation.rule, obligation.group);
         case Rule::kField:
         case Rule::kSnapshot:
             return NameFieldObligation(obligation.rule, program_->vocabulary.FieldName(obligation.subject));
@@ -1027,6 +1111,7 @@ std::string Interpreter::Name(const Obligation& obligation) const {
         case Rule::kBalance: return NameWindowObligation(obligation.rule, obligation.group, obligation.subject);
         case Rule::kAssertion: return NameAssertion();
         case Rule::kOwner: return NameRegisterObligation(obligation.subject);
+        case Rule::kAddressMode: return NameAddressModeObligation(obligation.subject);
     }
     return {};
 }

@@ -139,6 +139,14 @@ Use UseOf(const InstructionWord word, const Architecture architecture) {
     return effects.size() > 1 && MayBecomeTemplate(effects) ? result.WithoutCertainty() : result;
 }
 
+Use UseOfTemplateWord(const std::optional<InstructionWord> word, const Architecture architecture) {
+    if (!word) {
+        return kAnyUse;
+    }
+    const bool is_unused{word->known == ~std::uint32_t{0} && word->bits == 0};
+    return is_unused ? Use{} : UseOf(*word, architecture);
+}
+
 template <class F>
 void ForEachBit(const RegisterSet registers, const std::uint32_t first, const std::uint32_t count, const F& visit) {
     for (std::uint32_t index{0}; index < count; ++index) {
@@ -234,7 +242,7 @@ class TemplateContents {
         const std::uint32_t index, const std::optional<InstructionWord> word, const Architecture architecture) {
         constexpr std::uint32_t kSmallestCountMask{0x7f};
         if (index >= kFirstTemplate) {
-            const auto use{word ? UseOf(*word, architecture) : kAnyUse};
+            const auto use{UseOfTemplateWord(word, architecture)};
             auto& known{words_.at(index)};
             known ? known->Or(use) : void(known = use);
             may_skip_ends_ |= index == kFirstEnd && (!word || MayBeNop(*word));
@@ -267,6 +275,17 @@ public:
     [[nodiscard]] Use At(const std::uint32_t index) const { return words_.at(index).value_or(Use{}); }
 };
 
+Use UseOfTemplate(const StateAccess& access, const Architecture architecture) {
+    const auto& effect{access.effect};
+    const bool is_template{
+        effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite &&
+        effect.address.value_or(kFirstTemplate) >= kFirstTemplate};
+    if (!is_template) {
+        return {};
+    }
+    return UseOfTemplateWord(access.template_word, architecture);
+}
+
 struct Recordings {
     SequenceContents sequences;
     ReplayContents replay;
@@ -289,7 +308,9 @@ struct Recordings {
             replay.AddRecording(registers);
         } else if (effect.space == StateSpace::kMacroOperation && is_write) {
             templates.AddWrite(access, architecture);
-            AddTemplateLoads(access, architecture);
+            const auto loads{UseOfTemplate(access, architecture).loads};
+            sequences.AddWrite(loads, std::nullopt);
+            replay.AddRecording(loads);
         }
     }
 
@@ -297,16 +318,6 @@ struct Recordings {
         sequences.LoseCertainty();
         replay.AddRecording(kSharedReplaySlots);
         templates.AddUnknownWrite();
-    }
-
-private:
-    void AddTemplateLoads(const StateAccess& access, const Architecture architecture) {
-        if (access.effect.address.value_or(kFirstTemplate) < kFirstTemplate) {
-            return;
-        }
-        const auto use{access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse};
-        sequences.AddWrite(use.loads, std::nullopt);
-        replay.AddRecording(use.loads);
     }
 };
 
@@ -500,6 +511,7 @@ std::optional<CallFrame> ScopeFrame(const llvm::Instruction& marker) {
 
 class AddressModes {
     std::map<std::uint32_t, std::set<AddressModeContent>> loaded_by_;
+    bool has_opaque_calls_{false};
     llvm::DenseMap<const llvm::Instruction*, std::vector<AddressModeContent>> loaded_at_;
 
 public:
@@ -512,9 +524,7 @@ public:
             return;
         }
         if (!effect.address) {
-            for (std::uint32_t mode{0}; mode < kAddressModes; ++mode) {
-                loaded_by_[owner].insert({.mode = mode, .content = std::nullopt});
-            }
+            AddUnknown(kSharedAddressModes, owner);
             return;
         }
         const AddressModeContent loaded{.mode = *effect.address, .content = effect.value};
@@ -524,8 +534,22 @@ public:
         }
     }
 
+    void AddUnknown(const RegisterSet registers, const std::uint32_t owner) {
+        ForEachBit(registers, kFirstAddressMode, kAddressModes, [&](const std::uint32_t mode) {
+            loaded_by_[owner].insert({.mode = mode, .content = std::nullopt});
+        });
+    }
+
+    void AddOpaqueCall(const std::optional<std::uint32_t> owner) {
+        has_opaque_calls_ |= !owner;
+        AddUnknown(kSharedAddressModes, owner.value_or(kNoOwner));
+    }
+
     void AddTo(RegisterUse& use, const llvm::Instruction& site) {
         ForEachBit(use.Reads(), kFirstAddressMode, kAddressModes, [&](const std::uint32_t mode) {
+            if (has_opaque_calls_) {
+                use.expected_modes.push_back({.mode = mode, .content = std::nullopt});
+            }
             llvm::copy_if(
                 loaded_by_[use.owner], std::back_inserter(use.expected_modes), [&](const AddressModeContent& loaded) {
                     return loaded.mode == mode;
@@ -609,6 +633,7 @@ public:
             all_.Add(access, architecture);
             const auto owner{OwnerOf(*access.site)};
             address_modes_.Add(access, owner.value_or(kNoOwner));
+            address_modes_.AddUnknown(UseOfTemplate(access, architecture).loads, owner.value_or(kNoOwner));
             if (owner) {
                 recordings_[*owner].Add(access, architecture);
                 result.owners[access.site] = *owner;
@@ -631,7 +656,7 @@ public:
                 auto use{Execution{is_scoped ? recordings_[owner->second] : all_, all_}.Of(access)};
                 if (!is_scoped) {
                     const bool is_unresolved{access.effect.space == StateSpace::kUnresolved};
-                    use.reads &= is_unresolved ? 0 : UseOf(access.effect, false).reads;
+                    use.reads &= is_unresolved ? 0 : UseOf(access.effect, false).reads | kSharedAddressModes;
                 } else if (ignores_stale_data(owner->second)) {
                     use.reads &= ~kSharedDataRegisters;
                     use.certain_reads &= ~kSharedDataRegisters;
@@ -650,6 +675,7 @@ public:
                 silence_ends_.insert(hook.site);
             } else if (hook.kind == HookKind::kOpaque) {
                 borders_.insert(hook.site);
+                address_modes_.AddOpaqueCall(owner);
                 if (owner) {
                     uses_[hook.site].Then(kAnyUse);
                     result.owners[hook.site] = *owner;

@@ -169,8 +169,8 @@ struct Claim {
 
 class Comparison final : public reference::RunObserver {
     const reference::Interpreter& interpreter_;
-    bool has_undecoded_words_;
-    std::set<std::string> reported_in_operation_;
+    const std::set<const Instruction*>& undecoded_words_;
+    std::set<std::string> reported_in_region_;
     llvm::DenseMap<const Instruction*, const SiteVerdict*> verdicts_;
     llvm::DenseMap<const Instruction*, const SiteVerdict*> register_verdicts_;
     std::vector<Claim>& claims_;
@@ -204,16 +204,23 @@ class Comparison final : public reference::RunObserver {
         }
     }
 
+    [[nodiscard]] bool IsExcused(const Instruction& site, const reference::Obligation& obligation) const {
+        if (obligation.rule == reference::Rule::kAddressMode) {
+            return undecoded_words_.contains(&site);
+        }
+        return obligation.subject >= reference::kFirstDataRegister && !undecoded_words_.empty();
+    }
+
     void CheckDefiniteUse(
         const Instruction& site,
         const SiteVerdict& verdict,
         const bool is_silent,
-        const llvm::ArrayRef<reference::Obligation> violated) {
+        const reference::RegisterFindings& found) {
         if (verdict.violated == 0 || verdict.satisfied + verdict.undecided + verdict.silenced != 0) {
             return;
         }
         std::set<std::string> names;
-        for (const auto& obligation : violated) {
+        for (const auto& obligation : llvm::concat<const reference::Obligation>(found.violated, found.unjudged)) {
             names.insert(interpreter_.Name(obligation));
         }
         const auto is_false{[&](const std::string& name) { return is_silent || !names.contains(name); }};
@@ -225,32 +232,31 @@ class Comparison final : public reference::RunObserver {
 
 public:
     Comparison(const reference::Interpreter& interpreter, const SolverReport& report, std::vector<Claim>& claims) :
-        interpreter_(interpreter), has_undecoded_words_(report.has_undecoded_words), claims_(claims) {
+        interpreter_(interpreter), undecoded_words_(report.undecoded_words), claims_(claims) {
         for (const auto& verdict : report.sites) {
             (verdict.is_register_use ? register_verdicts_ : verdicts_)[verdict.site] = &verdict;
         }
     }
 
-    void EnterOperation() override { reported_in_operation_.clear(); }
+    void EnterRegion() override { reported_in_region_.clear(); }
 
     void UseRegisters(
-        const Instruction& site, const bool is_silent, const llvm::ArrayRef<reference::Obligation> violated) override {
+        const Instruction& site, const bool is_silent, const reference::RegisterFindings& found) override {
         ++visits_;
         const auto* const verdict{register_verdicts_.lookup(&site)};
         if (verdict != nullptr) {
-            CheckDefiniteUse(site, *verdict, is_silent, violated);
+            CheckDefiniteUse(site, *verdict, is_silent, found);
         }
         if (is_silent) {
             return;
         }
         if (verdict != nullptr) {
-            reported_in_operation_.insert(verdict->violated_obligations.begin(), verdict->violated_obligations.end());
-            reported_in_operation_.insert(verdict->open_obligations.begin(), verdict->open_obligations.end());
+            reported_in_region_.insert(verdict->violated_obligations.begin(), verdict->violated_obligations.end());
+            reported_in_region_.insert(verdict->open_obligations.begin(), verdict->open_obligations.end());
         }
-        violations_ += violated.size();
-        for (const auto& obligation : violated) {
-            const bool is_excused{has_undecoded_words_ && obligation.subject >= reference::kFirstDataRegister};
-            if (!is_excused && !reported_in_operation_.contains(interpreter_.Name(obligation))) {
+        violations_ += found.violated.size();
+        for (const auto& obligation : llvm::concat<const reference::Obligation>(found.violated, found.undecided)) {
+            if (!IsExcused(site, obligation) && !reported_in_region_.contains(interpreter_.Name(obligation))) {
                 Add(DefectKind::kMissedViolation, site, interpreter_.Name(obligation));
             }
         }
@@ -318,7 +324,7 @@ public:
         found_.clear();
         visits_ = 0;
         violations_ = 0;
-        reported_in_operation_.clear();
+        reported_in_region_.clear();
         for (auto& claim : claims_) {
             claim.is_seen = false;
             claim.is_violated = false;

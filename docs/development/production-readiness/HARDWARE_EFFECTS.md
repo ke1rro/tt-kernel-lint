@@ -77,6 +77,8 @@ One word cannot tell which case holds, so the table reports the template write a
 
 **SFPLOADMACRO.** The sequence has one byte for each sub-unit. Bits 2:0 select what the sub-unit runs, and values 4 to 7 select template 0 to 3. Bits 5:3 are the delay. The options word gives the store mode and the kind of delay, so it matters only if the sequence stores or delays something. `RegistersUsedBySequence()` implements this. The table reports only the read of the sequence, because the word does not determine the rest. The analysis follows the two SFPLOADI that fill `LReg[0]` before SFPCONFIG, so it knows most sequences. Without the content, every template and the options may be used. ISA `SFPLOADMACRO.md`, functional model.
 
+**Unused template words.** LLK stores 0 in the words of a masked loop that the flags in word 1 disable. The analysis assumes that a word 0 never runs. Opcode 0 is no instruction: both simulators stop when the flags enable such a word, and give the right tile when they do not ([evidence](evidence/unused-template-word.json)).
+
 **Data registers.** The table reports which of `LReg[0]` to `LReg[7]` an instruction reads and loads. Operations such as `cumsum_tile` and `ema_tile` keep a result there between calls. Simulators of both architectures confirm that another operation in between destroys it ([Wormhole](evidence/sfpu-data-registers-wormhole-simulator.json), [Blackhole](evidence/sfpu-data-registers-blackhole-simulator.json)). Limits:
 
 - A register counts as loaded even if only the enabled lanes load it.

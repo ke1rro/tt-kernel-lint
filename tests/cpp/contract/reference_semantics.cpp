@@ -28,6 +28,8 @@ StringRef RuleName(const Rule rule) {
         case Rule::kBalance: return "balance";
         case Rule::kAssertion: return "assertion";
         case Rule::kOwner: return "owner";
+        case Rule::kAddressMode: return "address-mode";
+        case Rule::kStartup: return "startup";
     }
     return "none";
 }
@@ -85,7 +87,8 @@ std::optional<unsigned> UnitInside(const StringRef text) {
 std::optional<EventKind> KindOf(const StringRef name) {
     return llvm::StringSwitch<std::optional<EventKind>>(name)
         .Case("ThreadInit", EventKind::kThreadInit)
-        .Cases("Configure", "Reconfigure", EventKind::kConfigure)
+        .Case("Configure", EventKind::kConfigure)
+        .Case("Reconfigure", EventKind::kReconfigure)
         .Case("Init", EventKind::kInit)
         .Case("Execute", EventKind::kExecute)
         .Case("Uninit", EventKind::kUninit)
@@ -135,6 +138,10 @@ std::string NameWholeWindow(const unsigned window) { return ("window:" + llvm::T
 
 std::string NameRegisterObligation(const std::uint32_t register_index) {
     return ("owner:register" + llvm::Twine(register_index)).str();
+}
+
+std::string NameAddressModeObligation(const std::uint32_t mode) {
+    return (RuleName(Rule::kAddressMode) + ":" + llvm::Twine(mode)).str();
 }
 
 std::string NameAssertion() { return "assertion"; }
@@ -302,6 +309,7 @@ void ProtocolState::HavocOperation(const unsigned unit, std::uint64_t& seed) {
 void ProtocolState::HavocUnset(Choices& choices) {
     std::uint64_t seed{choices.Value(64)};
     for (unsigned unit{0}; unit < kUnitCount; ++unit) {
+        units_[unit].is_started |= NextRandom(seed) % 2 != 0;
         if (!units_[unit].seat) {
             HavocOperation(unit, seed);
         }
@@ -362,6 +370,7 @@ void ProtocolState::HavocUnit(const unsigned unit, Choices& choices) {
         return;
     }
     std::uint64_t seed{choices.Value(64)};
+    units_[unit].is_started = NextRandom(seed) % 2 != 0;
     llvm::SmallVector<std::uint32_t, 4> operations;
     for (std::uint32_t operation{0}; operation < vocabulary_.operation_count(); ++operation) {
         if (vocabulary_.OperationUnit(operation) == unit) {
@@ -495,6 +504,11 @@ void ProtocolState::Apply(
     switch (event.kind) {
         case EventKind::kThreadInit: Reset(); return;
         case EventKind::kConfigure:
+            for (auto& unit : units_) {
+                unit.is_started = true;
+            }
+            [[fallthrough]];
+        case EventKind::kReconfigure:
             for (const auto& [field, argument] : llvm::zip_equal(event.fields, arguments)) {
                 if (field.number) {
                     current_[*field.number] = argument;
@@ -503,6 +517,9 @@ void ProtocolState::Apply(
             return;
         case EventKind::kInit: Initialize(event, arguments, violated); return;
         case EventKind::kExecute:
+            if (!units_[event.unit].is_started) {
+                violated.push_back({Rule::kStartup, static_cast<std::uint16_t>(event.unit), 0});
+            }
             RequireSeated(event, arguments, violated);
             units_[event.unit].is_live = true;
             return;

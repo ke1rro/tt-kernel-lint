@@ -5,8 +5,10 @@
 #include <string_view>
 #include <utility>
 
+#include "llvm/ADT/PostOrderIterator.h"
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/SetVector.h"
+#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringRef.h"
@@ -15,6 +17,7 @@
 #include "llvm/Analysis/ScalarEvolution.h"
 #include "llvm/Analysis/TargetLibraryInfo.h"
 #include "llvm/Analysis/ValueTracking.h"
+#include "llvm/IR/CFG.h"
 #include "llvm/IR/Dominators.h"
 #include "llvm/IR/InlineAsm.h"
 #include "llvm/IR/IntrinsicInst.h"
@@ -305,9 +308,8 @@ class Collector {
     }
 
     void AddWord(const Instruction& site, const InstructionWord word) {
-        constexpr auto kTouchesSfpu{[](const HardwareEffect& effect) {
-            return effect.space == StateSpace::kSfpuConfig || effect.space == StateSpace::kAddressMode;
-        }};
+        constexpr auto kTouchesSfpu{
+            [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuConfig; }};
         const bool is_recorded{IsRecording()};
         llvm::SmallVector<HardwareEffect, 4> effects;
         static_cast<void>(AppendInstructionEffects(word, architecture_, effects));
@@ -325,7 +327,8 @@ class Collector {
         for (const auto& effect : effects) {
             const auto first{result_.accesses.size()};
             Add(site, effect, std::nullopt, effect.is_certain);
-            for (auto index{first}; has_alternatives && index < result_.accesses.size(); ++index) {
+            const bool is_alternative{has_alternatives && effect.space != StateSpace::kAddressMode};
+            for (auto index{first}; is_alternative && index < result_.accesses.size(); ++index) {
                 alternatives_.push_back(index);
             }
         }
@@ -544,7 +547,12 @@ public:
         layout_(function.getParent()->getDataLayout()), words_(function), architecture_(architecture) {}
 
     ThreadAccesses Run(const llvm::Function& function) {
+        const llvm::ReversePostOrderTraversal<const llvm::Function*> order{&function};
+        const llvm::SmallPtrSet<const llvm::BasicBlock*, 32> reachable{order.begin(), order.end()};
         for (const auto& block : function) {
+            if (!reachable.contains(&block)) {
+                continue;
+            }
             first_register_.Forget();
             for (const auto& instruction : block) {
                 if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(&instruction)}) {
