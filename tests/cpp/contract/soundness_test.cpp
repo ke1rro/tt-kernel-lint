@@ -505,6 +505,24 @@ TEST(MacroOperations, MaySkipTheirTemplate) {
     EXPECT_EQ(certain.Contradictions(), Outcomes{});
 }
 
+TEST(MacroOperations, RunTheSecondEndOnlyAfterTheFirst) {
+    constexpr unsigned kRead{0x840c9900};
+    constexpr unsigned kOtherEnd{0x84099900};
+    const auto run{[](const unsigned first_end) {
+        return Operation(
+                   1,
+                   Template({1, 1, kNopWord, first_end, kRead, kNopWord, kNopWord, kNopWord, kNopWord}) +
+                       Issue(std::to_string(0x01800000))) +
+               kReturn.str();
+    }};
+    Kernel skipped{run(kNopWord)};
+    EXPECT_EQ(skipped.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(skipped.Contradictions(), Outcomes{});
+    Kernel executed{run(kOtherEnd)};
+    EXPECT_EQ(executed.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(executed.Contradictions(), Outcomes{});
+}
+
 TEST(MacroOperations, LoadRegisters) {
     constexpr unsigned kLoad{0x910000c1};
     Kernel kernel{

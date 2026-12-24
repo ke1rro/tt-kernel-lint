@@ -42,6 +42,7 @@ constexpr std::uint32_t kTemplateWords{9};
 constexpr std::uint32_t kOuterCount{0};
 constexpr std::uint32_t kInnerCount{1};
 constexpr std::uint32_t kFirstTemplate{2};
+constexpr std::uint32_t kFirstEnd{3};
 constexpr std::uint32_t kFirstSequence{4};
 constexpr std::uint32_t kSequences{4};
 constexpr RegisterSet kUsedByAnySequence{0x10f};
@@ -185,6 +186,13 @@ public:
 class TemplateContents {
     std::array<std::optional<Use>, kTemplateWords> words_;
     std::array<std::optional<bool>, kFirstTemplate> has_iterations_;
+    bool may_skip_ends_{false};
+
+    static bool MayBeNop(const InstructionWord word) {
+        constexpr unsigned kOpcodeShift{24};
+        constexpr std::uint32_t kNopOpcode{0x02};
+        return (((word.bits >> kOpcodeShift) ^ kNopOpcode) & (word.known >> kOpcodeShift)) == 0;
+    }
 
     void AddWord(
         const std::uint32_t index, const std::optional<InstructionWord> word, const Architecture architecture) {
@@ -193,6 +201,7 @@ class TemplateContents {
             const auto use{word ? UseOf(*word, architecture) : kAnyUse};
             auto& known{words_.at(index)};
             known ? known->Or(use) : void(known = use);
+            may_skip_ends_ |= index == kFirstEnd && (!word || MayBeNop(*word));
             return;
         }
         auto& has_iterations{has_iterations_.at(index)};
@@ -208,11 +217,16 @@ public:
         }
     }
 
-    void AddUnknownWrite() { has_iterations_.fill(false); }
+    void AddUnknownWrite() {
+        has_iterations_.fill(false);
+        may_skip_ends_ = true;
+    }
 
     [[nodiscard]] bool AlwaysIterates() const {
         return llvm::all_of(has_iterations_, [](const auto& has_iterations) { return has_iterations.value_or(false); });
     }
+
+    [[nodiscard]] bool MaySkipEnds() const { return may_skip_ends_; }
 
     [[nodiscard]] Use At(const std::uint32_t index) const { return words_.at(index).value_or(Use{}); }
 };
@@ -273,7 +287,6 @@ class Execution {
             return result;
         }
         constexpr std::uint32_t kStart{2};
-        constexpr std::uint32_t kFirstEnd{3};
         constexpr std::uint32_t kSecondEnd{4};
         constexpr std::uint32_t kLoop{5};
         constexpr std::uint32_t kOtherLoop{6};
@@ -287,7 +300,8 @@ class Execution {
         run.Then(iteration);
         run.Then(word(kOtherLoop).WithoutCertainty());
         run.Then(word(kFirstEnd));
-        run.Then(word(kSecondEnd));
+        const auto second_end{word(kSecondEnd)};
+        run.Then(all_.templates.MaySkipEnds() ? second_end.WithoutCertainty() : second_end);
         result.reads |= run.certain_reads;
         result.certain_reads = run.certain_reads;
         result.loads |= run.certain_loads;
