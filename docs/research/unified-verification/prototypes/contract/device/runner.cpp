@@ -8,6 +8,7 @@
 #include <span>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <tt-metalium/buffer.hpp>
@@ -34,10 +35,16 @@ constexpr std::uint32_t kPoison{0xc2c8c2c8};
 constexpr std::uint32_t kRegionBytes{1024};
 constexpr std::uint32_t kGoDone{0};
 constexpr std::size_t kThreads{3};
+constexpr std::string_view kBufferOption{"--buffer="};
 
 struct Schedule {
     std::uint32_t reader;
     std::array<std::uint32_t, kThreads> threads;
+};
+
+struct ExtraBuffer {
+    std::uint32_t index;
+    tt::DataFormat format;
 };
 
 struct Options {
@@ -51,6 +58,7 @@ struct Options {
     double deadline_seconds;
     std::vector<std::uint32_t> arguments;
     std::vector<Schedule> schedules;
+    std::vector<ExtraBuffer> extra_buffers;
 };
 
 [[nodiscard]] Clock::time_point FencedNow() {
@@ -138,8 +146,14 @@ void PrintProgress(const std::size_t launch, const Words& region) {
         .output_tiles = number(7),
         .deadline_seconds = std::stod(arguments[8]),
         .arguments = ParseNumbers(arguments[9]),
-        .schedules = {}};
-    for (const auto& text : arguments.subspan(10)) {
+        .schedules = {},
+        .extra_buffers = {}};
+    for (const std::string text : arguments.subspan(10)) {
+        if (text.starts_with(kBufferOption)) {
+            const auto buffer{ParseNumbers(text.substr(kBufferOption.size()))};
+            options.extra_buffers.push_back({buffer.at(0), static_cast<tt::DataFormat>(buffer.at(1))});
+            continue;
+        }
         const auto delays{ParseNumbers(text)};
         options.schedules.push_back({delays.at(0), {delays.at(1), delays.at(2), delays.at(3)}});
     }
@@ -147,9 +161,13 @@ void PrintProgress(const std::size_t launch, const Words& region) {
 }
 
 void AddBuffer(
-    metal::Program& program, const std::uint32_t index, const std::uint32_t tiles, metal::Buffer* const storage) {
-    auto config{metal::CircularBufferConfig(tiles * kTileBytes, {{index, tt::DataFormat::Float16_b}})
-                    .set_page_size(index, kTileBytes)};
+    metal::Program& program,
+    const std::uint32_t index,
+    const tt::DataFormat format,
+    const std::uint32_t tiles,
+    metal::Buffer* const storage) {
+    const auto tile_bytes{static_cast<std::uint32_t>(tt::tile_size(format))};
+    auto config{metal::CircularBufferConfig(tiles * tile_bytes, {{index, format}}).set_page_size(index, tile_bytes)};
     if (storage != nullptr) {
         config.set_globally_allocated_address(*storage);
     }
@@ -164,9 +182,12 @@ void AddBuffer(
     metal::Buffer& output,
     metal::Buffer& received) {
     metal::Program program{metal::CreateProgram()};
-    AddBuffer(program, 0, kInputTiles, &left);
-    AddBuffer(program, 1, kInputTiles, &right);
-    AddBuffer(program, 16, kOutputTiles, &output);
+    AddBuffer(program, 0, tt::DataFormat::Float16_b, kInputTiles, &left);
+    AddBuffer(program, 1, tt::DataFormat::Float16_b, kInputTiles, &right);
+    AddBuffer(program, 16, tt::DataFormat::Float16_b, kOutputTiles, &output);
+    for (const auto& [index, format] : options.extra_buffers) {
+        AddBuffer(program, index, format, kInputTiles, nullptr);
+    }
     const auto reader{metal::CreateKernel(
         program,
         options.reader,
@@ -201,10 +222,12 @@ int main(const int argc, char* const* const argv) {
             stderr,
             "usage: runner COMPUTE READER WRITER REGION_ADDRESS INPUT_TILES INPUT_VALUES OUTPUT_TILES DEADLINE "
             "COMPUTE_ARGUMENTS "
-            "SCHEDULE...\n"
+            "SCHEDULE... [--buffer=INDEX,FORMAT]...\n"
             "INPUT_VALUES and COMPUTE_ARGUMENTS are lists separated by commas. SCHEDULE is READER,UNPACK,MATH,PACK in "
             "cycles. The three "
-            "compute delays follow the compute arguments. A launch that does not finish ends the run.\n");
+            "compute delays follow the compute arguments. A launch that does not finish ends the run. --buffer adds a "
+            "circular "
+            "buffer with the number of a tt::DataFormat.\n");
         return 2;
     }
     const Options options{Parse({argv, static_cast<std::size_t>(argc)})};
