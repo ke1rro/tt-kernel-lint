@@ -204,11 +204,22 @@ inline void dest_receives_tile() {
 /** A reduction wrote its result, which leaves the other datums of the tile without meaning. */
 inline void dest_receives_reduction() { dest_content = DestContent::Reduction; }
 
-/** Tiles written before the packer is prepared for a reduction are the input of that reduction. */
+/** Whether reduce_init prepares the packer, which leaves the content of the section to a later reduce_tile. */
+inline bool reduce_tile_follows{false};
+
+/** The kernel calls reduce_init. */
+inline void reduce_init_starts() { reduce_tile_follows = true; }
+
+/**
+ * The packer is prepared for a reduction.
+ *
+ * Without reduce_init, a function that the pack thread does not see reduces the tiles of the section in place.
+ */
 inline void dest_reduction_starts() {
-    if (dest_content == DestContent::Tiles) {
+    if (dest_content == DestContent::Tiles && !reduce_tile_follows) {
         dest_content = DestContent::Reduction;
     }
+    reduce_tile_follows = false;
 }
 
 /** The packer gave the section back. */

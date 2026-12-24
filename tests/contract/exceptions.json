@@ -784,5 +784,21 @@
    "kernels/reduce_cleared_twice",
    "kernels/reduce_cleared_without_reduction"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the tiles that a reduction mask truncates",
+  "cases": [
+   "kernels/reduce_mask_early"
+  ]
  }
 ]

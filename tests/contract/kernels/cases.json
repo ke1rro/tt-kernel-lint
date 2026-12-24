@@ -415,5 +415,19 @@
   ],
   "labels": {},
   "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty, so calling reduce_uninit after a loop without iterations changes nothing."
+ },
+ "reduce_mask_early": {
+  "file": "reduce_mask_early.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-early.json: on both simulators the packed tile is incomplete in every launch. reduce.h: every tile that is packed while the state of reduce_init is in effect loses the data outside the result."
+ },
+ "reduce_mask_after_pack": {
+  "file": "reduce_mask_early.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::MAX, ReduceDim::REDUCE_COL>(kInput, kScaler, kOutput);\n    pack_result();\n",
+    "    pack_result();\n    reduce_init<PoolType::MAX, ReduceDim::REDUCE_COL>(kInput, kScaler, kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/reduce-mask-early.json: both simulators give the complete tile."
  }
 }

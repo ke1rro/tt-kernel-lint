@@ -70,6 +70,11 @@ statements:
         execute<OperationFpuEltwiseUnaryDatacopy>(
         StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
         (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+  - header: api/compute/reduce.h
+    function: reduce_init
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
   - header: llk_pack_common.h
     function: _llk_pack_reduce_mask_config_
     hooks:
