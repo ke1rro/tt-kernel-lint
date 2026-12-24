@@ -653,10 +653,9 @@ class Solver {
         }
     }
 
-    static bool HasConfiguration(const PropertyState& property) {
-        return property.unknown_groups == kAllSlotGroups || llvm::any_of(property.slots, [](const auto& entry) {
-                   return entry.first.unit < kExecutionUnits && entry.second != AbstractValue::Unset();
-               });
+    static bool MayHaveConfiguration(const PropertyState& property) {
+        return property.unknown_groups != 0 ||
+               llvm::any_of(property.slots, [](const auto& entry) { return entry.first.unit < kExecutionUnits; });
     }
 
     void RecordGap(const Hook& hook, const PropertyState& before) {
@@ -672,7 +671,7 @@ class Solver {
             case HookKind::kWrite:
                 if (hook.clobber.is_unresolved) {
                     AddGap(GapKind::kUndecodedWrite, *hook.site);
-                } else if (hook.clobber.is_uncovered && HasConfiguration(before)) {
+                } else if (hook.clobber.is_uncovered && MayHaveConfiguration(before)) {
                     AddGap(GapKind::kUncoveredWrite, *hook.site);
                 }
                 return;
