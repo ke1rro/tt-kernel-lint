@@ -1,0 +1,579 @@
+#include "ttkl/contract/hook_attachment.hpp"
+
+#include <array>
+#include <map>
+#include <optional>
+#include <set>
+#include <system_error>
+#include <utility>
+
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/SmallVector.h"
+#include "llvm/ADT/StringExtras.h"
+#include "llvm/ADT/StringRef.h"
+#include "llvm/ADT/Twine.h"
+#include "llvm/Support/GlobPattern.h"
+#include "llvm/Support/MemoryBuffer.h"
+#include "llvm/Support/Path.h"
+#include "llvm/Support/VirtualFileSystem.h"
+
+#include "../error_util.hpp"
+#include "embedded_files.hpp"
+
+namespace tt::lint::contract {
+namespace {
+
+using llvm::StringRef;
+
+constexpr const char* kHeaderMessage{"'{0}' is not in the include directories of the kernel"};
+constexpr const char* kFunctionMessage{
+    "{0}: no definition of '{1}' found; the contracts do not fit this TT-Metal tree"};
+constexpr const char* kParameterMessage{"{0}: '{1}' has no parameter '{2}' that its contract uses"};
+constexpr const char* kRepairMessage{"{0}: the text to repair occurs {1} times instead of {2}: {3}"};
+constexpr const char* kArchitectureMessage{
+    "no contracts for the architecture of this command; it needs -mcpu=tt-wh-tensix "
+    "or -mcpu=tt-bh-tensix"};
+constexpr llvm::StringLiteral kComputeApi{"api/compute"};
+constexpr llvm::StringLiteral kSanitizerHeader{"sanitizer/api.h"};
+constexpr llvm::StringLiteral kAssertHeader{"llk_assert.h"};
+constexpr llvm::StringLiteral kUnpackApiHeader{"llk_unpack_common_api.h"};
+constexpr llvm::StringLiteral kRegisterHeader{"cfg_defines.h"};
+constexpr llvm::StringLiteral kInitSuffix{"_init"};
+constexpr llvm::StringLiteral kIncludeHooks{"#pragma once\n#include \"sanitizer/api.h\"\n"};
+constexpr llvm::StringLiteral kPragmaOnce{"#pragma once\n"};
+
+bool IsIdentifier(const char character) { return llvm::isAlnum(character) || character == '_'; }
+
+bool ContainsWord(const StringRef text, const StringRef word) {
+    for (auto position{text.find(word)}; position != StringRef::npos; position = text.find(word, position + 1)) {
+        const auto end{position + word.size()};
+        if ((position == 0 || !IsIdentifier(text[position - 1])) && (end == text.size() || !IsIdentifier(text[end]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::vector<StringRef> Identifiers(const StringRef text) {
+    std::vector<StringRef> result;
+    for (std::size_t i{0}; i < text.size();) {
+        if (!IsIdentifier(text[i])) {
+            ++i;
+            continue;
+        }
+        const auto start{i};
+        while (i < text.size() && IsIdentifier(text[i])) {
+            ++i;
+        }
+        if (!llvm::isDigit(text[start])) {
+            result.push_back(text.slice(start, i));
+        }
+    }
+    return result;
+}
+
+std::size_t FindClosing(const StringRef text, const std::size_t open) {
+    const char opening{text[open]};
+    const char closing{opening == '(' ? ')' : '}'};
+    int depth{0};
+    for (std::size_t i{open}; i < text.size(); ++i) {
+        depth += text[i] == opening ? 1 : 0;
+        depth -= text[i] == closing ? 1 : 0;
+        if (depth == 0) {
+            return i;
+        }
+    }
+    return text.size();
+}
+
+struct Definition {
+    StringRef name;
+    StringRef specifiers;
+    StringRef parameters;
+    std::size_t body;
+};
+
+std::vector<Definition> FindDefinitions(const StringRef text) {
+    constexpr llvm::StringLiteral kVoid{"void "};
+    std::vector<Definition> result;
+    for (auto position{text.find(kVoid)}; position != StringRef::npos; position = text.find(kVoid, position + 1)) {
+        const auto after{text.substr(position + kVoid.size())};
+        const auto name{after.take_while(IsIdentifier)};
+        const auto open{position + kVoid.size() + name.size()};
+        if (name.empty() || open >= text.size() || text[open] != '(') {
+            continue;
+        }
+        const auto before{text.take_front(position)};
+        const auto close{FindClosing(text, open)};
+        const auto body{text.find_first_not_of(" \t\r\n", close + 1)};
+        if (body != StringRef::npos && text[body] == '{') {
+            const auto start{before.find_last_of(";{}")};
+            result.push_back(
+                {name, before.substr(start == StringRef::npos ? 0 : start + 1), text.slice(open + 1, close), body + 1});
+        }
+    }
+    return result;
+}
+
+std::set<std::string> TemplateValues(const Definition& definition) {
+    const auto start{definition.specifiers.rfind("template")};
+    std::set<std::string> result;
+    if (start == StringRef::npos) {
+        return result;
+    }
+    const auto list{definition.specifiers.substr(start).split('<').second.rsplit('>').first};
+    llvm::SmallVector<StringRef> parameters;
+    list.split(parameters, ',');
+    for (const auto parameter : parameters) {
+        const auto declaration{parameter.split('=').first};
+        const auto names{Identifiers(declaration)};
+        const bool is_value{
+            names.size() > 1 && names.front() != "typename" && names.front() != "class" &&
+            !declaration.contains("...")};
+        if (is_value) {
+            result.insert(names.back().str());
+        }
+    }
+    return result;
+}
+
+std::optional<StringRef> FindUnboundName(const StringRef hook, const Definition& definition) {
+    const auto parameters{Identifiers(definition.parameters)};
+    const auto values{TemplateValues(definition)};
+    for (const auto name : Identifiers(hook)) {
+        const auto rest{hook.substr(static_cast<std::size_t>(name.end() - hook.begin())).ltrim()};
+        const bool is_called{rest.starts_with("(") || rest.starts_with("<") || rest.starts_with("::")};
+        const bool is_variable{llvm::isLower(name.front()) && !is_called && name != "true" && name != "false"};
+        if (is_variable && !llvm::is_contained(parameters, name) && !values.contains(name.str())) {
+            return name;
+        }
+    }
+    return std::nullopt;
+}
+
+struct Insertion {
+    std::size_t position;
+    std::string text;
+};
+
+class HeaderSet {
+    const CompileCommand& command_;
+    llvm::vfs::FileSystem& file_system_;
+    std::vector<std::string> directories_;
+    std::map<std::string, std::string> texts_;
+    std::set<std::string> changed_;
+    std::set<std::string> hooked_;
+
+    static std::string Join(const StringRef directory, const StringRef file) {
+        llvm::SmallString<256> path{directory};
+        llvm::sys::path::append(path, file);
+        llvm::sys::path::remove_dots(path, true);
+        return std::string{path};
+    }
+
+public:
+    HeaderSet(const CompileCommand& command, llvm::vfs::FileSystem& file_system) :
+        command_(command), file_system_(file_system) {
+        for (std::size_t i{0}; i < command.arguments.size(); ++i) {
+            StringRef argument{command.arguments[i]};
+            if (!argument.consume_front("-I")) {
+                continue;
+            }
+            if (argument.empty() && i + 1 < command.arguments.size()) {
+                argument = command.arguments[++i];
+            }
+            directories_.push_back(
+                llvm::sys::path::is_absolute(argument) ? argument.str() : Join(command_.directory, argument));
+        }
+    }
+
+    [[nodiscard]] llvm::Expected<std::string> Locate(const StringRef name) const {
+        for (const auto& directory : directories_) {
+            auto path{Join(directory, name)};
+            if (file_system_.exists(path)) {
+                return path;
+            }
+        }
+        return MakeError(kHeaderMessage, name);
+    }
+
+    [[nodiscard]] llvm::Expected<std::vector<std::string>> ListHeaders(const StringRef root) const {
+        std::vector<std::string> result;
+        std::error_code error;
+        for (llvm::vfs::recursive_directory_iterator entry{file_system_, root, error}, end; entry != end && !error;
+             entry.increment(error)) {
+            if (entry->path().ends_with(".h")) {
+                result.push_back(entry->path().str());
+            }
+        }
+        if (error) {
+            return llvm::createFileError(root, error);
+        }
+        llvm::sort(result);
+        return result;
+    }
+
+    [[nodiscard]] llvm::Expected<StringRef> Read(const std::string& path) {
+        if (const auto known{texts_.find(path)}; known != texts_.end()) {
+            return StringRef{known->second};
+        }
+        auto buffer{file_system_.getBufferForFile(path)};
+        if (!buffer) {
+            return llvm::createFileError(path, buffer.getError());
+        }
+        return StringRef{texts_.emplace(path, (*buffer)->getBuffer().str()).first->second};
+    }
+
+    void Replace(const std::string& path, std::string text) {
+        texts_[path] = std::move(text);
+        changed_.insert(path);
+    }
+
+    void Insert(const std::string& path, std::vector<Insertion> insertions) {
+        if (insertions.empty()) {
+            return;
+        }
+        llvm::sort(
+            insertions, [](const Insertion& left, const Insertion& right) { return left.position < right.position; });
+        const StringRef text{texts_[path]};
+        std::string result;
+        std::size_t start{0};
+        for (const auto& [position, inserted] : insertions) {
+            result += text.slice(start, position);
+            result += inserted;
+            start = position;
+        }
+        result += text.substr(start);
+        Replace(path, std::move(result));
+        hooked_.insert(path);
+    }
+
+    [[nodiscard]] std::vector<FileOverlay> TakeChanged() {
+        std::vector<FileOverlay> result;
+        result.reserve(changed_.size());
+        for (const auto& path : changed_) {
+            auto text{std::move(texts_[path])};
+            const auto pragma{text.find(kPragmaOnce)};
+            const bool includes_hooks{StringRef{text}.contains("\"sanitizer/api.h\"")};
+            if (hooked_.contains(path) && !includes_hooks && pragma != std::string::npos) {
+                text.replace(pragma, kPragmaOnce.size(), kIncludeHooks);
+            }
+            result.push_back({path, std::move(text)});
+        }
+        return result;
+    }
+};
+
+class Attacher {
+    HeaderSet headers_;
+    const ContractLibrary& library_;
+    Architecture architecture_;
+    std::vector<std::string> operations_;
+
+    [[nodiscard]] llvm::Error Repair(const HeaderRepair& repair) {
+        auto path{headers_.Locate(repair.header)};
+        if (!path) {
+            return path.takeError();
+        }
+        auto text{headers_.Read(*path)};
+        if (!text) {
+            return text.takeError();
+        }
+        const auto found{text->count(repair.published)};
+        if (found == 0 || (repair.count && *repair.count != found)) {
+            const auto expected{repair.count ? std::to_string(*repair.count) : std::string{"at least 1"}};
+            return MakeError(kRepairMessage, repair.header, found, expected, repair.published);
+        }
+        std::string result;
+        StringRef rest{*text};
+        for (auto position{rest.find(repair.published)}; position != StringRef::npos;
+             position = rest.find(repair.published)) {
+            result += rest.take_front(position);
+            result += repair.repaired;
+            rest = rest.substr(position + repair.published.size());
+        }
+        result += rest;
+        headers_.Replace(*path, std::move(result));
+        return llvm::Error::success();
+    }
+
+    [[nodiscard]] llvm::Error Annotate(const HookStatement& statement) {
+        auto path{headers_.Locate(statement.header)};
+        if (!path) {
+            return path.takeError();
+        }
+        auto text{headers_.Read(*path)};
+        if (!text) {
+            return text.takeError();
+        }
+        std::vector<Insertion> insertions;
+        for (const auto& definition : FindDefinitions(*text)) {
+            if (definition.name != statement.function || !ContainsWord(definition.specifiers, "inline")) {
+                continue;
+            }
+            std::string hooks;
+            for (const auto& hook : statement.hooks) {
+                if (const auto name{FindUnboundName(hook, definition)}) {
+                    return MakeError(kParameterMessage, statement.header, statement.function, *name);
+                }
+                hooks += "\n    SAN_HOOK(" + hook + ");";
+            }
+            insertions.push_back({definition.body, std::move(hooks)});
+        }
+        if (insertions.empty()) {
+            return MakeError(kFunctionMessage, statement.header, statement.function);
+        }
+        headers_.Insert(*path, std::move(insertions));
+        return llvm::Error::success();
+    }
+
+    struct Member {
+        std::string path;
+        std::string name;
+        std::set<std::string> parameters;
+        std::size_t body;
+    };
+
+    [[nodiscard]] llvm::Expected<std::vector<Member>> ReadFunctions(
+        const std::vector<std::string>& paths, const StringRef specifier) {
+        std::vector<Member> result;
+        for (const auto& path : paths) {
+            auto text{headers_.Read(path)};
+            if (!text) {
+                return text.takeError();
+            }
+            for (const auto& definition : FindDefinitions(*text)) {
+                if (ContainsWord(definition.specifiers, specifier)) {
+                    result.push_back({path, definition.name.str(), TemplateValues(definition), definition.body});
+                }
+            }
+        }
+        return result;
+    }
+
+    void AttachScope(
+        const StringRef operation,
+        const std::vector<const Member*>& members,
+        const bool is_compute_api,
+        std::map<std::string, std::vector<Insertion>>& insertions) {
+        auto shared{members.front()->parameters};
+        for (const auto* const member : members) {
+            std::erase_if(shared, [&](const auto& name) { return !member->parameters.contains(name); });
+        }
+        std::string scope{"LLK_OPERATION(" + std::to_string(operations_.size())};
+        for (const auto& parameter : shared) {
+            scope += ", static_cast<std::uint32_t>(" + parameter + ")";
+        }
+        scope += ");";
+        operations_.push_back(operation.str());
+        for (const auto* const member : members) {
+            insertions[member->path].push_back(
+                {member->body, "\n    " + (is_compute_api ? "MATH(" + scope + ")" : scope)});
+        }
+    }
+
+    [[nodiscard]] llvm::Error AttachGroups(
+        const StringRef header, const std::vector<std::string>& paths, const bool is_compute_api) {
+        auto functions{ReadFunctions(paths, is_compute_api ? "ALWI" : "inline")};
+        if (!functions) {
+            return functions.takeError();
+        }
+        std::map<std::string, std::vector<Insertion>> insertions;
+        std::set<const Member*> grouped;
+        for (const auto& group : library_.operations) {
+            if (group.header != header || !AppliesTo(group.architectures, architecture_)) {
+                continue;
+            }
+            std::vector<const Member*> members;
+            for (const auto& pattern : group.functions) {
+                auto glob{llvm::GlobPattern::create(pattern)};
+                if (!glob) {
+                    return glob.takeError();
+                }
+                const auto before{members.size()};
+                for (const auto& function : *functions) {
+                    if (glob->match(function.name) && grouped.insert(&function).second) {
+                        members.push_back(&function);
+                    }
+                }
+                if (members.size() == before && !StringRef{pattern}.contains('*')) {
+                    return MakeError(kFunctionMessage, is_compute_api ? kComputeApi : header, pattern);
+                }
+            }
+            if (!members.empty()) {
+                AttachScope(group.name, members, is_compute_api, insertions);
+            }
+        }
+        if (is_compute_api) {
+            std::map<std::string, std::vector<const Member*>> pairs;
+            for (const auto& function : *functions) {
+                if (!grouped.contains(&function)) {
+                    StringRef name{function.name};
+                    name.consume_back(kInitSuffix);
+                    pairs[name.str()].push_back(&function);
+                }
+            }
+            for (const auto& [name, members] : pairs) {
+                if (llvm::any_of(members, [&](const auto* member) { return member->name == name; }) &&
+                    llvm::any_of(members, [&](const auto* member) { return member->name != name; })) {
+                    AttachScope(name, members, is_compute_api, insertions);
+                }
+            }
+        }
+        for (auto& [path, scopes] : insertions) {
+            headers_.Insert(path, std::move(scopes));
+        }
+        return llvm::Error::success();
+    }
+
+    [[nodiscard]] llvm::Error AttachOperations() {
+        std::set<std::string> headers;
+        for (const auto& group : library_.operations) {
+            headers.insert(group.header);
+        }
+        headers.erase("");
+        for (const auto& header : headers) {
+            auto path{headers_.Locate(header)};
+            if (!path) {
+                return path.takeError();
+            }
+            if (auto error{AttachGroups(header, {*path}, false)}) {
+                return error;
+            }
+        }
+        auto directory{headers_.Locate(kComputeApi)};
+        if (!directory) {
+            return directory.takeError();
+        }
+        auto paths{headers_.ListHeaders(*directory)};
+        if (!paths) {
+            return paths.takeError();
+        }
+        return AttachGroups("", *paths, true);
+    }
+
+    [[nodiscard]] llvm::Error ReplaceHeader(const StringRef header, const StringRef contents) {
+        auto path{headers_.Locate(header)};
+        if (!path) {
+            return path.takeError();
+        }
+        headers_.Replace(*path, contents.str());
+        return llvm::Error::success();
+    }
+
+    [[nodiscard]] llvm::Error MarkUnstatedBufferUses() {
+        constexpr std::array<llvm::StringLiteral, 3> kBufferAddresses{
+            "fifo_rd_ptr", "fifo_wr_ptr", "get_output_tile_address"};
+        auto anchor{headers_.Locate(kUnpackApiHeader)};
+        if (!anchor) {
+            return anchor.takeError();
+        }
+        auto paths{headers_.ListHeaders(llvm::sys::path::parent_path(*anchor))};
+        if (!paths) {
+            return paths.takeError();
+        }
+        for (const auto& path : *paths) {
+            auto text{headers_.Read(path)};
+            if (!text) {
+                return text.takeError();
+            }
+            std::vector<Insertion> insertions;
+            for (const auto& definition : FindDefinitions(*text)) {
+                const auto body{text->slice(definition.body, FindClosing(*text, definition.body - 1))};
+                const bool addresses_buffer{
+                    llvm::any_of(kBufferAddresses, [&](const StringRef name) { return body.contains(name); })};
+                if (addresses_buffer && !body.contains("SAN_HOOK(window_")) {
+                    insertions.push_back({definition.body, "\n    SAN_HOOK(window_unstated());"});
+                }
+            }
+            headers_.Insert(path, std::move(insertions));
+        }
+        return llvm::Error::success();
+    }
+
+public:
+    Attacher(
+        const CompileCommand& command,
+        const ContractLibrary& library,
+        llvm::vfs::FileSystem& file_system,
+        const Architecture architecture) :
+        headers_(command, file_system), library_(library), architecture_(architecture) {}
+
+    [[nodiscard]] llvm::Error Run() {
+        for (const auto& repair : library_.repairs) {
+            if (AppliesTo(repair.architectures, architecture_)) {
+                if (auto error{Repair(repair)}) {
+                    return error;
+                }
+            }
+        }
+        for (const auto& statement : library_.statements) {
+            if (AppliesTo(statement.architectures, architecture_)) {
+                if (auto error{Annotate(statement)}) {
+                    return error;
+                }
+            }
+        }
+        if (auto error{MarkUnstatedBufferUses()}) {
+            return error;
+        }
+        if (auto error{AttachOperations()}) {
+            return error;
+        }
+        if (auto error{ReplaceHeader(kSanitizerHeader, kSanitizerApiHeader)}) {
+            return error;
+        }
+        return ReplaceHeader(kAssertHeader, kLlkAssertHeader);
+    }
+
+    [[nodiscard]] llvm::Expected<RegisterMap> ResolveRegisters() {
+        auto path{headers_.Locate(kRegisterHeader)};
+        if (!path) {
+            return path.takeError();
+        }
+        auto text{headers_.Read(*path)};
+        if (!text) {
+            return text.takeError();
+        }
+        return RegisterMap::Resolve(library_, architecture_, *text);
+    }
+
+    [[nodiscard]] std::vector<FileOverlay> TakeOverlays() { return headers_.TakeChanged(); }
+    [[nodiscard]] std::vector<std::string> TakeOperations() { return std::move(operations_); }
+};
+
+}  // namespace
+
+HookAttachment::HookAttachment(
+    std::vector<FileOverlay> overlays, std::vector<std::string> operations, RegisterMap registers) :
+    overlays_(std::move(overlays)), operations_(std::move(operations)), registers_(std::move(registers)) {}
+
+llvm::Expected<HookAttachment> HookAttachment::Attach(
+    const CompileCommand& command, const ContractLibrary& library, llvm::vfs::FileSystem& file_system) {
+    auto architecture{ArchitectureOf(command)};
+    if (!architecture) {
+        return architecture.takeError();
+    }
+    Attacher attacher{command, library, file_system, *architecture};
+    if (auto error{attacher.Run()}) {
+        return std::move(error);
+    }
+    auto registers{attacher.ResolveRegisters()};
+    if (!registers) {
+        return registers.takeError();
+    }
+    return HookAttachment{attacher.TakeOverlays(), attacher.TakeOperations(), std::move(*registers)};
+}
+
+llvm::Expected<Architecture> ArchitectureOf(const CompileCommand& command) {
+    if (llvm::is_contained(command.arguments, "-mcpu=tt-wh-tensix")) {
+        return Architecture::kWormhole;
+    }
+    if (llvm::is_contained(command.arguments, "-mcpu=tt-bh-tensix")) {
+        return Architecture::kBlackhole;
+    }
+    return MakeError(kArchitectureMessage);
+}
+
+}  // namespace tt::lint::contract

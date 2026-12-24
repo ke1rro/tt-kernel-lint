@@ -1,0 +1,388 @@
+[
+ {
+  "backends": [
+   "contract",
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: reduce_uninit without the reduction set up. Its MATH part is empty, so the hardware state is right",
+  "cases": [
+   "lifecycle/callbackmath",
+   "lifecycle/callbackunpack"
+  ]
+ },
+ {
+  "backends": [
+   "contract",
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided",
+   "satisfied"
+  ],
+  "reason": "issue V1: no hook covers the packer edge masks of a reduction",
+  "cases": [
+   "kernels/reduce_mask_left"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "tracks the name of the operation, but the unpack programs of add and mul are the same",
+  "cases": [
+   "lifecycle/wrong",
+   "lifecycle/same",
+   "lifecycle/inverted",
+   "lifecycle/invertedtrue",
+   "lifecycle/invertedfalse",
+   "lifecycle/loop1",
+   "lifecycle/loop2",
+   "lifecycle/expanded2"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "joins all paths, so it does not relate two branches on one condition or count loop iterations",
+  "cases": [
+   "lifecycle/same",
+   "lifecycle/loop1"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not follow implicit destructor calls",
+  "cases": [
+   "lifecycle/destructor"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not model direct LLK init calls",
+  "cases": [
+   "lifecycle/direct"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "does not model direct LLK init calls",
+  "cases": [
+   "lifecycle/rawROWmath",
+   "lifecycle/rawROWunpack"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "does not model direct LLK init calls",
+  "cases": [
+   "lifecycle/rawROWmath",
+   "lifecycle/rawROWunpack"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not track the broadcast dimension",
+  "cases": [
+   "lifecycle/rowCOLmath",
+   "lifecycle/rowCOLunpack"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not track the broadcast dimension",
+  "cases": [
+   "lifecycle/rowCOLmath",
+   "lifecycle/rowCOLunpack"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "parses with __cplusplus of C++20, the device compiler has C++17",
+  "cases": [
+   "lifecycle/dialect"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "parses with __cplusplus of C++20, the device compiler has C++17",
+  "cases": [
+   "lifecycle/dialect"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "stops at an unresolved indirect call and says so",
+  "cases": [
+   "lifecycle/indirect"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "requires a held Dst, but the call only writes SFPU registers",
+  "cases": [
+   "lifecycle/ema_clear_previous_output"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to call reduce_uninit before another init. The hardware state of this thread does not depend on it",
+  "cases": [
+   "lifecycle/callbackmath",
+   "lifecycle/callbackunpack",
+   "kernels/reduce_mask_left"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to call reduce_uninit before another init. The hardware state of this thread does not depend on it",
+  "cases": [
+   "lifecycle/callbackmath",
+   "lifecycle/callbackunpack",
+   "kernels/reduce_mask_left"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "tracks the Dst protocol of the math thread on the unpack thread, too",
+  "cases": [
+   "windows/no_acquire",
+   "windows/no_commit"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "lifecycle/no_wait",
+   "windows/no_cb_wait",
+   "windows/wrong_cb_wait",
+   "windows/pop_too_many",
+   "windows/cb_index_past_wait",
+   "windows/block_runtime_off_by_one",
+   "windows/anticorrelated_wait",
+   "windows/alternating_cb_swapped"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "windows/no_reserve",
+   "windows/push_too_many"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "windows/dst_index_8",
+   "windows/dst_loop_9"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one initialized SFPU operation, but these do not overwrite registers of each other",
+  "cases": [
+   "registers/add_negative_exp_once",
+   "registers/add_relu_max_exp_once"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for shared SFPU constants and replay slots",
+  "cases": [
+   "registers/add_exp_exp_fast_init_once",
+   "registers/matmul_exp_once"
+  ]
+ }
+]

@@ -1,0 +1,157 @@
+#include "ttkl/contract/contract_library.hpp"
+
+#include <iterator>
+#include <utility>
+
+#include "llvm/ADT/STLExtras.h"
+#include "llvm/Support/SourceMgr.h"
+#include "llvm/Support/YAMLTraits.h"
+#include "llvm/Support/raw_ostream.h"
+
+#include "../error_util.hpp"
+#include "embedded_files.hpp"
+
+using tt::lint::contract::Architecture;
+using tt::lint::contract::ContractLibrary;
+using tt::lint::contract::FieldRegisters;
+using tt::lint::contract::HeaderRepair;
+using tt::lint::contract::HookStatement;
+using tt::lint::contract::IndependentRegisters;
+using tt::lint::contract::OperationGroup;
+using tt::lint::contract::RegisterReference;
+
+LLVM_YAML_IS_FLOW_SEQUENCE_VECTOR(Architecture)
+LLVM_YAML_IS_SEQUENCE_VECTOR(HookStatement)
+LLVM_YAML_IS_SEQUENCE_VECTOR(HeaderRepair)
+LLVM_YAML_IS_SEQUENCE_VECTOR(OperationGroup)
+LLVM_YAML_IS_SEQUENCE_VECTOR(RegisterReference)
+LLVM_YAML_IS_SEQUENCE_VECTOR(FieldRegisters)
+LLVM_YAML_IS_SEQUENCE_VECTOR(IndependentRegisters)
+
+namespace llvm::yaml {
+
+template <>
+struct ScalarEnumerationTraits<Architecture> {
+    static void enumeration(IO& io, Architecture& value) {
+        io.enumCase(value, "wormhole", Architecture::kWormhole);
+        io.enumCase(value, "blackhole", Architecture::kBlackhole);
+    }
+};
+
+template <>
+struct MappingTraits<HookStatement> {
+    static void mapping(IO& io, HookStatement& statement) {
+        io.mapRequired("header", statement.header);
+        io.mapRequired("function", statement.function);
+        io.mapOptional("architectures", statement.architectures);
+        io.mapRequired("hooks", statement.hooks);
+    }
+};
+
+template <>
+struct MappingTraits<HeaderRepair> {
+    static void mapping(IO& io, HeaderRepair& repair) {
+        io.mapRequired("header", repair.header);
+        io.mapOptional("architectures", repair.architectures);
+        io.mapRequired("reason", repair.reason);
+        io.mapOptional("count", repair.count);
+        io.mapRequired("published", repair.published);
+        io.mapRequired("repaired", repair.repaired);
+    }
+};
+
+template <>
+struct MappingTraits<OperationGroup> {
+    static void mapping(IO& io, OperationGroup& group) {
+        io.mapRequired("name", group.name);
+        io.mapOptional("header", group.header);
+        io.mapOptional("architectures", group.architectures);
+        io.mapRequired("functions", group.functions);
+    }
+};
+
+template <>
+struct MappingTraits<RegisterReference> {
+    static void mapping(IO& io, RegisterReference& reference) {
+        std::optional<Hex32> mask;
+        io.mapRequired("name", reference.name);
+        io.mapOptional("word", reference.word);
+        io.mapOptional("mask", mask);
+        reference.mask = mask;
+    }
+};
+
+template <>
+struct MappingTraits<FieldRegisters> {
+    static void mapping(IO& io, FieldRegisters& entry) {
+        io.mapRequired("field", entry.field);
+        io.mapOptional("architectures", entry.architectures);
+        io.mapRequired("registers", entry.registers);
+    }
+};
+
+template <>
+struct MappingTraits<IndependentRegisters> {
+    static void mapping(IO& io, IndependentRegisters& entry) {
+        io.mapRequired("reason", entry.reason);
+        io.mapOptional("architectures", entry.architectures);
+        io.mapRequired("registers", entry.registers);
+    }
+};
+
+template <>
+struct MappingTraits<ContractLibrary> {
+    static void mapping(IO& io, ContractLibrary& library) {
+        io.mapOptional("statements", library.statements);
+        io.mapOptional("operations", library.operations);
+        io.mapOptional("fields", library.fields);
+        io.mapOptional("independent", library.independent);
+        io.mapOptional("repairs", library.repairs);
+    }
+};
+
+}  // namespace llvm::yaml
+
+namespace tt::lint::contract {
+namespace {
+
+constexpr const char* kParseMessage{"cannot parse the contracts in '{0}':\n{1}"};
+
+void CollectDiagnostic(const llvm::SMDiagnostic& diagnostic, void* const context) {
+    llvm::raw_string_ostream stream{*static_cast<std::string*>(context)};
+    diagnostic.print(nullptr, stream, false);
+}
+
+template <class T>
+void MoveAppend(std::vector<T>& target, std::vector<T>& source) {
+    target.insert(target.end(), std::make_move_iterator(source.begin()), std::make_move_iterator(source.end()));
+}
+
+}  // namespace
+
+llvm::Expected<ContractLibrary> ContractLibrary::Parse(const llvm::StringRef name, const llvm::StringRef text) {
+    std::string diagnostics;
+    llvm::yaml::Input input{llvm::MemoryBufferRef{text, name}, nullptr, CollectDiagnostic, &diagnostics};
+    ContractLibrary library;
+    input >> library;
+    if (input.error()) {
+        return MakeError(kParseMessage, name, diagnostics);
+    }
+    return library;
+}
+
+llvm::Expected<ContractLibrary> ContractLibrary::BuiltIn() { return Parse("llk_contracts.yaml", kContractsYaml); }
+
+void ContractLibrary::Append(ContractLibrary other) {
+    MoveAppend(statements, other.statements);
+    MoveAppend(repairs, other.repairs);
+    MoveAppend(operations, other.operations);
+    MoveAppend(fields, other.fields);
+    MoveAppend(independent, other.independent);
+}
+
+bool AppliesTo(const std::vector<Architecture>& architectures, const Architecture architecture) {
+    return architectures.empty() || llvm::is_contained(architectures, architecture);
+}
+
+}  // namespace tt::lint::contract

@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <array>
+#include <string>
 #include <string_view>
 
 #include "ttkl/target_profile.hpp"
@@ -6,6 +8,8 @@
 namespace tt::lint {
 
 namespace {
+
+constexpr std::string_view kBlackholeCpuOption{"-mcpu=tt-bh-tensix"};
 
 // The SFPI GCC driver maps -mcpu=tt-wh-tensix to the wh-ilp32 multilib (MULTILIB_MATCHES "mcpu=tt-wh-tensix
 // mcpu=tt-wh"). The order follows GCC's cppdefault.cc: libstdc++, its multilib and backward directories, GCC's own
@@ -24,6 +28,23 @@ constexpr auto kWormholeTensixIncludes = std::to_array<std::string_view>({
 // their analysis fallback (tensix_builtins.h derives __riscv_xtttensixwh from ARCH_WORMHOLE instead).
 constexpr auto kWormholeCpus = std::to_array<CpuMapping>({
     {"tt-wh-tensix", "riscv32-unknown-elf", "rv32im_zicsr_zifencei", "ilp32", kWormholeTensixIncludes},
+});
+
+constexpr auto kBlackholeTensixIncludes = std::to_array<std::string_view>({
+    "compiler/riscv-tt-elf/include/c++/15.1.0",
+    "compiler/riscv-tt-elf/include/c++/15.1.0/riscv-tt-elf/bh-ilp32",
+    "compiler/riscv-tt-elf/include/c++/15.1.0/backward",
+    "compiler/lib/gcc/riscv-tt-elf/15.1.0/include",
+    "compiler/lib/gcc/riscv-tt-elf/15.1.0/include-fixed",
+    "compiler/riscv-tt-elf/include",
+});
+
+constexpr auto kBlackholeCpus = std::to_array<CpuMapping>({
+    {"tt-bh-tensix",
+     "riscv32-unknown-elf",
+     "rv32im_zicsr_zifencei_zaamo_zba_zbb_zbkb",
+     "ilp32",
+     kBlackholeTensixIncludes},
 });
 
 // GCC's newlib-stdint.h for riscv*-elf with ilp32. Clang's riscv32 defaults differ only in these macros: int32_t is
@@ -98,8 +119,26 @@ constexpr ToolchainProfile kWormholeSfpi7900{
     kSfpi7900Patches,
 };
 
+constexpr ToolchainProfile kBlackholeSfpi7900{
+    "blackhole-sfpi-7.90.0",
+    "7.90.0",
+    "riscv-tt-elf-g++",
+    kBlackholeCpus,
+    kNewlibIlp32Macros,
+    kSfpi7900Headers,
+    kSfpi7900Patches,
+};
+
 }  // namespace
 
 const ToolchainProfile& WormholeSfpiProfile() noexcept { return kWormholeSfpi7900; }
+
+const ToolchainProfile& BlackholeSfpiProfile() noexcept { return kBlackholeSfpi7900; }
+
+const ToolchainProfile& SfpiProfileFor(const CompileCommand& command) noexcept {
+    const bool is_blackhole{std::ranges::any_of(
+        command.arguments, [](const std::string& argument) { return argument == kBlackholeCpuOption; })};
+    return is_blackhole ? kBlackholeSfpi7900 : kWormholeSfpi7900;
+}
 
 }  // namespace tt::lint

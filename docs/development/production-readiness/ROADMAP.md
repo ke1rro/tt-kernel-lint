@@ -23,7 +23,23 @@ Goal: turn the LLVM IR backend of the [research prototype](../../research/unifie
 | M3  | trustworthy coverage: complete instruction table, precise invalidation | M1         | no effect is dropped silently; strict handling is the default                                   | active  |
 | M4  | contracts: PACK reduce mask, further families, both architectures      | M3         | each has evidence, positive and negative tests; at least one family added without engine change | pending |
 | M5  | validation: corpora, mutations, simulators, card                       | M1 to M4   | confusion matrices on labelled sets, every difference explained                                 | pending |
-| M6  | diagnostics, documentation, performance, release candidate             | M5         | acceptance gates of the assignment, section 22                                                  | pending |
+| M6  | diagnostics, developer documentation, performance                      | M5         | acceptance gates of the assignment, section 22, except fuzzing                                  | pending |
+| M7  | fuzzing and adversarial validation, then the release candidate         | M1 to M6   | gate below                                                                                      | pending |
+
+## Fuzzing gate (M7)
+
+Fuzzing is a permanent part of the tests and an additional gate. It does not change the order of M0 to M6. Task A1 already builds its foundation, the independent interpreter and the program generator.
+
+| Step | Content                                                                                                                       | Starts when                    |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| F1   | reference interpreter, IR generator, differential check against the solver, shrinking                                         | now, as task A1                |
+| F2   | algebraic properties of the abstract domain, bounded exhaustive programs, partition limits                                    | the solver interface is stable |
+| F3   | coverage-guided targets for the word decoder, the hook decoder, the capture and the contract file readers (libFuzzer)         | M3 is merged                   |
+| F4   | kernels from a grammar on real LLK interfaces, metamorphic changes, mutations of corpus kernels with classified results       | M4 is merged                   |
+| F5   | builds with AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer, programs that stress time and memory              | M4 is merged                   |
+| F6   | full campaign on the integrated tool, fixes with regression tests, repeated campaign, `FUZZING_AND_ADVERSARIAL_VALIDATION.md` | M6 is done                     |
+
+Budgets and acceptance criteria are written down before F6 starts. An unresolved confirmed soundness defect in the supported scope blocks the release. A timeout or an exhausted budget must never look like a successful verification. Only minimized cases run on the simulators, and only cases that are known to be safe run on the card. CI gets a short campaign with fixed seeds.
 
 ## Deferred
 

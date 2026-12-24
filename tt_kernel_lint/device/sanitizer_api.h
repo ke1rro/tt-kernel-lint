@@ -1,0 +1,203 @@
+#pragma once
+
+#include "sanitizer/operation.h"
+#include "sanitizer/types.h"
+
+/**
+ * Replacement for TT-Metal's sanitizer/api.h while tt-contract-check parses a kernel.
+ *
+ * Every hook becomes a call to an undefined function whose name carries the statement. The analyzer reads the calls
+ * from the generated IR. Nothing here runs on a device.
+ */
+namespace ttkl::marker {
+
+struct Configure;
+struct Reconfigure;
+struct Init;
+struct Execute;
+struct Uninit;
+struct Unsupported;
+struct ThreadInit;
+struct SilentPush;
+struct SilentPop;
+struct WindowOpen;
+struct WindowUse;
+struct WindowClose;
+struct WindowCover;
+struct WindowDrop;
+struct WindowUnstated;
+struct OperationEnter;
+struct OperationLeave;
+
+/** An argument without a field in the model. */
+struct Discarded {
+    using Type = int;
+};
+
+/** An argument that is a number instead of a field. */
+struct Number {
+    using Type = std::uint32_t;
+};
+
+template <class Op, llk::san::Exu E, bool NeedsTeardown, class Record, class Operands>
+struct Operation;
+
+template <class... Operands>
+struct Units;
+
+/** Identifies what loads shared registers: a number of the attachment and the template arguments of the function. */
+template <std::uint32_t Id, std::uint32_t... Arguments>
+struct Owner;
+
+template <class Kind, class Subject, class... Fields>
+void Event(typename Fields::Type...) noexcept;
+
+/** Marks a condition that the library asserts. */
+void Assertion(bool condition) noexcept;
+
+template <class V>
+struct Argument {
+    using Field = Discarded;
+    static constexpr int Get(const V&) { return 0; }
+};
+
+template <class F>
+struct Argument<llk::san::StateVal<F>> {
+    using Field = F;
+    static constexpr typename F::Type Get(const llk::san::StateVal<F>& value) { return value.value; }
+};
+
+template <class Op>
+using Describe = Operation<
+    Op,
+    Op::exu(),
+    Op::hoistable() == llk::san::Hoistable::No,
+    typename Op::Struct,
+    typename llk::san::Operand<Op::exu()>::Struct>;
+
+#if COMPILE_FOR_TRISC == 0
+using NativeUnits = Units<llk::san::Operand<llk::san::Exu::Unpack>::Struct>;
+#elif COMPILE_FOR_TRISC == 1
+using NativeUnits =
+    Units<llk::san::Operand<llk::san::Exu::Fpu>::Struct, llk::san::Operand<llk::san::Exu::Sfpu>::Struct>;
+#else
+using NativeUnits = Units<llk::san::Operand<llk::san::Exu::Pack>::Struct>;
+#endif
+
+}  // namespace ttkl::marker
+
+namespace llk::san {
+
+/** Tiles of the destination register section that the thread acquired. Must be given back before the kernel ends. */
+struct DestSection;
+/** Tiles that the consumer of a circular buffer waited for. */
+struct ReadableTiles;
+/** Tiles that the producer of a circular buffer reserved. */
+struct WritableTiles;
+
+inline void thread_init() { ttkl::marker::Event<ttkl::marker::ThreadInit, ttkl::marker::NativeUnits>(); }
+
+inline void thread_exit() {}
+
+template <class... Vs>
+inline void configure(const Vs&... values) {
+    using namespace ttkl::marker;
+    Event<ttkl::marker::Configure, void, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
+}
+
+template <class... Vs>
+inline void reconfigure(const Vs&... values) {
+    using namespace ttkl::marker;
+    Event<ttkl::marker::Reconfigure, void, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
+}
+
+template <class Op, class... Vs>
+inline void init(const Vs&... values) {
+    using namespace ttkl::marker;
+    Event<ttkl::marker::Init, Describe<Op>, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
+}
+
+template <class Op, class... Vs>
+inline void execute(const Vs&... values) {
+    using namespace ttkl::marker;
+    Event<ttkl::marker::Execute, Describe<Op>, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
+}
+
+template <class Op, class... Vs>
+inline void uninit(const Vs&... values) {
+    using namespace ttkl::marker;
+    Event<ttkl::marker::Uninit, Describe<Op>, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
+}
+
+/** The enclosing function has no contract. The analyzer derives its effect from the instructions. */
+inline void unsupported() { ttkl::marker::Event<ttkl::marker::Unsupported, void>(); }
+
+/** Waits until `count` items of instance `index` are usable. */
+template <class W>
+inline void window_open(const std::uint32_t index, const std::uint32_t count) {
+    using namespace ttkl::marker;
+    Event<WindowOpen, W, Number, Number>(index, count);
+}
+
+/** Uses item `item`. */
+template <class W>
+inline void window_use(const std::uint32_t index, const std::uint32_t item) {
+    using namespace ttkl::marker;
+    Event<WindowUse, W, Number, Number>(index, item);
+}
+
+/** Uses the first `count` items. */
+template <class W>
+inline void window_cover(const std::uint32_t index, const std::uint32_t count) {
+    using namespace ttkl::marker;
+    Event<WindowCover, W, Number, Number>(index, count);
+}
+
+/** Gives `count` items back. */
+template <class W>
+inline void window_close(const std::uint32_t index, const std::uint32_t count) {
+    using namespace ttkl::marker;
+    Event<WindowClose, W, Number, Number>(index, count);
+}
+
+/** Gives all items back. */
+template <class W>
+inline void window_drop(const std::uint32_t index) {
+    using namespace ttkl::marker;
+    Event<WindowDrop, W, Number>(index);
+}
+
+/** The enclosing function addresses a buffer, but nothing states which tiles it uses. */
+inline void window_unstated() { ttkl::marker::Event<ttkl::marker::WindowUnstated, void>(); }
+
+class SilentZone {
+public:
+    SilentZone() { ttkl::marker::Event<ttkl::marker::SilentPush, void>(); }
+    ~SilentZone() { ttkl::marker::Event<ttkl::marker::SilentPop, void>(); }
+};
+
+/**
+ * Spans a function of the operation `Owner`.
+ *
+ * What the function loads into shared registers belongs to the owner, and what it reads before loading it must still
+ * be what a function of the same owner loaded. Scopes inside another scope belong to the outer one.
+ */
+template <class Owner>
+class OperationScope {
+public:
+    OperationScope() { ttkl::marker::Event<ttkl::marker::OperationEnter, Owner>(); }
+    ~OperationScope() { ttkl::marker::Event<ttkl::marker::OperationLeave, Owner>(); }
+};
+
+}  // namespace llk::san
+
+#define LLK_OPERATION(...) \
+    [[maybe_unused]] const llk::san::OperationScope<ttkl::marker::Owner<__VA_ARGS__>> _operation_scope_
+#define LLK_SAN_FUNCTION() ((void)0)
+#define LLK_SAN_SILENT_ZONE() [[maybe_unused]] llk::san::SilentZone _silent_zone_
+#define SAN_HOOK(...)             \
+    do {                          \
+        using namespace llk::san; \
+        using llk::san::Operand;  \
+        __VA_ARGS__;              \
+    } while (false)
