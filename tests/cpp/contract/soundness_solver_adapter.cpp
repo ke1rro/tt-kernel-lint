@@ -2,8 +2,10 @@
 
 #include <utility>
 
+#include "ttkl/contract/hook.hpp"
 #include "ttkl/contract/solver.hpp"
 
+#include "reference_registers.hpp"
 #include "reference_semantics.hpp"
 
 namespace tt::lint::soundness {
@@ -44,6 +46,12 @@ std::string NameOf(const contract::Clause clause, const contract::Slot slot, con
 }
 
 }  // namespace
+
+bool TracksDataRegisters() {
+    constexpr contract::RegisterSet kDataRegisters{
+        ((contract::RegisterSet{1} << reference::kDataRegisterCount) - 1) << reference::kFirstDataRegister};
+    return (contract::kAllSharedRegisters & kDataRegisters) == kDataRegisters;
+}
 
 std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings) {
     contract::Names names;

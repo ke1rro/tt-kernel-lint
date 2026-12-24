@@ -23,11 +23,12 @@ struct GeneratedCase {
 };
 
 /**
- * Returns the function of `seed`. The same seed always gives the same function.
+ * Returns the function of `seed`. The same seed always gives the same function for the same `with_data_registers`,
+ * which adds instructions that load and read LReg[0] to LReg[7].
  *
  * Each seed enables a random subset of the program features. The functions do not always terminate and may have
  * undefined behaviour for some inputs, which the checker takes into account.
  */
-[[nodiscard]] GeneratedCase Generate(std::uint64_t seed);
+[[nodiscard]] GeneratedCase Generate(std::uint64_t seed, bool with_data_registers = TracksDataRegisters());
 
 }  // namespace tt::lint::soundness

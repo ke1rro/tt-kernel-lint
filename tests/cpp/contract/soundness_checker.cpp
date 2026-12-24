@@ -361,7 +361,7 @@ Coverage& Coverage::operator+=(const Coverage& other) {
 
 llvm::Expected<std::vector<Defect>> FindDefects(
     llvm::Function& function, const SolverSettings& solver, const ProbeSettings& probe, Coverage* const coverage) {
-    auto interpreter{reference::Interpreter::Create(function)};
+    auto interpreter{reference::Interpreter::Create(function, probe.tracks_data_registers)};
     if (!interpreter) {
         return interpreter.takeError();
     }

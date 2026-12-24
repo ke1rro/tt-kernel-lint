@@ -32,6 +32,9 @@ struct SiteVerdict {
     const llvm::Value* violating_counter{nullptr};
 };
 
+/** Returns whether the solver checks who loaded the data registers LReg[0] to LReg[7]. */
+[[nodiscard]] bool TracksDataRegisters();
+
 /** Runs the solver on `function`. A hook that no abstract state reaches has no verdict in the result. */
 [[nodiscard]] std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings);
 

@@ -45,6 +45,10 @@ llvm::cl::opt<unsigned> partition_limit{
     "partition-limit", llvm::cl::desc("Solver option for --input"), llvm::cl::init(64)};
 llvm::cl::opt<bool> path_insensitive{"path-insensitive", llvm::cl::desc("Solver option for --input")};
 llvm::cl::opt<bool> reduce{"reduce", llvm::cl::desc("Shrink each function with a wrong verdict")};
+llvm::cl::opt<bool> data_registers{
+    "data-registers",
+    llvm::cl::desc("Generate and check uses of LReg[0] to LReg[7]"),
+    llvm::cl::init(tt::lint::soundness::TracksDataRegisters())};
 llvm::cl::opt<bool> print_function{"print", llvm::cl::desc("Print the generated functions and their verdicts")};
 
 /** Results of one worker process, in memory that it shares with its parent. */
@@ -61,7 +65,7 @@ struct Progress {
 
 ProbeSettings Effort(const std::uint64_t seed) {
     constexpr std::size_t kSteps{4096};
-    return {runs, runs, kSteps, seed};
+    return {runs, runs, kSteps, seed, data_registers};
 }
 
 void PrintDefect(const std::uint64_t seed, const GeneratedCase& sample, const Defect& defect) {
@@ -124,7 +128,7 @@ GeneratedCase ReadInput() {
 }
 
 void CheckSeed(const std::uint64_t seed, Progress& progress) {
-    const auto sample{input.empty() ? tt::lint::soundness::Generate(seed) : ReadInput()};
+    const auto sample{input.empty() ? tt::lint::soundness::Generate(seed, data_registers) : ReadInput()};
     ++progress.functions;
     if (print_function) {
         llvm::outs() << PrintWithShortNames(*sample.module);
