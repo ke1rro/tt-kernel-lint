@@ -1,0 +1,171 @@
+{
+ "suite": "compiler_recording",
+ "target": "wh",
+ "mode": "off",
+ "schedules": {
+  "even": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "slow_reader": [
+   4000,
+   0,
+   0,
+   0
+  ],
+  "slow_unpack": [
+   0,
+   6000,
+   0,
+   0
+  ],
+  "slow_math": [
+   0,
+   0,
+   6000,
+   0
+  ],
+  "slow_pack": [
+   0,
+   0,
+   0,
+   6000
+  ]
+ },
+ "cases": {
+  "compiler_recording": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      "1115684864+2927035845"
+     ]
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      "1119896256+3911312837",
+      "1119879168+2675377605"
+     ]
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      "1119896256+3911312837",
+      "1119879168+2675377605"
+     ]
+    },
+    "slow_math": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      "1119896256+3911312837",
+      "1119879168+2675377605"
+     ]
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      "1119896256+3911312837",
+      "1119879168+2675377605"
+     ]
+    }
+   }
+  },
+  "compiler_recording_inlined": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_math": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    }
+   }
+  },
+  "compiler_recording_restored": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_math": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 2,
+     "tiles": [
+      1115701888,
+      1115701888
+     ]
+    }
+   }
+  }
+ }
+}

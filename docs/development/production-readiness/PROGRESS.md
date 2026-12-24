@@ -2,6 +2,19 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-24, registers at each instruction
+
+- **Question.** Can the analysis find operations that destroy a value which another operation keeps in an SFPU data register?
+- **Finding.** `cumsum_tile` and `ema_tile` keep their result in `LReg[4]` to `LReg[7]`. All 8 kernels with another operation in between were satisfied. On both simulators, 6 of them give wrong tiles.
+- **Change.** The decoder reports data registers. Shared registers are now checked at the instruction that reads them, and loads count from the instruction on. Before, an operation had one requirement at its start and one load at its end. The solver decides paths itself, so the special code for them is gone.
+- **Result.** No verdict of the Wormhole corpus changed. On Blackhole one `recip_tile` became undecided and was then settled by a contract entry with a reason. The solver takes 3.4 s for 489 Wormhole contexts (4.9 s before) and 3.5 s for 483 Blackhole contexts (4.7 s before), summed over all contexts.
+- **Second finding.** The SFPI compiler records SFPU loops in replay slots. An outlined function can overwrite the slots of `matmul_init`, and the next product is wrong. The analysis now treats SFPI code as a possible load of every slot. This changes no verdict in either corpus. The confirmed kernel is undecided, and so is its correct inlined form.
+
+## 2026-12-24, contracts for packer masks and fast tilize, reference interpreter
+
+- An independent interpreter and a fuzzer check the solver. 30,000 seeds on the merged engine gave one false violation (S15), no missed violation and no crash.
+- Contracts cover the edge masks of a reduction, fast tilize on both architectures, `binop_with_scalar` and the packer relu. Incomplete Wormhole contexts fell from 50 to 9 of 489.
+
 ## 2026-12-24, SFPLOADMACRO
 
 - **Question.** Does the analysis hold for kernels as they run on a device? The corpus was captured with `TT_METAL_DISABLE_SFPLOADMACRO=1`, because the simulator does not support the instruction.
