@@ -152,8 +152,8 @@ struct ThreadReport {
 /**
  * Writes findings as `file:line:column: ...` lines, followed by a summary of the thread.
  *
- * Findings with the same message and the same origin are printed once, with the other places below. PrintJson() keeps
- * all of them.
+ * Findings with the same message and the same origin are printed once, with the other places below. Conditional
+ * assertions of the library are only counted. PrintJson() keeps all of them.
  */
 void PrintText(const ThreadReport& report, llvm::raw_ostream& stream);
 
