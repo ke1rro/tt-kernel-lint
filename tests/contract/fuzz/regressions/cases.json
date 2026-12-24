@@ -50,8 +50,7 @@
   "issue": "K6",
   "role": "pack",
   "property": "configuration",
-  "expected": ["satisfied"],
-  "open": {"class": "false positive", "finding": "uninit OperationPackUntilize"}
+  "expected": ["satisfied"]
  },
  {
   "kernel": "reduce_without_startup",
@@ -107,15 +106,13 @@
   "issue": "K12",
   "role": "pack",
   "property": "configuration",
-  "expected": ["violation", "undecided"],
-  "open": {"class": "false negative", "rule": "mask"}
+  "expected": ["violation"]
  },
  {
   "kernel": "pack_init_of_other_format",
   "issue": "K13",
   "role": "pack",
   "property": "configuration",
-  "expected": ["violation", "undecided"],
-  "open": {"class": "false negative", "rule": "layout"}
+  "expected": ["violation"]
  }
 ]
