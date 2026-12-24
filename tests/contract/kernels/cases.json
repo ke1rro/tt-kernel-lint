@@ -94,5 +94,52 @@
   ],
   "labels": {},
   "evidence": "ttsim, Wormhole and Blackhole: the copied tile is complete."
+ },
+ "fast_tilize": {
+  "file": "fast_tilize.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, with and without a 32-bit destination register: both outputs are right."
+ },
+ "fast_tilize_left": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["    fast_tilize_uninit(kInput, kOutput, kWidth);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim: without fast_tilize_uninit the next pack mixes rows of two tiles on Blackhole and stops the Wormhole simulator with an empty template. Only the PACK part has an effect with a 16-bit destination register. With a 32-bit one the MATH part is needed too."
+ },
+ "fast_tilize_width": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["    fast_tilize_init(kInput, kWidth, kOutput);",
+    "    fast_tilize_init(kInput, 2 * kWidth, kOutput);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the unpacker steps over rows of the initialized width, so the tiles contain data of other rows."
+ },
+ "fast_tilize_masked": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["#include \"api/compute/pack.h\"\n",
+    "#include \"api/compute/pack.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    cb_wait_front(kInput, kWidth);",
+    "    cb_wait_front(kInput, kWidth);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(kInput, kInput, kOutput);"],
+   ["    fast_tilize_uninit(kInput, kOutput, kWidth);\n",
+    "    fast_tilize_uninit(kInput, kOutput, kWidth);\n    PACK((llk_pack_reduce_mask_clear()));\n"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the edge masks of a reduction leave only the first column of the tiles."
+ },
+ "fast_tilize_mask_cleared": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["#include \"api/compute/pack.h\"\n",
+    "#include \"api/compute/pack.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    cb_wait_front(kInput, kWidth);",
+    "    cb_wait_front(kInput, kWidth);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(kInput, kInput, kOutput);\n    reduce_uninit(kInput);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the output is right after the cleanup of the reduction."
  }
 }
