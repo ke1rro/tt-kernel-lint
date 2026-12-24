@@ -506,5 +506,62 @@
   "file": "unmentioned_write.cpp",
   "labels": {"math": "violated"},
   "evidence": "evidence/unmentioned-write.json: both simulators stop at add_tiles, because integer math needs integer formats. With 0 instead of 1 the sum is right."
+ },
+ "block_operations": {
+  "file": "block_operations.cpp",
+  "labels": {},
+  "evidence": "Issue U11. Every operation stays inside the tiles that the kernel waits for, reserves and acquires."
+ },
+ "block_matmul_short_wait": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["    cb_wait_front(kFactor, kTiles);",
+    "    cb_wait_front(kFactor, 1);"],
+   ["    cb_pop_front(kFactor, kTiles);",
+    "    cb_pop_front(kFactor, 1);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "Issue U11. _llk_unpack_AB_matmul_ in llk_unpack_AB_matmul.h advances by kt_dim tiles for each step, so it reads all four."
+ },
+ "block_matmul_past_section": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["matmul_block(kInput, kFactor, 0, 0, 0, 0,",
+    "matmul_block(kInput, kFactor, 0, 0, 6, 0,"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "Issue U11. The block writes the tiles 6 to 9 of a section of 8, see _llk_math_matmul_ in llk_math_matmul.h."
+ },
+ "block_sfpu_operand_past_section": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["add_binary_tile(0, 1, 0)",
+    "add_binary_tile(0, 9, 0)"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "Issue U11. The operation reads tile 9 of a section of 8, see llk_math_eltwise_binary_sfpu_params.h."
+ },
+ "block_sfpu_output_past_section": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["add_binary_tile(0, 1, 0)",
+    "add_binary_tile(0, 1, 9)"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "Issue U11. The operation writes tile 9 of a section of 8, see llk_math_eltwise_binary_sfpu_params.h."
+ },
+ "library_assertion": {
+  "file": "library_assertion.cpp",
+  "labels": {},
+  "evidence": "Issue U12. The asserted conditions hold."
+ },
+ "library_assertion_fails": {
+  "file": "library_assertion.cpp",
+  "edits": [
+   ["kFaces{4}",
+    "kFaces{2}"]
+  ],
+  "labels": {"unpack": "violated", "math": "violated", "pack": "violated"},
+  "evidence": "Issue U12. The asserted conditions are false on each thread. The header of tensor_shape.h must not replace the assertions of a thread by nothing."
  }
 }

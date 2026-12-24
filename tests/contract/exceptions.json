@@ -869,5 +869,87 @@
   "cases": [
    "kernels/unmentioned_write"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "kernels/block_matmul_short_wait"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "kernels/block_matmul_past_section",
+   "kernels/block_sfpu_operand_past_section",
+   "kernels/block_sfpu_output_past_section"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not check the assertions of the library",
+  "cases": [
+   "kernels/library_assertion_fails"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not check the assertions of the library",
+  "cases": [
+   "kernels/library_assertion_fails"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not check the assertions of the library",
+  "cases": [
+   "kernels/library_assertion_fails"
+  ]
  }
 ]
