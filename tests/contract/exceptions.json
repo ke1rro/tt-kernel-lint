@@ -621,5 +621,69 @@
   "cases": [
    "kernels/compiler_recording"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "kernels/pack_in_order_over_reserved"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "The rules do not compare the width of the block with the initialized one",
+  "cases": [
+   "kernels/tilize_reduce_width"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to uninitialize tilizeA_B. A kernel may end without it, because the next kernel configures the unpacker",
+  "cases": [
+   "kernels/tilize_reduce_open_at_end"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one initialized SFPU operation, but these program the same address mode",
+  "cases": [
+   "kernels/address_modes_of_equal"
+  ]
  }
 ]

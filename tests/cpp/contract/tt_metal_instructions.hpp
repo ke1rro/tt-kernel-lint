@@ -61,6 +61,11 @@ constexpr auto kBlackholeOnlyOpcodes = std::to_array<Opcode>({
 });
 
 constexpr auto kWormholeWords = std::to_array<EncodedMacro>({
+    {"TT_OP_SETC16(29, 0x2004)", 0xb21d2004},
+    {"TT_OP_SETC16(31, 4)", 0xb21f0004},
+    {"TT_OP_SETC16(29, 5)", 0xb21d0005},
+    {"TT_OP_SFPLOAD(1, 0, 2, 0)", 0x70108000},
+    {"TT_OP_SFPLOAD(12, 0, 2, 0)", 0x70c08000},
     {"TT_OP_SETC16(2, 5)", 0xb2020005},
     {"TT_OP_SETC16(0, 1)", 0xb2000001},
     {"TT_OP_SETC16(57, 1)", 0xb2390001},
@@ -145,6 +150,9 @@ constexpr auto kWormholeWords = std::to_array<EncodedMacro>({
 });
 
 constexpr auto kBlackholeWords = std::to_array<EncodedMacro>({
+    {"TT_OP_SETC16(34, 0x2004)", 0xb2222004},
+    {"TT_OP_SETC16(23, 4)", 0xb2170004},
+    {"TT_OP_SFPLOAD(1, 0, 6, 0)", 0x7010c000},
     {"TT_OP_SETC16(2, 5)", 0xb2020005},
     {"TT_OP_SETC16(0, 1)", 0xb2000001},
     {"TT_OP_SETC16(57, 1)", 0xb2390001},

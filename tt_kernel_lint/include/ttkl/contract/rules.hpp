@@ -44,7 +44,9 @@ enum class Clause : std::uint8_t {
     kWindow = 6,
     kBalance = 7,
     kAssertion = 8,
-    kOwner = 9
+    kOwner = 9,
+    kAddressMode = 10,
+    kStartup = 11
 };
 
 /**
@@ -60,7 +62,7 @@ enum class Clause : std::uint8_t {
  *    be stored either way.
  *  - `Require(clause, slot, truth, expected)` records the verdict of one requirement on `slot`.
  *
- * An `Operation` names the slots of the execution unit it runs on: `Seat()`, `Live()`, `Teardown()`,
+ * An `Operation` names the slots of the execution unit it runs on: `Startup()`, `Seat()`, `Live()`, `Teardown()`,
  * `ForEachRecord(f)`, `ForEachSnapshot(f)` (snapshot slot, operand slot) and `Recorded(slot)`, which maps an operand
  * slot to its snapshot slot and a record slot to itself. `Id()` identifies the operation and `NeedsTeardown()` tells
  * whether it must be uninitialized before another one is seated.
@@ -73,6 +75,12 @@ enum class Clause : std::uint8_t {
 template <class Machine, class Arguments>
 constexpr void Configure(Machine& machine, const Arguments& arguments) {
     arguments.ForEach([&](const auto slot, const auto value) { machine.Assign(slot, value); });
+}
+
+/** Records that the kernel has programmed the execution unit from scratch. */
+template <class Machine, class Unit>
+constexpr void Start(Machine& machine, const Unit& unit) {
+    machine.Assign(unit.Startup(), machine.Constant(1));
 }
 
 /** Seats `operation`, forgets what the previous one recorded and takes a snapshot of the stated operands. */
@@ -117,6 +125,8 @@ constexpr void RequireSeated(Machine& machine, const Operation& operation, const
 
 template <class Machine, class Operation, class Arguments>
 constexpr void Execute(Machine& machine, const Operation& operation, const Arguments& arguments) {
+    const auto started{machine.Load(operation.Startup())};
+    machine.Require(Clause::kStartup, operation.Startup(), Not(machine.IsUnset(started)), machine.Constant(1));
     RequireSeated(machine, operation, arguments);
     machine.Assign(operation.Live(), machine.Constant(static_cast<std::uint32_t>(Status::kExecuted)));
 }

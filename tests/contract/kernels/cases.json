@@ -281,5 +281,62 @@
   ],
   "labels": {},
   "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is right in every launch. compute_kernel_hw_startup restores the registers for the next kernel."
+ },
+ "address_modes": {
+  "file": "address_modes.cpp",
+  "labels": {},
+  "evidence": "evidence/address-modes.json: both simulators and the Blackhole card give the right sums."
+ },
+ "address_modes_moved": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    add_binary_tile_init();\n",
+    ""],
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n",
+    "    add_binary_tile_init();\n    exp_tile_init<true, kUnitScale, InputClamping::None>();\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/address-modes.json: the sums are wrong on the Blackhole card. exp_tile leaves an increment in ADDR_MOD_7. The simulators run without SFPLOADMACRO, where exp_tile does not change the mode, and give the right sums."
+ },
+ "address_modes_missing": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n    exp_tile<true, false, InputClamping::None>(0);\n    add_binary_tile_init();\n    add_binary_tile(1, 1, 1);\n",
+    "    le_binary_tile(1, 1, 1);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/address-modes.json: the comparison is wrong on both simulators and on the Blackhole card."
+ },
+ "address_modes_of_square": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n    exp_tile<true, false, InputClamping::None>(0);\n    add_binary_tile_init();\n    add_binary_tile(1, 1, 1);\n",
+    "    le_binary_tile_init();\n    square_tile_init();\n    le_binary_tile(1, 1, 1);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/address-modes.json: the comparison is wrong on both simulators and on the Blackhole card."
+ },
+ "address_modes_of_equal": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n    exp_tile<true, false, InputClamping::None>(0);\n    add_binary_tile_init();\n    add_binary_tile(1, 1, 1);\n",
+    "    le_binary_tile_init();\n    eq_binary_tile_init();\n    le_binary_tile(1, 1, 1);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/address-modes.json: the comparison is right on both simulators and on the Blackhole card. Both initializations program the same increment."
+ },
+ "startup": {
+  "file": "startup.cpp",
+  "labels": {},
+  "evidence": "reduce.h and compute_kernel_hw_startup.h: the kernel makes every call that they ask for."
+ },
+ "startup_missing": {
+  "file": "startup.cpp",
+  "edits": [
+   ["    compute_kernel_hw_startup(kInput, kScaler, kOutput);\n",
+    ""]
+  ],
+  "labels": {"unpack": "violated", "math": "violated", "pack": "violated"},
+  "evidence": "compute_kernel_hw_startup.h: it must be called exactly once, before any other call of the compute API. Nothing else in the kernel programs the tile descriptors of the unpacker and the relative addresses of the packer."
  }
 }
