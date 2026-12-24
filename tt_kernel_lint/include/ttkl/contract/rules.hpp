@@ -180,6 +180,12 @@ constexpr void Close(Machine& machine, const Slot slot, const Value count) {
     machine.Assign(slot, machine.Subtract(held, count));
 }
 
+/** Replaces the window by one of `count` items. */
+template <class Machine, class Slot, class Value>
+constexpr void Set(Machine& machine, const Slot slot, const Value count) {
+    machine.Assign(slot, count);
+}
+
 /** Gives the whole window back. There must be one. */
 template <class Machine, class Slot>
 constexpr void Drop(Machine& machine, const Slot slot) {

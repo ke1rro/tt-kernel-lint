@@ -6,6 +6,7 @@
 #include <utility>
 
 #include "llvm/ADT/STLExtras.h"
+#include "llvm/ADT/SetVector.h"
 #include "llvm/ADT/SmallVector.h"
 #include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringRef.h"
@@ -407,20 +408,36 @@ class Collector {
         }
     }
 
+    [[nodiscard]] bool MovesRegister(const llvm::CallBase& call, const std::uint32_t index) {
+        const auto* const callee{call.getCalledFunction()};
+        if (callee == nullptr || callee->isIntrinsic()) {
+            return callee != nullptr && call.isLifetimeStartOrEnd();
+        }
+        const auto name{callee->getName()};
+        return (name == "__builtin_rvtt_sfpreadlreg" || name == "__builtin_rvtt_sfpwritelreg") &&
+               words_.Read(*call.getArgOperand(call.arg_size() - 1), call).Field(0, ~0U) == index;
+    }
+
     [[nodiscard]] bool KeepsRegister(const llvm::CallBase& call, const std::optional<std::uint32_t> index) {
-        const auto* const variable{llvm::dyn_cast<llvm::AllocaInst>(call.getArgOperand(0)->stripPointerCasts())};
-        return variable != nullptr && index && llvm::all_of(variable->users(), [&](const llvm::User* const user) {
-                   const auto* const other{llvm::dyn_cast<llvm::CallBase>(user)};
-                   const auto* const callee{other != nullptr ? other->getCalledFunction() : nullptr};
-                   if (callee == nullptr || callee->isIntrinsic()) {
-                       return callee != nullptr && other->isLifetimeStartOrEnd();
-                   }
-                   const auto name{callee->getName()};
-                   const bool is_register_move{
-                       name == "__builtin_rvtt_sfpreadlreg" || name == "__builtin_rvtt_sfpwritelreg"};
-                   return is_register_move &&
-                          words_.Read(*other->getArgOperand(other->arg_size() - 1), *other).Field(0, ~0U) == index;
-               });
+        llvm::SetVector<const llvm::Value*> copies;
+        copies.insert(call.getArgOperand(0)->stripPointerCasts());
+        for (std::size_t i{0}; index && i < copies.size(); ++i) {
+            if (!llvm::isa<llvm::AllocaInst, llvm::LoadInst>(copies[i])) {
+                return false;
+            }
+            for (const auto* const user : copies[i]->users()) {
+                if (const auto* const load{llvm::dyn_cast<llvm::LoadInst>(user)}) {
+                    copies.insert(load);
+                } else if (const auto* const store{llvm::dyn_cast<llvm::StoreInst>(user)}) {
+                    copies.insert(store->getValueOperand());
+                    copies.insert(store->getPointerOperand());
+                } else if (const auto* const other{llvm::dyn_cast<llvm::CallBase>(user)};
+                           other == nullptr || !MovesRegister(*other, *index)) {
+                    return false;
+                }
+            }
+        }
+        return index.has_value();
     }
 
     void AddBuiltin(const llvm::CallBase& call, const llvm::StringRef name) {

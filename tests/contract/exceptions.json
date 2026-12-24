@@ -701,5 +701,104 @@
   "cases": [
    "kernels/copy_zero_sign_lost"
   ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "applies the rule for tile_regs_acquire to every thread, although the unpacker takes no part in it",
+  "cases": [
+   "kernels/two_sections_one_commit"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one tile_regs_wait in a section, although a second one changes nothing",
+  "cases": [
+   "kernels/two_sections_packed_twice"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the tiles that a reduction mask truncates",
+  "cases": [
+   "kernels/reduce_mask_early"
+  ]
  }
 ]

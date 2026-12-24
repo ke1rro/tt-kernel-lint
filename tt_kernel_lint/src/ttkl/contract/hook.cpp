@@ -88,6 +88,7 @@ std::optional<HookKind> KindOf(StringRef name) {
         {"WindowUse", HookKind::kWindowUse},
         {"WindowCover", HookKind::kWindowCover},
         {"WindowClose", HookKind::kWindowClose},
+        {"WindowSet", HookKind::kWindowSet},
         {"WindowDrop", HookKind::kWindowDrop},
         {"WindowUnstated", HookKind::kWindowUnstated},
         {"OperationEnter", HookKind::kOperationEnter},
@@ -102,6 +103,7 @@ std::optional<Window> WindowOf(StringRef name) {
         {"DestSection", Window::kDestSection},
         {"ReadableTiles", Window::kReadableTiles},
         {"WritableTiles", Window::kWritableTiles},
+        {"UnmatchedSection", Window::kUnmatchedSection},
     })};
     name.consume_front(kLibraryScope);
     return Find(kWindows, name);

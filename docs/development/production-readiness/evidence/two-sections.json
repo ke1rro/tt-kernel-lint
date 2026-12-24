@@ -1,0 +1,82 @@
+{
+ "program": "tests/contract/kernels/two_sections.cpp with the edits of tests/contract/kernels/cases.json",
+ "input": "first buffer 4.0, second buffer 2.0, Float16_b. A launch that hangs stops the remaining ones.",
+ "results": {
+  "wormhole_simulator": {
+   "two_sections": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40804080",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "two_sections_one_release": {
+    "launches": 3,
+    "done": true,
+    "tiles": [
+     "0x40804080",
+     "0x40804080"
+    ],
+    "every_launch_equal": false
+   },
+   "two_sections_one_commit": {
+    "launches": 1,
+    "done": false,
+    "tiles": [
+     "0x40004000",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "two_sections_packed_twice": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40804080",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "two_sections": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40804080",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "two_sections_one_release": {
+    "launches": 3,
+    "done": true,
+    "tiles": [
+     "0x40804080",
+     "0x40804080"
+    ],
+    "every_launch_equal": false
+   },
+   "two_sections_one_commit": {
+    "launches": 1,
+    "done": false,
+    "tiles": [
+     "0x40004000",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "two_sections_packed_twice": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40804080",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

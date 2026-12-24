@@ -25,6 +25,8 @@ statements:
     hooks:
       - >-
         window_drop<DestSection>(0)
+      - >-
+        section_ends()
   - header: llk_pack_common.h
     function: _llk_packer_wait_for_math_done_
     hooks:
@@ -37,6 +39,8 @@ statements:
         window_drop<DestSection>(0)
       - >-
         dest_released()
+      - >-
+        section_ends()
   - header: cmath_common.h
     function: _configure_src_zero_flag_
     hooks:
@@ -66,6 +70,11 @@ statements:
         execute<OperationFpuEltwiseUnaryDatacopy>(
         StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
         (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+  - header: api/compute/reduce.h
+    function: reduce_init
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
   - header: llk_pack_common.h
     function: _llk_pack_reduce_mask_config_
     hooks:
@@ -809,6 +818,142 @@ repairs:
       is_pack_reads_per_xy_plane(1),
     repaired: |-
       llk::san::pack_reads_per_plane == 1,
+  - header: llk_math_reduce_api.h
+    reason: The next repair needs to know whether a reduction is active.
+    count: 1
+    published: |-
+      SAN_HOOK(init<OperationFpuReduce>(
+    repaired: |-
+      llk::san::reduction_is_active = true;
+          SAN_HOOK(init<OperationFpuReduce>(
+  - header: llk_math_reduce_api.h
+    reason: _llk_math_reduce_uninit_ is empty, so a kernel may also call the function when no reduction is active.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationFpuReduce>());
+    repaired: |-
+      SAN_HOOK(if (reduction_is_active) uninit<OperationFpuReduce>());
+          llk::san::reduction_is_active = false;
+  - header: api/compute/reg_api.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 2
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/reg_api.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 2
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/tilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 3
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/tilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 3
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/pack_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/pack_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/2_0/tilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/experimental/2_0/tilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/2_0/pack_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/experimental/2_0/pack_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/reg_api.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((_llk_pack_dest_section_done_<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((_llk_pack_dest_section_done_<
+  - header: api/compute/experimental/fast_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 2
+    published: |-
+      MATH((_llk_math_dest_section_done_<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((_llk_math_dest_section_done_<
+  - header: api/compute/experimental/fast_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 2
+    published: |-
+      PACK((_llk_pack_dest_section_done_<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((_llk_pack_dest_section_done_<
   - header: api/compute/tile_move_copy.h
     reason: The pack thread does not see that the function writes a whole tile to the destination register.
     count: 1
