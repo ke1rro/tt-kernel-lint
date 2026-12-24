@@ -114,6 +114,7 @@ class Generator {
     Random random_;
     Features features_;
     bool with_data_registers_;
+    bool has_masked_loop_{false};
     llvm::Module& module_;
     llvm::Function& function_;
     MarkerFactory markers_;
@@ -623,10 +624,35 @@ class Generator {
         return style < 85 ? SfpuWord() : AnySlots().Word(0);
     }
 
-    void ProgramMacroOperation() {
+    Value* PossiblyUnknownTemplateWord() {
+        const auto style{random_.Below(100)};
+        if (style < 5) {
+            return DeviceValue(kNumberWidth);
+        }
+        auto* const word{Constant(kNumberWidth, TemplateWord())};
+        return style < 10 ? builder_.CreateSelect(Condition(0), word, Constant(kNumberWidth, SfpuWord())) : word;
+    }
+
+    void ProgramLoops() {
+        has_masked_loop_ = false;
         for (unsigned index{0}; index < kTemplateWords; ++index) {
-            const auto word{index < 2 ? random_.Below(3) : TemplateWord()};
-            StoreTo(kMacroOperationTemplate + index * 4, Constant(kNumberWidth, word));
+            StoreTo(
+                kMacroOperationTemplate + index * 4,
+                index < 2 ? Constant(kNumberWidth, random_.Below(3)) : PossiblyUnknownTemplateWord());
+        }
+    }
+
+    void ProgramMaskedLoop() {
+        constexpr unsigned kSecondWord{1};
+        constexpr unsigned kFollowingWords{2};
+        constexpr std::array<unsigned, kTemplateWords> kNeeded{
+            0, 0, kSecondWord, 0, kFollowingWords, kFollowingWords, kFollowingWords, 0, kSecondWord};
+        has_masked_loop_ = true;
+        const auto flags{random_.Below(4)};
+        for (unsigned index{0}; index < kTemplateWords; ++index) {
+            const bool is_used{(kNeeded.at(index) & ~flags) == 0};
+            auto* const word{index > 1 && is_used ? PossiblyUnknownTemplateWord() : Constant(kNumberWidth, 0)};
+            StoreTo(kMacroOperationTemplate + index * 4, index == 1 ? Constant(kNumberWidth, flags) : word);
         }
     }
 
@@ -637,7 +663,9 @@ class Generator {
             Issue(Constant(kNumberWidth, kSetMacroMask | random_.Below(4)));
         }
         Issue(Constant(
-            kNumberWidth, random_.Chance(60) ? kLoops : kMasked | (random_.Below(3) << 16U) | random_.Below(4)));
+            kNumberWidth,
+            random_.Chance(has_masked_loop_ ? 5 : 60) ? kLoops
+                                                      : kMasked | (random_.Below(3) << 16U) | random_.Below(4)));
     }
 
     void CompiledCode() {
@@ -686,7 +714,7 @@ class Generator {
             Record();
         } else {
             if (random_.Chance(70)) {
-                ProgramMacroOperation();
+                random_.Chance(25) ? ProgramMaskedLoop() : ProgramLoops();
             }
             RunMacroOperation();
         }
