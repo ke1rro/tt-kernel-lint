@@ -773,6 +773,34 @@ TEST(RegisterUses, MayBecomeATemplateInstead) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(SharedRegisters, SurviveAChoiceBetweenConfigurationWrites) {
+    constexpr unsigned kWriteConfiguration{0xb3ff0048};
+    constexpr unsigned kWriteOtherConfiguration{0xb5ff0048};
+    constexpr unsigned kRecordOneWord{0x04000011};
+    const auto use_after{[](const unsigned word, const std::string& issued) {
+        return Operation(1, Record(0, {Nop()})) + "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " +
+               std::to_string(kWriteConfiguration) + ", i32 " + std::to_string(word) +
+               "\n%data = and i32 %b, 65280\n%filled = or i32 %data, %word\n" + Issue(issued) + Nop() +
+               Operation(1, Replay(0, 1)) + kReturn.str();
+    }};
+    for (const std::string issued : {"%word", "%filled"}) {
+        Kernel harmless{use_after(kWriteOtherConfiguration, issued)};
+        EXPECT_EQ(harmless.RegisterUses(), Outcomes{"satisfied"});
+        EXPECT_EQ(harmless.Contradictions(), Outcomes{});
+        Kernel recording{use_after(kRecordOneWord, issued)};
+        EXPECT_EQ(recording.RegisterUses(), Outcomes{"undecided"});
+        EXPECT_EQ(recording.Contradictions(), Outcomes{});
+    }
+}
+
+TEST(MacroOperations, DoNotKeepTheIterationMaskAsAWord) {
+    constexpr unsigned kSetIterationMask{0x03000000};
+    Kernel kernel{
+        Operation(1, Record(0, {Nop()}) + Issue(std::to_string(kSetIterationMask)) + Replay(0, 1)) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(MacroOperations, MaySkipTheirTemplate) {
     constexpr unsigned kRunLoops{0x01800000};
     constexpr unsigned kRead{0x840c9900};
@@ -824,7 +852,18 @@ TEST(MacroOperations, MayIssueAnythingIfAWordIsNotKnown) {
 TEST(MacroOperations, MayRecordAnythingIfAWordIsNotKnown) {
     constexpr unsigned kRecordOneWord{0x04000011};
     Kernel kernel{Operation(1, MayIssue(kRecordOneWord) + UseMode(5)) + Operation(1, Replay(0, 1)) + kReturn.str()};
-    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"undecided", "undecided", "undecided"}));
+    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"undecided", "undecided"}));
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, MayRecordTheWordsThatFollow) {
+    constexpr unsigned kRecordOneWord{0x04000011};
+    constexpr unsigned kLoadRegister{0x7000c000};
+    constexpr unsigned kStoreRegister{0x7200c000};
+    const auto load{Issue(std::to_string(kLoadRegister))};
+    Kernel kernel{
+        Operation(2, load) + Operation(1, MayIssue(kRecordOneWord) + load) +
+        Operation(1, Issue(std::to_string(kStoreRegister))) + kReturn.str()};
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 

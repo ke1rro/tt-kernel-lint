@@ -307,6 +307,59 @@ class Collector {
         left_to_record_ = *buffer.value == 0 ? kReplaySlots : *buffer.value;
     }
 
+    [[nodiscard]] llvm::SmallVector<InstructionWord, 2> ChoicesOf(const Value& word, const Instruction& at) const {
+        const auto* choice{llvm::dyn_cast<llvm::SelectInst>(&word)};
+        InstructionWord common{~0U, 0};
+        const auto* const filled{llvm::dyn_cast<llvm::BinaryOperator>(&word)};
+        if (filled != nullptr && filled->getOpcode() == Instruction::Or) {
+            for (const unsigned index : {0U, 1U}) {
+                if (const auto* const selected{llvm::dyn_cast<llvm::SelectInst>(filled->getOperand(index))}) {
+                    choice = selected;
+                    common = words_.Read(*filled->getOperand(1 - index), at);
+                }
+            }
+        }
+        llvm::SmallVector<InstructionWord, 2> choices;
+        if (choice != nullptr) {
+            for (const auto* const candidate : {choice->getTrueValue(), choice->getFalseValue()}) {
+                if (const auto* const constant{llvm::dyn_cast<llvm::ConstantInt>(candidate)}) {
+                    const auto bits{static_cast<std::uint32_t>(constant->getZExtValue())};
+                    choices.push_back({common.known | bits, (common.known & common.bits) | bits});
+                }
+            }
+        }
+        return choices;
+    }
+
+    [[nodiscard]] bool AddChoiceOfConfigurationWrites(const Instruction& site, const Value& word) {
+        const auto choices{ChoicesOf(word, site)};
+        if (IsRecording() || choices.size() != 2) {
+            return false;
+        }
+        llvm::SmallVector<HardwareEffect, 4> effects;
+        const bool is_decoded{llvm::all_of(choices, [&](const InstructionWord choice) {
+            return AppendInstructionEffects(choice, architecture_, effects);
+        })};
+        const bool only_configures{llvm::all_of(effects, [](const HardwareEffect& effect) {
+            return effect.space == StateSpace::kConfig && effect.access == AccessKind::kWrite;
+        })};
+        if (!is_decoded || effects.empty() || !only_configures) {
+            return false;
+        }
+        for (auto& effect : effects) {
+            effect.value.reset();
+            Add(site, effect, std::nullopt, false);
+        }
+        first_register_.Execute({});
+        return true;
+    }
+
+    void AddIssuedWord(const Instruction& site, const Value& word) {
+        if (!AddChoiceOfConfigurationWrites(site, word)) {
+            AddWord(site, words_.ReadInstruction(word, site));
+        }
+    }
+
     void AddWord(const Instruction& site, const InstructionWord word) {
         constexpr auto kTouchesSfpu{
             [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuConfig; }};
@@ -486,7 +539,7 @@ class Collector {
         const bool is_word{stored != nullptr && stored->getType()->isIntegerTy(kWordBits)};
         const auto add_instruction{[&] {
             if (is_word) {
-                AddWord(site, words_.ReadInstruction(*stored, site));
+                AddIssuedWord(site, *stored);
             } else {
                 AddUnresolved(site);
             }
@@ -520,9 +573,7 @@ class Collector {
 
     void AddAssembly(const llvm::CallBase& call, const llvm::InlineAsm& assembly) {
         switch (Classify(call, assembly)) {
-            case AssemblyKind::kInstructionWord:
-                AddWord(call, words_.ReadInstruction(*call.getArgOperand(0), call));
-                return;
+            case AssemblyKind::kInstructionWord: AddIssuedWord(call, *call.getArgOperand(0)); return;
             case AssemblyKind::kStore: AddStore(call, *call.getArgOperand(0), call.getArgOperand(1), true); return;
             case AssemblyKind::kHarmless: return;
             case AssemblyKind::kUnknown: result_.unknown_assembly.push_back(&call); return;

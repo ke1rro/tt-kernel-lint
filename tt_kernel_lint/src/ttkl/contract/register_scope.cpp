@@ -289,9 +289,10 @@ public:
 
 Use UseOfTemplate(const StateAccess& access, const Architecture architecture) {
     const auto& effect{access.effect};
+    const auto index{effect.address.value_or(kFirstTemplate)};
     const bool is_template{
-        effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite &&
-        effect.address.value_or(kFirstTemplate) >= kFirstTemplate};
+        effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite && index >= kFirstTemplate &&
+        index < kTemplateWords};
     if (!is_template) {
         return {};
     }
@@ -641,11 +642,14 @@ public:
         const Architecture architecture,
         const llvm::function_ref<bool(std::uint32_t)> ignores_stale_data) {
         ScopedAccesses result;
+        bool may_record_what_follows{false};
         for (const auto& access : accesses.accesses) {
             all_.Add(access, architecture);
             const auto owner{OwnerOf(*access.site)};
             address_modes_.Add(access, owner.value_or(kNoOwner));
-            address_modes_.AddUnknown(UseOfTemplate(access, architecture).loads, owner.value_or(kNoOwner));
+            const auto template_loads{UseOfTemplate(access, architecture).loads};
+            address_modes_.AddUnknown(template_loads, owner.value_or(kNoOwner));
+            may_record_what_follows |= (template_loads & kSharedReplaySlots) != 0;
             if (owner) {
                 recordings_[*owner].Add(access, architecture);
                 result.owners[access.site] = *owner;
@@ -674,7 +678,7 @@ public:
                     use.certain_reads &= ~kSharedDataRegisters;
                     use.content_reads &= ~kSharedDataRegisters;
                 }
-                uses_[access.site].Then(use);
+                uses_[access.site].Then(may_record_what_follows ? use.WithoutCertainty() : use);
             }
         }
         for (const auto& hook : hooks) {
