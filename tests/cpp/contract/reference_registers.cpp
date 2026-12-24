@@ -86,6 +86,7 @@ void ContractFrames::Add(const llvm::CallBase& marker, const EventKind kind) {
     if (kind == EventKind::kContractPush) {
         frame.is_covering = true;
     } else if (kind == EventKind::kUseRegisters || kind == EventKind::kLoadRegisters) {
+        frame.is_stated = true;
         (kind == EventKind::kUseRegisters ? frame.declared_uses : frame.declared_loads) = ConstantArgument(marker, 0);
         frame.owner = ConstantArgument(marker, 1);
     }
@@ -104,7 +105,7 @@ llvm::SmallVector<unsigned, 2> ContractFrames::Around(const llvm::Instruction& i
     llvm::SmallVector<unsigned, 2> result;
     for (const llvm::DILocation* place{instruction.getDebugLoc()}; place != nullptr; place = place->getInlinedAt()) {
         const auto found{numbers_.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
-        if (found != numbers_.end()) {
+        if (found != numbers_.end() && frames_[found->second].is_stated) {
             result.push_back(found->second);
         }
     }

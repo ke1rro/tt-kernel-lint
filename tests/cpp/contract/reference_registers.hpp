@@ -22,6 +22,8 @@ struct ContractFrame {
     std::uint32_t declared_loads{0};
     /** Whether the contract replaces what nested contracts state. */
     bool is_covering{false};
+    /** False for a scope that states nothing about the registers. */
+    bool is_stated{false};
 };
 
 /** Finds the functions with a contract in the debug locations of an inlined function. */
