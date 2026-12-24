@@ -34,6 +34,8 @@ enum class Effect : std::uint8_t {
     kUnpackerNop,
     kSfpu,
     kSfpuMove,
+    kSfpuSwap,
+    kSfpuLaneShift,
     kSfpuConfig,
     kSfpuLoadMacro,
 };
@@ -43,24 +45,48 @@ constexpr std::uint8_t kSourceB{2};
 constexpr std::uint8_t kSourceC{4};
 constexpr std::uint8_t kSourceDestination{8};
 constexpr NibbleSet kEveryNibble{0xffff};
+constexpr NibbleSet kNoNibble{0};
+constexpr NibbleSet kEvenModes{0x5555};
+constexpr NibbleSet kDataRegisters{0x00ff};
 
 struct Operands {
     std::uint8_t sources{0};
     NibbleSet source_b_modes{kEveryNibble};
     std::uint8_t destination_shift{4};
+    NibbleSet source_c_modes{kEveryNibble};
+    /** Modes in which the instruction reads the data register that it writes. */
+    NibbleSet merge_modes{kNoNibble};
+    /** Modes in which the instruction writes its destination. */
+    NibbleSet result_modes{kEveryNibble};
+    /** Data registers that the instruction reads without naming them. */
+    NibbleSet implicit_reads{kNoNibble};
+    /** Modes in which only LReg[0] to LReg[3] of `implicit_reads` are read. */
+    NibbleSet short_lookup_modes{kNoNibble};
 };
 
+constexpr Operands kControl{.result_modes = kNoNibble};
 constexpr Operands kNoSource{};
 constexpr Operands kUnary{.sources = kSourceC};
+constexpr Operands kTest{.sources = kSourceC, .source_c_modes = 0x0055, .result_modes = kNoNibble};
+constexpr Operands kMerge{.sources = kSourceC, .merge_modes = kEveryNibble};
+constexpr Operands kMergeUnlessImmediate{.sources = kSourceC, .merge_modes = kEvenModes};
+constexpr Operands kShift{.sources = kSourceC, .source_c_modes = 0xf5f5, .merge_modes = 0x5f5f};
 constexpr Operands kMultiplyAdd{.sources = kSourceA | kSourceB | kSourceC};
-constexpr Operands kInPlace{.sources = kSourceDestination};
-constexpr Operands kCompare{.sources = kSourceC | kSourceDestination};
-constexpr Operands kLaneShift{.sources = kSourceB | kSourceC, .source_b_modes = 0xffe0};
+constexpr Operands kInPlace{.sources = kSourceDestination, .merge_modes = kEveryNibble};
+constexpr Operands kExchange{.sources = kSourceC | kSourceDestination, .merge_modes = kEveryNibble};
+constexpr Operands kCompare{
+    .sources = kSourceC | kSourceDestination, .merge_modes = kEveryNibble, .result_modes = 0xff00};
+constexpr Operands kLaneShift{
+    .sources = kSourceB | kSourceC, .source_b_modes = 0xffe0, .source_c_modes = 0xffbc, .result_modes = 0xfff8};
+constexpr Operands kMove{.sources = kSourceC, .source_c_modes = 0x00ff};
 constexpr Operands kRound{.sources = kSourceB | kSourceC, .source_b_modes = 0x0030};
-constexpr Operands kBitwise{.sources = kSourceB | kSourceC, .source_b_modes = 0xaaaa};
+constexpr Operands kBitwise{.sources = kSourceB | kSourceC, .source_b_modes = 0xaaaa, .merge_modes = kEvenModes};
 constexpr Operands kReciprocal{.sources = kSourceB | kSourceC, .source_b_modes = 0x0002};
 constexpr Operands kLoad{.destination_shift = 20};
-constexpr Operands kStore{.sources = kSourceDestination, .destination_shift = 20};
+constexpr Operands kStore{
+    .sources = kSourceDestination, .destination_shift = 20, .merge_modes = kEveryNibble, .result_modes = kNoNibble};
+constexpr Operands kLookup{.destination_shift = 20, .implicit_reads = 0x000f};
+constexpr Operands kWideLookup{.implicit_reads = 0x007f, .short_lookup_modes = 0x0400};
 
 struct Instruction {
     std::uint8_t opcode;
@@ -153,43 +179,43 @@ constexpr auto kInstructions = std::to_array<Instruction>({
     {0x70, "SFPLOAD", Effect::kSfpu, kLoad},
     {0x71, "SFPLOADI", Effect::kSfpu, kLoad},
     {0x72, "SFPSTORE", Effect::kSfpu, kStore},
-    {0x73, "SFPLUT", Effect::kSfpu, kLoad},
+    {0x73, "SFPLUT", Effect::kSfpu, kLookup},
     {0x74, "SFPMULI", Effect::kSfpu, kInPlace},
     {0x75, "SFPADDI", Effect::kSfpu, kInPlace},
     {0x76, "SFPDIVP2", Effect::kSfpu, kUnary},
     {0x77, "SFPEXEXP", Effect::kSfpu, kUnary},
     {0x78, "SFPEXMAN", Effect::kSfpu, kUnary},
-    {0x79, "SFPIADD", Effect::kSfpu, kUnary},
-    {0x7a, "SFPSHFT", Effect::kSfpu, kUnary},
-    {0x7b, "SFPSETCC", Effect::kSfpu, kUnary},
+    {0x79, "SFPIADD", Effect::kSfpu, kMergeUnlessImmediate},
+    {0x7a, "SFPSHFT", Effect::kSfpu, kShift},
+    {0x7b, "SFPSETCC", Effect::kSfpu, kTest},
     {0x7c, "SFPMOV", Effect::kSfpuMove},
     {0x7d, "SFPABS", Effect::kSfpu, kUnary},
-    {0x7e, "SFPAND", Effect::kSfpu, kUnary, Availability::kWormholeOnly},
+    {0x7e, "SFPAND", Effect::kSfpu, kMerge, Availability::kWormholeOnly},
     {0x7e, "SFPAND", Effect::kSfpu, kBitwise, Availability::kBlackholeOnly},
-    {0x7f, "SFPOR", Effect::kSfpu, kUnary, Availability::kWormholeOnly},
+    {0x7f, "SFPOR", Effect::kSfpu, kMerge, Availability::kWormholeOnly},
     {0x7f, "SFPOR", Effect::kSfpu, kBitwise, Availability::kBlackholeOnly},
     {0x80, "SFPNOT", Effect::kSfpu, kUnary},
     {0x81, "SFPLZ", Effect::kSfpu, kUnary},
-    {0x82, "SFPSETEXP", Effect::kSfpu, kUnary},
-    {0x83, "SFPSETMAN", Effect::kSfpu, kUnary},
+    {0x82, "SFPSETEXP", Effect::kSfpu, kMergeUnlessImmediate},
+    {0x83, "SFPSETMAN", Effect::kSfpu, kMergeUnlessImmediate},
     {0x84, "SFPMAD", Effect::kSfpu, kMultiplyAdd},
     {0x85, "SFPADD", Effect::kSfpu, kMultiplyAdd},
     {0x86, "SFPMUL", Effect::kSfpu, kMultiplyAdd},
-    {0x87, "SFPPUSHC", Effect::kSfpu},
-    {0x88, "SFPPOPC", Effect::kSfpu},
-    {0x89, "SFPSETSGN", Effect::kSfpu, kUnary},
-    {0x8a, "SFPENCC", Effect::kSfpu},
-    {0x8b, "SFPCOMPC", Effect::kSfpu},
-    {0x8c, "SFPTRANSP", Effect::kSfpu},
-    {0x8d, "SFPXOR", Effect::kSfpu, kUnary},
+    {0x87, "SFPPUSHC", Effect::kSfpu, kControl},
+    {0x88, "SFPPOPC", Effect::kSfpu, kControl},
+    {0x89, "SFPSETSGN", Effect::kSfpu, kMergeUnlessImmediate},
+    {0x8a, "SFPENCC", Effect::kSfpu, kControl},
+    {0x8b, "SFPCOMPC", Effect::kSfpu, kControl},
+    {0x8c, "SFPTRANSP", Effect::kSfpu, kControl},
+    {0x8d, "SFPXOR", Effect::kSfpu, kMerge},
     {0x8e, "SFP_STOCH_RND", Effect::kSfpu, kRound},
-    {0x8f, "SFPNOP", Effect::kSfpu},
+    {0x8f, "SFPNOP", Effect::kSfpu, kControl},
     {0x90, "SFPCAST", Effect::kSfpu, kUnary},
     {0x91, "SFPCONFIG", Effect::kSfpuConfig},
-    {0x92, "SFPSWAP", Effect::kSfpu, kCompare},
+    {0x92, "SFPSWAP", Effect::kSfpuSwap, kExchange},
     {0x93, "SFPLOADMACRO", Effect::kSfpuLoadMacro},
-    {0x94, "SFPSHFT2", Effect::kSfpu, kLaneShift},
-    {0x95, "SFPLUTFP32", Effect::kSfpu},
+    {0x94, "SFPSHFT2", Effect::kSfpuLaneShift, kLaneShift},
+    {0x95, "SFPLUTFP32", Effect::kSfpu, kWideLookup},
     {0x96, "SFPLE", Effect::kSfpu, kCompare, Availability::kBlackholeOnly},
     {0x97, "SFPGT", Effect::kSfpu, kCompare, Availability::kBlackholeOnly},
     {0x98, "SFPMUL24", Effect::kSfpu, kMultiplyAdd, Availability::kBlackholeOnly},
@@ -257,6 +283,8 @@ constexpr std::uint32_t kHalfWord{0xffff};
 constexpr std::uint32_t kReplaySlots{32};
 constexpr std::uint32_t kFirstByteOpcode{0xb3};
 constexpr std::uint32_t kFirstTemplateDestination{12};
+constexpr std::uint32_t kDataRegisterCount{8};
+constexpr NibbleSet kExecutedDestinations{0x0fff};
 constexpr std::uint32_t kFirstSequence{4};
 constexpr std::uint32_t kMacroOptions{8};
 constexpr std::uint32_t kFirstConstant{11};
@@ -375,12 +403,18 @@ class Decoder {
         }
     }
 
-    void AppendSfpuAccess(const AccessKind access, const NibbleSet addresses) {
-        if (addresses != 0) {
-            const bool is_determined{std::has_single_bit(addresses)};
-            const auto lowest{static_cast<std::uint32_t>(std::countr_zero(addresses))};
-            AppendAccess(StateSpace::kSfpuConfig, access, is_determined ? std::optional{lowest} : std::nullopt);
+    void AppendRegister(
+        const StateSpace space, const AccessKind access, const NibbleSet registers, const bool is_certain) {
+        if (registers != 0) {
+            const bool is_determined{std::has_single_bit(registers)};
+            const auto lowest{static_cast<std::uint32_t>(std::countr_zero(registers))};
+            AppendAccess(space, access, is_determined ? std::optional{lowest} : std::nullopt);
+            effects_.back().is_certain = is_determined && is_certain;
         }
+    }
+
+    void AppendSfpuAccess(const AccessKind access, const NibbleSet addresses) {
+        AppendRegister(StateSpace::kSfpuConfig, access, addresses, false);
     }
 
     void AppendTemplateWrite(const unsigned destination_shift) {
@@ -393,6 +427,80 @@ class Decoder {
 
     void AppendConstantRead(const unsigned shift) {
         AppendSfpuAccess(AccessKind::kRead, PossibleNibbles(shift) & kConstants);
+    }
+
+    void AppendDataAccess(const AccessKind access, const NibbleSet candidates, const bool is_certain) {
+        AppendRegister(
+            StateSpace::kSfpuData,
+            access,
+            candidates & kDataRegisters,
+            is_certain && (candidates & ~kDataRegisters) == 0);
+    }
+
+    void AppendDataAccesses(const AccessKind access, const NibbleSet registers, const bool is_certain) {
+        for (std::uint32_t index{0}; index < kDataRegisterCount; ++index) {
+            if (((registers >> index) & 1U) != 0) {
+                AppendRegister(StateSpace::kSfpuData, access, NibbleSet{1} << index, is_certain);
+            }
+        }
+    }
+
+    [[nodiscard]] bool IsTemplate(const Operands& operands) const {
+        return (PossibleNibbles(operands.destination_shift) & kExecutedDestinations) == 0;
+    }
+
+    void AppendDataOperands(const Operands& operands) {
+        constexpr NibbleSet kIndirectResultModes{0xff00};
+        const auto destinations{PossibleNibbles(operands.destination_shift)};
+        const auto modes{PossibleNibbles(0)};
+        const bool is_executed{(destinations & ~kExecutedDestinations) == 0};
+        const auto append{[&](const AccessKind access, const NibbleSet candidates, const NibbleSet valid_modes) {
+            if ((modes & valid_modes) != 0) {
+                AppendDataAccess(access, candidates, is_executed && (modes & ~valid_modes) == 0);
+            }
+        }};
+        const bool is_multiplication{(operands.sources & kSourceA) != 0};
+        if (is_multiplication) {
+            append(AccessKind::kRead, PossibleNibbles(16), static_cast<NibbleSet>(~kIndirectSourceModes));
+            append(AccessKind::kRead, kDataRegisters, kIndirectSourceModes);
+        }
+        if ((operands.sources & kSourceB) != 0) {
+            append(AccessKind::kRead, PossibleNibbles(12), operands.source_b_modes);
+        }
+        if ((operands.sources & kSourceC) != 0) {
+            append(AccessKind::kRead, PossibleNibbles(8), operands.source_c_modes);
+        }
+        append(AccessKind::kRead, destinations, operands.merge_modes);
+        constexpr NibbleSet kAlwaysRead{0x000f};
+        AppendDataAccesses(AccessKind::kRead, operands.implicit_reads & kAlwaysRead, is_executed);
+        if ((modes & ~operands.short_lookup_modes) != 0) {
+            const bool is_long{(modes & operands.short_lookup_modes) == 0};
+            AppendDataAccesses(AccessKind::kRead, operands.implicit_reads & ~kAlwaysRead, is_executed && is_long);
+        }
+        if (is_multiplication && (modes & kIndirectResultModes) != 0) {
+            AppendAccess(StateSpace::kSfpuData, AccessKind::kWrite);
+        } else {
+            append(AccessKind::kWrite, destinations, operands.result_modes);
+        }
+    }
+
+    void AppendSwap(const Operands& operands) {
+        AppendSfpu(operands);
+        if (!IsTemplate(operands)) {
+            const bool is_executed{(PossibleNibbles(operands.destination_shift) & ~kExecutedDestinations) == 0};
+            AppendDataAccess(AccessKind::kWrite, PossibleNibbles(8), is_executed);
+        }
+    }
+
+    void AppendLaneShift(const Operands& operands) {
+        constexpr NibbleSet kCopyModes{0x0007};
+        constexpr NibbleSet kCopied{0x000f};
+        AppendSfpu(operands);
+        const auto modes{PossibleNibbles(0)};
+        if (!IsTemplate(operands) && (modes & kCopyModes) != 0) {
+            AppendDataAccesses(AccessKind::kRead, kCopied, (modes & ~kCopyModes) == 0);
+            AppendDataAccess(AccessKind::kWrite, kCopied, false);
+        }
     }
 
     void AppendSfpu(const Operands& operands) {
@@ -413,6 +521,9 @@ class Decoder {
         if ((operands.sources & kSourceDestination) != 0) {
             AppendConstantRead(operands.destination_shift);
         }
+        if (!IsTemplate(operands)) {
+            AppendDataOperands(operands);
+        }
     }
 
     void AppendSfpuMove() {
@@ -420,6 +531,9 @@ class Decoder {
         const NibbleSet special{MayEqual(3, 1, 1) ? kReadableConfig : NibbleSet{0}};
         const NibbleSet constants{MayEqual(3, 1, 0) ? kConstants : NibbleSet{0}};
         AppendSfpuAccess(AccessKind::kRead, PossibleNibbles(8) & (special | constants));
+        if (!IsTemplate(kMove)) {
+            AppendDataOperands(kMove);
+        }
     }
 
     void AppendSfpuConfig() {
@@ -441,6 +555,14 @@ class Decoder {
                 reaches_every_lane ? std::optional{kDefaultConstants[*effect.address - kFirstConstant]} : std::nullopt;
         } else if (*effect.address >= kFirstSequence) {
             SetImmediate(effect, *mode & 6, reaches_every_lane);
+        }
+    }
+
+    void AppendConfigSource() {
+        const auto destinations{PossibleNibbles(4)};
+        const auto is_immediate{word_.Field(0, 1)};
+        if ((destinations & kWritableConfig) != 0 && is_immediate != 1U) {
+            AppendDataAccess(AccessKind::kRead, 1, is_immediate && (destinations & ~kWritableConfig) == 0);
         }
     }
 
@@ -472,7 +594,11 @@ class Decoder {
     void AppendMacroLoad() {
         const auto macro{word_.Field(22, 3)};
         AppendSfpuAccess(
-            AccessKind::kRead, macro ? static_cast<NibbleSet>(1U << (kFirstSequence + *macro)) : kSequences);
+            AccessKind::kRun, macro ? static_cast<NibbleSet>(1U << (kFirstSequence + *macro)) : kSequences);
+        const auto low{word_.Field(20, 3)};
+        const auto high{word_.Field(0, 1)};
+        AppendAccess(
+            StateSpace::kSfpuData, AccessKind::kWrite, low && high ? std::optional{*low | (*high << 2)} : std::nullopt);
     }
 
 public:
@@ -484,7 +610,10 @@ public:
         switch (instruction.effect) {
             case Effect::kVolatile: return;
             case Effect::kAnywhere: AppendAnywhere(); return;
-            case Effect::kMacroRun: AppendAccess(StateSpace::kMacroOperation, AccessKind::kRead); return;
+            case Effect::kMacroRun:
+                effects_.push_back(
+                    {.space = StateSpace::kMacroOperation, .access = AccessKind::kRead, .value = word_.Field(23, 1)});
+                return;
             case Effect::kMacroMask:
                 effects_.push_back(
                     {.space = StateSpace::kMacroOperation,
@@ -518,7 +647,12 @@ public:
                 return;
             case Effect::kSfpu: AppendSfpu(instruction.operands); return;
             case Effect::kSfpuMove: AppendSfpuMove(); return;
-            case Effect::kSfpuConfig: AppendSfpuConfig(); return;
+            case Effect::kSfpuSwap: AppendSwap(instruction.operands); return;
+            case Effect::kSfpuLaneShift: AppendLaneShift(instruction.operands); return;
+            case Effect::kSfpuConfig:
+                AppendSfpuConfig();
+                AppendConfigSource();
+                return;
             case Effect::kSfpuLoadMacro: AppendMacroLoad(); return;
         }
     }
@@ -534,8 +668,13 @@ bool AppendInstructionEffects(
         effects.push_back({});
         return false;
     }
+    const auto first{effects.size()};
     Decoder{word, architecture == Architecture::kWormhole ? kWormholeLayout : kBlackholeLayout, effects}.Append(
         *instruction);
+    for (auto position{first}; position < effects.size(); ++position) {
+        auto& effect{effects[position]};
+        effect.is_certain |= word.known == ~0U && effect.address.has_value();
+    }
     return true;
 }
 

@@ -47,6 +47,7 @@ constexpr StringRef EventName(const HookKind kind) {
         case HookKind::kWindowUnstated: return "unstated-use";
         case HookKind::kOperationEnter: return "enter";
         case HookKind::kOperationLeave: return "leave";
+        case HookKind::kRegisterUse: return "register-use";
         case HookKind::kAssertion: return "assert";
         case HookKind::kWrite: return "write";
         case HookKind::kOpaque: return "opaque-call";
@@ -200,8 +201,8 @@ public:
         names_(names), operations_(operations) {}
 
     [[nodiscard]] std::string Operation(const Hook& hook) const {
-        if (hook.kind == HookKind::kOperationEnter || hook.kind == HookKind::kOperationLeave) {
-            return OwnerName(names_.Get(hook.owner));
+        if (hook.kind == HookKind::kRegisterUse) {
+            return OwnerName(names_.Get(hook.registers.owner));
         }
         const bool has_operation{
             hook.kind == HookKind::kInit || hook.kind == HookKind::kExecute || hook.kind == HookKind::kUninit};
@@ -218,6 +219,9 @@ public:
                 .str();
         }
         if (slot.bank == Bank::kRegister) {
+            if (slot.field >= kFirstDataRegister) {
+                return "LReg[" + std::to_string(slot.field - kFirstDataRegister) + "]";
+            }
             if (slot.field >= kFirstReplayRegister) {
                 return "Replay[" + std::to_string(slot.field - kFirstReplayRegister) + "]";
             }
@@ -334,7 +338,7 @@ std::string DescribeChange(const Hook& hook, const std::string& operation, const
         case HookKind::kUninit: return operation + " is uninitialized here";
         case HookKind::kConfigure:
         case HookKind::kReconfigure: return slot + " is configured here";
-        case HookKind::kOperationLeave: return operation + " loads " + slot + " here";
+        case HookKind::kRegisterUse: return operation + " loads " + slot + " here";
         case HookKind::kWrite: return "an instruction that no contract describes may change " + slot + " here";
         case HookKind::kOpaque: return "a call that cannot be analyzed may change " + slot + " here";
         case HookKind::kWindowOpen: return "tiles of " + slot + " are acquired here";

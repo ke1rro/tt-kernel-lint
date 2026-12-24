@@ -6,6 +6,8 @@
 #include "llvm/ADT/DenseMap.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/MapVector.h"
+#include "llvm/ADT/STLFunctionalExtras.h"
+#include "llvm/ADT/SetVector.h"
 #include "llvm/IR/Function.h"
 
 #include "ttkl/contract/hook.hpp"
@@ -20,25 +22,35 @@ namespace tt::lint::contract {
 struct ScopedAccesses {
     /** Owner of the outermost scope around each access that has one. */
     llvm::DenseMap<const llvm::Instruction*, std::uint32_t> owners;
-    /** Reads of shared registers outside every scope. */
-    std::vector<const StateAccess*> unscoped_reads;
-    /** Shared registers that an instruction outside every scope may load, replayed instructions included. */
+    /**
+     * Instructions outside every scope that read shared registers. A read of an SFPU data register counts only if the
+     * register may have been loaded before the last scope.
+     */
+    llvm::SetVector<const llvm::Instruction*> unscoped_reads;
+    /** Shared registers that an instruction outside every scope may load, if a scope reads them. */
     llvm::MapVector<const llvm::Instruction*, RegisterSet> unscoped_writes;
     /** Hooks of functions without a contract for which a scope states the owner of what they load. */
     llvm::DenseSet<const llvm::Instruction*> scoped_undescribed;
 };
 
 /**
- * Fills in the registers of every operation scope from what its inlined function does.
+ * Replaces the borders of the operation scopes in `hooks` by a kRegisterUse for each instruction that needs one.
  *
- * A scope uses a register when it may read it before it loads it, and it loads what it writes. A read or a write that
- * does not happen on every path through the scope counts as possible. Reads by recorded instructions and by
- * macro-operation templates belong to the scope that runs them, if a scope of the same owner recorded them. The same
- * holds for what they load. Scopes inside another scope are removed from `hooks`.
+ * An instruction belongs to the outermost inlined scope around it. Its hook states which registers the scope reads
+ * there without having read or loaded them before, and which it loads there first. Loads of registers that no scope
+ * reads are left out. Recorded instructions and templates of macro-operations act where they are run, on behalf of the
+ * scope that runs them, if a scope of the same owner recorded them. A template counts as certain to run only if all
+ * loop counts that the thread stores are known and not zero.
  *
  * @param accesses Accesses of `function`, which must outlive the result.
+ * @param ignores_stale_data Whether the operation with this owner reads SFPU data registers without using what an
+ *     earlier scope left there. Its reads of them are left out.
  */
 [[nodiscard]] ScopedAccesses ResolveOperationScopes(
-    llvm::Function& function, std::vector<Hook>& hooks, const ThreadAccesses& accesses, Architecture architecture);
+    llvm::Function& function,
+    std::vector<Hook>& hooks,
+    const ThreadAccesses& accesses,
+    Architecture architecture,
+    llvm::function_ref<bool(std::uint32_t)> ignores_stale_data);
 
 }  // namespace tt::lint::contract

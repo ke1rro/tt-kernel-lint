@@ -8,12 +8,10 @@
 
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/MapVector.h"
+#include "llvm/ADT/PostOrderIterator.h"
 #include "llvm/ADT/STLExtras.h"
-#include "llvm/ADT/SmallPtrSet.h"
 #include "llvm/ADT/SmallVector.h"
-#include "llvm/Analysis/PostDominators.h"
 #include "llvm/IR/CFG.h"
-#include "llvm/IR/Dominators.h"
 
 #include "call_frame.hpp"
 
@@ -23,6 +21,8 @@ RegisterSet SharedRegistersOf(const HardwareEffect& access) {
     switch (access.space) {
         case StateSpace::kSfpuConfig:
             return access.address ? (RegisterSet{1} << *access.address) & kSharedSfpuRegisters : kSharedSfpuRegisters;
+        case StateSpace::kSfpuData:
+            return access.address ? RegisterSet{1} << (kFirstDataRegister + *access.address) : kSharedDataRegisters;
         case StateSpace::kReplay: {
             if (!access.address || !access.value || *access.address >= kReplaySlots) {
                 return kSharedReplaySlots;
@@ -38,129 +38,112 @@ RegisterSet SharedRegistersOf(const HardwareEffect& access) {
 
 namespace {
 
+constexpr std::uint32_t kTemplateWords{9};
+constexpr std::uint32_t kOuterCount{0};
+constexpr std::uint32_t kInnerCount{1};
 constexpr std::uint32_t kFirstTemplate{2};
-constexpr std::uint32_t kLastTemplate{8};
 constexpr std::uint32_t kFirstSequence{4};
 constexpr std::uint32_t kSequences{4};
 constexpr RegisterSet kUsedByAnySequence{0x10f};
 
-struct RegisterAccess {
-    const llvm::Instruction* site;
-    RegisterSet certain;
-    RegisterSet possible;
-};
-
-struct Alternatives {
-    std::optional<RegisterSet> in_every;
-    RegisterSet in_some{0};
-
-    void Add(const RegisterSet certain, const RegisterSet possible) {
-        in_every = in_every.value_or(kAllSharedRegisters) & certain;
-        in_some |= possible;
-    }
-};
-
-struct RegisterUse {
+struct Use {
     RegisterSet reads{0};
-    RegisterSet writes{0};
     RegisterSet certain_reads{0};
+    RegisterSet loads{0};
+    RegisterSet certain_loads{0};
+    RegisterSet runs{0};
+    RegisterSet certain_runs{0};
 
-    void Merge(const RegisterUse& other) {
+    [[nodiscard]] Use WithoutCertainty() const { return {.reads = reads, .loads = loads, .runs = runs}; }
+
+    void Then(const Use& next) {
+        reads |= next.reads & ~certain_loads;
+        certain_reads |= next.certain_reads & ~loads;
+        loads |= next.loads;
+        certain_loads |= next.certain_loads;
+        runs |= next.runs;
+        certain_runs |= next.certain_runs;
+    }
+
+    void Or(const Use& other) {
         reads |= other.reads;
-        writes |= other.writes;
-        certain_reads |= other.certain_reads;
+        certain_reads &= other.certain_reads;
+        loads |= other.loads;
+        certain_loads &= other.certain_loads;
+        runs |= other.runs;
+        certain_runs &= other.certain_runs;
     }
 };
 
-class ReplayContents {
-    struct Slot {
-        unsigned recordings{0};
-        std::map<const llvm::Instruction*, RegisterUse> words;
-    };
-    std::array<Slot, kReplaySlots> slots_;
+constexpr RegisterSet kEverySequence{0x0f0};
+constexpr Use kAnyUse{.reads = kAllSharedRegisters, .loads = kAllSharedRegisters, .runs = kEverySequence};
 
-    template <class F>
-    void ForEachSlot(const RegisterSet registers, const F& visit) {
-        for (std::uint32_t slot{0}; slot < kReplaySlots; ++slot) {
-            if (((registers >> (kFirstReplayRegister + slot)) & 1U) != 0) {
-                visit(slots_.at(slot));
-            }
+Use UseOf(const HardwareEffect& effect, const bool is_certain) {
+    const auto registers{SharedRegistersOf(effect)};
+    if (effect.space == StateSpace::kUnresolved) {
+        return {.reads = registers & ~kSharedDataRegisters, .loads = registers, .runs = kEverySequence};
+    }
+    const auto certain{is_certain ? registers : 0};
+    switch (effect.access) {
+        case AccessKind::kRead: return {.reads = registers, .certain_reads = certain};
+        case AccessKind::kWrite: return {.loads = registers, .certain_loads = certain};
+        case AccessKind::kRun:
+            return {
+                .reads = registers,
+                .certain_reads = certain,
+                .loads = kSharedDataRegisters,
+                .runs = registers,
+                .certain_runs = certain};
+    }
+    return {};
+}
+
+Use UseOf(const InstructionWord word, const Architecture architecture) {
+    llvm::SmallVector<HardwareEffect, 4> effects;
+    static_cast<void>(AppendInstructionEffects(word, architecture, effects));
+    Use result;
+    for (const auto& effect : effects) {
+        result.Then(UseOf(effect, effect.is_certain));
+    }
+    return result;
+}
+
+template <class F>
+void ForEachBit(const RegisterSet registers, const std::uint32_t first, const std::uint32_t count, const F& visit) {
+    for (std::uint32_t index{0}; index < count; ++index) {
+        if (((registers >> (first + index)) & 1U) != 0) {
+            visit(index);
         }
     }
-
-public:
-    void AddRecording(const RegisterSet registers) {
-        ForEachSlot(registers, [](Slot& slot) { ++slot.recordings; });
-    }
-
-    void AddWord(const std::uint32_t slot, const llvm::Instruction& site, const RegisterUse& use) {
-        slots_.at(slot).words[&site].Merge(use);
-    }
-
-    [[nodiscard]] RegisterSet AlwaysRead(const RegisterSet replayed) {
-        RegisterSet result{0};
-        ForEachSlot(replayed, [&](const Slot& slot) {
-            auto common{slot.recordings == slot.words.size() ? kAllSharedRegisters : 0};
-            for (const auto& word : slot.words) {
-                common &= word.second.certain_reads;
-            }
-            result |= slot.recordings != 0 ? common : 0;
-        });
-        return result;
-    }
-
-    [[nodiscard]] RegisterUse PossiblyUsed(const RegisterSet replayed) {
-        RegisterUse result;
-        ForEachSlot(replayed, [&](const Slot& slot) {
-            for (const auto& word : slot.words) {
-                result.Merge(word.second);
-            }
-        });
-        return result;
-    }
-};
+}
 
 class SequenceContents {
-    std::array<Alternatives, kSequences> sequences_;
-
-    template <class F>
-    static void ForEachSequence(const RegisterSet registers, const F& visit) {
-        for (std::uint32_t index{0}; index < kSequences; ++index) {
-            if (((registers >> (kFirstSequence + index)) & 1U) != 0) {
-                visit(index);
-            }
-        }
-    }
-
-    void Add(const RegisterSet written, const RegisterSet certain, const RegisterSet possible) {
-        ForEachSequence(written, [&](const std::uint32_t index) { sequences_.at(index).Add(certain, possible); });
-    }
+    struct Sequence {
+        std::optional<RegisterSet> in_every;
+        RegisterSet in_some{0};
+    };
+    std::array<Sequence, kSequences> sequences_;
 
 public:
-    void AddWrite(const HardwareEffect& write) {
-        const bool is_unresolved{write.space == StateSpace::kUnresolved};
-        if (!is_unresolved && (write.space != StateSpace::kSfpuConfig || write.access != AccessKind::kWrite)) {
-            return;
-        }
-        if (write.value && !is_unresolved) {
-            const RegisterSet used{RegistersUsedBySequence(*write.value)};
-            Add(SharedRegistersOf(write), used, used);
-        } else {
-            AddUnknownWrite(SharedRegistersOf(write));
-        }
+    void AddWrite(const RegisterSet written, const std::optional<std::uint32_t> value) {
+        ForEachBit(written, kFirstSequence, kSequences, [&](const std::uint32_t index) {
+            auto& [in_every, in_some]{sequences_.at(index)};
+            in_every = in_every.value_or(kUsedByAnySequence) & (value ? RegistersUsedBySequence(*value) : 0);
+            in_some |= value ? RegistersUsedBySequence(*value) : kUsedByAnySequence;
+        });
     }
 
-    void AddUnknownWrite(const RegisterSet written) { Add(written, 0, kUsedByAnySequence); }
-
-    [[nodiscard]] RegisterSet AlwaysUsed(const RegisterSet read) const {
+    [[nodiscard]] RegisterSet AlwaysUsed(const RegisterSet run) const {
         RegisterSet result{0};
-        ForEachSequence(read, [&](const std::uint32_t index) { result |= sequences_.at(index).in_every.value_or(0); });
+        ForEachBit(run, kFirstSequence, kSequences, [&](const std::uint32_t index) {
+            result |= sequences_.at(index).in_every.value_or(0);
+        });
         return result;
     }
 
-    [[nodiscard]] RegisterSet PossiblyUsed(const RegisterSet read) const {
+    [[nodiscard]] RegisterSet PossiblyUsed(const RegisterSet run) const {
         RegisterSet result{0};
-        ForEachSequence(read, [&](const std::uint32_t index) {
+        ForEachBit(run, kFirstSequence, kSequences, [&](const std::uint32_t index) {
             const auto& [in_every, in_some]{sequences_.at(index)};
             result |= in_every ? in_some : kUsedByAnySequence;
         });
@@ -168,126 +151,261 @@ public:
     }
 };
 
-struct OwnerRecordings {
-    ReplayContents replay;
-    RegisterUse templates;
-    SequenceContents sequences;
+class ReplayContents {
+    struct Slot {
+        unsigned recordings{0};
+        std::map<const llvm::Instruction*, Use> words;
+    };
+    std::array<Slot, kReplaySlots> slots_;
+
+public:
+    void AddRecording(const RegisterSet registers) {
+        ForEachBit(registers, kFirstReplayRegister, kReplaySlots, [&](const std::uint32_t slot) {
+            ++slots_.at(slot).recordings;
+        });
+    }
+
+    void AddWord(const std::uint32_t slot, const llvm::Instruction& site, const Use& use) {
+        slots_.at(slot).words[&site].Then(use);
+    }
+
+    [[nodiscard]] Use At(const std::uint32_t slot) const {
+        const auto& [recordings, words]{slots_.at(slot)};
+        if (words.empty()) {
+            return {};
+        }
+        auto result{words.begin()->second};
+        for (const auto& [site, use] : words) {
+            result.Or(use);
+        }
+        return recordings == words.size() ? result : result.WithoutCertainty();
+    }
 };
 
-RegisterUse UseOf(const HardwareEffect& effect, const bool is_certain = false) {
-    const auto registers{SharedRegistersOf(effect)};
-    const bool is_unresolved{effect.space == StateSpace::kUnresolved};
-    const bool is_read{effect.access == AccessKind::kRead};
-    return {
-        is_unresolved || is_read ? registers : 0,
-        is_unresolved || !is_read ? registers : 0,
-        is_certain && is_read ? registers : 0};
-}
+class TemplateContents {
+    std::array<std::optional<Use>, kTemplateWords> words_;
+    std::array<std::optional<bool>, kFirstTemplate> has_iterations_;
 
-RegisterUse UseOf(const InstructionWord word, const Architecture architecture) {
-    llvm::SmallVector<HardwareEffect, 4> effects;
-    static_cast<void>(AppendInstructionEffects(word, architecture, effects));
-    RegisterUse result;
-    for (const auto& effect : effects) {
-        result.Merge(UseOf(effect));
+    void AddWord(
+        const std::uint32_t index, const std::optional<InstructionWord> word, const Architecture architecture) {
+        constexpr std::uint32_t kSmallestCountMask{0x7f};
+        if (index >= kFirstTemplate) {
+            const auto use{word ? UseOf(*word, architecture) : kAnyUse};
+            auto& known{words_.at(index)};
+            known ? known->Or(use) : void(known = use);
+            return;
+        }
+        auto& has_iterations{has_iterations_.at(index)};
+        has_iterations = has_iterations.value_or(true) && word && (word->known & word->bits & kSmallestCountMask) != 0;
     }
-    return result;
-}
 
-bool MayPassBetween(
-    const llvm::Instruction& from, const llvm::Instruction& to, const std::vector<const llvm::Instruction*>& barriers) {
-    const auto is_blocked{[&](const llvm::BasicBlock& block, const auto& concerns) {
-        return llvm::any_of(barriers, [&](const llvm::Instruction* const barrier) {
-            return barrier->getParent() == &block && concerns(*barrier);
+public:
+    void AddWrite(const StateAccess& access, const Architecture architecture) {
+        for (std::uint32_t index{0}; index < kTemplateWords; ++index) {
+            if (access.effect.address.value_or(index) == index) {
+                AddWord(index, access.template_word, architecture);
+            }
+        }
+    }
+
+    void AddUnknownWrite() { has_iterations_.fill(false); }
+
+    [[nodiscard]] bool AlwaysIterates() const {
+        return llvm::all_of(has_iterations_, [](const auto& has_iterations) { return has_iterations.value_or(false); });
+    }
+
+    [[nodiscard]] Use At(const std::uint32_t index) const { return words_.at(index).value_or(Use{}); }
+};
+
+struct Recordings {
+    SequenceContents sequences;
+    ReplayContents replay;
+    TemplateContents templates;
+
+    void Add(const StateAccess& access, const Architecture architecture) {
+        const auto& effect{access.effect};
+        const auto registers{SharedRegistersOf(effect)};
+        const bool is_write{effect.access == AccessKind::kWrite};
+        if (effect.space == StateSpace::kUnresolved) {
+            sequences.AddWrite(registers, std::nullopt);
+            templates.AddUnknownWrite();
+        } else if (effect.space == StateSpace::kSfpuConfig && is_write) {
+            sequences.AddWrite(registers, effect.value);
+        }
+        if (access.recorded_slot) {
+            replay.AddWord(*access.recorded_slot, *access.site, UseOf(effect, access.is_certain));
+        } else if (effect.space == StateSpace::kReplay && is_write) {
+            replay.AddRecording(registers);
+        } else if (effect.space == StateSpace::kMacroOperation && is_write) {
+            templates.AddWrite(access, architecture);
+            AddTemplateSequences(access, architecture);
+        }
+    }
+
+private:
+    void AddTemplateSequences(const StateAccess& access, const Architecture architecture) {
+        if (access.effect.address.value_or(kFirstTemplate) < kFirstTemplate) {
+            return;
+        }
+        const auto use{access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse};
+        sequences.AddWrite(use.loads, std::nullopt);
+    }
+};
+
+class Execution {
+    const Recordings& own_;
+    const Recordings& all_;
+
+    [[nodiscard]] Use WithSequences(Use use) const {
+        use.reads |= own_.sequences.PossiblyUsed(use.runs);
+        use.certain_reads |= all_.sequences.AlwaysUsed(use.certain_runs);
+        return use;
+    }
+
+    [[nodiscard]] Use OfTemplates(const bool is_double_loop) const {
+        Use result;
+        for (std::uint32_t index{kFirstTemplate}; index < kTemplateWords; ++index) {
+            const auto use{OfWord(own_.templates.At(index))};
+            result.reads |= use.reads;
+            result.loads |= use.loads;
+        }
+        if (!is_double_loop || !all_.templates.AlwaysIterates()) {
+            return result;
+        }
+        constexpr std::uint32_t kStart{2};
+        constexpr std::uint32_t kFirstEnd{3};
+        constexpr std::uint32_t kSecondEnd{4};
+        constexpr std::uint32_t kLoop{5};
+        constexpr std::uint32_t kOtherLoop{6};
+        constexpr std::uint32_t kLastOfAll{7};
+        constexpr std::uint32_t kLastOfInner{8};
+        const auto word{[&](const std::uint32_t index) { return OfWord(all_.templates.At(index)); }};
+        auto iteration{word(kLoop)};
+        iteration.Or(word(kLastOfAll));
+        iteration.Or(word(kLastOfInner));
+        auto run{word(kStart)};
+        run.Then(iteration);
+        run.Then(word(kOtherLoop).WithoutCertainty());
+        run.Then(word(kFirstEnd));
+        run.Then(word(kSecondEnd));
+        result.reads |= run.certain_reads;
+        result.certain_reads = run.certain_reads;
+        result.loads |= run.certain_loads;
+        result.certain_loads = run.certain_loads;
+        return result;
+    }
+
+public:
+    Execution(const Recordings& own, const Recordings& all) : own_(own), all_(all) {}
+
+    [[nodiscard]] Use OfWord(const Use& word) const {
+        auto result{WithSequences(word)};
+        const auto replayed{result.reads & kSharedReplaySlots};
+        const bool is_in_order{(result.certain_reads & kSharedReplaySlots) == replayed};
+        Use run;
+        ForEachBit(replayed, kFirstReplayRegister, kReplaySlots, [&](const std::uint32_t slot) {
+            const auto use{WithSequences(own_.replay.At(slot))};
+            if (is_in_order) {
+                run.Then(use);
+            } else {
+                run.reads |= use.reads;
+                run.loads |= use.loads;
+            }
         });
-    }};
-    const auto is_before_target{[&](const llvm::Instruction& barrier) { return barrier.comesBefore(&to); }};
-    const auto is_after_source{[&](const llvm::Instruction& barrier) { return from.comesBefore(&barrier); }};
-    if (from.getParent() == to.getParent() && from.comesBefore(&to)) {
-        return !is_blocked(*from.getParent(), [&](const llvm::Instruction& barrier) {
-            return is_after_source(barrier) && is_before_target(barrier);
-        });
-    }
-    if (is_blocked(*from.getParent(), is_after_source)) {
-        return false;
-    }
-    llvm::SmallPtrSet<const llvm::BasicBlock*, 16> seen;
-    llvm::SmallVector<const llvm::BasicBlock*, 16> open{llvm::successors(from.getParent())};
-    while (!open.empty()) {
-        const auto* const block{open.pop_back_val()};
-        if (!seen.insert(block).second) {
-            continue;
-        }
-        if (block == to.getParent() && !is_blocked(*block, is_before_target)) {
-            return true;
-        }
-        if (!is_blocked(*block, [](const llvm::Instruction&) { return true; })) {
-            open.append(llvm::succ_begin(block), llvm::succ_end(block));
-        }
-    }
-    return false;
-}
-
-struct Scope {
-    std::uint32_t owner{0};
-    std::vector<Hook*> entries;
-    std::vector<Hook*> exits;
-    std::vector<const StateAccess*> runs;
-    std::vector<RegisterAccess> reads;
-    std::vector<RegisterAccess> writes;
-
-    [[nodiscard]] RegisterSet LoadedBefore(const llvm::Instruction& site, const llvm::DominatorTree& dominators) const {
-        RegisterSet loaded{0};
-        for (const auto& write : writes) {
-            loaded |= dominators.dominates(write.site, &site) ? write.certain : 0;
-        }
-        return loaded;
+        result.Then(run);
+        return result;
     }
 
-    [[nodiscard]] RegisterSet PossiblyLoadedBefore(
-        const llvm::Instruction& site, const std::vector<const llvm::Instruction*>& starts) const {
-        RegisterSet loaded{0};
-        for (const auto& write : writes) {
-            const bool adds{(write.possible & ~loaded) != 0};
-            loaded |= adds && MayPassBetween(*write.site, site, starts) ? write.possible : 0;
-        }
-        return loaded;
+    [[nodiscard]] Use Of(const StateAccess& access) const {
+        const auto& effect{access.effect};
+        const bool is_run{effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kRead};
+        return is_run ? OfTemplates(effect.value == 1U) : OfWord(UseOf(effect, access.is_certain));
+    }
+};
+
+struct Settled {
+    RegisterSet loaded{~RegisterSet{0}};
+    RegisterSet checked{~RegisterSet{0}};
+    RegisterSet possibly_loaded{~RegisterSet{0}};
+    RegisterSet possibly_read{~RegisterSet{0}};
+    friend bool operator==(const Settled&, const Settled&) = default;
+
+    static Settled Nothing() { return {0, 0, 0, 0}; }
+
+    void Meet(const Settled& other) {
+        loaded &= other.loaded;
+        checked &= other.checked;
+        possibly_loaded &= other.possibly_loaded;
+        possibly_read &= other.possibly_read;
     }
 
-    [[nodiscard]] bool AlwaysPasses(
-        const llvm::Instruction& entry,
-        const llvm::Instruction& site,
-        const llvm::PostDominatorTree& post_dominators) const {
-        return post_dominators.dominates(&site, &entry) && llvm::none_of(exits, [&](const Hook* const exit) {
-                   return MayPassBetween(entry, *exit->site, {&site});
-               });
+    void Add(const Use& use) {
+        loaded |= use.certain_loads;
+        checked |= use.certain_loads | use.certain_reads;
+        possibly_loaded |= use.loads;
+        possibly_read |= use.certain_loads | use.reads;
     }
 
-    void Resolve(const llvm::DominatorTree& dominators, const llvm::PostDominatorTree& post_dominators) const {
-        std::vector<const llvm::Instruction*> starts;
-        starts.reserve(entries.size());
-        for (const auto* const entry : entries) {
-            starts.push_back(entry->site);
+    [[nodiscard]] Use Open(const Use& use) const {
+        return {
+            .reads = use.reads & ~use.certain_reads & ~possibly_read & ~checked,
+            .certain_reads = use.certain_reads & ~checked,
+            .loads = use.loads & ~use.certain_loads & ~possibly_loaded,
+            .certain_loads = use.certain_loads & ~loaded};
+    }
+};
+
+struct Point {
+    const llvm::Instruction* site;
+    std::optional<std::uint32_t> owner;
+    Use use;
+    bool starts_region{false};
+};
+
+class RegionFlow {
+    llvm::DenseMap<const llvm::BasicBlock*, std::vector<Point>> points_;
+    llvm::DenseMap<const llvm::BasicBlock*, Settled> entries_;
+    llvm::Function& function_;
+
+    template <class F>
+    Settled Walk(const llvm::BasicBlock& block, const F& visit) {
+        auto settled{entries_[&block]};
+        for (const auto& point : points_[&block]) {
+            if (point.starts_region) {
+                settled = Settled::Nothing();
+            }
+            visit(point, settled);
+            settled.Add(point.use);
         }
-        for (auto* const entry : entries) {
-            RegisterSet possible{0};
-            RegisterSet certain{0};
-            for (const auto& read : reads) {
-                possible |= read.possible & ~LoadedBefore(*read.site, dominators);
-                if ((read.certain & ~certain) != 0 && AlwaysPasses(*entry->site, *read.site, post_dominators)) {
-                    certain |= read.certain & ~PossiblyLoadedBefore(*read.site, starts);
+        return settled;
+    }
+
+public:
+    explicit RegionFlow(llvm::Function& function) : function_(function) {}
+
+    void Add(const Point& point) { points_[point.site->getParent()].push_back(point); }
+
+    void Solve() {
+        const llvm::ReversePostOrderTraversal<llvm::Function*> order{&function_};
+        entries_[&function_.getEntryBlock()] = Settled::Nothing();
+        for (bool has_changed{true}; has_changed;) {
+            has_changed = false;
+            for (const auto* const block : order) {
+                const auto settled{Walk(*block, [](const Point&, const Settled&) {})};
+                for (const auto* const successor : llvm::successors(block)) {
+                    auto& entry{entries_[successor]};
+                    const auto before{entry};
+                    entry.Meet(settled);
+                    has_changed |= entry != before;
                 }
             }
-            entry->registers = certain;
-            entry->maybe_registers = possible & ~certain;
         }
-        RegisterSet loaded{0};
-        for (const auto& write : writes) {
-            loaded |= write.possible;
-        }
-        for (auto* const exit : exits) {
-            exit->registers = LoadedBefore(*exit->site, dominators);
-            exit->maybe_registers = loaded & ~exit->registers;
+    }
+
+    template <class F>
+    void ForEachPoint(const F& visit) {
+        for (const auto& block : function_) {
+            static_cast<void>(Walk(block, visit));
         }
     }
 };
@@ -307,183 +425,167 @@ std::optional<CallFrame> ScopeFrame(const llvm::Instruction& marker) {
     return place != nullptr ? std::optional{FrameOf(*place)} : std::nullopt;
 }
 
+bool IsScopeHook(const Hook& hook) {
+    return hook.kind == HookKind::kOperationEnter || hook.kind == HookKind::kOperationLeave;
+}
+
 class ScopeTable {
-    llvm::MapVector<CallFrame, Scope> scopes_;
-    std::map<std::uint32_t, OwnerRecordings> recordings_;
-    OwnerRecordings all_;
-    Architecture architecture_;
+    llvm::MapVector<CallFrame, std::uint32_t> owners_;
+    llvm::DenseSet<const llvm::Instruction*> borders_;
+    llvm::MapVector<const llvm::Instruction*, Use> uses_;
+    std::vector<Hook> untraced_;
+    std::map<std::uint32_t, Recordings> recordings_;
+    Recordings all_;
 
-    static bool IsScopeHook(const Hook& hook) {
-        return hook.kind == HookKind::kOperationEnter || hook.kind == HookKind::kOperationLeave;
-    }
-
-    [[nodiscard]] Scope* OutermostAround(const llvm::Instruction& site) {
-        Scope* outermost{nullptr};
+    [[nodiscard]] const CallFrame* OutermostAround(const llvm::Instruction& site) const {
+        const CallFrame* outermost{nullptr};
         ForEachFrame(site, [&](const CallFrame& frame) {
-            auto* const found{scopes_.find(frame)};
-            outermost = found != scopes_.end() ? &found->second : outermost;
+            const auto* const found{owners_.find(frame)};
+            outermost = found != owners_.end() ? &found->first : outermost;
             return true;
         });
         return outermost;
     }
 
-    void AddTemplate(OwnerRecordings& recordings, const StateAccess& access) {
-        const auto word{access.effect.address.value_or(kFirstTemplate)};
-        if (word < kFirstTemplate || word > kLastTemplate) {
-            return;
-        }
-        const auto use{
-            access.template_word ? UseOf(*access.template_word, architecture_)
-                                 : RegisterUse{kAllSharedRegisters, kAllSharedRegisters, 0}};
-        recordings.templates.Merge(use);
-        recordings.sequences.AddUnknownWrite(use.writes);
+    [[nodiscard]] std::optional<std::uint32_t> OwnerOf(const llvm::Instruction& site) const {
+        const auto* const frame{OutermostAround(site)};
+        return frame != nullptr ? std::optional{owners_.find(*frame)->second} : std::nullopt;
     }
 
-    void AddRecording(OwnerRecordings& recordings, const StateAccess& access) {
-        const auto& effect{access.effect};
-        recordings.sequences.AddWrite(effect);
-        if (access.recorded_slot) {
-            recordings.replay.AddWord(*access.recorded_slot, *access.site, UseOf(effect, access.is_certain));
-        } else if (effect.space == StateSpace::kReplay && effect.access == AccessKind::kWrite) {
-            recordings.replay.AddRecording(SharedRegistersOf(effect));
-        } else if (effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kWrite) {
-            AddTemplate(recordings, access);
-        }
-    }
-
-    static bool IsMacroRun(const HardwareEffect& effect) {
-        return effect.space == StateSpace::kMacroOperation && effect.access == AccessKind::kRead;
-    }
-
-    void Add(Scope& scope, const StateAccess& access) {
-        if (access.recorded_slot) {
-            return;
-        }
-        if (IsMacroRun(access.effect)) {
-            scope.runs.push_back(&access);
-            return;
-        }
-        const auto [reads, writes, certain_reads]{UseOf(access.effect, access.is_certain)};
-        if (reads != 0) {
-            scope.reads.push_back({access.site, certain_reads, reads});
-        }
-        if (writes != 0) {
-            scope.writes.push_back({access.site, access.is_certain ? writes : 0, writes});
-        }
-    }
-
-    static RegisterUse Expand(OwnerRecordings& recordings, const RegisterSet read) {
-        auto result{recordings.replay.PossiblyUsed(read)};
-        result.reads |= recordings.sequences.PossiblyUsed(read | result.reads);
-        return result;
-    }
-
-    [[nodiscard]] RegisterSet ExpandCertain(OwnerRecordings& recordings, const RegisterSet read) const {
-        const auto replayed{recordings.replay.AlwaysRead(read)};
-        return replayed | all_.sequences.AlwaysUsed(read | replayed);
-    }
-
-    static RegisterUse ExpandTemplates(OwnerRecordings& recordings) {
-        auto result{recordings.templates};
-        result.Merge(Expand(recordings, result.reads));
-        return result;
-    }
-
-    void ExpandRuns(Scope& scope) {
-        auto& recordings{recordings_[scope.owner]};
-        const auto add{[&](const llvm::Instruction* const site, const RegisterSet certain, const RegisterUse& use) {
-            if (use.reads != 0) {
-                scope.reads.push_back({site, certain, use.reads});
-            }
-            if (use.writes != 0) {
-                scope.writes.push_back({site, 0, use.writes});
-            }
-        }};
-        const auto reads{scope.reads};
-        for (const auto& read : reads) {
-            const auto expanded{Expand(recordings, read.possible)};
-            add(read.site, ExpandCertain(recordings, read.certain) & ~expanded.writes, expanded);
-        }
-        for (const auto* const run : scope.runs) {
-            add(run->site, 0, ExpandTemplates(recordings));
-        }
-    }
-
-    [[nodiscard]] RegisterSet LoadedOutside(const StateAccess& access) {
-        if (access.recorded_slot) {
-            return 0;
-        }
-        const auto use{UseOf(access.effect)};
-        return use.writes | (IsMacroRun(access.effect) ? ExpandTemplates(all_).writes : Expand(all_, use.reads).writes);
+    void AddUntraced(const Hook& hook) {
+        auto use{hook};
+        use.kind = HookKind::kRegisterUse;
+        (hook.kind == HookKind::kOperationEnter ? use.registers.maybe_read : use.registers.maybe_loaded) =
+            kAllSharedRegisters;
+        untraced_.push_back(std::move(use));
     }
 
 public:
-    ScopeTable(std::vector<Hook>& hooks, const Architecture architecture) : architecture_(architecture) {
+    explicit ScopeTable(std::vector<Hook>& hooks) {
         llvm::DenseMap<const Hook*, CallFrame> frames;
-        for (auto& hook : hooks) {
+        for (const auto& hook : hooks) {
             if (!IsScopeHook(hook)) {
                 continue;
             }
             if (const auto frame{ScopeFrame(*hook.site)}) {
-                scopes_[*frame].owner = hook.owner;
+                owners_[*frame] = hook.registers.owner;
                 frames[&hook] = *frame;
             } else {
-                hook.maybe_registers = kAllSharedRegisters;
-            }
-        }
-        llvm::DenseSet<const llvm::Instruction*> nested;
-        for (auto& hook : hooks) {
-            if (const auto frame{frames.find(&hook)}; frame != frames.end()) {
-                auto& scope{scopes_[frame->second]};
-                if (OutermostAround(*hook.site) != &scope) {
-                    nested.insert(hook.site);
-                }
-            }
-        }
-        std::erase_if(hooks, [&](const Hook& hook) { return IsScopeHook(hook) && nested.contains(hook.site); });
-        for (auto& hook : hooks) {
-            if (IsScopeHook(hook)) {
-                if (auto* const scope{OutermostAround(*hook.site)}) {
-                    (hook.kind == HookKind::kOperationEnter ? scope->entries : scope->exits).push_back(&hook);
-                }
-            }
-        }
-    }
-
-    ScopedAccesses Resolve(llvm::Function& function, const std::vector<Hook>& hooks, const ThreadAccesses& accesses) {
-        ScopedAccesses result;
-        for (const auto& access : accesses.accesses) {
-            AddRecording(all_, access);
-            if (auto* const scope{OutermostAround(*access.site)}) {
-                AddRecording(recordings_[scope->owner], access);
-                Add(*scope, access);
-                result.owners[access.site] = scope->owner;
-            } else if (UseOf(access.effect).reads != 0 && access.effect.space != StateSpace::kUnresolved) {
-                result.unscoped_reads.push_back(&access);
-            }
-        }
-        for (const auto& access : accesses.accesses) {
-            const auto loaded{result.owners.contains(access.site) ? 0 : LoadedOutside(access)};
-            if (loaded != 0) {
-                result.unscoped_writes[access.site] |= loaded;
+                AddUntraced(hook);
             }
         }
         for (const auto& hook : hooks) {
-            auto* const scope{OutermostAround(*hook.site)};
-            if (scope != nullptr && hook.kind == HookKind::kUnsupported) {
-                result.scoped_undescribed.insert(hook.site);
-            } else if (scope != nullptr && hook.kind == HookKind::kOpaque) {
-                scope->reads.push_back({hook.site, 0, kAllSharedRegisters});
-                scope->writes.push_back({hook.site, 0, kAllSharedRegisters});
+            const auto frame{frames.find(&hook)};
+            const auto* const outermost{frame != frames.end() ? OutermostAround(*hook.site) : nullptr};
+            if (outermost != nullptr && *outermost == frame->second) {
+                borders_.insert(hook.site);
             }
         }
-        const llvm::DominatorTree dominators{function};
-        const llvm::PostDominatorTree post_dominators{function};
-        for (auto& [frame, scope] : scopes_) {
-            ExpandRuns(scope);
-            scope.Resolve(dominators, post_dominators);
+        std::erase_if(hooks, IsScopeHook);
+    }
+
+    ScopedAccesses Resolve(
+        llvm::Function& function,
+        std::vector<Hook>& hooks,
+        const ThreadAccesses& accesses,
+        const Architecture architecture,
+        const llvm::function_ref<bool(std::uint32_t)> ignores_stale_data) {
+        ScopedAccesses result;
+        for (const auto& access : accesses.accesses) {
+            all_.Add(access, architecture);
+            if (const auto owner{OwnerOf(*access.site)}) {
+                recordings_[*owner].Add(access, architecture);
+                result.owners[access.site] = *owner;
+            } else if (
+                access.effect.space != StateSpace::kUnresolved && access.effect.space != StateSpace::kSfpuData &&
+                UseOf(access.effect, false).reads != 0) {
+                result.unscoped_reads.insert(access.site);
+            }
         }
+        for (const auto& access : accesses.accesses) {
+            if (!access.recorded_slot) {
+                const auto owner{result.owners.find(access.site)};
+                const bool is_scoped{owner != result.owners.end()};
+                auto use{Execution{is_scoped ? recordings_[owner->second] : all_, all_}.Of(access)};
+                if (!is_scoped) {
+                    use.reads &= UseOf(access.effect, false).reads;
+                } else if (ignores_stale_data(owner->second)) {
+                    use.reads &= ~kSharedDataRegisters;
+                    use.certain_reads &= ~kSharedDataRegisters;
+                }
+                uses_[access.site].Then(use);
+            }
+        }
+        for (const auto& hook : hooks) {
+            const auto owner{OwnerOf(*hook.site)};
+            if (owner && hook.kind == HookKind::kUnsupported) {
+                result.scoped_undescribed.insert(hook.site);
+            } else if (hook.kind == HookKind::kOpaque) {
+                borders_.insert(hook.site);
+                if (owner) {
+                    uses_[hook.site].Then(kAnyUse);
+                    result.owners[hook.site] = *owner;
+                }
+            }
+        }
+        AddUses(function, hooks, result);
         return result;
+    }
+
+private:
+    void AddUses(llvm::Function& function, std::vector<Hook>& hooks, ScopedAccesses& result) {
+        RegionFlow flow{function};
+        for (const auto& block : function) {
+            for (const auto& instruction : block) {
+                const auto* const use{uses_.find(&instruction)};
+                const bool is_border{borders_.contains(&instruction)};
+                if (use != uses_.end() || is_border) {
+                    const auto owner{result.owners.find(&instruction)};
+                    flow.Add(
+                        {.site = &instruction,
+                         .owner = owner != result.owners.end() ? std::optional{owner->second} : std::nullopt,
+                         .use = use != uses_.end() ? use->second : Use{},
+                         .starts_region = is_border});
+                }
+            }
+        }
+        flow.Solve();
+        RegisterSet needed{0};
+        for (const auto& hook : untraced_) {
+            needed |= hook.registers.maybe_read;
+        }
+        flow.ForEachPoint([&](const Point& point, const Settled& settled) {
+            const auto open{settled.Open(point.use)};
+            if (!point.owner) {
+                if ((point.use.reads & kSharedDataRegisters & ~settled.loaded) != 0) {
+                    result.unscoped_reads.insert(point.site);
+                }
+                result.unscoped_writes[point.site] = open.loads | open.certain_loads;
+                return;
+            }
+            needed |= open.reads | open.certain_reads;
+            Hook hook;
+            hook.kind = HookKind::kRegisterUse;
+            hook.site = point.site;
+            hook.registers = {
+                .owner = *point.owner,
+                .read = open.certain_reads,
+                .maybe_read = open.reads,
+                .loaded = open.certain_loads,
+                .maybe_loaded = open.loads};
+            untraced_.push_back(std::move(hook));
+        });
+        for (auto& hook : untraced_) {
+            hook.registers.loaded &= needed;
+            hook.registers.maybe_loaded &= needed;
+        }
+        for (auto& [site, registers] : result.unscoped_writes) {
+            registers &= needed;
+        }
+        result.unscoped_writes.remove_if([](const auto& entry) { return entry.second == 0; });
+        std::erase_if(untraced_, [](const Hook& hook) { return !hook.registers.IsRelevant(); });
+        hooks.insert(
+            hooks.begin(), std::make_move_iterator(untraced_.begin()), std::make_move_iterator(untraced_.end()));
     }
 };
 
@@ -493,8 +595,9 @@ ScopedAccesses ResolveOperationScopes(
     llvm::Function& function,
     std::vector<Hook>& hooks,
     const ThreadAccesses& accesses,
-    const Architecture architecture) {
-    return ScopeTable{hooks, architecture}.Resolve(function, hooks, accesses);
+    const Architecture architecture,
+    const llvm::function_ref<bool(std::uint32_t)> ignores_stale_data) {
+    return ScopeTable{hooks}.Resolve(function, hooks, accesses, architecture, ignores_stale_data);
 }
 
 }  // namespace tt::lint::contract

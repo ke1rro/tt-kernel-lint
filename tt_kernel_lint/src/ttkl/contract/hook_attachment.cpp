@@ -536,7 +536,18 @@ public:
         if (!text) {
             return text.takeError();
         }
-        return RegisterMap::Resolve(library_, architecture_, *text);
+        auto registers{RegisterMap::Resolve(library_, architecture_, *text)};
+        if (!registers) {
+            return registers.takeError();
+        }
+        for (std::uint32_t number{0}; number < operations_.size(); ++number) {
+            if (llvm::any_of(library_.stale_data_reads, [&](const StaleDataReads& entry) {
+                    return entry.operation == operations_[number] && AppliesTo(entry.architectures, architecture_);
+                })) {
+                registers->ignores_stale_data.insert(number);
+            }
+        }
+        return registers;
     }
 
     [[nodiscard]] std::vector<FileOverlay> TakeOverlays() { return headers_.TakeChanged(); }
