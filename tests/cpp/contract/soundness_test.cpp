@@ -733,7 +733,7 @@ TEST(RegisterUses, AreReportedOnceAfterAWordThatIsNotKnown) {
             Issue("%word") + Template({1, 0, kNopWord, 0x85000e00, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
                 Issue(std::to_string(kRunTemplates))) +
         kReturn.str()};
-    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"undecided", "undecided"}));
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
@@ -792,6 +792,13 @@ TEST(MacroOperations, MayIssueAnythingIfAWordIsNotKnown) {
     constexpr unsigned kLoadRegister{0x7000c000};
     Kernel kernel{
         Operation(2, Issue(std::to_string(kLoadRegister))) + Operation(1, MayIssue(kStoreRegister)) + kReturn.str()};
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, MayRecordAnythingIfAWordIsNotKnown) {
+    constexpr unsigned kRecordOneWord{0x04000011};
+    Kernel kernel{Operation(1, MayIssue(kRecordOneWord) + UseMode(5)) + Operation(1, Replay(0, 1)) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), (Outcomes{"undecided", "undecided", "undecided"}));
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
