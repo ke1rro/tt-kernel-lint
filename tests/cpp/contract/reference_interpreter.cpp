@@ -55,6 +55,7 @@ enum class Action : std::uint8_t {
     kAssume,
     kEvent,
     kUnknownCall,
+    kCompiledCode,
     kIssueWord,
     kStoreTemplate
 };
@@ -470,6 +471,14 @@ class Translator {
             step.operands.push_back(Operand(*call.getArgOperand(0)));
             step.reports = ReportsAround(call);
             return step;
+        }
+        const auto* const callee{call.getCalledFunction()};
+        if (callee != nullptr && callee->getName().starts_with("__builtin_rvtt_sfp")) {
+            if (!call.hasStructRetAttr()) {
+                Fail(call);
+                return std::nullopt;
+            }
+            return NewStep(Action::kCompiledCode, call);
         }
         const bool is_harmless{call.onlyReadsMemory() || call.onlyAccessesArgMemory()};
         return NewStep(is_harmless ? Action::kChoose : Action::kUnknownCall, call);
@@ -894,6 +903,9 @@ class Run {
             case Action::kIssueWord:
             case Action::kStoreTemplate: return AccessRegisters(step);
             case Action::kUnknownCall: return CallUnknown(step);
+            case Action::kCompiledCode:
+                memory_.registers.RunCompiledCode(CurrentOperation(), choices_);
+                return !memory_.registers.IsRecording();
             default: break;
         }
         const auto value{Evaluate(step)};

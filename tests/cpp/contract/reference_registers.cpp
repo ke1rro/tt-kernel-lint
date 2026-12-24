@@ -367,6 +367,22 @@ bool RegisterMachine::StoreTemplate(const unsigned index, const std::uint32_t wo
     return true;
 }
 
+void RegisterMachine::RunCompiledCode(const Operation operation, Choices& choices) {
+    constexpr unsigned kEffects{3};
+    const auto effect{choices.Pick(kEffects)};
+    std::uint64_t seed{effect == 2 ? choices.Value(64) : 0};
+    for (unsigned index{kSfpuRegisterCount}; index < kRegisterCount && effect != 0; ++index) {
+        if (effect == 2 && NextRandom(seed) % 2 == 0) {
+            continue;
+        }
+        Write(index, operation);
+        if (index < kFirstDataRegister) {
+            recorded_[index - kSfpuRegisterCount] = kNothingWord;
+        }
+    }
+    first_local_.reset();
+}
+
 void RegisterMachine::Havoc(
     const Operation operation,
     const std::uint32_t operation_count,

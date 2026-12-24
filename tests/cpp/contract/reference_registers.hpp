@@ -96,6 +96,11 @@ public:
     /** Stores word `index` of the macro-operation template. */
     [[nodiscard]] bool StoreTemplate(unsigned index, std::uint32_t word, Operation operation);
     /**
+     * Runs code that the SFPI compiler generated. It may load any data register, and record words of its own in any
+     * replay slot. Both count as loads by `operation`.
+     */
+    void RunCompiledCode(Operation operation, Choices& choices);
+    /**
      * Lets an unknown function read and load any register. What it loads belongs to `operation`. Outside of every scope
      * the function may contain scopes of the operations below `operation_count`.
      */

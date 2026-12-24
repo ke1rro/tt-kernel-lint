@@ -88,7 +88,11 @@ class Kernel {
 public:
     explicit Kernel(const llvm::StringRef body) :
         module_(ParseWithShortNames(
-            context_, ("declare i32 @next_value()\ndefine void @kernel(i32 %a, i32 %b) {\n" + body + "}\n").str())),
+            context_,
+            ("declare i32 @next_value()\n@vector = external global i32\n"
+             "declare void @__builtin_rvtt_sfpload(ptr sret(i32))\ndefine void @kernel(i32 %a, i32 %b) {\n" +
+             body + "}\n")
+                .str())),
         function_(module_->getFunction("kernel")) {}
 
     [[nodiscard]] Outcomes Verdicts(const llvm::StringRef hook, const SolverSettings& settings = {}) {
@@ -560,6 +564,18 @@ TEST(Replays, MayLoadWhatTheyReadLater) {
     Kernel kernel{Operation(1, Record(0, {Load(12), Read(12)}) + Replay(0, 2)) + kReturn.str()};
     EXPECT_NE(kernel.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(Recordings, MayBeReplacedByTheCompiler) {
+    const std::string compiled{"call void @__builtin_rvtt_sfpload(ptr sret(i32) @vector)\n"};
+    const auto init{Operation(1, Record(0, {Nop()}))};
+    const auto run{Operation(1, Replay(0, 1)) + kReturn.str()};
+    Kernel lost{init + Operation(2, compiled) + run};
+    EXPECT_EQ(lost.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(lost.Contradictions(), Outcomes{});
+    Kernel repeated{init + Operation(2, compiled) + init + run};
+    EXPECT_EQ(repeated.RegisterUses(), Outcomes{"satisfied"});
+    EXPECT_EQ(repeated.Contradictions(), Outcomes{});
 }
 
 TEST(Recordings, KeepWordsThatAlsoRunAtOnce) {

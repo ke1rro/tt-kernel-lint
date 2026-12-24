@@ -627,7 +627,29 @@ class Generator {
             kNumberWidth, random_.Chance(60) ? kLoops : kMasked | (random_.Below(3) << 16U) | random_.Below(4)));
     }
 
+    void CompiledCode() {
+        constexpr llvm::StringLiteral kResult{"vector_result"};
+        auto* const pointer{builder_.getPtrTy()};
+        auto* const result{module_.getOrInsertGlobal(kResult, builder_.getInt32Ty())};
+        auto* const callee{llvm::cast<llvm::Function>(
+            module_
+                .getOrInsertFunction(
+                    "__builtin_rvtt_sfpload", llvm::FunctionType::get(builder_.getVoidTy(), {pointer}, false))
+                .getCallee())};
+        const auto returns{llvm::Attribute::getWithStructRetType(module_.getContext(), builder_.getInt32Ty())};
+        callee->setDoesNotThrow();
+        if (!callee->hasStructRetAttr()) {
+            callee->addParamAttr(0, returns);
+        }
+        builder_.CreateCall(callee, {result})->addParamAttr(0, returns);
+    }
+
     void RegisterAccess() {
+        constexpr unsigned kCompiledShare{6};
+        if (with_data_registers_ && random_.Chance(kCompiledShare)) {
+            CompiledCode();
+            return;
+        }
         const auto style{random_.Below(100)};
         if (style < 50) {
             Issue(Constant(kNumberWidth, SfpuWord()));
