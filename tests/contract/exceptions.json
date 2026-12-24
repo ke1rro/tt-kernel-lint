@@ -237,7 +237,12 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack",
-   "kernels/reduce_mask_left"
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_replaced",
+   "kernels/reduce_mask_reload",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left"
   ]
  },
  {
@@ -255,7 +260,67 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack",
-   "kernels/reduce_mask_left"
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_replaced",
+   "kernels/reduce_mask_reload",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to call reduce_uninit. A kernel may end with the masks of a reduction, because the next kernel configures the packer",
+  "cases": [
+   "kernels/reduce_mask_replaced"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not know the assertion of the packer reconfiguration",
+  "cases": [
+   "kernels/reduce_mask_reconfigured"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided",
+   "incomplete",
+   "satisfied"
+  ],
+  "reason": "issue V1: its contracts do not cover the packer edge masks of a reduction",
+  "cases": [
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_reconfigured",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left"
   ]
  },
  {
