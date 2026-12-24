@@ -4,17 +4,20 @@ States: **confirmed** (reproduced by a test or by reading the code), **suspected
 
 ## Soundness
 
-| ID  | Issue                                                                                                                                               | State     | Test |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---- |
-| S1  | `PropertyState::Join` keeps `silent` and `covered` of one side only. If they differ, effects or reports can be lost                                 | suspected |      |
-| S2  | `kSilentPop` and `kContractPop` below zero wrap around and silence everything after                                                                 | suspected |      |
-| S3  | Writes to SFPU constants or replay slots outside every contract leave the owner unchanged, also with `--distrust-unreported`                        | suspected |      |
-| S4  | A contract with `kForgetUnits` forgets the units when it is entered. An `init` of a callee can then seat an operation that later code of it changes | suspected |      |
-| S5  | Inline assembly other than `.ttinsn` and `sw` is ignored                                                                                            | suspected |      |
-| S6  | Tensix opcodes without a case in the decoder count as harmless                                                                                      | suspected |      |
-| S7  | Volatile stores to an address that cannot be resolved are ignored                                                                                   | suspected |      |
-| S8  | Owners are 16-bit hashes of template arguments. A collision hides a violation                                                                       | suspected |      |
-| S9  | A silenced site counts as satisfied. A hook that no state reaches is not reported at all                                                            | suspected |      |
+| ID  | Issue                                                                                                                                                               | State     | Test                                                             |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------- |
+| S1  | `PropertyState::Join` keeps `silent` and `covered` of one side only. If they differ, effects or reports can be lost                                                 | suspected |                                                                  |
+| S2  | `kSilentPop` and `kContractPop` below zero wrap around and silence everything after                                                                                 | suspected |                                                                  |
+| S3  | Writes to SFPU constants or replay slots outside every contract leave the owner unchanged, also with `--distrust-unreported`                                        | fixed     | unreported writes are steps of the solver; test follows from A1  |
+| S4  | A contract with `kForgetUnits` forgets the units when it is entered. An `init` of a callee can then seat an operation that later code of it changes                 | suspected |                                                                  |
+| S5  | Inline assembly other than `.ttinsn` and `sw` is ignored                                                                                                            | fixed     | unknown assembly is a coverage gap                               |
+| S6  | Tensix opcodes without a case in the decoder count as harmless                                                                                                      | fixed     | `HardwareEffectTest`, every opcode                               |
+| S7  | Volatile stores to an address that cannot be resolved are ignored                                                                                                   | fixed     | untraced stores are a coverage gap                               |
+| S8  | Owners are 16-bit hashes of template arguments. A collision hides a violation                                                                                       | fixed     | owners are names                                                 |
+| S9  | A silenced site counts as satisfied. A hook that no state reaches is not reported at all                                                                            | suspected |                                                                  |
+| S10 | Operations that share SFPLOADMACRO templates, sequences or options were reported as satisfied. The corpus hid it because it was captured with SFPLOADMACRO disabled | fixed     | `registers/add_max_exp_fast_once`, confirmed on a Blackhole card |
+| S11 | The blocking store `sw $0, ($1)` was decoded with address and value swapped                                                                                         | fixed     | corpus only                                                      |
+| S12 | The optimizer merged the hooks of two branches, and the merged call lost its place                                                                                  | fixed     | corpus only                                                      |
 
 ## Coverage
 
@@ -26,8 +29,8 @@ States: **confirmed** (reproduced by a test or by reading the code), **suspected
 
 | ID  | Issue                                                                                                                                                     | State     |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| E1  | Prototype scripts contain `/home/user/ttkl-env` and need overlays written by a Python script                                                              | confirmed |
+| E1  | Prototype scripts contain `/home/user/ttkl-env` and need overlays written by a Python script                                                              | fixed     |
 | E2  | `evaluate.py`, `api_kernels.py` and `r_kernels.py` import `docs/probe.py`, which is not in git                                                            | confirmed |
-| E3  | The corpus of captured JIT contexts exists only on one server                                                                                             | confirmed |
+| E3  | The corpus of captured JIT contexts exists only on one server                                                                                             | fixed     |
 | E4  | `build_*` in `.gitignore` hides source files with such names                                                                                              | confirmed |
 | E5  | Tools linked the static `LLVMSupport` next to the shared LLVM library. Floating-point constants in the IR then changed their type. Now one copy is linked | fixed     |
