@@ -1,0 +1,57 @@
+[
+ {
+  "kernel": "lambda_attribute",
+  "issue": "K2",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "pack_beyond_reserved",
+  "issue": "K3",
+  "role": "pack",
+  "property": "windows",
+  "expected": ["violation"],
+  "open": {"class": "false negative", "rule": "tile not reserved"}
+ },
+ {
+  "kernel": "sfpu_without_init",
+  "issue": "K4",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "open": {"class": "false negative", "rule": "address6"}
+ },
+ {
+  "kernel": "format_after_init",
+  "issue": "K5",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "open": {"class": "false positive", "finding": "snapshot:InputFormat"}
+ },
+ {
+  "kernel": "uninit_twice",
+  "issue": "K6",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "open": {"class": "false positive", "finding": "uninit OperationFpuReduce"}
+ },
+ {
+  "kernel": "reduce_without_startup",
+  "issue": "K7",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "open": {"class": "false negative", "rule": "startup"}
+ },
+ {
+  "kernel": "pack_under_later_mask",
+  "issue": "K8",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "open": {"class": "false negative", "rule": "mask"}
+ }
+]

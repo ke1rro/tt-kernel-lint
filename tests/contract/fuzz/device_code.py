@@ -67,6 +67,8 @@ TILES_AVAILABLE = 0x4000
 OP_MOP, OP_NOP, OP_MOP_CFG, OP_REPLAY = 0x01, 0x02, 0x03, 0x04
 OP_SETDMAREG, OP_SETADCXX, OP_WRCFG, OP_SETC16 = 0x45, 0x5E, 0xB0, 0xB2
 OP_RMWCIB = range(0xB3, 0xB7)
+OP_REG2FLOP = 0x48
+THCON_CONFIGURATION = {"wh": 52, "bh": 64}
 OP_LOAD, OP_LOADI, OP_STORE, OP_MOV = 0x70, 0x71, 0x72, 0x7C
 OP_CONFIG, OP_SWAP, OP_LOADMACRO = 0x91, 0x92, 0x93
 WITHOUT_RESULT = {OP_STORE, 0x7B, 0x87, 0x88, 0x8A, 0x8B, 0x8C, 0x8F}
@@ -236,6 +238,7 @@ class Tensix:
         self.trace = trace
         self.count_mask = 0x3FF if arch == "bh" else 0x7F
         self.address_modes = ADDRESS_MODES[arch]
+        self.thcon = THCON_CONFIGURATION[arch]
         self.mop = [0] * 9
         self.mask_high = 0
         self.slots = {}
@@ -359,18 +362,28 @@ class Tensix:
         elif operation == OP_SETDMAREG and not word >> 7 & 1:
             self.half_registers[word & 0x7F] = word >> 8 & 0xFFFF
         elif operation == OP_WRCFG:
-            source = (word >> 16 & 0xFF) * 2
-            for index in range(4 if word >> 15 & 1 else 1):
-                low, high = (
-                    self.half_registers.get(source + 2 * index + half, 0)
-                    for half in (0, 1)
-                )
-                self.state["config", (word & 0x7FF) + index] = high << 16 | low
+            count = 4 if word >> 15 & 1 else 1
+            self.copy_registers(word >> 16 & 0xFF, word & 0x7FF, count)
+        elif operation == OP_REG2FLOP and not word >> 21 & 1:
+            source, target = word & 0x3F, word >> 6 & 0x7F
+            if word >> 22 & 3:
+                self.copy_registers(source, self.thcon + target, 1)
+            else:
+                self.copy_registers(source & ~3, self.thcon + (target & ~3), 4)
         elif operation in OP_RMWCIB:
             shift = 8 * (operation - OP_RMWCIB.start)
             mask, value = (word >> 16 & 0xFF) << shift, (word >> 8 & 0xFF) << shift
             key = "config", word & 0xFF
             self.state[key] = self.state.get(key, 0) & ~mask | value & mask
+
+    def copy_registers(self, source, target, count):
+        """Copy general purpose registers to configuration words."""
+        for index in range(count):
+            low, high = (
+                self.half_registers.get(2 * (source + index) + half, 0)
+                for half in (0, 1)
+            )
+            self.state["config", target + index] = high << 16 | low
 
     def write_register(self, address, value):
         if address in REGISTER_FILE:
