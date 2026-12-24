@@ -137,6 +137,23 @@ A broken kernel is a valid one with one change: a call is deleted, moved, duplic
 
 `minimize.py` deletes statements and removes blocks while the class of the failure stays, and it never breaks a rule that the given kernel keeps. Failures with the same cause are one issue. Their minimized kernels are in `tests/contract/fuzz/regressions/`.
 
+### Final campaign
+
+This plan was written before the final revision was tested. The final campaign runs once on a frozen binary, after all findings of the independent review are fixed. It uses seeds that no earlier run used, so that fixes cannot be tuned to it.
+
+| Part                 | Input                                                                | Must hold                                       |
+| -------------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
+| Generated kernels    | seeds 2001 to 4000 in four configurations, 16,000 kernels            | criteria 1 to 4 above                           |
+| Relations            | seeds 201 to 300 in four configurations                              | every relation                                  |
+| Mutants, development | seed 1, up to 40 for each rule and architecture                      | criterion 5                                     |
+| Mutants, holdout     | seed 1, up to 40 for each rule and architecture, only once           | criterion 5                                     |
+| Solver               | 100,000 seeds from 8,000,000                                         | no wrong answer without a known issue, no crash |
+| Input readers        | 60 seconds for each of the three readers                             | no crash, leak or timeout                       |
+| Native sanitizers    | unit tests, 300 solver seeds, every sixth context of the TTNN corpus | no report                                       |
+| Regressions          | all stored kernels and all labelled kernels                          | criterion 6, no unexplained difference          |
+
+If a part finds a new confirmed soundness defect, the defect is fixed, and all parts run again on the new revision with the next unused seeds. The holdout split cannot be repeated without tuning. Its first result stays in the report, whatever a second run gives.
+
 ## Solver campaign
 
 `ttkl_contract_fuzz` generates LLVM functions with the markers that hooks leave behind, runs the solver on them, and compares each answer with a reference interpreter. It needs no TT-Metal and no device.

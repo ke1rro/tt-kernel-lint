@@ -62,7 +62,7 @@ Requirements are only recorded after the fixed point is reached, in one last pas
 
 ## Tiles in the destination register
 
-The packer needs edge masks for the result of a reduction and none for an ordinary tile. The math thread writes the tiles, and the pack thread programs the masks. The pack thread therefore follows the tiles itself: contracts describe what the compute API writes, and every other `MATH(...)` in a section makes the content of the section unknown. Unknown content under a mask is undecided, not satisfied.
+The packer needs edge masks for the result of a reduction and none for an ordinary tile. The math thread writes the tiles, and the pack thread programs the masks. The pack thread therefore follows the tiles itself: contracts describe what the compute API writes, and every other `MATH(...)` in a section makes the content of the section unknown. The preprocessor also reports code of the math thread that the kernel removes with `#ifdef TRISC_MATH` or a similar condition. It counts in the same way, at each call of the function that contains it. Unknown content under a mask is undecided, not satisfied.
 
 ## Reports
 

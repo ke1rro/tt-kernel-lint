@@ -2,6 +2,21 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-24, independent review
+
+- **Question.** Does an engineer who did not write the engine find wrong answers?
+- **Finding.** An independent reviewer reported eight defects of revision d0ce911: seven wrong `satisfied` answers and an unclear message. The fuzzers had missed all of them. They lie in contracts and in rules that the oracle of the fuzzer does not model.
+- **Main cause.** Several rules assumed that code without a description does nothing. For the tiles in the destination register, for functions without a contract, for writes before the startup and for kernels without an end, the default is now "unknown".
+- **Change.** K18 to K25 and K27 in [ISSUES.md](ISSUES.md), each with a regression kernel. A suspicion of the reviewer led to K26. SFPU code is now checked by the addresses in its instructions, which covers functions without a contract.
+- **Cost in precision.** TTNN: 4 of 972 contexts changed from `conditional` to `undecided` (`softmax`). LLK corpus: 86 math contexts changed from `satisfied` to `incomplete`, because they use functions without a contract, mainly `transpose_dest`.
+
+## 2026-12-24, campaigns on kernels and on the solver
+
+- The campaign on revision 2ed019e checked 16,000 generated kernels, 1,592 mutants of TTNN kernels and 200 seeds of relations. It led to K8 to K17.
+- Mutating the solver itself shows what the tests can find. Of 59 defects that were put into the engine, 52 fail a unit test, and the fuzzer finds two more. Three got a new test. Two change no answer.
+- Coverage-guided fuzzing of the log, contract and instruction readers found no crash in 13 million runs.
+- Unit tests, 300 solver seeds and 566 real contexts ran without a report of AddressSanitizer, UndefinedBehaviorSanitizer and LeakSanitizer.
+
 ## 2026-12-24, registers at each instruction
 
 - **Question.** Can the analysis find operations that destroy a value which another operation keeps in an SFPU data register?

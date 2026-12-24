@@ -4,13 +4,13 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 ## State
 
-| Item              | Value                                                                                                                                                               |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch            | `feat/unified-verification`                                                                                                                                         |
-| Milestones active | M0 (CI and docs left), M2 (task A1), M3 and M4 (P1, task B2)                                                                                                        |
-| Agents            | A1 and B2 in the worktrees `/home/user/ttkl-env/wt/{a,b}`. Each keeps `wt/<x>-findings/STATUS.md`                                                                   |
-| New assignment    | fuzzing and adversarial validation, recorded as milestone M7 in [ROADMAP.md](ROADMAP.md). It extends the work and does not reorder it                               |
-| Not committed     | documents of the user in `docs/` (`01-*` to `09-*`, `README.md`, `claude-research/`, `pipeline.py`, `probe.py`), `tt-isa-documentation/`, the zip. Leave them alone |
+| Item          | Value                                                                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                          |
+| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                               |
+| Agents        | R1 (review) checks the fixes of its own findings. No other agent runs, and the user wants few of them                                                               |
+| Not committed | documents of the user in `docs/` (`01-*` to `09-*`, `README.md`, `claude-research/`, `pipeline.py`, `probe.py`), `tt-isa-documentation/`, the zip. Leave them alone |
+| Not ours      | `docs/research/unified-verification/09-related-work.md` has a change that nobody of us made (a character in a link). Do not commit or restore it                    |
 
 ## Design decided for M1 and M3
 
@@ -26,16 +26,17 @@ Read this file first when the work continues. Then check `git status`, `git work
 ## Reproduce the state
 
 ```bash
-export TTKL_SFPI_ROOT=/home/user/ttkl-env/sfpi-7.90.0/sfpi TTKL_TT_METAL_ROOT=/home/user/ttkl-env/tt-metal
-cmake --build build && ctest --test-dir build -j 8 --output-on-failure
-/home/user/ttkl-env/tmp/both.sh NAME [--macros]   # both TTNN corpora, about one minute
+export TTKL_SFPI_ROOT=/path/to/sfpi TTKL_TT_METAL_ROOT=/path/to/tt-metal
+cmake -S . -B build -G Ninja -DBUILD_KERNELS=OFF && cmake --build build -j 30
+ctest --test-dir build -j 30 --output-on-failure
+python3 tests/contract/fuzz/fuzz.py --executable build/tt-contract-check --seeds 1-1 --budget 100 --regressions --jobs 30
+build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 ```
-
-`/home/user/ttkl-env/tmp/versus.py OLD NEW` compares two results, `gaps.py` lists missing coverage. The portable replacement is `tests/contract/run_corpus.py`.
 
 ## Next
 
-1. Library assertions on runtime data keep about 70% of the TTNN contexts undecided. Report them as conditions on the environment.
-2. Review and merge A1 and B2.
-3. Instruction words with unknown opcode bits (`set_dst_write_addr`).
-4. Labelled kernels, LLK corpora and SFPLOADMACRO mode after every change of the engine.
+1. Finish the check of the review fixes, then freeze the revision.
+2. Final campaign as planned in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md), with seeds that no run has used.
+3. Performance numbers on an idle machine, `BENCHMARK_RESULTS.md`.
+4. `VALIDATION_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`.
+5. Pull request into `feat/unified-verification`.

@@ -164,7 +164,7 @@ operations:
             llk::san::reduction_is_active = false;
   ```
 
-- **A wrong entry under `independent`:** this list names registers that no operation takes over from another one. A wrong entry hides defects. The flag `ALU_ACC_CTRL_Zero_Flag_disabled_src` was on it by mistake, and the tool missed that a reconfiguration after `copy_init` drops the sign of -0.0. Move such a register to `fields` and state its value with hooks.
+- **A wrong entry under `independent`:** this list names registers that no operation takes over from another one. A wrong entry hides defects. The flag `ALU_ACC_CTRL_Zero_Flag_disabled_src` was on it by mistake, and the tool missed that a reconfiguration after `copy_init` drops the sign of -0.0. Move such a register to `fields` and state its value with hooks. If the reason is that the library restores the register in time, add `only_in_library: true`. A write in the code of the kernel is then still reported.
 
 Add a kernel that shows the wrong answer first. Then change the contract.
 
