@@ -176,6 +176,9 @@ def add_arguments(parser):
 
 def open_backend(args, work, measure=None):
     """Create the backend that the options of add_arguments name."""
+    if not os.access(args.executable, os.X_OK) or not args.executable.is_file():
+        print(f"{args.executable}: not an executable file", file=sys.stderr)
+        sys.exit(2)
     return Backend(
         args.backend, args.executable, args.metal, work, measure, args.backend_argument
     )
