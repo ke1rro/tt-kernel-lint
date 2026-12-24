@@ -178,6 +178,7 @@ constexpr auto kBlackholeCases = std::to_array<MacroCase>({
     {"TT_OP_UNPACR_NOP(0, 0, 0, 0, 0, 0, 1, 0, 0)", ""},
     {"TT_OP_CFGSHIFTMASK(1, 3, 31, 0, 3, 66)", "write config[66]&ffffffff=?"},
     {"TT_OP_STREAMWRCFG(0, 5, 70)", "write config[70]&ffffffff=?"},
+    {"TT_OP_STREAMWRCFG(0, 5, 230)", kAnywhere},
     {"TT_OP_RESOURCEDECL(1, 1, 1)", kAnywhere},
     {"TT_OP_SFPAND(12, 1, 2, 1)", "read sfpu[12]"},
     {"TT_OP_SFPARECIP(12, 11, 1, 1)", "read sfpu[12]; read sfpu[11]"},

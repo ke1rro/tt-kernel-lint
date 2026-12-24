@@ -337,6 +337,15 @@ class Decoder {
         }
     }
 
+    void AppendStreamConfig() {
+        const auto index{word_.Field(0, 0x7ff)};
+        if (!index || *index >= layout_.bank_words) {
+            AppendAnywhere();
+            return;
+        }
+        AppendConfigWords(index, false);
+    }
+
     void AppendThconConfig() {
         if (word_.Field(21, 1) == 1U) {
             return;
@@ -492,7 +501,7 @@ public:
             case Effect::kConfigFromGpr: AppendConfigWords(word_.Field(0, 0x7ff), MayEqual(15, 1, 1)); return;
             case Effect::kConfigByte: AppendConfigByte(instruction.opcode); return;
             case Effect::kConfigShift: AppendConfigWords(word_.Field(0, 0xff), false); return;
-            case Effect::kConfigFromStream: AppendConfigWords(word_.Field(0, 0x7ff), false); return;
+            case Effect::kConfigFromStream: AppendStreamConfig(); return;
             case Effect::kConfigFromThcon: AppendThconConfig(); return;
             case Effect::kConfigFromMover: AppendAccess(StateSpace::kConfig, AccessKind::kWrite); return;
             case Effect::kStoreRegister:
