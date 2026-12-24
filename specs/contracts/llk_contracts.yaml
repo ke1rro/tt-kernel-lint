@@ -242,6 +242,16 @@ operations:
     functions: [welford_*]
   - name: two_pass_stats
     functions: [two_pass_stats_*]
+  - name: binop_with_scalar
+    functions:
+      - binop_with_scalar_tile_init
+      - add_unary_tile
+      - sub_unary_tile
+      - mul_unary_tile
+      - div_unary_tile
+      - rsub_unary_tile
+      - add_unary_tile_int32
+      - sub_unary_tile_int32
   - name: sfpu_sum_int
     functions: [sfpu_sum_int_*, sfpu_add_int]
   - name: sfpu_bcast_col
@@ -544,6 +554,14 @@ repairs:
       calculate_sfpu_lcm,
     repaired: |-
       calculate_sfpu_lcm<>,
+  - header: llk_pack_common_api.h
+    reason: The function only writes the activation of the packer, which no operation relies on.
+    count: 1
+    published: |-
+      llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
   - header: sanitizer/operation.h
     reason: The published model has no field for the datums that the packer replaces by zero.
     count: 1
