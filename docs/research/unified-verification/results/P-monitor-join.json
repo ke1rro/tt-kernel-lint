@@ -1,0 +1,86 @@
+{
+ "wh": {
+  "contexts_compared": 411,
+  "reported_slots": {
+   "bilinear pack teardown teardown": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack balance ReadableTiles[3]": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack balance ReadableTiles[4]": [
+    "violated-on-all-states"
+   ],
+   "compute_pool_2d pack teardown teardown": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[0]": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[10]": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[11]": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[6]": [
+    "violated-on-all-states"
+   ],
+   "sort_single_row_single_core pack window WritableTiles[2]": [
+    "violated-on-all-states"
+   ],
+   "sort_single_row_single_core pack window WritableTiles[3]": [
+    "violated-on-all-states"
+   ]
+  },
+  "missed": [],
+  "undecided": [],
+  "claims_on_all_states": 10,
+  "unconfirmed": []
+ },
+ "bh": {
+  "contexts_compared": 501,
+  "reported_slots": {
+   "bilinear pack teardown teardown": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack balance ReadableTiles[3]": [
+    "violated-on-all-states"
+   ],
+   "bilinear unpack balance ReadableTiles[4]": [
+    "violated-on-all-states"
+   ],
+   "compute_pool_2d pack teardown teardown": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[0]": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[10]": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[11]": [
+    "violated-on-all-states"
+   ],
+   "layernorm unpack balance ReadableTiles[6]": [
+    "violated-on-all-states"
+   ],
+   "sort_single_row_single_core pack window WritableTiles[2]": [
+    "violated-on-all-states"
+   ],
+   "sort_single_row_single_core pack window WritableTiles[3]": [
+    "violated-on-all-states"
+   ],
+   "untilize_metal2 pack balance DestSection[0]": [
+    "violated-on-all-states"
+   ],
+   "welford_reduce_hw pack balance DestSection[0]": [
+    "violated-on-some-states"
+   ]
+  },
+  "missed": [],
+  "undecided": [],
+  "claims_on_all_states": 11,
+  "unconfirmed": []
+ }
+}

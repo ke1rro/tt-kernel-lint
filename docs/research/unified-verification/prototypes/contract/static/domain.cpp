@@ -208,7 +208,10 @@ void ApplyWindow(
     const auto first{static_cast<std::uint16_t>(hook.window * kWindowInstances)};
     if (values[0].kind != AbstractValue::Kind::kConstant || values[0].bits >= kWindowInstances) {
         machine.Require(
-            Clause::kWindow, {kWindowUnit, Bank::kWindow, first}, Truth::kUnknown, AbstractValue::Unknown());
+            Clause::kWindow,
+            {kWindowUnit, Bank::kControl, static_cast<std::uint16_t>(kSomeInstance + hook.window)},
+            Truth::kUnknown,
+            AbstractValue::Unknown());
         for (std::uint16_t instance{0}; instance < kWindowInstances; ++instance) {
             state.Set(
                 {kWindowUnit, Bank::kWindow, static_cast<std::uint16_t>(first + instance)}, AbstractValue::Unknown());

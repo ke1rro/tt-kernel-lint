@@ -1,0 +1,46 @@
+{
+ "corpus": "WH TTNN, 489 contexts",
+ "contexts_by_verdict": {
+  "cap1": {
+   "undecided": 423,
+   "clean": 46,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 9
+  },
+  "cap16": {
+   "undecided": 349,
+   "clean": 115,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 14
+  },
+  "cap256": {
+   "undecided": 349,
+   "clean": 115,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 14
+  },
+  "cap4": {
+   "undecided": 351,
+   "clean": 115,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 12
+  },
+  "distrust": {
+   "undecided": 462,
+   "clean": 5,
+   "violated-on-some-states": 14,
+   "violated-on-all-states": 8
+  },
+  "insensitive": {
+   "undecided": 433,
+   "clean": 46,
+   "violated-on-all-states": 10
+  },
+  "default": {
+   "clean": 115,
+   "undecided": 349,
+   "violated-on-all-states": 11,
+   "violated-on-some-states": 14
+  }
+ }
+}

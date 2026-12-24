@@ -44,6 +44,15 @@ inline constexpr std::uint8_t kWindowUnit{4};
 inline constexpr std::uint8_t kExecutionUnits{4};
 inline constexpr std::uint16_t kWindowInstances{64};
 
+/** Whether the hook is an operation on a window, with the instance as its first number. */
+[[nodiscard]] constexpr bool IsWindow(const HookKind kind) {
+    return kind == HookKind::kWindowOpen || kind == HookKind::kWindowUse || kind == HookKind::kWindowClose ||
+           kind == HookKind::kWindowDrop || kind == HookKind::kWindowCover;
+}
+
+/** First field of the control slots that stand for an unknown instance of a window. */
+inline constexpr std::uint16_t kSomeInstance{1};
+
 /** One state variable. Control slots use field 0 for the seat, 1 for the status and 2 for the pending teardown. */
 struct Slot {
     std::uint8_t unit{0};

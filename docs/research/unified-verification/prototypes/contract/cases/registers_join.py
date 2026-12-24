@@ -20,7 +20,7 @@ ENVIRONMENT = Path("/home/user/ttkl-env")
 OVERLAYS = {"wh": "wormhole", "bh": "blackhole", "card": "blackhole"}
 
 
-def analyze(target, log):
+def analyze(target, log, kernel):
     overlay = ENVIRONMENT / "overlay-run" / OVERLAYS[target] / "overlay.tsv"
     includes = [f"-I{HERE / name}" for name in ("lowering", "include")]
     command = [
@@ -36,7 +36,9 @@ def analyze(target, log):
     child = subprocess.run(command, capture_output=True, text=True, env=environment)
     if child.returncode != 0:
         raise SystemExit(f"{log}: {child.stderr[-400:]}")
-    return json.loads(child.stdout)["sites"]
+    results = [json.loads(line) for line in child.stdout.splitlines()]
+    (sites,) = [r["sites"] for r in results if r["kernel"] == kernel]
+    return sites
 
 
 def outcome(case, reference):
@@ -63,7 +65,7 @@ def main():
     )
     rows = {}
     for name, case in sorted(observed["cases"].items()):
-        sites = analyze(target, kept / f"{name}.log")
+        sites = analyze(target, kept / f"{name}.log", name)
         failed = sorted(
             {
                 f"{s['kind']} {s['clause']}:{s['slot']}"

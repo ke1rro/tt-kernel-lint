@@ -37,6 +37,8 @@ struct SiteReport {
     Requirement witness{};
     /** Every requirement that some reaching state violates. The witness is one of them. */
     std::set<std::pair<Clause, Slot>> failed;
+    /** Every requirement that is undecided in some reaching state. */
+    std::set<std::pair<Clause, Slot>> unknown;
     /** For assertions: the condition depends on a register or on memory that other cores write. */
     bool reads_device{false};
     /** Branch outcomes assumed by the state that produced the witness. */

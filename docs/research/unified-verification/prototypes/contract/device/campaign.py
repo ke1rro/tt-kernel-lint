@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[5]
 ENV = Path("/home/user/ttkl-env")
 REGION = {"wh": 14112, "bh": 14304, "card": 14304}
+MONITORED = {"wh": "wormhole", "bh": "blackhole", "card": "blackhole"}
 SCHEDULES = {
     "even": (0, 0, 0, 0),
     "slow_reader": (4000, 0, 0, 0),
@@ -65,7 +66,7 @@ def with_delays(source, first):
 def run(name, source, plan, target, mode, directory):
     kernel = directory / f"{name}.cpp"
     kernel.write_text(with_delays(source, len(plan["arguments"])))
-    tree = ENV / ("metal-ttc" if mode == "monitor" else "tt-metal")
+    tree = ENV / (f"metal-ttc-{MONITORED[target]}" if mode == "monitor" else "tt-metal")
     settings = [f"TT_METAL_HOME={tree}", f"TT_METAL_RUNTIME_ROOT={tree}"]
     prints = directory / f"{name}.print"
     if mode != "off":
@@ -113,8 +114,8 @@ def run(name, source, plan, target, mode, directory):
     for schedule, launch in zip(SCHEDULES, launches):
         entry = {"done": launch["done"], "received": launch["received"][0]}
         entry["tiles"] = [
-            w if uniform else "mixed"
-            for w, uniform in zip(launch["tiles"][::2], launch["tiles"][1::2])
+            f"{word}+{content}" if content else word
+            for word, content in zip(launch["tiles"][::2], launch["tiles"][1::2])
         ]
         if mode == "monitor":
             entry["monitor"] = logs(launch["region"], LOGS_WORD)

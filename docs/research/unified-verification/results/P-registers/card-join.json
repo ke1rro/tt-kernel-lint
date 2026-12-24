@@ -1,0 +1,150 @@
+{
+ "target": "card",
+ "cases": {
+  "add_cumsum_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_cumsum_exp_fast_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_cumsum_exp_fast_once": {
+   "observed": "wrong",
+   "static": "violated",
+   "failed": [
+    "use-registers owner:Replay[0-7]"
+   ],
+   "undecided": [],
+   "monitor": [
+    "owner:3"
+   ]
+  },
+  "add_cumsum_once": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_exp_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_exp_once": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_exp_recip_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_exp_recip_once": {
+   "observed": "wrong",
+   "static": "violated",
+   "failed": [
+    "use-registers owner:LReg[12]"
+   ],
+   "undecided": [],
+   "monitor": [
+    "owner:0"
+   ]
+  },
+  "add_negative_exp_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_negative_exp_once": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_rand_exp_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_rand_exp_once": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_recip_exp_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_recip_exp_once": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_relu_max_exp_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "add_relu_max_exp_once": {
+   "observed": "wrong",
+   "static": "violated",
+   "failed": [
+    "use-registers owner:LReg[13]"
+   ],
+   "undecided": [],
+   "monitor": [
+    "owner:1"
+   ]
+  },
+  "matmul_exp_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "matmul_rand_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  },
+  "matmul_recip_each": {
+   "observed": "ok",
+   "static": "clean",
+   "failed": [],
+   "undecided": [],
+   "monitor": []
+  }
+ }
+}

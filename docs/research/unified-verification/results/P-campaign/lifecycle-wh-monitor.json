@@ -1,1 +1,4802 @@
-{"suite":"lifecycle","target":"wh","mode":"monitor","schedules":{"even":[0,0,0,0],"slow_reader":[4000,0,0,0],"slow_unpack":[0,6000,0,0],"slow_math":[0,0,6000,0],"slow_pack":[0,0,0,6000]},"cases":{"base":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"omit":{"schedules":{"even":{"done":false,"abort":"ERROR: UnimplementedFunctionality: mop_ingest: outer_loop_len=0","monitor":{"unpack":{"events":1,"count":0,"undecided":0,"reports":[]},"math":{"events":4,"count":1,"undecided":0,"reports":[{"site":52020,"event":"execute","clause":"seat","unit":"Fpu","slot":0,"expected":3,"actual":0}]},"pack":{"events":1,"count":0,"undecided":0,"reports":[]}}}}},"wrong":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52060,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"destructor":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":1,"undecided":0,"reports":[{"site":52492,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"direct":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":1,"undecided":0,"reports":[{"site":52316,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"dialect":{"schedules":{"even":{"done":false,"abort":"ERROR: UnimplementedFunctionality: mop_ingest: outer_loop_len=0","monitor":{"unpack":{"events":1,"count":0,"undecided":0,"reports":[]},"math":{"events":4,"count":1,"undecided":0,"reports":[{"site":52020,"event":"execute","clause":"seat","unit":"Fpu","slot":0,"expected":3,"actual":0}]},"pack":{"events":1,"count":0,"undecided":0,"reports":[]}}}}},"no_wait":{"schedules":{"even":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":9,"count":2,"undecided":0,"reports":[{"site":39144,"event":"window","clause":"window","unit":"ReadableTiles","slot":1,"expected":0,"actual":0},{"site":39024,"event":"window","clause":"balance","unit":"ReadableTiles","slot":1,"expected":1,"actual":0}]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[3267805894,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":9,"count":2,"undecided":0,"reports":[{"site":39144,"event":"window","clause":"window","unit":"ReadableTiles","slot":1,"expected":0,"actual":0},{"site":39024,"event":"window","clause":"balance","unit":"ReadableTiles","slot":1,"expected":1,"actual":0}]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":9,"count":2,"undecided":0,"reports":[{"site":39144,"event":"window","clause":"window","unit":"ReadableTiles","slot":1,"expected":0,"actual":0},{"site":39024,"event":"window","clause":"balance","unit":"ReadableTiles","slot":1,"expected":1,"actual":0}]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":9,"count":2,"undecided":0,"reports":[{"site":39144,"event":"window","clause":"window","unit":"ReadableTiles","slot":1,"expected":0,"actual":0},{"site":39024,"event":"window","clause":"balance","unit":"ReadableTiles","slot":1,"expected":1,"actual":0}]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":9,"count":2,"undecided":0,"reports":[{"site":39144,"event":"window","clause":"window","unit":"ReadableTiles","slot":1,"expected":0,"actual":0},{"site":39024,"event":"window","clause":"balance","unit":"ReadableTiles","slot":1,"expected":1,"actual":0}]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"no_release":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":9,"count":1,"undecided":0,"reports":[{"site":56404,"event":"exit","clause":"balance","unit":"DestSection","slot":0,"expected":0,"actual":8}]}}},"slow_reader":{"done":false,"received":1,"tiles":[0,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":0,"count":0,"undecided":0,"reports":[]},"pack":{"events":9,"count":1,"undecided":0,"reports":[{"site":56404,"event":"exit","clause":"balance","unit":"DestSection","slot":0,"expected":0,"actual":8}]}}}}},"indirect":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":53260,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"same":{"schedules":{"even":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"sametrue":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"samefalse":{"schedules":{"even":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1073758208,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"inverted":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52764,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"invertedtrue":{"schedules":{"even":{"done":false,"received":0,"tiles":[3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52072,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":0,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"invertedfalse":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52060,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rowROWmath":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rowROWunpack":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rowCOLmath":{"schedules":{"even":{"done":false,"abort":"ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid","monitor":{"unpack":{"events":7,"count":1,"undecided":0,"reports":[{"site":42580,"event":"execute","clause":"field","unit":"Unpack","slot":21,"expected":1,"actual":2}]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52600,"event":"execute","clause":"field","unit":"Fpu","slot":6,"expected":1,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rowCOLunpack":{"schedules":{"even":{"done":false,"abort":"ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid","monitor":{"unpack":{"events":7,"count":1,"undecided":0,"reports":[{"site":42580,"event":"execute","clause":"field","unit":"Unpack","slot":21,"expected":1,"actual":2}]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52600,"event":"execute","clause":"field","unit":"Fpu","slot":6,"expected":1,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rawROWmath":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rawROWunpack":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":7,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rawCOLmath":{"schedules":{"even":{"done":false,"abort":"ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid","monitor":{"unpack":{"events":7,"count":1,"undecided":0,"reports":[{"site":42580,"event":"execute","clause":"field","unit":"Unpack","slot":21,"expected":1,"actual":2}]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52600,"event":"execute","clause":"field","unit":"Fpu","slot":6,"expected":1,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"rawCOLunpack":{"schedules":{"even":{"done":false,"abort":"ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid","monitor":{"unpack":{"events":7,"count":1,"undecided":0,"reports":[{"site":42580,"event":"execute","clause":"field","unit":"Unpack","slot":21,"expected":1,"actual":2}]},"math":{"events":7,"count":1,"undecided":0,"reports":[{"site":52600,"event":"execute","clause":"field","unit":"Fpu","slot":6,"expected":1,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"loop1":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"expanded1":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":11,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"loop2":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":15,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":52568,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"expanded2":{"schedules":{"even":{"done":false,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":15,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":53352,"event":"execute","clause":"field","unit":"Fpu","slot":5,"expected":2,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"ema_clear_previous_output":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":10,"count":0,"undecided":2,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":10,"count":0,"undecided":2,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":10,"count":0,"undecided":2,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":10,"count":0,"undecided":2,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":10,"count":0,"undecided":2,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"ema_tile":{"schedules":{"even":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":2,"reports":[{"site":50732,"event":"window","clause":"window","unit":"DestSection","slot":0,"expected":0,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":2,"reports":[{"site":50732,"event":"window","clause":"window","unit":"DestSection","slot":0,"expected":0,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":2,"reports":[{"site":50732,"event":"window","clause":"window","unit":"DestSection","slot":0,"expected":0,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":2,"reports":[{"site":50732,"event":"window","clause":"window","unit":"DestSection","slot":0,"expected":0,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":[1077952576,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":2,"reports":[{"site":50732,"event":"window","clause":"window","unit":"DestSection","slot":0,"expected":0,"actual":0}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"singlemath":{"schedules":{"even":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"singleunpack":{"schedules":{"even":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":10,"count":0,"undecided":0,"reports":[]},"math":{"events":8,"count":0,"undecided":0,"reports":[]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"callbackmath":{"schedules":{"even":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}},"callbackunpack":{"schedules":{"even":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_reader":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_unpack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_math":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}},"slow_pack":{"done":true,"received":1,"tiles":["mixed",3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968,3267936968],"monitor":{"unpack":{"events":13,"count":0,"undecided":0,"reports":[]},"math":{"events":11,"count":1,"undecided":0,"reports":[{"site":57452,"event":"uninit","clause":"seat","unit":"Fpu","slot":0,"expected":4,"actual":2}]},"pack":{"events":10,"count":0,"undecided":0,"reports":[]}}}}}}}
+{
+ "suite": "lifecycle",
+ "target": "wh",
+ "mode": "monitor",
+ "schedules": {
+  "even": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "slow_reader": [
+   4000,
+   0,
+   0,
+   0
+  ],
+  "slow_unpack": [
+   0,
+   6000,
+   0,
+   0
+  ],
+  "slow_math": [
+   0,
+   0,
+   6000,
+   0
+  ],
+  "slow_pack": [
+   0,
+   0,
+   0,
+   6000
+  ]
+ },
+ "cases": {
+  "base": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "omit": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "abort": "ERROR: UnimplementedFunctionality: mop_ingest: outer_loop_len=0",
+     "monitor": {
+      "unpack": {
+       "events": 1,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 4,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52424,
+         "event": "execute",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 3,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 1,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "wrong": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1073758208+3361539525",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52480,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "destructor": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1073758208+3361539525",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52928,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "direct": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1073758208+3361539525",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52736,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "dialect": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "abort": "ERROR: UnimplementedFunctionality: mop_ingest: outer_loop_len=0",
+     "monitor": {
+      "unpack": {
+       "events": 1,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 4,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52424,
+         "event": "execute",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 3,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 1,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "no_wait": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1077952576+2026227763",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 9,
+       "count": 2,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 39172,
+         "event": "window",
+         "clause": "window",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 0,
+         "actual": 0
+        },
+        {
+         "site": 39048,
+         "event": "window",
+         "clause": "balance",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 1,
+         "actual": 0
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      3267805894,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 9,
+       "count": 2,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 39172,
+         "event": "window",
+         "clause": "window",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 0,
+         "actual": 0
+        },
+        {
+         "site": 39048,
+         "event": "window",
+         "clause": "balance",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 1,
+         "actual": 0
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1077952576+224450725",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 9,
+       "count": 2,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 39172,
+         "event": "window",
+         "clause": "window",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 0,
+         "actual": 0
+        },
+        {
+         "site": 39048,
+         "event": "window",
+         "clause": "balance",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 1,
+         "actual": 0
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1077952576+2126268115",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 9,
+       "count": 2,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 39172,
+         "event": "window",
+         "clause": "window",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 0,
+         "actual": 0
+        },
+        {
+         "site": 39048,
+         "event": "window",
+         "clause": "balance",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 1,
+         "actual": 0
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1077952576+2026227763",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 9,
+       "count": 2,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 39172,
+         "event": "window",
+         "clause": "window",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 0,
+         "actual": 0
+        },
+        {
+         "site": 39048,
+         "event": "window",
+         "clause": "balance",
+         "unit": "ReadableTiles",
+         "slot": 1,
+         "expected": 1,
+         "actual": 0
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "no_release": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 9,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 56920,
+         "event": "exit",
+         "clause": "balance",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 8
+        }
+       ]
+      }
+     }
+    },
+    "slow_reader": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      0,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 0,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 9,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 56920,
+         "event": "exit",
+         "clause": "balance",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 8
+        }
+       ]
+      }
+     }
+    }
+   }
+  },
+  "indirect": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1073758208+3361539525",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 53680,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "same": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "sametrue": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "samefalse": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1073758208,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "inverted": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1073758208+3361539525",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 53200,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "invertedtrue": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 0,
+     "tiles": [
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52492,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 0,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "invertedfalse": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1073758208+3361539525",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52480,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rowROWmath": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rowROWunpack": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rowCOLmath": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "abort": "ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid",
+     "monitor": {
+      "unpack": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 42680,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Unpack",
+         "slot": 21,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52648,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 6,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rowCOLunpack": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "abort": "ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid",
+     "monitor": {
+      "unpack": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 42680,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Unpack",
+         "slot": 21,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52648,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 6,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rawROWmath": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rawROWunpack": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 7,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rawCOLmath": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "abort": "ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid",
+     "monitor": {
+      "unpack": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 42680,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Unpack",
+         "slot": 21,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52648,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 6,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "rawCOLunpack": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "abort": "ERROR: NonContractualBehavior: math_clear_src_valid: SrcB bank is not valid",
+     "monitor": {
+      "unpack": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 42680,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Unpack",
+         "slot": 21,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "math": {
+       "events": 7,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 52648,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 6,
+         "expected": 1,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "loop1": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "expanded1": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 11,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "loop2": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1084244128+763561413",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 15,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 11,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 53004,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "expanded2": {
+   "schedules": {
+    "even": {
+     "done": false,
+     "received": 1,
+     "tiles": [
+      "1084244128+763561413",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 15,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 11,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 53772,
+         "event": "execute",
+         "clause": "field",
+         "unit": "Fpu",
+         "slot": 5,
+         "expected": 2,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "ema_clear_previous_output": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 2,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 2,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 2,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 2,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 8,
+       "count": 0,
+       "undecided": 2,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "ema_tile": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 10,
+       "count": 1,
+       "undecided": 2,
+       "reports": [
+        {
+         "site": 51072,
+         "event": "window",
+         "clause": "window",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 10,
+       "count": 1,
+       "undecided": 2,
+       "reports": [
+        {
+         "site": 51072,
+         "event": "window",
+         "clause": "window",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 10,
+       "count": 1,
+       "undecided": 2,
+       "reports": [
+        {
+         "site": 51072,
+         "event": "window",
+         "clause": "window",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 10,
+       "count": 1,
+       "undecided": 2,
+       "reports": [
+        {
+         "site": 51072,
+         "event": "window",
+         "clause": "window",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      1077952576,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 10,
+       "count": 1,
+       "undecided": 2,
+       "reports": [
+        {
+         "site": 51072,
+         "event": "window",
+         "clause": "window",
+         "unit": "DestSection",
+         "slot": 0,
+         "expected": 0,
+         "actual": 0
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "singlemath": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "singleunpack": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 9,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "callbackmath": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  },
+  "callbackunpack": {
+   "schedules": {
+    "even": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_reader": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_unpack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_math": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    },
+    "slow_pack": {
+     "done": true,
+     "received": 1,
+     "tiles": [
+      "1065369472+2508430789",
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968,
+      3267936968
+     ],
+     "monitor": {
+      "unpack": {
+       "events": 13,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      },
+      "math": {
+       "events": 12,
+       "count": 1,
+       "undecided": 0,
+       "reports": [
+        {
+         "site": 57456,
+         "event": "uninit",
+         "clause": "seat",
+         "unit": "Fpu",
+         "slot": 0,
+         "expected": 4,
+         "actual": 2
+        }
+       ]
+      },
+      "pack": {
+       "events": 10,
+       "count": 0,
+       "undecided": 0,
+       "reports": []
+      }
+     }
+    }
+   }
+  }
+ }
+}

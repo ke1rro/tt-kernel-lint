@@ -498,6 +498,77 @@ class Solver {
         return true;
     }
 
+    static const llvm::BinaryOperator* SmallMask(const Value* value) {
+        constexpr unsigned kMaxMaskBits{2};
+        for (unsigned depth{0}; depth < kMaxExpressionDepth; ++depth) {
+            const auto* const instruction{llvm::dyn_cast<Instruction>(value)};
+            if (instruction == nullptr || !llvm::isa<llvm::BinaryOperator, llvm::CastInst>(instruction)) {
+                return nullptr;
+            }
+            const auto* const operation{llvm::dyn_cast<llvm::BinaryOperator>(instruction)};
+            const auto* const constant{
+                operation != nullptr ? llvm::dyn_cast<llvm::ConstantInt>(operation->getOperand(1)) : nullptr};
+            if (operation != nullptr && constant == nullptr) {
+                return nullptr;
+            }
+            if (operation != nullptr && operation->getOpcode() == Instruction::And && constant->getBitWidth() <= 32 &&
+                constant->getValue().popcount() <= kMaxMaskBits) {
+                return operation;
+            }
+            value = instruction->getOperand(0);
+        }
+        return nullptr;
+    }
+
+    std::vector<Partition> SplitOnIndex(const Hook& hook, Partition partition) const {
+        if (!options_.path_sensitive || !IsWindow(hook.kind)) {
+            return {std::move(partition)};
+        }
+        const auto index{Evaluate(hook.numbers.front(), partition.facts)};
+        const auto* const masked{SmallMask(index.kind == Kind::kSymbol ? index.symbol : hook.numbers.front())};
+        if (masked == nullptr) {
+            return {std::move(partition)};
+        }
+        if (const auto known{Evaluate(masked, partition.facts)}; known.kind == Kind::kConstant) {
+            Bind(masked, known.bits, partition);
+            return {std::move(partition)};
+        }
+        const auto mask{
+            static_cast<std::uint32_t>(llvm::cast<llvm::ConstantInt>(masked->getOperand(1))->getZExtValue())};
+        std::vector<Partition> result;
+        for (std::uint32_t bits{mask};; bits = (bits - 1) & mask) {
+            auto split{partition};
+            Bind(masked, bits, split);
+            if (IsFeasible(split.facts)) {
+                result.push_back(std::move(split));
+            }
+            if (bits == 0) {
+                return result;
+            }
+        }
+    }
+
+    [[nodiscard]] bool IsFeasible(const PathFacts& facts) const {
+        return llvm::all_of(facts.conditions, [&](const auto& entry) {
+            const auto& [key, outcome]{entry};
+            const auto& [predicate, left, right]{key};
+            const auto* const type{left->getType()};
+            if (!type->isIntegerTy() || type->getIntegerBitWidth() > 32) {
+                return true;
+            }
+            const auto left_value{Evaluate(left, facts)};
+            const auto right_value{Evaluate(right, facts)};
+            if (left_value.kind != Kind::kConstant || right_value.kind != Kind::kConstant) {
+                return true;
+            }
+            const unsigned width{type->getIntegerBitWidth()};
+            return llvm::ICmpInst::compare(
+                       llvm::APInt(width, left_value.bits, false, true),
+                       llvm::APInt(width, right_value.bits, false, true),
+                       predicate) == outcome;
+        });
+    }
+
     static const Value* UndecidedSelect(const Value* value) {
         for (unsigned depth{0}; depth < kMaxExpressionDepth; ++depth) {
             if (const auto* const select{llvm::dyn_cast<llvm::SelectInst>(value)}) {
@@ -579,8 +650,9 @@ class Solver {
             if (requirement.truth == Truth::kFalse) {
                 report.failed.emplace(requirement.clause, requirement.slot);
                 failed = failed == nullptr ? &requirement : failed;
-            } else if (requirement.truth == Truth::kUnknown && (open == nullptr || requirement.in_last_iteration)) {
-                open = &requirement;
+            } else if (requirement.truth == Truth::kUnknown) {
+                report.unknown.emplace(requirement.clause, requirement.slot);
+                open = open == nullptr || requirement.in_last_iteration ? &requirement : open;
             }
         }
         if (failed != nullptr) {
@@ -604,6 +676,21 @@ class Solver {
         partition.property.Substitute(value, AbstractValue::Unknown());
     }
 
+    Partition ApplyStep(const Hook& hook, Partition partition) {
+        std::vector<AbstractValue> values;
+        for (const auto* const operand : Operands(hook)) {
+            values.push_back(Evaluate(operand, partition.facts));
+        }
+        std::vector<Requirement> requirements;
+        const auto before{recording_ ? std::optional{partition} : std::nullopt};
+        const SiteOracle oracle{numbers_, result_.hooks, *hook.site};
+        ApplyHook(hook, values, oracle, partition.property, recording_ ? &requirements : nullptr);
+        if (recording_) {
+            Record(hook, *before, requirements);
+        }
+        return partition;
+    }
+
     std::vector<Partition> RunBlock(const BasicBlock& block, Partition entry) {
         ++result_.transfers;
         std::vector<Partition> current;
@@ -617,19 +704,10 @@ class Solver {
             }
             std::vector<Partition> next;
             for (auto& partition : current) {
-                for (auto& refined : SplitOnSelects(*step.hook, std::move(partition))) {
-                    std::vector<AbstractValue> values;
-                    for (const auto* const operand : Operands(*step.hook)) {
-                        values.push_back(Evaluate(operand, refined.facts));
+                for (auto& chosen : SplitOnSelects(*step.hook, std::move(partition))) {
+                    for (auto& refined : SplitOnIndex(*step.hook, std::move(chosen))) {
+                        next.push_back(ApplyStep(*step.hook, std::move(refined)));
                     }
-                    std::vector<Requirement> requirements;
-                    const auto before{recording_ ? std::optional{refined} : std::nullopt};
-                    const SiteOracle oracle{numbers_, result_.hooks, *step.hook->site};
-                    ApplyHook(*step.hook, values, oracle, refined.property, recording_ ? &requirements : nullptr);
-                    if (recording_) {
-                        Record(*step.hook, *before, requirements);
-                    }
-                    next.push_back(std::move(refined));
                 }
             }
             current = Compact(std::move(next));

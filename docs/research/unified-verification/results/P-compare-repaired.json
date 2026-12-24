@@ -1,0 +1,282 @@
+{
+ "totals": {
+  "wh": {
+   "programs": 153,
+   "both": 0,
+   "sanitizer only, statically undecided": 0,
+   "sanitizer only, statically cleared": 10,
+   "static only": 4,
+   "programs with an analysis failure": 0,
+   "not comparable": 355
+  },
+  "bh": {
+   "programs": 165,
+   "both": 0,
+   "sanitizer only, statically undecided": 0,
+   "sanitizer only, statically cleared": 9,
+   "static only": 4,
+   "programs with an analysis failure": 0,
+   "not comparable": 343
+  }
+ },
+ "programs": [
+  {
+   "arch": "wh",
+   "program": "llk-LLKMeshDeviceFixture-TensixComputeTransposeWH",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "llk-LLKMeshDeviceFixture-TensixComputeTransposeWHShortInit",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "llk-LLKMeshDeviceFixture-TensixReconfigFormatAndGeometry",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "FaceHeightA"
+    ],
+    [
+     "unpack",
+     "FaceHeightB"
+    ],
+    [
+     "unpack",
+     "NumFacesA"
+    ],
+    [
+     "unpack",
+     "NumFacesB"
+    ],
+    [
+     "unpack",
+     "snapshot"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "llk-LLKMeshDeviceFixture-TensixTileCopyReconfigExplicitSplitDstAcc",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [],
+   "static_only": [
+    [
+     "pack",
+     "InputFormat"
+    ],
+    [
+     "pack",
+     "OutputFormat"
+    ]
+   ],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "llk-LLKMeshDeviceFixture-TensixTileCopyReconfigL1Acc",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [],
+   "static_only": [
+    [
+     "pack",
+     "InputFormat"
+    ],
+    [
+     "pack",
+     "OutputFormat"
+    ]
+   ],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "ttnn-permute",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "ttnn-transpose_wh",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "wh",
+   "program": "ttnn-transpose_wh_rm",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "llk-LLKMeshDeviceFixture-TensixComputeTransposeWH",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "llk-LLKMeshDeviceFixture-TensixComputeTransposeWHShortInit",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "llk-LLKMeshDeviceFixture-TensixReconfigFormatAndGeometry",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "FaceHeightA"
+    ],
+    [
+     "unpack",
+     "FaceHeightB"
+    ],
+    [
+     "unpack",
+     "NumFacesA"
+    ],
+    [
+     "unpack",
+     "NumFacesB"
+    ],
+    [
+     "unpack",
+     "snapshot"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "llk-LLKMeshDeviceFixture-TensixTileCopyReconfigExplicitSplitDstAcc",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [],
+   "static_only": [
+    [
+     "pack",
+     "InputFormat"
+    ],
+    [
+     "pack",
+     "OutputFormat"
+    ]
+   ],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "llk-LLKMeshDeviceFixture-TensixTileCopyReconfigL1Acc",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [],
+   "static_only": [
+    [
+     "pack",
+     "InputFormat"
+    ],
+    [
+     "pack",
+     "OutputFormat"
+    ]
+   ],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "ttnn-permute",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  },
+  {
+   "arch": "bh",
+   "program": "ttnn-transpose_wh",
+   "failed": false,
+   "both": [],
+   "sanitizer_only": [
+    [
+     "unpack",
+     "AccumulateToDest"
+    ]
+   ],
+   "static_only": [],
+   "undecided": []
+  }
+ ]
+}

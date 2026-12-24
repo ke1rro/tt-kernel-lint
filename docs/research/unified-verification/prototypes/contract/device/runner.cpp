@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -68,6 +69,16 @@ struct Options {
     Words words;
     metal::detail::ReadFromDeviceL1(device, kCore, address, bytes, words);
     return words;
+}
+
+std::uint32_t HashOf(const std::span<const std::uint32_t> words) {
+    constexpr std::uint32_t kOffset{2166136261U};
+    constexpr std::uint32_t kPrime{16777619U};
+    std::uint32_t hash{kOffset};
+    for (const auto word : words) {
+        hash = (hash ^ word) * kPrime;
+    }
+    return hash;
 }
 
 void PrintWords(const char* const name, const std::span<const std::uint32_t> words) {
@@ -242,12 +253,9 @@ int main(const int argc, char* const* const argv) {
         for (std::uint32_t tile{0}; tile < kOutputTiles; ++tile) {
             const std::span<const std::uint32_t> words{std::span{tiles}.subspan(
                 tile * kTileBytes / sizeof(std::uint32_t), kTileBytes / sizeof(std::uint32_t))};
-            bool is_uniform{true};
-            for (const auto word : words) {
-                is_uniform &= word == words.front();
-            }
+            const bool is_uniform{std::ranges::all_of(words, [&](const auto word) { return word == words.front(); })};
             samples.push_back(words.front());
-            samples.push_back(is_uniform ? 1 : 0);
+            samples.push_back(is_uniform ? 0 : HashOf(words));
         }
         std::printf(
             "RESULT {\"launch\":%zu,\"done\":%s,\"seconds\":%.6f,", launch, is_done ? "true" : "false", seconds);

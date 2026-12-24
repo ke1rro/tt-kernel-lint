@@ -31,6 +31,9 @@ LABELS = {
     "correlated_wait": {},
     "anticorrelated_wait": {"unpack": "violated"},
     "split_wait": {},
+    "alternating_cb": {},
+    "alternating_cb_swapped": {"unpack": "violated"},
+    "table_excludes_branch": {},
 }
 
 RUNS = {
@@ -82,6 +85,15 @@ def cases(source):
             ),
         )
 
+    def alternating(waited, popped):
+        choice = "i % 2 == {} ? cb_in0 : cb_in1"
+        return source.replace(
+            pops[1],
+            f"{pops[1]} {RUNTIME}for (uint32_t i = 0; i < n; ++i) "
+            f"{{ cb_wait_front({choice.format(waited)}, 1); "
+            f"cb_pop_front({choice.format(popped)}, 1); }}",
+        )
+
     variants = {
         "base": source,
         "no_acquire": source.replace(ACQUIRE, ""),
@@ -120,6 +132,13 @@ def cases(source):
         "split_wait": source.replace(waits[1], waits[1] + " cb_wait_front(cb_in1, 2);")
         .replace(USE, "add_tiles(cb_in0, cb_in1, 0, 1, 0);")
         .replace(pops[1], pops[1] + " " + pops[1]),
+        "alternating_cb": alternating(0, 0),
+        "alternating_cb_swapped": alternating(0, 1),
+        "table_excludes_branch": source.replace(
+            waits[0],
+            f"{RUNTIME}static constexpr uint32_t kFaces[] = {{16, 8, 4, 16}}; "
+            f"{waits[0]} if (kFaces[n & 3] == 2) {{ cb_pop_front(cb_in0, 3); }}",
+        ),
     }
     if variants.keys() != LABELS.keys():
         raise ValueError("labels and variants differ")

@@ -103,8 +103,8 @@ llvm::json::Array RegisterNames(const std::uint32_t registers) {
 }
 
 std::string SlotName(const ttc::Slot slot, const ttc::Names& names) {
+    constexpr std::array<llvm::StringLiteral, 3> kWindows{"DestSection", "ReadableTiles", "WritableTiles"};
     if (slot.bank == ttc::Bank::kWindow) {
-        constexpr std::array<llvm::StringLiteral, 3> kWindows{"DestSection", "ReadableTiles", "WritableTiles"};
         const auto window{static_cast<std::size_t>(slot.field / ttc::kWindowInstances)};
         return (kWindows.at(window) + "[" + llvm::Twine(slot.field % ttc::kWindowInstances) + "]").str();
     }
@@ -113,7 +113,11 @@ std::string SlotName(const ttc::Slot slot, const ttc::Names& names) {
     }
     if (slot.bank == ttc::Bank::kControl) {
         constexpr std::array<llvm::StringLiteral, 3> kControls{"seat", "status", "teardown"};
-        return slot.unit == ttc::kWindowUnit ? "condition" : kControls.at(slot.field).str();
+        if (slot.unit != ttc::kWindowUnit) {
+            return kControls.at(slot.field).str();
+        }
+        return slot.field < ttc::kSomeInstance ? "condition"
+                                               : (kWindows.at(slot.field - ttc::kSomeInstance) + "[?]").str();
     }
     return ShortName(names.Get(slot.field));
 }
@@ -185,6 +189,11 @@ llvm::json::Object Describe(const ttc::SiteReport& site, const ttc::Names& names
             failed.push_back((ClauseName(clause) + ":" + SlotName(slot, names)).str());
         }
         result["failed"] = std::move(failed);
+        llvm::json::Array unknown;
+        for (const auto& [clause, slot] : site.unknown) {
+            unknown.push_back((ClauseName(clause) + ":" + SlotName(slot, names)).str());
+        }
+        result["unknown"] = std::move(unknown);
         if (site.hook->kind == ttc::HookKind::kAssertion) {
             result["origin"] = site.reads_device ? "device" : "thread";
         }
