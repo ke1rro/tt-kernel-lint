@@ -100,7 +100,7 @@ def main():
     }
     args.out.write_text(json.dumps(ordered, indent=1) + "\n")
     labels = getattr(load(args.cases), "LABELS", {})
-    wrong = 0
+    wrong, open_threads = 0, 0
     for name, roles in ordered.items():
         for role, tools in roles.items():
             contract, current = tools["contract"], tools["current"]
@@ -114,16 +114,20 @@ def main():
             expected = labels.get(name, {}).get(role, "ok")
             agrees = not labels or ("error" not in contract and verdict == expected)
             wrong += not agrees
+            undecided = sum(site["verdict"] == "undecided" for site in sites)
+            open_threads += verdict == "ok" and undecided != 0
             counts = list(current["counts"].values())
             if violated or any(counts) or "error" in contract or not agrees:
-                undecided = sum(site["verdict"] == "undecided" for site in sites)
                 print(
                     f"{'  ' if agrees else '!!'} {name:26} {role:6} "
                     f"current(def,pos,inc)={counts} "
                     f"undecided={undecided} {contract.get('error', violated)}"
                 )
     if labels:
-        print(f"{len(ordered) * len(ROLES)} threads, {wrong} differ from the labels")
+        print(
+            f"{len(ordered) * len(ROLES)} threads, {wrong} differ from the labels, "
+            f"{open_threads} without a violation have undecided checks"
+        )
 
 
 if __name__ == "__main__":

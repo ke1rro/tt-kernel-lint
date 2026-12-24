@@ -50,6 +50,26 @@ inline constexpr std::uint16_t kWindowInstances{64};
            kind == HookKind::kWindowDrop || kind == HookKind::kWindowCover;
 }
 
+/**
+ * Shared registers of the MATH thread at the resolution of the static side: one bit per programmable SFPU constant,
+ * starting with LReg[12], then one bit per replay slot. The cells of kSharedRegisters are groups of these bits.
+ */
+using RegisterSet = std::uint64_t;
+inline constexpr std::uint32_t kReplayCells{4};
+inline constexpr std::uint32_t kReplayCellSlots{8};
+inline constexpr std::uint32_t kReplaySlots{kReplayCells * kReplayCellSlots};
+inline constexpr std::uint32_t kSharedConstants{3};
+inline constexpr std::uint32_t kRegisterBits{kSharedConstants + kReplaySlots};
+
+/** Returns the registers of the cells in `cells`, which is a mask over kSharedRegisters. */
+[[nodiscard]] RegisterSet RegistersOf(std::uint32_t cells);
+/** Returns the cell that contains `bit`. */
+[[nodiscard]] constexpr std::uint32_t CellOf(const std::uint32_t bit) {
+    return bit < kSharedConstants ? bit : kSharedConstants + (bit - kSharedConstants) / kReplayCellSlots;
+}
+/** Returns the mask of the cells that contain a register of `registers`. */
+[[nodiscard]] std::uint32_t CellsOf(RegisterSet registers);
+
 /** First field of the control slots that stand for an unknown instance of a window. */
 inline constexpr std::uint16_t kSomeInstance{1};
 
@@ -92,8 +112,12 @@ struct Hook {
     std::vector<UnitFields> units;
     std::vector<std::uint16_t> records;
     std::vector<HookArgument> arguments;
-    /** Window instance and item count or index, or the asserted condition. */
+    /** Window instance and item count or index, the asserted condition, or the owner of the registers. */
     std::vector<const llvm::Value*> numbers;
+    /** Registers that the enclosing function uses or loads whenever it runs. */
+    RegisterSet registers{0};
+    /** Registers that it may use or load. A violation of such a use is never certain. */
+    RegisterSet maybe_registers{0};
 };
 
 /** Returns the hook that `call` marks, or nullopt when it calls something else. */

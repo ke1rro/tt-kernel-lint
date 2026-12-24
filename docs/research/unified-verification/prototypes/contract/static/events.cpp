@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "llvm/Demangle/Demangle.h"
+#include "llvm/IR/Constants.h"
 #include "llvm/IR/Function.h"
 #include "llvm/IR/Instructions.h"
 
@@ -95,6 +96,22 @@ std::optional<HookKind> KindOf(StringRef name) {
 
 }  // namespace
 
+RegisterSet RegistersOf(const std::uint32_t cells) {
+    RegisterSet registers{0};
+    for (std::uint32_t bit{0}; bit < kRegisterBits; ++bit) {
+        registers |= static_cast<RegisterSet>((cells >> CellOf(bit)) & 1U) << bit;
+    }
+    return registers;
+}
+
+std::uint32_t CellsOf(const RegisterSet registers) {
+    std::uint32_t cells{0};
+    for (std::uint32_t bit{0}; bit < kRegisterBits; ++bit) {
+        cells |= static_cast<std::uint32_t>((registers >> bit) & 1U) << CellOf(bit);
+    }
+    return cells;
+}
+
 std::uint16_t Names::Intern(const std::string& name) {
     const auto [position, inserted]{ids_.try_emplace(name, static_cast<std::uint16_t>(names_.size()))};
     if (inserted) {
@@ -142,11 +159,13 @@ std::optional<Hook> DecodeHook(const llvm::CallBase& call, Names& names) {
         for (const auto unit : TemplateArguments(subject)) {
             hook.units.push_back(DescribeUnit(unit, names));
         }
-    } else if (const bool is_window{subject.consume_front("ttc::lowered::Window<")};
-               is_window || *kind == HookKind::kRegistersUse || *kind == HookKind::kRegistersLoad) {
-        if (is_window) {
-            subject.consumeInteger(10, hook.window);
-        }
+    } else if (*kind == HookKind::kRegistersUse || *kind == HookKind::kRegistersLoad) {
+        const auto* const cells{llvm::cast<llvm::ConstantInt>(call.getArgOperand(0))};
+        hook.registers = RegistersOf(static_cast<std::uint32_t>(cells->getZExtValue()));
+        hook.numbers.push_back(call.getArgOperand(1));
+        return hook;
+    } else if (subject.consume_front("ttc::lowered::Window<")) {
+        subject.consumeInteger(10, hook.window);
         for (const auto& argument : call.args()) {
             hook.numbers.push_back(argument.get());
         }

@@ -31,6 +31,10 @@ OPERATIONS = {
         "exp_tile_init<true, 0x3F800000, InputClamping::None>();",
         "exp_tile<true, false, InputClamping::None>(0);",
     ),
+    "exp_fast_init": (
+        "exp_tile_init<true, 0x3F800000, InputClamping::None>();",
+        "",
+    ),
     "cumsum": ("cumsum_tile_init();", "cumsum_tile(0);"),
     "recip": ("recip_tile_init();", "recip_tile(0);"),
     "negative": ("negative_tile_init();", "negative_tile(0);"),
@@ -46,6 +50,7 @@ PROGRAMS = {
     "add_rand_exp": ("add", "rand", "exp"),
     "add_cumsum": ("add", "cumsum"),
     "add_cumsum_exp_fast": ("add", "cumsum", "exp_fast"),
+    "add_exp_exp_fast_init": ("add", "exp", "exp_fast_init"),
     "matmul_exp": ("matmul", "exp"),
     "matmul_recip": ("matmul", "recip"),
     "matmul_rand": ("matmul", "rand"),
@@ -56,6 +61,7 @@ LABELS = {
     "add_rand_exp_once": {"math": "violated"},
     "matmul_exp_once": {"math": "violated"},
     "add_cumsum_exp_fast_once": {"math": "violated"},
+    "add_exp_exp_fast_init_once": {"math": "violated"},
 }
 TILES = 3
 """The other kernels may replay FPU instructions with the wrong handshake, which can

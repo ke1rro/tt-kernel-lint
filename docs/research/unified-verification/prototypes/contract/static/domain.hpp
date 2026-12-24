@@ -48,8 +48,10 @@ struct PropertyState {
     void Set(Slot slot, AbstractValue value);
     /** Replaces every occurrence of `symbol`. */
     void Substitute(const llvm::Value* symbol, AbstractValue replacement);
-    /** Pointwise join. Slots that differ become unknown. */
+    /** Pointwise join. Slots that differ become unknown, except windows, which keep the smaller lower bound. */
     void Join(const PropertyState& other);
+    /** Forgets the lower bounds of windows, so that a bound that keeps falling around a loop cannot delay the end. */
+    void Widen();
 };
 
 /** One requirement of a hook under one abstract state. */

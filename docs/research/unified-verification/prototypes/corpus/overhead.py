@@ -5,7 +5,9 @@ usage: overhead.py run            runs the WH TTNN programs with print, and with
                                   and sanitizer, tracing only kernel entry and exit
        overhead.py report OUT.json
 Modes: off (the corpus run), print (device print enabled, hooks off), sanitizer (device
-print and hooks on). Time is the simulated clock from kernel entry to exit of a TRISC,
+print and hooks on), monitor (the contract monitor, which needs no device print; its
+runs come from ../contract/monitor_corpus.py). Time is the simulated clock from kernel
+entry to exit of a TRISC,
 so it includes waiting for other threads. ttsim is not cycle accurate."""
 
 import collections
@@ -25,13 +27,14 @@ FOLDERS = {
     "off": CORPUS / "wh",
     "print": CORPUS / "wh-print",
     "sanitizer": CORPUS / "wh-print-sanitizer",
+    "monitor": CORPUS / "wh-monitor",
 }
 SKIP = "CFG,CRD,THD,GPR,MOP,MPZ,RPL,SFC,SMI,SMP,SMG,ADC,RWC,CTX,MRK"
 ROLES = ("unpack", "math", "pack")
 
 
 def run():
-    for mode in ("print", "sanitizer"):
+    for mode in tuple(FOLDERS)[1:]:
         command = [
             "python3",
             str(HERE / "capture.py"),
@@ -91,7 +94,7 @@ def report(path):
             json.loads((folder / record.name).read_text())["exit"]
             for folder in FOLDERS.values()
         ]
-        if exits == [0, 0, 0]:
+        if not any(exits):
             programs.append(record.stem)
     text = collections.defaultdict(list)
     data = collections.defaultdict(list)
@@ -99,11 +102,7 @@ def report(path):
     seen, rows = set(), []
     for program in programs:
         sizes = {mode: elf_sizes(folder, program) for mode, folder in FOLDERS.items()}
-        for key in (
-            sizes["off"].keys()
-            & sizes["print"].keys()
-            & sizes["sanitizer"].keys() - seen
-        ):
+        for key in set.intersection(*(set(size) for size in sizes.values())) - seen:
             seen.add(key)
             row = {mode: sizes[mode][key] for mode in FOLDERS}
             rows.append(
@@ -124,7 +123,7 @@ def report(path):
         }
         for role in ROLES:
             if clocks["off"][role]:
-                for mode in ("print", "sanitizer"):
+                for mode in tuple(FOLDERS)[1:]:
                     time[mode, role].append(clocks[mode][role] / clocks["off"][role])
     result = {
         "programs": len(programs),
@@ -141,7 +140,7 @@ def report(path):
             result["data_bytes"][f"{role} {mode}"] = quartiles(data[mode, role])
         growth = [a / b for a, b in zip(text["sanitizer", role], text["print", role])]
         result["text_growth_over_print"][role] = quartiles(growth)
-        for mode in ("print", "sanitizer"):
+        for mode in tuple(FOLDERS)[1:]:
             result["simulated_time_ratio_to_off"][f"{role} {mode}"] = quartiles(
                 time[mode, role]
             )

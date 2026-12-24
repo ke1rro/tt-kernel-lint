@@ -1,0 +1,750 @@
+{
+ "comparison": {
+  "k_covered_unsupported": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_index_out_of_range": {
+   "unsound": {},
+   "definite_but_not_observed": {
+    "40": {
+     "static": [
+      0,
+      1,
+      0
+     ]
+    }
+   }
+  },
+  "k_last_iteration": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_last_iteration_constant": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_last_iteration_descending": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_last_iteration_stops_early": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_last_iteration_symbolic": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_last_iteration_unreached": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_nested_forget": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_preserved_init": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_runtime_index_out_of_range": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  },
+  "k_second_section": {
+   "unsound": {},
+   "definite_but_not_observed": {
+    "48": {
+     "static": [
+      0,
+      1,
+      0
+     ]
+    },
+    "49": {
+     "static": [
+      0,
+      1,
+      0
+     ]
+    },
+    "50": {
+     "static": [
+      0,
+      1,
+      0
+     ]
+    }
+   }
+  },
+  "k_volatile_table": {
+   "unsound": {},
+   "definite_but_not_observed": {}
+  }
+ },
+ "static": {
+  "k_covered_unsupported": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 7.1459e-05,
+   "sites": [
+    {
+     "kind": 2,
+     "last_iteration": false,
+     "line": 33,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 17,
+     "last_iteration": false,
+     "line": 34,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 20,
+     "last_iteration": false,
+     "line": 34,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 19,
+     "last_iteration": false,
+     "line": 34,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 5,
+     "last_iteration": false,
+     "line": 34,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 21,
+     "last_iteration": false,
+     "line": 34,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 18,
+     "last_iteration": false,
+     "line": 34,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 3,
+     "last_iteration": false,
+     "line": 35,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 36,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 2
+  },
+  "k_index_out_of_range": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 4.396e-05,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 39,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 40,
+     "satisfied": 0,
+     "undecided": 0,
+     "violated": 1
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 41,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 2
+  },
+  "k_last_iteration": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 0.000381248,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 60,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 65,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 63,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    }
+   ],
+   "transfers": 7
+  },
+  "k_last_iteration_constant": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 0.000120889,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 67,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 72,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": true,
+     "line": 70,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    }
+   ],
+   "transfers": 7
+  },
+  "k_last_iteration_descending": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 0.000147919,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 102,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 107,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 105,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    }
+   ],
+   "transfers": 7
+  },
+  "k_last_iteration_stops_early": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 0.000108849,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 82,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 85,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 90,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 7
+  },
+  "k_last_iteration_symbolic": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 0.000161639,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 75,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 80,
+     "satisfied": 3,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": true,
+     "line": 78,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    }
+   ],
+   "transfers": 11
+  },
+  "k_last_iteration_unreached": {
+   "gaps": [],
+   "opaque_calls": [
+    "next_value"
+   ],
+   "seconds": 5.198e-05,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 92,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 15,
+     "last_iteration": false,
+     "line": 95,
+     "satisfied": 2,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 98,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 100,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    }
+   ],
+   "transfers": 12
+  },
+  "k_nested_forget": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 0.000263688,
+   "sites": [
+    {
+     "kind": 2,
+     "last_iteration": false,
+     "line": 13,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 17,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 20,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 17,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 5,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 20,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 21,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 18,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 21,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 18,
+     "last_iteration": false,
+     "line": 14,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 3,
+     "last_iteration": false,
+     "line": 15,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 16,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 2
+  },
+  "k_preserved_init": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 6.29e-05,
+   "sites": [
+    {
+     "kind": 2,
+     "last_iteration": false,
+     "line": 23,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 17,
+     "last_iteration": false,
+     "line": 24,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 20,
+     "last_iteration": false,
+     "line": 24,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 2,
+     "last_iteration": false,
+     "line": 24,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 21,
+     "last_iteration": false,
+     "line": 24,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 18,
+     "last_iteration": false,
+     "line": 24,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 3,
+     "last_iteration": false,
+     "line": 25,
+     "satisfied": 0,
+     "undecided": 0,
+     "violated": 1
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 26,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 2
+  },
+  "k_runtime_index_out_of_range": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 6.176e-05,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 43,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 44,
+     "satisfied": 0,
+     "undecided": 1,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 45,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 2
+  },
+  "k_second_section": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 3.055e-05,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 47,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 48,
+     "satisfied": 0,
+     "undecided": 0,
+     "violated": 1
+    },
+    {
+     "kind": 12,
+     "last_iteration": false,
+     "line": 49,
+     "satisfied": 0,
+     "undecided": 0,
+     "violated": 1
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 50,
+     "satisfied": 0,
+     "undecided": 0,
+     "violated": 1
+    }
+   ],
+   "transfers": 2
+  },
+  "k_volatile_table": {
+   "gaps": [],
+   "opaque_calls": [],
+   "seconds": 4.9379e-05,
+   "sites": [
+    {
+     "kind": 9,
+     "last_iteration": false,
+     "line": 55,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 10,
+     "last_iteration": false,
+     "line": 56,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    },
+    {
+     "kind": 14,
+     "last_iteration": false,
+     "line": 57,
+     "satisfied": 1,
+     "undecided": 0,
+     "violated": 0
+    }
+   ],
+   "transfers": 2
+  }
+ },
+ "monitor": {
+  "k_nested_forget": {
+   "reported": {},
+   "undecided": {
+    "15": 1
+   }
+  },
+  "k_preserved_init": {
+   "reported": {
+    "25": 1
+   },
+   "undecided": {}
+  },
+  "k_covered_unsupported": {
+   "reported": {},
+   "undecided": {}
+  },
+  "k_index_out_of_range": {
+   "reported": {},
+   "undecided": {}
+  },
+  "k_runtime_index_out_of_range": {
+   "reported": {},
+   "undecided": {}
+  },
+  "k_second_section": {
+   "reported": {},
+   "undecided": {}
+  },
+  "k_volatile_table": {
+   "reported": {},
+   "undecided": {}
+  },
+  "k_last_iteration": {
+   "reported": {
+    "63": 72
+   },
+   "undecided": {}
+  },
+  "k_last_iteration_constant": {
+   "reported": {
+    "70": 1
+   },
+   "undecided": {}
+  },
+  "k_last_iteration_symbolic": {
+   "reported": {
+    "78": 50
+   },
+   "undecided": {}
+  },
+  "k_last_iteration_stops_early": {
+   "reported": {},
+   "undecided": {}
+  },
+  "k_last_iteration_unreached": {
+   "reported": {
+    "98": 4
+   },
+   "undecided": {}
+  },
+  "k_last_iteration_descending": {
+   "reported": {
+    "105": 256
+   },
+   "undecided": {}
+  }
+ }
+}

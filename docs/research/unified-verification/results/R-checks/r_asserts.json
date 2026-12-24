@@ -1,0 +1,28 @@
+{
+ "unpack": {
+  "written_in_kernel": 3,
+  "violated": 0,
+  "lowered_from": [
+   "ckernel.h",
+   "cunpack_common.h"
+  ]
+ },
+ "math": {
+  "written_in_kernel": 3,
+  "violated": 0,
+  "lowered_from": [
+   "ckernel.h"
+  ]
+ },
+ "pack": {
+  "written_in_kernel": 3,
+  "violated": 3,
+  "lowered_from": [
+   "add_compute.cpp",
+   "cpack_common.h",
+   "llk_io_pack.h",
+   "llk_pack.h",
+   "llk_pack_tile_api.h"
+  ]
+ }
+}

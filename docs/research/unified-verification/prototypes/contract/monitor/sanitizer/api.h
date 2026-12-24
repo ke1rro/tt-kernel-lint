@@ -220,7 +220,9 @@ public:
     SAN_FUNC Contract() {
         registers_use<Owner, Uses>();
         if constexpr (Hooks == ttc::CalleeHooks::kForgetUnits) {
-            detail::ForgetUnits();
+            if (detail::Region().covered == 0) {
+                detail::ForgetUnits();
+            }
         }
         if constexpr (Hooks != ttc::CalleeHooks::kApply) {
             ++detail::Region().covered;

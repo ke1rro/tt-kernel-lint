@@ -1,0 +1,12 @@
+{
+ "kernels": 6000,
+ "failed_files": 0,
+ "sites": 30895,
+ "cleared": 11403,
+ "reported": 17766,
+ "alarms": 877,
+ "slowest_solve_seconds": 0.004460074,
+ "unsound_kernels": 0,
+ "unsound": [],
+ "errors": []
+}

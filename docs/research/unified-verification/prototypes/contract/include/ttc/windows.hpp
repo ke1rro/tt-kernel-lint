@@ -37,13 +37,32 @@ inline constexpr std::uint32_t kUpperReplay{0x60};
 /** Owner of the cells that FPU operations load. The seat of the unit tells which operation it is. */
 inline constexpr std::uint32_t kFpuOwner{0xfffe};
 
-/** What a contract says about the hooks of the functions that its function calls. */
+/**
+ * Returns the owner of what one instance of an operation loads.
+ *
+ * `operation` is a number below 65536. The template arguments that the init and the execute function share follow it.
+ * Instances with other arguments get another owner, up to collisions of a 16-bit hash.
+ */
+template <class... Arguments>
+constexpr std::uint32_t Instance(const std::uint32_t operation, const Arguments... arguments) {
+    constexpr std::uint32_t kPrime{0x01000193};
+    std::uint32_t hash{0x811c9dc5};
+    ((hash = (hash ^ static_cast<std::uint32_t>(arguments)) * kPrime), ...);
+    return sizeof...(arguments) == 0 ? operation : ((hash ^ (hash >> 16)) << 16) | operation;
+}
+
+/**
+ * What a contract says about reports of functions without a contract that its function calls.
+ *
+ * It replaces the effect of `unsupported()` and of nested register contracts. An `init` or `execute` of a callee still
+ * applies.
+ */
 enum class CalleeHooks : std::uint8_t {
     /** They stand. */
     kApply,
-    /** They are replaced: the function leaves the state of the execution units alone. */
+    /** The function leaves the state of the execution units alone. */
     kPreserveUnits,
-    /** They are replaced: the function may change the state of the execution units. */
+    /** The function may change the state of the execution units. */
     kForgetUnits
 };
 

@@ -116,17 +116,23 @@ struct RegisterSlot {
     std::uint32_t index;
 };
 
-inline constexpr std::uint16_t kUnknownOwner{0xffff};
+inline constexpr std::uint32_t kUnknownOwner{0xffffffffU};
 
 /** Tag that starts the record a thread posts when its kernel ends: events, undecided and count of its log follow. */
 inline constexpr std::uint32_t kEndOfKernel{0xffffffffU};
 
+/**
+ * State of the three compute threads of one core.
+ *
+ * Window counts have 16 bits, like the tile counters of a circular buffer. A kernel must not open a larger window.
+ * Window indices are taken modulo the number of instances, so that a wrong index cannot write outside the region.
+ */
 struct Region {
     /** One word per thread. Each report is posted here word by word, so that a tracer can follow a running kernel. */
     volatile std::uint32_t mailbox[4];
     std::uint32_t silent[3];
     std::uint32_t covered;
-    std::uint16_t registers[kSharedRegisters];
+    std::uint32_t registers[kSharedRegisters];
     std::uint16_t sections[3];
     std::uint16_t readable[ReadableTiles::kInstances];
     std::uint16_t writable[WritableTiles::kInstances];
@@ -155,9 +161,9 @@ constexpr std::uint16_t& Held(Region& state, const WindowSlot<Window> slot) {
     if constexpr (std::is_same_v<Window, DestSection>) {
         return state.sections[Thread];
     } else if constexpr (std::is_same_v<Window, ReadableTiles>) {
-        return state.readable[slot.index];
+        return state.readable[slot.index % ReadableTiles::kInstances];
     } else {
-        return state.writable[slot.index];
+        return state.writable[slot.index % WritableTiles::kInstances];
     }
 }
 
@@ -239,7 +245,7 @@ public:
         return {owner, owner != 0 && owner != kUnknownOwner, owner == kUnknownOwner};
     }
     [[gnu::always_inline]] constexpr void Assign(const RegisterSlot slot, const Value value) {
-        state_.registers[slot.index] = static_cast<std::uint16_t>(value.bits);
+        state_.registers[slot.index] = value.bits;
     }
     static constexpr Value Constant(const std::uint32_t bits) { return {bits, true, false}; }
 

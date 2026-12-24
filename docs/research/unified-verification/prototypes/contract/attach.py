@@ -21,6 +21,8 @@ import json
 import re
 from pathlib import Path
 
+from derive import FPU_OWNER
+
 DEST = "get_dest_max_tiles<DST_SYNC_MODE, DST_ACCUM_MODE, DstTileShape::Tile32x32>()"
 SECTION = "ttc::DestSection"
 READ = "ttc::ReadableTiles"
@@ -32,13 +34,15 @@ REDUCE_REPLAY = (
     "type != ckernel::PoolType::MAX ? ttc::kUpperReplay : 0"
 )
 STATEMENTS = {
-    "llk_math_common_api.h": {
-        "llk_math_wait_for_dest_available": [f"window_open<{SECTION}>(0, {DEST})"],
-        "llk_math_dest_section_done": [f"window_drop<{SECTION}>(0)"],
+    "llk_math_common.h": {
+        "_llk_math_wait_for_dest_available_": [
+            f"window_open<{SECTION}>(0, {DEST.replace('DST_SYNC_MODE', 'Dst')})"
+        ],
+        "_llk_math_dest_section_done_": [f"window_drop<{SECTION}>(0)"],
     },
-    "llk_pack_common_api.h": {
-        "llk_packer_wait_for_math_done": [f"window_open<{SECTION}>(0, {DEST})"],
-        "llk_pack_dest_section_done": [f"window_drop<{SECTION}>(0)"],
+    "llk_pack_common.h": {
+        "_llk_packer_wait_for_math_done_": [f"window_open<{SECTION}>(0, {DEST})"],
+        "_llk_pack_dest_section_done_": [f"window_drop<{SECTION}>(0)"],
     },
     "llk_math_binary_api.h": {
         "llk_math_eltwise_binary": [f"window_use<{SECTION}>(0, dst_index)"]
@@ -50,17 +54,51 @@ STATEMENTS = {
         "llk_math_reduce": [f"window_use<{SECTION}>(0, dst_index)"]
     },
     "llk_math_matmul_api.h": {
-        "llk_math_matmul": [f"window_use<{SECTION}>(0, dst_index)"]
+        "llk_math_matmul": [f"window_cover<{SECTION}>(0, dst_index + ct_dim * rt_dim)"]
     },
     "llk_math_eltwise_sfpu_common.h": {
         "_llk_math_eltwise_sfpu_start_": [f"window_use<{SECTION}>(0, dst_index)"]
+    },
+    "llk_math_eltwise_binary_sfpu_params.h": {
+        "_llk_math_eltwise_binary_sfpu_params_": [
+            f"window_use<{SECTION}>(0, {name})"
+            for name in ("dst_index_in0", "dst_index_in1", "dst_index_out")
+        ]
+    },
+    "llk_math_eltwise_ternary_sfpu_params.h": {
+        "_llk_math_eltwise_ternary_sfpu_params_": [
+            f"window_use<{SECTION}>(0, {name})"
+            for name in (
+                "dst_index_in0",
+                "dst_index_in1",
+                "dst_index_in2",
+                "dst_index_out",
+            )
+        ]
     },
     "llk_pack_tile_api.h": {
         "llk_pack": [
             f"window_use<{SECTION}>(0, tile_index)",
             f"window_use<{WRITE}>(output, output_tile_index)",
         ],
-        "llk_matmul_pack": [f"window_cover<{SECTION}>(0, start_tile_index + ntiles)"],
+        "llk_matmul_pack": [
+            f"window_cover<{SECTION}>(0, start_tile_index + ntiles)",
+            f"window_cover<{WRITE}>"
+            "(output, out_of_order_output ? output_tile_index + 1 : ntiles)",
+        ],
+    },
+    "llk_pack_rows_api.h": {
+        "llk_pack_rows": [
+            f"window_use<{SECTION}>(0, dst_index)",
+            f"window_use<{WRITE}>(output, output_index)",
+        ]
+    },
+    "llk_pack_untilize_api.h": {
+        "llk_pack_untilize": [
+            f"window_cover<{SECTION}>(0, tile_dst_rt_offset + tile_dst_ct_offset + "
+            "block_rt_dim * block_ct_dim)",
+            f"window_use<{WRITE}>(output, 0)",
+        ]
     },
     "llk_io_unpack.h": {
         "llk_wait_tiles": [f"window_open<{READ}>(operand, num_tiles)"],
@@ -90,9 +128,22 @@ STATEMENTS = {
     },
     "llk_unpack_AB_matmul_api.h": {
         "llk_unpack_AB_matmul": [
-            f"window_use<{READ}>(operandA, tile_index_a)",
-            f"window_use<{READ}>(operandB, tile_index_b)",
+            f"window_use<{READ}>(operandA, tile_index_a + (rt_dim - 1) * kt_dim)",
+            f"window_use<{READ}>(operandB, tile_index_b + ct_dim - 1)",
         ]
+    },
+    "llk_unpack_reduce_api.h": {
+        "llk_unpack_reduce": [f"window_use<{READ}>(operand, tile_index)"]
+    },
+    "llk_unpack_tilize_api.h": {
+        "llk_unpack_tilize": [f"window_use<{READ}>(operand, 0)"],
+        "llk_unpack_tilizeA_B": [
+            f"window_use<{READ}>(operandA, 0)",
+            f"window_use<{READ}>(operandB, tile_index_b)",
+        ],
+    },
+    "llk_unpack_untilize_api.h": {
+        "llk_unpack_untilize_pass": [f"window_use<{READ}>(operand, 0)"]
     },
     "llk_math_matmul.h": {
         "_llk_math_matmul_init_": [f"registers_load<{FPU_REPLAY}>()"],
@@ -107,6 +158,19 @@ STATEMENTS = {
         "_llk_math_transpose_dest_": [f"registers_use<{FPU_REPLAY}>()"],
     },
 }
+WORMHOLE_STATEMENTS = {
+    "llk_unpack_tilize_api.h": {
+        "llk_unpack_fast_tilize_block": [f"window_use<{READ}>(operand, 0)"]
+    },
+    "llk_pack_fast_tilize_api.h": {
+        "llk_pack_fast_tilize_block": [
+            f"window_use<{SECTION}>(0, tile_index)",
+            f"window_cover<{WRITE}>(output, output_tile_index + unit_dim * num_units)",
+        ]
+    },
+}
+# A tile address is computed from one of these.
+BUFFER_ADDRESS = re.compile(r"fifo_rd_ptr|fifo_wr_ptr|get_output_tile_address")
 # Clang does not deduce a callable from the bare name of a function template. GCC takes
 # its default arguments.
 DEDUCTION_FIXES = {
@@ -206,13 +270,20 @@ BLACKHOLE_REPAIRS = {
         )
     ]
 }
+# LLK headers find the library's assertion header next to themselves. The static side
+# needs its own definition there, too.
+ASSERTIONS = Path(__file__).resolve().parent / "lowering/llk_assert.h"
 ARCHITECTURES = {"wormhole": "wormhole_b0", "blackhole": "blackhole"}
 KNOWN = {
     "get_dest_max_tiles",
+    "Dst",
     "DST_SYNC_MODE",
     "DST_ACCUM_MODE",
     "DstTileShape",
     "Tile32x32",
+    "out_of_order_output",
+    "block_ct_dim",
+    "tile_dst_ct_offset",
 }
 
 
@@ -253,7 +324,37 @@ def annotate(text, function, statements):
     return text, count
 
 
-def attach_contracts(text, contracts, attached):
+def template_parameters(text, name):
+    """Return the template parameter names of each definition of an API function."""
+    declaration = re.compile(
+        rf"(?:template\s*<([^{{}};]*?)>\s*)?\bALWI\s+void\s+{re.escape(name)}\("
+    )
+    return [
+        (
+            set(re.findall(r"(\w+)\s*(?==|,|$)", re.sub(r"=[^,]*", "", match.group(1))))
+            if match.group(1)
+            else set()
+        )
+        for match in declaration.finditer(text)
+    ]
+
+
+def shared_parameters(texts, contracts):
+    """Map each owner to the template parameters that all functions of it have.
+
+    An init and an execute with different values of such a parameter are different
+    instances of the operation, so what one loads is not what the other needs.
+    """
+    shared = {FPU_OWNER: set()}
+    for name, contract in contracts.items():
+        for text in texts:
+            for parameters in template_parameters(text, name):
+                owner = contract["owner"]
+                shared[owner] = shared.get(owner, parameters) & parameters
+    return shared
+
+
+def attach_contracts(text, contracts, shared, attached):
     """Declare the contract of each listed function at the start of its body."""
     names = "|".join(sorted(map(re.escape, contracts), key=len, reverse=True))
     pattern, position = re.compile(rf"\bALWI\s+void\s+({names})\("), 0
@@ -264,7 +365,9 @@ def attach_contracts(text, contracts, attached):
             continue
         body = text.index("{", end) + 1
         contract = contracts[match.group(1)]
-        masks = f"{contract['owner']}, {contract['uses']}, {contract['loads']}"
+        parameters = sorted(shared[contract["owner"]])
+        owner = f"ttc::Instance({', '.join([str(contract['owner']), *parameters])})"
+        masks = f"{owner}, {contract['uses']}, {contract['loads']}"
         values = f"{masks}, ttc::CalleeHooks::{contract['hooks']}"
         inserted = f"\n    MATH(LLK_CONTRACT({values});)"
         text = text[:body] + inserted + text[body:]
@@ -298,6 +401,19 @@ class Overlay:
             target.write_text(text)
             lines.append(f"{source.resolve()}\t{target.resolve()}\n")
         (self.directory / "overlay.tsv").write_text("".join(lines))
+
+
+def unchecked_functions(ckernels, overlay):
+    """List the LLK API functions that address a buffer without a window contract."""
+    found = set()
+    for source in sorted((ckernels / "llk_api").rglob("*.h")):
+        text = overlay.read(source)
+        for match in re.finditer(r"\binline\b[^;{}()]*\bvoid (\w+)\(", text):
+            body = text.find("{", closing(text, match.end() - 1, "(", ")"))
+            content = text[body : closing(text, body, "{", "}")]
+            if BUFFER_ADDRESS.search(content) and "SAN_HOOK(window_" not in content:
+                found.add(match.group(1))
+    return sorted(found)
 
 
 def repair(text, header, repairs):
@@ -349,7 +465,10 @@ def main():
                 locate(header), repair(overlay.read(locate(header)), header, changes)
             )
     total = 0
-    for header, functions in STATEMENTS.items():
+    tables = [STATEMENTS]
+    if args.architecture == "wormhole":
+        tables.append(WORMHOLE_STATEMENTS)
+    for header, functions in (row for table in tables for row in table.items()):
         text = overlay.read(locate(header))
         for function, statements in functions.items():
             text, count = annotate(text, function, statements)
@@ -363,14 +482,21 @@ def main():
     attached = collections.Counter()
     if args.contracts:
         contracts = json.loads(args.contracts.read_text())["contracts"]
-        for source in sorted(api.rglob("*.h")):
-            text = attach_contracts(overlay.read(source), contracts, attached)
+        sources = sorted(api.rglob("*.h"))
+        shared = shared_parameters(
+            [overlay.read(source) for source in sources], contracts
+        )
+        for source in sources:
+            text = attach_contracts(overlay.read(source), contracts, shared, attached)
             if text != overlay.read(source):
                 overlay.write(source, text)
         missing = sorted(set(contracts) - set(attached))
         if missing:
             raise SystemExit(f"no definition found for {missing}")
+    assertions = args.metal / "tt_metal/tt-llk/common" / ASSERTIONS.name
+    overlay.texts[assertions] = f'#pragma once\n#include "{ASSERTIONS}"\n'
     overlay.save()
+    print("no window contract:", ", ".join(unchecked_functions(ckernels, overlay)))
     print(
         f"{args.architecture}: {len(overlay.texts)} headers, {total} statements "
         f"and {sum(attached.values())} contracts attached"

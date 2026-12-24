@@ -124,6 +124,17 @@ void PropertyState::Join(const PropertyState& other) {
     *this = std::move(result);
 }
 
+void PropertyState::Widen() {
+    for (auto& [slot, value] : slots) {
+        if (value.kind == AbstractValue::Kind::kAtLeast) {
+            value = AbstractValue::Unknown();
+        }
+    }
+    std::erase_if(slots, [&](const auto& entry) {
+        return entry.second == AbstractValue::Unknown() && ((unknown_units >> entry.first.unit) & 1) != 0;
+    });
+}
+
 Truth StaticMachine::Equal(const AbstractValue left, const AbstractValue right) {
     using Kind = AbstractValue::Kind;
     const auto is_open{
@@ -240,16 +251,20 @@ void ApplyRegisters(
     if (state.covered != 0) {
         return;
     }
-    for (std::uint16_t index{0}; index < kSharedRegisters; ++index) {
-        const Slot slot{kWindowUnit, Bank::kRegister, index};
-        if (hook.kind == HookKind::kRegistersForget) {
+    for (std::uint16_t bit{0}; bit < kRegisterBits; ++bit) {
+        const Slot slot{kWindowUnit, Bank::kRegister, bit};
+        const bool is_certain{((hook.registers >> bit) & 1U) != 0};
+        const bool is_possible{((hook.maybe_registers >> bit) & 1U) != 0};
+        if (hook.kind == HookKind::kRegistersUse) {
+            if (is_certain || (is_possible && machine.Equal(machine.Load(slot), values[0]) == Truth::kTrue)) {
+                RequireOwner(machine, slot, values[0]);
+            } else if (is_possible) {
+                machine.Require(Clause::kOwner, slot, Truth::kUnknown, values[0]);
+            }
+        } else if (hook.kind == HookKind::kRegistersForget || is_possible) {
             machine.Forget(slot);
-        } else if (((values[0].bits >> index) & 1U) == 0) {
-            continue;
-        } else if (hook.kind == HookKind::kRegistersLoad) {
-            Claim(machine, slot, values[1]);
-        } else {
-            RequireOwner(machine, slot, values[1]);
+        } else if (is_certain) {
+            Claim(machine, slot, values[0]);
         }
     }
 }

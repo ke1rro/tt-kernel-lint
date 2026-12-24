@@ -109,7 +109,7 @@ std::string SlotName(const ttc::Slot slot, const ttc::Names& names) {
         return (kWindows.at(window) + "[" + llvm::Twine(slot.field % ttc::kWindowInstances) + "]").str();
     }
     if (slot.bank == ttc::Bank::kRegister) {
-        return kSharedRegisterNames.at(slot.field).str();
+        return kSharedRegisterNames.at(ttc::CellOf(slot.field)).str();
     }
     if (slot.bank == ttc::Bank::kControl) {
         constexpr std::array<llvm::StringLiteral, 3> kControls{"seat", "status", "teardown"};
@@ -184,16 +184,18 @@ llvm::json::Object Describe(const ttc::SiteReport& site, const ttc::Names& names
         result["expected"] = ValueName(witness.expected, is_operation, names);
         result["actual"] = ValueName(witness.actual, is_operation, names);
         result["path"] = llvm::json::Array(site.path);
-        llvm::json::Array failed;
-        for (const auto& [clause, slot] : site.failed) {
-            failed.push_back((ClauseName(clause) + ":" + SlotName(slot, names)).str());
-        }
-        result["failed"] = std::move(failed);
-        llvm::json::Array unknown;
-        for (const auto& [clause, slot] : site.unknown) {
-            unknown.push_back((ClauseName(clause) + ":" + SlotName(slot, names)).str());
-        }
-        result["unknown"] = std::move(unknown);
+        const auto describe{[&](const auto& requirements) {
+            std::vector<std::string> described;
+            for (const auto& [clause, slot] : requirements) {
+                auto text{(ClauseName(clause) + ":" + SlotName(slot, names)).str()};
+                if (!llvm::is_contained(described, text)) {
+                    described.push_back(std::move(text));
+                }
+            }
+            return llvm::json::Array(described);
+        }};
+        result["failed"] = describe(site.failed);
+        result["unknown"] = describe(site.unknown);
         if (site.hook->kind == ttc::HookKind::kAssertion) {
             result["origin"] = site.reads_device ? "device" : "thread";
         }
@@ -223,6 +225,9 @@ llvm::json::Object Describe(const ttc::StateWrite& write, const ttc::Names& name
     }
     if (write.value) {
         result["value"] = *write.value;
+    }
+    if (write.recorded_slot) {
+        result["recorded_slot"] = *write.recorded_slot;
     }
     if (write.reported_by != nullptr) {
         result["hook"] = KindName(write.reported_by->kind);
@@ -312,6 +317,8 @@ llvm::Error Analyze(const tt::lint::Context& context, const Replacements& replac
                 {"uses", RegisterNames(gap.undeclared_uses)},
                 {"loads", RegisterNames(gap.undeclared_loads)},
                 {"unordered", RegisterNames(gap.unordered)},
+                {"conditional", RegisterNames(gap.conditional)},
+                {"decoded", gap.is_decoded},
                 {"stack", Stack(*gap.site)}});
     }
     llvm::outs() << llvm::json::Value(

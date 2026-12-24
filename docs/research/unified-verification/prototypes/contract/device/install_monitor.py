@@ -38,6 +38,7 @@ def main():
     rows = [
         line.split("\t") for line in (overlay / "overlay.tsv").read_text().splitlines()
     ]
+    rows = [row for row in rows if not row[0].endswith("/llk_assert.h")]
     paths = [re.fullmatch(r"(.*tt-metal)/(tt_metal/.*)", row[0]) for row in rows]
     (origin,) = {Path(path.group(1)) for path in paths}
     restore(tree, origin)

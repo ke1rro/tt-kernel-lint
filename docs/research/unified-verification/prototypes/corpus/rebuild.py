@@ -2,10 +2,13 @@
 """Rebuild captured TRISC contexts from their logged compile and link commands.
 
 usage: rebuild.py identity MANIFEST.json OUT.jsonl
-       rebuild.py cost MANIFEST.json OUT.jsonl
+       rebuild.py contracts MANIFEST.json OUT.jsonl
+       rebuild.py cost MANIFEST.json OUT.jsonl [MODE...]
 identity  builds one variant of every kernel source twice, from the pinned headers and
           from a copy without any sanitizer text, and compares all loaded sections.
-cost      times compile and link for a few kernels in three build modes, one at a time.
+contracts does the same with the trees that hold the contracts and the monitor of
+          ../contract, without the define that enables them.
+cost      times compile and link for a few kernels in each build mode, one at a time.
           Times come from measure.cpp (fenced steady_clock around fork and wait4).
 The pinned tree is never modified. Builds use their own folder under BUILD.
 """
@@ -35,6 +38,11 @@ MODES = {
     "off": "",
     "print": "-print",
     "sanitizer": "-print-sanitizer",
+    "monitor": "-monitor",
+}
+CONTRACTS = {
+    "wh": ENV / "metal-ttc-wormhole/tt_metal",
+    "bh": ENV / "metal-ttc-blackhole/tt_metal",
 }
 COST_PROGRAMS = ("ttnn-add_none", "ttnn-matmul", "ttnn-sum_w", "ttnn-conv2d")
 REPETITIONS = 5
@@ -91,8 +99,11 @@ def loaded_sections(path):
     return result
 
 
-def build(entry, log, folder, overlay=False):
-    """Compile and link one context. Return the ELF path and both measurements."""
+def build(entry, log, folder, tree=METAL):
+    """Compile and link one context with the headers of a tree.
+
+    Return the ELF path and both measurements.
+    """
     thread = ROLES[entry["role"]]
     compile_command, link_command = commands(
         log, entry["kernel"], entry["variant"], thread
@@ -109,8 +120,7 @@ def build(entry, log, folder, overlay=False):
         command = command.replace(str(original), str(folder)).replace(stem, "kernel")
         command = re.sub(r"[^\s=]+/firmware/(?=trisc\d/)", firmware + "/", command)
         command = re.sub(r" -o \S+\.elf", f" -o {work}/kernel.elf", command)
-        if overlay:
-            command = command.replace(f"{METAL}/", f"{OVERLAY}/")
+        command = command.replace(f"{METAL}/", f"{tree}/")
         # The JIT compiler passes arguments without a shell, so quotes belong to them.
         command = command.replace('"', '\\"')
         script = work / f"{step}.sh"
@@ -168,16 +178,14 @@ def make_overlay():
     print(f"overlay: {removed} macro uses removed from {edited} files")
 
 
-def hooked_dependencies(work):
-    """Headers of a build that still contain sanitizer text. The list must be empty."""
+def dependencies(work, tree, text):
+    """Headers of a build that contain a text. The build must have used the tree."""
     names = " ".join(path.read_text() for path in work.glob("*.d")).split()
     paths = {name for name in names if name.startswith("/") and name[-1] != ":"}
-    if not any(name.startswith(f"{OVERLAY}/") for name in paths):
-        raise RuntimeError("the build did not use the overlay")
+    if not any(name.startswith(f"{tree}/") for name in paths):
+        raise RuntimeError(f"the build did not use {tree}")
     return sorted(
-        name
-        for name in paths
-        if "SAN_HOOK(" in pathlib.Path(name).read_text(errors="replace")
+        name for name in paths if text in pathlib.Path(name).read_text(errors="replace")
     )
 
 
@@ -188,14 +196,14 @@ def jit_sections(entry, log):
     return loaded_sections(next(pathlib.Path(f"{str(log)[:-4]}.cache").glob(pattern)))
 
 
-def check_identity(item):
-    index, entry = item
+def check_identity(index, entry, trees, count_text):
     row = {key: entry[key] for key in ("arch", "kernel", "variant", "role", "source")}
     folder = BUILD / f"identity-{index}"
     try:
         pinned, _ = build(entry, entry["log"], folder / "pinned")
-        clean, _ = build(entry, entry["log"], folder / "clean", overlay=True)
-        row["hooked_headers_left"] = hooked_dependencies(clean.parent)
+        tree = trees[entry["arch"]]
+        clean, _ = build(entry, entry["log"], folder / "clean", tree)
+        row["headers_with_hooks"] = len(dependencies(clean.parent, tree, count_text))
         left, right = loaded_sections(pinned), loaded_sections(clean)
         row["equals_jit_binary"] = left == jit_sections(entry, entry["log"])
         row.update(
@@ -212,13 +220,16 @@ def check_identity(item):
     return row
 
 
-def identity(manifest):
-    make_overlay()
+def compare(manifest, trees, count_text):
     chosen = {}
     for entry in manifest:
         chosen.setdefault((entry["arch"], entry["source"], entry["role"]), entry)
     with concurrent.futures.ThreadPoolExecutor(22) as pool:
-        rows = list(pool.map(check_identity, enumerate(chosen.values())))
+        futures = [
+            pool.submit(check_identity, index, entry, trees, count_text)
+            for index, entry in enumerate(chosen.values())
+        ]
+        rows = [future.result() for future in futures]
     for arch in ("wh", "bh"):
         part = [row for row in rows if row["arch"] == arch]
         same = sum(row["identical"] is True for row in part)
@@ -229,7 +240,16 @@ def identity(manifest):
     return rows
 
 
-def cost(manifest):
+def identity(manifest):
+    make_overlay()
+    return compare(manifest, dict.fromkeys(CONTRACTS, OVERLAY), "SAN_HOOK(")
+
+
+def contracts(manifest):
+    return compare(manifest, CONTRACTS, "LLK_CONTRACT(")
+
+
+def cost(manifest, modes):
     rows = []
     for entry in manifest:
         program = next(
@@ -242,8 +262,8 @@ def cost(manifest):
         )
         wanted = fingerprint(next(folders))
         for repetition in range(REPETITIONS):
-            for mode, suffix in MODES.items():
-                log = ENV / f"corpus/wh{suffix}/{program}.log"
+            for mode in modes:
+                log = ENV / f"corpus/wh{MODES[mode]}/{program}.log"
                 variant = same_variant(log, entry["kernel"], wanted)
                 context = {**entry, "variant": variant}
                 elf, times = build(context, log, BUILD / "cost")
@@ -264,7 +284,7 @@ def cost(manifest):
                     }
                 )
     for role in ROLES:
-        for mode in MODES:
+        for mode in modes:
             part = [row for row in rows if (row["role"], row["mode"]) == (role, mode)]
             total = [row["compile_seconds"] + row["link_seconds"] for row in part]
             print(
@@ -277,7 +297,10 @@ def cost(manifest):
 
 def main():
     manifest = json.load(open(sys.argv[2], encoding="utf-8"))
-    rows = {"identity": identity, "cost": cost}[sys.argv[1]](manifest)
+    if sys.argv[1] == "cost":
+        rows = cost(manifest, sys.argv[4:] or list(MODES))
+    else:
+        rows = {"identity": identity, "contracts": contracts}[sys.argv[1]](manifest)
     with open(sys.argv[3], "w", encoding="utf-8") as out:
         for row in rows:
             out.write(json.dumps(row) + "\n")

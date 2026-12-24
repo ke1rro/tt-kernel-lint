@@ -40,6 +40,8 @@ struct StateWrite {
     std::optional<std::uint32_t> address;
     std::uint32_t mask{0xffffffffU};
     std::optional<std::uint32_t> value;
+    /** Replay slot of the instruction, when it is only recorded here and runs when the slot is replayed. */
+    std::optional<std::uint32_t> recorded_slot;
     /** Hook of the innermost enclosing function that reports its effect, or nullptr when no enclosing function does. */
     const Hook* reported_by{nullptr};
 };
@@ -63,17 +65,23 @@ struct ContractGap {
     /** Shared registers that the function relies on or loads although its contract does not say so. */
     std::uint32_t undeclared_uses{0};
     std::uint32_t undeclared_loads{0};
-    /** Shared registers that the function may read before it loads them. The solver does not check these reads. */
+    /** Shared registers that the function may read before it loads them. The solver checks them as uses. */
     std::uint32_t unordered{0};
+    /** Shared registers that the function loads on some paths only. Their owner is unknown afterwards. */
+    std::uint32_t conditional{0};
+    /** False when an access could not be decoded, so the declared contract was kept. */
+    bool is_decoded{true};
 };
 
 /**
  * Replaces the shared registers that each declared contract names by those that the inlined function really touches.
  *
  * A declared contract covers every instantiation of a function template. The code of one call is more precise. A
- * function with an access that cannot be decoded keeps its declared contract.
+ * function with an access that cannot be decoded, or with a call that was not inlined, keeps its declared contract as a
+ * description of what it may do. A constant that a recorded instruction reads is a use of the function that replays the
+ * instruction, if the same owner recorded it.
  *
- * @return The functions whose contract is incomplete or not fully checked.
+ * @return The functions whose contract is incomplete, conditional or not decoded.
  */
 [[nodiscard]] std::vector<ContractGap> RefineContracts(
     const llvm::Function& function, std::vector<Hook>& hooks, std::uint32_t bank_words);

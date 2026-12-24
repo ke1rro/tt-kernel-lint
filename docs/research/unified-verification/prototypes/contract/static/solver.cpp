@@ -40,6 +40,8 @@ using llvm::Value;
 using Kind = AbstractValue::Kind;
 
 constexpr unsigned kMaxExpressionDepth{12};
+constexpr unsigned kNumberBits{32};
+constexpr unsigned kMaxWeakenings{16};
 
 using ConditionKey = std::tuple<CmpInst::Predicate, const Value*, const Value*>;
 
@@ -82,6 +84,7 @@ struct Step {
 struct BlockStates {
     std::map<PropertyState, PathFacts> partitions;
     bool joined{false};
+    unsigned weakenings{0};
 };
 
 std::string Describe(const llvm::DebugLoc& location) {
@@ -127,8 +130,17 @@ class LoopNumbers {
     /** ScalarEvolution describes the value of the current iteration, which a stored symbol holds only after its
      * definition. */
     [[nodiscard]] bool IsCurrentAt(const AbstractValue value, const Instruction& at) const {
-        const auto* const definition{llvm::dyn_cast_or_null<Instruction>(value.symbol)};
-        return definition == nullptr || dominators_.dominates(definition, &at);
+        return IsCurrentAt(value.symbol, at);
+    }
+
+    [[nodiscard]] const llvm::SCEV* Expression(const AbstractValue value) const {
+        return value.symbol != nullptr
+                   ? evolution_.getSCEV(const_cast<Value*>(value.symbol))
+                   : evolution_.getConstant(llvm::IntegerType::get(evolution_.getContext(), kNumberBits), value.bits);
+    }
+
+    [[nodiscard]] const llvm::SCEV* WidenUnsigned(const llvm::SCEV* const number, const unsigned width) const {
+        return evolution_.getNoopOrZeroExtend(number, llvm::IntegerType::get(number->getType()->getContext(), width));
     }
 
 public:
@@ -140,21 +152,24 @@ public:
         loops_(dominators_),
         evolution_(function, library_view_, assumptions_, dominators_, loops_) {}
 
+    [[nodiscard]] bool IsCurrentAt(const Value* const value, const Instruction& at) const {
+        const auto* const definition{llvm::dyn_cast_or_null<Instruction>(value)};
+        return definition == nullptr || dominators_.dominates(definition, &at);
+    }
+
     [[nodiscard]] Truth Less(const AbstractValue left, const AbstractValue right, const Instruction& at) const {
-        auto* const type{(left.symbol != nullptr ? left : right).symbol->getType()};
-        if (!type->isIntegerTy() ||
-            (left.symbol != nullptr && right.symbol != nullptr && right.symbol->getType() != type)) {
-            return Truth::kUnknown;
-        }
-        const auto expression{[&](const AbstractValue value) -> const llvm::SCEV* {
-            return value.symbol != nullptr ? evolution_.getSCEV(const_cast<Value*>(value.symbol))
-                                           : evolution_.getConstant(type, value.bits);
+        const auto is_number{[](const AbstractValue value) {
+            return value.symbol == nullptr || value.symbol->getType()->isIntegerTy();
         }};
-        if (!IsCurrentAt(left, at) || !IsCurrentAt(right, at)) {
+        if (!is_number(left) || !is_number(right) || !IsCurrentAt(left, at) || !IsCurrentAt(right, at)) {
             return Truth::kUnknown;
         }
-        const auto* const a{expression(left)};
-        const auto* const b{expression(right)};
+        const auto width{[](const AbstractValue value) {
+            return value.symbol != nullptr ? value.symbol->getType()->getIntegerBitWidth() : kNumberBits;
+        }};
+        const unsigned common{std::max(width(left), width(right))};
+        const auto* const a{WidenUnsigned(Expression(left), common)};
+        const auto* const b{WidenUnsigned(Expression(right), common)};
         if (evolution_.isKnownPredicateAt(CmpInst::ICMP_ULT, a, b, &at)) {
             return Truth::kTrue;
         }
@@ -187,11 +202,13 @@ public:
             return false;
         }
         const auto* const last{recurrence->evaluateAtIteration(count, evolution_)};
-        const auto* const bound{
-            right.symbol != nullptr ? evolution_.getSCEV(const_cast<Value*>(right.symbol))
-                                    : evolution_.getConstant(last->getType(), right.bits)};
-        return bound->getType() == last->getType() &&
-               evolution_.isKnownPredicateAt(CmpInst::ICMP_UGE, last, bound, &at);
+        const auto* const bound{Expression(right)};
+        if (!bound->getType()->isIntegerTy()) {
+            return false;
+        }
+        const unsigned common{std::max(last->getType()->getIntegerBitWidth(), bound->getType()->getIntegerBitWidth())};
+        return evolution_.isKnownPredicateAt(
+            CmpInst::ICMP_UGE, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
     }
 };
 
@@ -245,12 +262,12 @@ std::optional<TableLoad> DescribeTableLoad(const llvm::LoadInst& load) {
     const auto* const place{llvm::dyn_cast<llvm::GEPOperator>(load.getPointerOperand())};
     const auto* const table{
         place != nullptr ? llvm::dyn_cast<llvm::GlobalVariable>(place->getPointerOperand()) : nullptr};
-    if (table == nullptr || !table->isConstant() || !table->hasDefinitiveInitializer()) {
+    if (load.isVolatile() || table == nullptr || !table->isConstant() || !table->hasDefinitiveInitializer()) {
         return std::nullopt;
     }
     const auto* const data{llvm::dyn_cast<llvm::ConstantDataArray>(table->getInitializer())};
     if (data == nullptr || !data->getElementType()->isIntegerTy() || data->getElementType() != load.getType() ||
-        load.getType()->getIntegerBitWidth() > 32 || place->getNumIndices() != 2 ||
+        load.getType()->getIntegerBitWidth() > kNumberBits || place->getNumIndices() != 2 ||
         place->getSourceElementType() != data->getType() || !llvm::isa<llvm::ConstantInt>(place->idx_begin()->get()) ||
         !llvm::cast<llvm::ConstantInt>(place->idx_begin()->get())->isZero()) {
         return std::nullopt;
@@ -284,8 +301,9 @@ class Solver {
     [[nodiscard]] AbstractValue Evaluate(
         const Value* const value, const PathFacts& facts, const unsigned depth = 0) const {
         if (const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(value)}) {
-            return AbstractValue::Constant(
-                static_cast<std::uint32_t>(number->getValue().zextOrTrunc(32).getZExtValue()));
+            return number->getValue().getActiveBits() <= kNumberBits
+                       ? AbstractValue::Constant(static_cast<std::uint32_t>(number->getZExtValue()))
+                       : AbstractValue::Symbol(value);
         }
         if (llvm::isa<llvm::UndefValue>(value)) {
             return AbstractValue::Unknown();
@@ -329,7 +347,7 @@ class Solver {
             llvm::SmallVector<llvm::Constant*, 2> constants;
             for (const auto& use : instruction.operands()) {
                 const auto known{Evaluate(use.get(), facts, depth + 1)};
-                if (known.kind != Kind::kConstant || use->getType()->getIntegerBitWidth() > 32) {
+                if (known.kind != Kind::kConstant || use->getType()->getIntegerBitWidth() > kNumberBits) {
                     return AbstractValue::Symbol(value);
                 }
                 constants.push_back(
@@ -384,7 +402,7 @@ class Solver {
                 return known->second == polarity;
             }
             const auto* const type{compare->getOperand(0)->getType()};
-            if (!type->isIntegerTy() || type->getIntegerBitWidth() > 32) {
+            if (!type->isIntegerTy() || type->getIntegerBitWidth() > kNumberBits) {
                 return std::nullopt;
             }
             const auto left{Evaluate(compare->getOperand(0), facts, depth + 1)};
@@ -511,8 +529,8 @@ class Solver {
             if (operation != nullptr && constant == nullptr) {
                 return nullptr;
             }
-            if (operation != nullptr && operation->getOpcode() == Instruction::And && constant->getBitWidth() <= 32 &&
-                constant->getValue().popcount() <= kMaxMaskBits) {
+            if (operation != nullptr && operation->getOpcode() == Instruction::And &&
+                constant->getBitWidth() <= kNumberBits && constant->getValue().popcount() <= kMaxMaskBits) {
                 return operation;
             }
             value = instruction->getOperand(0);
@@ -539,7 +557,7 @@ class Solver {
         for (std::uint32_t bits{mask};; bits = (bits - 1) & mask) {
             auto split{partition};
             Bind(masked, bits, split);
-            if (IsFeasible(split.facts)) {
+            if (IsFeasible(split.facts, *hook.site)) {
                 result.push_back(std::move(split));
             }
             if (bits == 0) {
@@ -548,12 +566,13 @@ class Solver {
         }
     }
 
-    [[nodiscard]] bool IsFeasible(const PathFacts& facts) const {
+    [[nodiscard]] bool IsFeasible(const PathFacts& facts, const Instruction& at) const {
         return llvm::all_of(facts.conditions, [&](const auto& entry) {
             const auto& [key, outcome]{entry};
             const auto& [predicate, left, right]{key};
             const auto* const type{left->getType()};
-            if (!type->isIntegerTy() || type->getIntegerBitWidth() > 32) {
+            if (!type->isIntegerTy() || type->getIntegerBitWidth() > kNumberBits || !numbers_.IsCurrentAt(left, at) ||
+                !numbers_.IsCurrentAt(right, at)) {
                 return true;
             }
             const auto left_value{Evaluate(left, facts)};
@@ -756,7 +775,7 @@ class Solver {
             const auto* const definition{llvm::dyn_cast_or_null<Instruction>(value.symbol)};
             const bool may_change{
                 value.kind == Kind::kSymbol && definition != nullptr && IsRepeated(definition->getParent())};
-            if (phi->getType()->isIntegerTy() && phi->getType()->getIntegerBitWidth() <= 32 && !may_change) {
+            if (phi->getType()->isIntegerTy() && phi->getType()->getIntegerBitWidth() <= kNumberBits && !may_change) {
                 partition.facts.values[phi] = value;
             }
         }
@@ -773,6 +792,9 @@ class Solver {
             auto property{node.key()};
             property.Join(partition.property);
             const bool changed{property != node.key()};
+            if (changed && ++states.weakenings > kMaxWeakenings) {
+                property.Widen();
+            }
             node.key() = std::move(property);
             const bool weaker{node.mapped().Intersect(partition.facts)};
             const auto position{states.partitions.insert(std::move(node)).position};
@@ -820,18 +842,20 @@ class Solver {
         }
         if (const auto* const choice{llvm::dyn_cast<llvm::SwitchInst>(terminator)}) {
             const auto known{Evaluate(choice->getCondition(), partition.facts)};
+            bool matched{false};
             for (const auto& option : choice->cases()) {
-                const auto bits{static_cast<std::uint32_t>(option.getCaseValue()->getZExtValue())};
-                if (known.kind == Kind::kConstant && known.bits != bits) {
+                const auto value{Evaluate(option.getCaseValue(), partition.facts)};
+                const bool is_known{known.kind == Kind::kConstant && known == value};
+                if (known.kind == Kind::kConstant && !is_known) {
                     continue;
                 }
+                matched |= is_known;
                 auto next{partition};
-                Bind(choice->getCondition(), bits, next);
+                if (value.kind == Kind::kConstant) {
+                    Bind(choice->getCondition(), value.bits, next);
+                }
                 EnterSuccessor(block, *option.getCaseSuccessor(), std::move(next));
             }
-            const bool matched{known.kind == Kind::kConstant && llvm::any_of(choice->cases(), [&](const auto& option) {
-                                   return option.getCaseValue()->getZExtValue() == known.bits;
-                               })};
             if (!matched) {
                 EnterSuccessor(block, *choice->getDefaultDest(), partition);
             }
@@ -911,8 +935,8 @@ class Solver {
             for (const auto& instruction : block) {
                 if (const auto position{hooks.find(&instruction)}; position != hooks.end()) {
                     steps.push_back({nullptr, position->second});
-                } else if (
-                    IsRepeated(&block) && !llvm::isa<llvm::PHINode>(instruction) && relevant.contains(&instruction)) {
+                }
+                if (IsRepeated(&block) && !llvm::isa<llvm::PHINode>(instruction) && relevant.contains(&instruction)) {
                     steps.push_back({&instruction, nullptr});
                 }
             }

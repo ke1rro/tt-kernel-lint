@@ -6,6 +6,7 @@
 #include <set>
 #include <utility>
 
+#include "llvm/Analysis/PostDominators.h"
 #include "llvm/Analysis/ValueTracking.h"
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Dominators.h"
@@ -108,6 +109,35 @@ class Collector {
     std::uint32_t bank_words_;
     std::map<Frame, const Hook*> reporters_;
     std::vector<StateWrite> writes_;
+    std::uint32_t next_recorded_{0};
+    std::uint32_t left_to_record_{0};
+    const llvm::Instruction* recording_{nullptr};
+
+    [[nodiscard]] bool IsRecording() const { return left_to_record_ != 0; }
+
+    void StartRecording(
+        const llvm::Instruction& site,
+        const std::optional<std::uint32_t> start,
+        const std::optional<std::uint32_t> length,
+        const std::optional<std::uint32_t> is_executing) {
+        if (is_executing == 1U) {
+            return;
+        }
+        if (!start || !length || !is_executing) {
+            Add(site, StateSpace::kUnresolved, std::nullopt, ~0U, std::nullopt);
+            return;
+        }
+        recording_ = &site;
+        next_recorded_ = *start;
+        left_to_record_ = *length == 0 ? kReplaySlots : *length;
+    }
+
+    void StopRecording() {
+        if (IsRecording()) {
+            left_to_record_ = 0;
+            Add(*recording_, StateSpace::kUnresolved, std::nullopt, ~0U, std::nullopt);
+        }
+    }
 
     void AddReporter(const Hook& hook) {
         const llvm::DILocation* const marker{hook.site->getDebugLoc()};
@@ -134,7 +164,26 @@ class Collector {
         const std::optional<std::uint32_t> address,
         const std::uint32_t mask,
         const std::optional<std::uint32_t> value) {
-        writes_.push_back({&site, space, address, mask, value, ReporterOf(site)});
+        const bool is_deferred_load{
+            IsRecording() &&
+            (space == StateSpace::kReplay || space == StateSpace::kReplayRead || space == StateSpace::kSfpuConfig)};
+        writes_.push_back(
+            {&site,
+             is_deferred_load ? StateSpace::kUnresolved : space,
+             address,
+             mask,
+             value,
+             IsRecording() ? std::optional{next_recorded_} : std::nullopt,
+             ReporterOf(site)});
+    }
+
+    void AddWord(const llvm::Instruction& site, const Value& encoded) {
+        const bool is_recorded{IsRecording()};
+        AddInstruction(site, encoded);
+        if (is_recorded && IsRecording()) {
+            ++next_recorded_;
+            --left_to_record_;
+        }
     }
 
     void AddInstruction(const llvm::Instruction& site, const Value& encoded) {
@@ -183,7 +232,9 @@ class Collector {
                 }
                 return;
             case 0x91: Add(site, StateSpace::kSfpuConfig, word.Field(4, 0xf), ~0U, word.Field(8, 0xffff)); return;
-            case 0x04: AddReplay(site, word.Field(0, 1), word.Field(14, 0x3ff), word.Field(4, 0x3ff)); return;
+            case 0x04:
+                AddReplay(site, word.Field(0, 1), word.Field(14, 0x3ff), word.Field(4, 0x3ff), word.Field(1, 1));
+                return;
             default: AddConstantReads(site, word, *opcode); return;
         }
     }
@@ -214,9 +265,11 @@ class Collector {
         const llvm::Instruction& site,
         const std::optional<std::uint32_t> is_recording,
         const std::optional<std::uint32_t> start,
-        const std::optional<std::uint32_t> length) {
+        const std::optional<std::uint32_t> length,
+        const std::optional<std::uint32_t> is_executing) {
         if (is_recording.value_or(1) != 0) {
             Add(site, StateSpace::kReplay, start, ~0U, length);
+            StartRecording(site, start, length, is_executing);
         }
         if (is_recording.value_or(0) == 0) {
             Add(site, StateSpace::kReplayRead, start, 0, length);
@@ -235,8 +288,9 @@ class Collector {
         if (name == "__builtin_rvtt_ttreplay") {
             constexpr unsigned kLength{1};
             constexpr unsigned kStart{4};
+            constexpr unsigned kExecute{5};
             constexpr unsigned kRecord{6};
-            AddReplay(call, argument(kRecord), argument(kStart), argument(kLength));
+            AddReplay(call, argument(kRecord), argument(kStart), argument(kLength), argument(kExecute));
         } else if (name == "__builtin_rvtt_sfpreadlreg") {
             AddConstantRead(call, argument(call.arg_size() - 1));
         } else if (name.starts_with("__builtin_rvtt_") && name.contains("config")) {
@@ -248,7 +302,7 @@ class Collector {
         Targets targets{layout_};
         targets.Add(&pointer, 0);
         if (targets.is_instruction_buffer) {
-            AddInstruction(site, stored);
+            AddWord(site, stored);
             return;
         }
         std::set<std::pair<StateSpace, std::optional<std::uint32_t>>> places;
@@ -258,7 +312,7 @@ class Collector {
             const auto place{
                 [&](const std::uint32_t index) { return targets.is_exact ? std::optional{index} : std::nullopt; }};
             if (region == kInstructionBuffer) {
-                AddInstruction(site, stored);
+                AddWord(site, stored);
             } else if (region == kConfigBase) {
                 places.emplace(StateSpace::kConfig, place(word % bank_words_));
             } else if (region == kMacroOperationBase) {
@@ -298,7 +352,11 @@ public:
                 }
                 const auto* const call{llvm::dyn_cast<llvm::CallBase>(&instruction)};
                 if (call != nullptr && call->getCalledFunction() != nullptr) {
-                    AddBuiltin(*call, call->getCalledFunction()->getName());
+                    const auto name{call->getCalledFunction()->getName()};
+                    if (name.starts_with("__builtin_rvtt_")) {
+                        StopRecording();
+                    }
+                    AddBuiltin(*call, name);
                     continue;
                 }
                 const auto* const text{
@@ -307,11 +365,12 @@ public:
                     continue;
                 }
                 if (text->getAsmString().starts_with(".ttinsn")) {
-                    AddInstruction(instruction, *call->getArgOperand(0));
+                    AddWord(instruction, *call->getArgOperand(0));
                 } else if (text->getAsmString().starts_with("sw ") && call->arg_size() == 2) {
                     AddStore(instruction, *call->getArgOperand(1), *call->getArgOperand(0));
                 }
             }
+            StopRecording();
         }
         return std::move(writes_);
     }
@@ -321,19 +380,15 @@ constexpr bool IsRead(const StateSpace space) {
     return space == StateSpace::kSfpuConstantRead || space == StateSpace::kReplayRead;
 }
 
-std::optional<std::uint32_t> SharedRegisters(const StateWrite& access) {
-    constexpr std::uint32_t kReplayCells{4};
-    constexpr std::uint32_t kReplayCellSlots{8};
-    constexpr std::uint32_t kReplaySlots{kReplayCells * kReplayCellSlots};
-    constexpr std::uint32_t kConstants{kSharedRegisters - kReplayCells};
+std::optional<RegisterSet> SharedRegisters(const StateWrite& access) {
     switch (access.space) {
         case StateSpace::kSfpuConfig:
         case StateSpace::kSfpuConstantRead:
             if (!access.address) {
                 return std::nullopt;
             }
-            return *access.address >= kFirstShared && *access.address < kFirstShared + kConstants
-                       ? 1U << (*access.address - kFirstShared)
+            return *access.address >= kFirstShared && *access.address < kFirstShared + kSharedConstants
+                       ? RegisterSet{1} << (*access.address - kFirstShared)
                        : 0U;
         case StateSpace::kReplay:
         case StateSpace::kReplayRead: {
@@ -341,13 +396,10 @@ std::optional<std::uint32_t> SharedRegisters(const StateWrite& access) {
                 return std::nullopt;
             }
             const std::uint32_t length{*access.value == 0 ? kReplaySlots : *access.value};
-            const std::uint32_t last{std::min(*access.address + length, kReplaySlots) - 1};
-            std::uint32_t registers{0};
-            for (std::uint32_t cell{*access.address / kReplayCellSlots}; cell <= last / kReplayCellSlots; ++cell) {
-                registers |= 1U << (kConstants + cell);
-            }
-            return registers;
+            const std::uint32_t last{std::min(*access.address + length, kReplaySlots)};
+            return ((RegisterSet{1} << last) - (RegisterSet{1} << *access.address)) << kSharedConstants;
         }
+        case StateSpace::kUnresolved: return std::nullopt;
         default: return 0U;
     }
 }
@@ -367,90 +419,171 @@ std::optional<Frame> ContractFrame(const llvm::Instruction& hook) {
                             : std::nullopt;
 }
 
+struct RegisterAccess {
+    const llvm::Instruction* site;
+    RegisterSet registers;
+};
+
 struct ContractUse {
     std::vector<Hook*> entries;
     std::vector<Hook*> exits;
-    std::vector<std::pair<const llvm::Instruction*, std::uint32_t>> reads;
-    std::vector<std::pair<const llvm::Instruction*, std::uint32_t>> writes;
+    std::vector<RegisterAccess> reads;
+    std::vector<RegisterAccess> writes;
     bool is_decoded{true};
 
-    void Add(const StateWrite& access, const std::optional<std::uint32_t> registers) {
+    [[nodiscard]] const Hook& AnyHook() const { return *(entries.empty() ? exits : entries).front(); }
+    [[nodiscard]] const Value* Owner() const { return AnyHook().numbers.front(); }
+    [[nodiscard]] const llvm::Instruction* Site() const { return AnyHook().site; }
+
+    void Add(const StateWrite& access, const std::optional<RegisterSet> registers) {
         is_decoded &= registers.has_value();
-        (IsRead(access.space) ? reads : writes).emplace_back(access.site, registers.value_or(0));
+        (IsRead(access.space) ? reads : writes).push_back({access.site, registers.value_or(0)});
     }
 
-    std::optional<ContractGap> Refine(const llvm::DominatorTree& dominators) const {
-        if (!is_decoded || entries.empty()) {
-            return std::nullopt;
+    [[nodiscard]] RegisterSet LoadedBefore(const llvm::Instruction& site, const llvm::DominatorTree& dominators) const {
+        RegisterSet loaded{0};
+        for (const auto& write : writes) {
+            loaded |= dominators.dominates(write.site, &site) ? write.registers : 0;
         }
-        std::uint32_t loaded{0};
-        for (const auto& [site, registers] : writes) {
-            loaded |= registers;
-        }
-        std::uint32_t used{0};
-        std::uint32_t unordered{0};
-        for (const auto& [read, registers] : reads) {
-            used |= registers & ~loaded;
-            for (std::uint32_t pending{registers & loaded}; pending != 0; pending &= pending - 1) {
-                const std::uint32_t cell{pending & (~pending + 1)};
-                const bool is_loaded{llvm::any_of(writes, [&, site = read](const auto& write) {
-                    return (write.second & cell) != 0 && dominators.dominates(write.first, site);
-                })};
-                unordered |= is_loaded ? 0 : cell;
+        return loaded;
+    }
+
+    [[nodiscard]] ContractGap KeepDeclaration() const {
+        for (const auto& hooks : {entries, exits}) {
+            for (auto* const hook : hooks) {
+                hook->maybe_registers = std::exchange(hook->registers, 0);
             }
         }
-        const std::uint32_t declared_uses{Replace(entries, used)};
-        const std::uint32_t declared_loads{Replace(exits, loaded)};
-        const ContractGap gap{entries.front()->site, used & ~declared_uses, loaded & ~declared_loads, unordered};
-        return (gap.undeclared_uses | gap.undeclared_loads | gap.unordered) != 0 ? std::optional{gap} : std::nullopt;
+        ContractGap gap;
+        gap.site = Site();
+        gap.is_decoded = false;
+        return gap;
     }
 
-    static std::uint32_t Replace(const std::vector<Hook*>& hooks, const std::uint32_t registers) {
-        std::uint32_t declared{hooks.empty() ? ~0U : 0U};
-        for (auto* const hook : hooks) {
-            const auto* const mask{llvm::cast<llvm::ConstantInt>(hook->numbers.front())};
-            declared |= static_cast<std::uint32_t>(mask->getZExtValue());
-            hook->numbers.front() = llvm::ConstantInt::get(mask->getType(), registers);
+    std::optional<ContractGap> Refine(
+        const llvm::DominatorTree& dominators, const llvm::PostDominatorTree& post_dominators) const {
+        if (!is_decoded) {
+            return KeepDeclaration();
         }
-        return declared;
+        RegisterSet loaded{0};
+        for (const auto& write : writes) {
+            loaded |= write.registers;
+        }
+        std::uint32_t declared_uses{entries.empty() ? ~0U : 0U};
+        std::uint32_t declared_loads{exits.empty() ? ~0U : 0U};
+        ContractGap gap;
+        gap.site = Site();
+        for (auto* const entry : entries) {
+            RegisterSet used{0};
+            RegisterSet certain{0};
+            for (const auto& read : reads) {
+                const auto registers{read.registers & ~LoadedBefore(*read.site, dominators)};
+                used |= registers;
+                certain |= post_dominators.dominates(read.site, entry->site) ? registers : 0;
+            }
+            declared_uses |= CellsOf(entry->registers);
+            entry->registers = certain;
+            entry->maybe_registers = used & ~certain;
+            gap.undeclared_uses |= CellsOf(used & ~loaded);
+            gap.unordered |= CellsOf(used & loaded);
+        }
+        for (auto* const exit : exits) {
+            declared_loads |= CellsOf(exit->registers);
+            exit->registers = LoadedBefore(*exit->site, dominators);
+            exit->maybe_registers = loaded & ~exit->registers;
+            gap.conditional |= CellsOf(exit->maybe_registers);
+        }
+        gap.undeclared_uses &= ~declared_uses;
+        gap.undeclared_loads = CellsOf(loaded) & ~declared_loads;
+        return (gap.undeclared_uses | gap.undeclared_loads | gap.unordered | gap.conditional) != 0 ? std::optional{gap}
+                                                                                                   : std::nullopt;
     }
+};
+
+class ContractUses {
+    std::map<Frame, ContractUse> contracts_;
+
+public:
+    template <class F>
+    void ForEachAround(const llvm::Instruction& site, const F& f) {
+        for (const llvm::DILocation* place{site.getDebugLoc()}; place != nullptr; place = place->getInlinedAt()) {
+            const auto found{contracts_.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
+            if (found != contracts_.end()) {
+                f(found->second);
+            }
+        }
+    }
+
+    explicit ContractUses(std::vector<Hook>& hooks) {
+        for (auto& hook : hooks) {
+            if (hook.kind != HookKind::kRegistersUse && hook.kind != HookKind::kRegistersLoad) {
+                continue;
+            }
+            if (const auto frame{ContractFrame(*hook.site)}) {
+                auto& contract{contracts_[*frame]};
+                (hook.kind == HookKind::kRegistersUse ? contract.entries : contract.exits).push_back(&hook);
+            }
+        }
+        for (const auto& hook : hooks) {
+            if (hook.kind == HookKind::kOpaque) {
+                ForEachAround(*hook.site, [](ContractUse& contract) { contract.is_decoded = false; });
+            }
+        }
+    }
+
+    [[nodiscard]] std::vector<ContractGap> Refine(llvm::Function& function) const {
+        const llvm::DominatorTree dominators{function};
+        const llvm::PostDominatorTree post_dominators{function};
+        std::vector<ContractGap> gaps;
+        for (const auto& [frame, contract] : contracts_) {
+            if (const auto gap{contract.Refine(dominators, post_dominators)}) {
+                gaps.push_back(*gap);
+            }
+        }
+        return gaps;
+    }
+};
+
+struct RecordedRead {
+    const Value* owner;
+    std::uint32_t slot;
+    RegisterSet registers;
 };
 
 }  // namespace
 
 std::vector<ContractGap> RefineContracts(
     const llvm::Function& function, std::vector<Hook>& hooks, const std::uint32_t bank_words) {
-    std::map<Frame, ContractUse> contracts;
-    for (auto& hook : hooks) {
-        if (hook.kind != HookKind::kRegistersUse && hook.kind != HookKind::kRegistersLoad) {
-            continue;
-        }
-        if (const auto frame{ContractFrame(*hook.site)}) {
-            auto& contract{contracts[*frame]};
-            (hook.kind == HookKind::kRegistersUse ? contract.entries : contract.exits).push_back(&hook);
-        }
-    }
-    for (const auto& access : CollectAccesses(function, hooks, bank_words)) {
+    ContractUses contracts{hooks};
+    const auto accesses{CollectAccesses(function, hooks, bank_words)};
+    std::vector<RecordedRead> recorded;
+    for (const auto& access : accesses) {
         const auto registers{SharedRegisters(access)};
-        if (registers == 0U) {
+        if (registers == RegisterSet{0}) {
             continue;
         }
-        for (const llvm::DILocation* place{access.site->getDebugLoc()}; place != nullptr;
-             place = place->getInlinedAt()) {
-            const auto found{contracts.find({place->getScope()->getSubprogram(), place->getInlinedAt()})};
-            if (found != contracts.end()) {
-                found->second.Add(access, registers);
+        contracts.ForEachAround(*access.site, [&](ContractUse& contract) {
+            if (access.recorded_slot && registers) {
+                recorded.push_back({contract.Owner(), *access.recorded_slot, *registers});
+            } else {
+                contract.Add(access, registers);
             }
-        }
+        });
     }
-    const llvm::DominatorTree dominators{const_cast<llvm::Function&>(function)};
-    std::vector<ContractGap> gaps;
-    for (auto& [frame, contract] : contracts) {
-        if (const auto gap{contract.Refine(dominators)}) {
-            gaps.push_back(*gap);
+    for (const auto& access : accesses) {
+        const auto replayed{access.space == StateSpace::kReplayRead ? SharedRegisters(access) : std::nullopt};
+        if (!replayed) {
+            continue;
         }
+        contracts.ForEachAround(*access.site, [&](ContractUse& contract) {
+            for (const auto& read : recorded) {
+                if (read.owner == contract.Owner() && ((*replayed >> (kSharedConstants + read.slot)) & 1U) != 0) {
+                    contract.reads.push_back({access.site, read.registers});
+                }
+            }
+        });
     }
-    return gaps;
+    return contracts.Refine(const_cast<llvm::Function&>(function));
 }
 
 std::vector<StateWrite> CollectAccesses(
