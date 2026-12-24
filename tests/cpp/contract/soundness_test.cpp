@@ -65,6 +65,15 @@ std::string Template(const std::vector<unsigned>& words) {
     return result;
 }
 
+std::string MayIssue(const unsigned word) {
+    constexpr unsigned kLastWord{0xffb8001c};
+    constexpr unsigned kRunLoops{0x01800000};
+    return Template({1, 1, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
+           "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(word) + ", i32 " +
+           std::to_string(kNopWord) + "\nstore volatile i32 %word, ptr inttoptr (i32 " + std::to_string(kLastWord) +
+           " to ptr)\n" + Issue(std::to_string(kRunLoops));
+}
+
 std::string MayUseRestingMode() {
     constexpr unsigned kUseMode{0x7290c000};
     constexpr unsigned kRunMasked{0x01000000};
@@ -776,6 +785,14 @@ TEST(MacroOperations, MayLoadWhatIsReadLater) {
     Kernel certain{run(1)};
     EXPECT_EQ(certain.RegisterUses(), Outcomes{});
     EXPECT_EQ(certain.Contradictions(), Outcomes{});
+}
+
+TEST(MacroOperations, MayIssueAnythingIfAWordIsNotKnown) {
+    constexpr unsigned kStoreRegister{0x7200c000};
+    constexpr unsigned kLoadRegister{0x7000c000};
+    Kernel kernel{
+        Operation(2, Issue(std::to_string(kLoadRegister))) + Operation(1, MayIssue(kStoreRegister)) + kReturn.str()};
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
 TEST(MacroOperations, MayIssueWordsThatBecomeTemplates) {

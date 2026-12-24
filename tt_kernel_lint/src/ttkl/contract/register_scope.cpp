@@ -131,7 +131,9 @@ bool MayBecomeTemplate(const llvm::ArrayRef<HardwareEffect> effects) {
 
 Use UseOf(const InstructionWord word, const Architecture architecture) {
     llvm::SmallVector<HardwareEffect, 4> effects;
-    static_cast<void>(AppendInstructionEffects(word, architecture, effects));
+    if (!AppendInstructionEffects(word, architecture, effects)) {
+        return kAnyUse;
+    }
     Use result;
     for (const auto& effect : effects) {
         result.Then(UseOf(effect, effect.is_certain));
