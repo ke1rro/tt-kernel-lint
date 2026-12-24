@@ -648,7 +648,7 @@ public:
                 auto use{Execution{is_scoped ? recordings_[owner->second] : all_, all_}.Of(access)};
                 if (!is_scoped) {
                     const bool is_unresolved{access.effect.space == StateSpace::kUnresolved};
-                    use.reads &= is_unresolved ? 0 : UseOf(access.effect, false).reads;
+                    use.reads &= is_unresolved ? 0 : UseOf(access.effect, false).reads | kSharedAddressModes;
                 } else if (ignores_stale_data(owner->second)) {
                     use.reads &= ~kSharedDataRegisters;
                     use.certain_reads &= ~kSharedDataRegisters;

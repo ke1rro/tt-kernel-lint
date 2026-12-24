@@ -432,6 +432,22 @@ TEST(AddressModes, MayBeLoadedByATemplate) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(AddressModes, AreUsedByTemplatesOutsideOfOperations) {
+    constexpr unsigned kUseMode{0x72904000};
+    constexpr unsigned kRunLoops{0x01800000};
+    constexpr unsigned kNoIterations{0x80};
+    const auto run{[](const unsigned count) {
+        return Template({count, 1, kNopWord, kNopWord, kNopWord, kUseMode, kNopWord, kUseMode, kUseMode}) +
+               Issue(std::to_string(kRunLoops)) + kReturn.str();
+    }};
+    Kernel certain{run(1)};
+    EXPECT_EQ(certain.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(certain.Contradictions(), Outcomes{});
+    Kernel uncertain{run(kNoIterations)};
+    EXPECT_EQ(uncertain.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(uncertain.Contradictions(), Outcomes{});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
