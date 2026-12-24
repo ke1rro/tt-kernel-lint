@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""Change one statement in real kernels and compare the answers of tt-contract-check.
+
+usage: mutate.py MANIFEST OUT.json --executable PATH [--split development|holdout]
+                 [--seed N] [--limit N] [--jobs N] [--metal DIR] [--sfpi DIR]
+
+MANIFEST is written by tests/corpus/unpack.py. For each rule and architecture, up to
+--limit mutants are drawn from the TTNN kernels of the split, evenly over the sources.
+
+SFPI GCC compiles the original and the mutant, and both are interpreted with the values
+1, 2 and 3 for all runtime arguments. The evidence for a thread is
+
+  same code      the compiler produces the same program, so the mutant is equivalent
+  same trace     another program that unpacks, computes and packs with the same
+                 instructions and the same configuration in these runs
+  configuration  the same instructions with another configuration
+  instructions   the unit executes other instructions
+
+RULES says which evidence proves that a mutant is invalid, and why. A mutant is
+equivalent if all threads have the same code, or if the rule only affects the
+configuration and all threads have the same trace.
+"""
+
+import argparse
+import collections
+import concurrent.futures
+import json
+import multiprocessing
+import os
+import random
+import re
+import shutil
+import sys
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import device_code
+
+import backends  # isort: skip
+
+COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
+INCLUDE = re.compile(r'#include "([^"]+)"')
+OBJECT_DIRECTORY = re.compile(r" -o (\S+)/trisc\d/")
+ARGUMENTS = r"\s*(?:<[^;{}]*>)?\s*\([^;{}]*\)\s*;"
+INIT = r"(?!\w*(?:init_common|uninit))\w*init\w*"
+BUFFER = r"[\w:]+(?:\.get_cb_id\(\))?"
+BUFFER_USE = re.compile(rf"\w*init\w*\s*(?:<[^;{{}}]*>)?\(\s*({BUFFER})\s*[,)]")
+LOOP = re.compile(r"\bfor\s*\([^{}]*\)\s*\{")
+TIMEOUT = 60
+PROPERTIES = ("configuration", "windows", "shared-registers")
+SECTION = "reg_api.h: a section of Dst needs acquire, commit, wait and release"
+PROGRAMS = "the unit executes other instructions than in the original kernel"
+FORMATS = "the unit uses another configuration than in the original kernel"
+TILES = "cb_api.h: tiles must be waited for or reserved before their use"
+
+
+def statements(text, pattern):
+    """Yield the matches of calls to a function whose name matches `pattern`."""
+    plain = COMMENT.sub(lambda match: re.sub(r"[^\n]", " ", match[0]), text)
+    call = rf"(?<=[;{{}}\n])\s*(?P<text>(?:\w+::)*{pattern}{ARGUMENTS})"
+    yield from re.finditer(call, plain)
+
+
+def substitute(text, match, new):
+    return text[: match.start("text")] + new + text[match.end("text") :]
+
+
+def method(name):
+    return rf"(?:cb_{name}|\w+\.{name})"
+
+
+def delete(pattern):
+    def mutants(text, _):
+        for match in statements(text, pattern):
+            yield match, substitute(text, match, ";")
+
+    return mutants
+
+
+def duplicate(pattern):
+    def mutants(text, _):
+        for match in statements(text, pattern):
+            yield match, substitute(text, match, "{" + match["text"] * 2 + "}")
+
+    return mutants
+
+
+def delete_only_call(pattern):
+    """Delete a call if it is the only one with this name for its buffer."""
+
+    def mutants(text, _):
+        found = list(statements(text, pattern))
+        buffers = collections.Counter(buffer_of(match["text"]) for match in found)
+        for match in found:
+            if buffers[buffer_of(match["text"])] == 1:
+                yield match, substitute(text, match, ";")
+
+    return mutants
+
+
+def buffer_of(call):
+    """Return the object of a method call, or the first argument of a function."""
+    method = re.match(r"(\w+)\.\w+\s*\(", call)
+    argument = re.search(rf"\(\s*({BUFFER})", call)
+    return method[1] if method else argument[1] if argument else ""
+
+
+def swap_inits(text, _):
+    found = list(statements(text, INIT))
+    for first, second in zip(found, found[1:]):
+        if first["text"] != second["text"]:
+            changed = substitute(text, second, first["text"])
+            yield first, substitute(changed, first, second["text"])
+
+
+def change_buffer(text, rng):
+    """Replace the first buffer of an init with another buffer of the kernel."""
+    names = sorted(set(BUFFER_USE.findall(text)))
+    for match in statements(text, INIT):
+        old = buffer_of(match["text"])
+        others = [name for name in names if name != old]
+        if old in names and others:
+            new = match["text"].replace(old, rng.choice(others), 1)
+            yield match, substitute(text, match, new)
+
+
+def change_template(text, rng):
+    """Replace a template argument of an init with another value of its type."""
+    choices = {
+        r"PoolType::\w+": ("PoolType::SUM", "PoolType::MAX"),
+        r"ReduceDim::\w+": ("ReduceDim::REDUCE_ROW", "ReduceDim::REDUCE_COL"),
+        r"BroadcastType::\w+": ("BroadcastType::COL", "BroadcastType::ROW"),
+        r"EltwiseBinaryType::\w+": (
+            "EltwiseBinaryType::ELWADD",
+            "EltwiseBinaryType::ELWMUL",
+        ),
+        r"\btrue\b": ("false",),
+        r"\bfalse\b": ("true",),
+    }
+    for match in statements(text, INIT):
+        name, _, rest = match["text"].partition("(")
+        for pattern, values in choices.items():
+            old = re.search(pattern, name)
+            if old:
+                new = rng.choice([value for value in values if value != old[0]])
+                changed = name[: old.start()] + new + name[old.end() :]
+                yield match, substitute(text, match, f"{changed}({rest}")
+
+
+def change_dst(text, _):
+    """Replace the Dst index of an operation or of pack_tile with 16."""
+    for match in statements(text, r"(?:\w+_tiles|copy_tile|reduce_tile)"):
+        head, comma, last = match["text"].rpartition(",")
+        if comma:
+            yield match, substitute(text, match, f"{head}, 16);")
+
+
+def change_packed_dst(text, _):
+    for match in statements(text, "pack_tile"):
+        head, bracket, rest = match["text"].partition("(")
+        others = rest.partition(",")
+        yield match, substitute(text, match, f"{head}(16,{others[2]}")
+
+
+def end_of_block(text, start):
+    depth = 0
+    for index in range(start, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return index
+    return len(text)
+
+
+def move_out_of_loop(text, _):
+    loops = [(m, end_of_block(text, m.end() - 1)) for m in LOOP.finditer(text)]
+    for match in statements(text, INIT):
+        around = [m for m, end in loops if m.end() <= match.start("text") < end]
+        if around:
+            start = around[-1].start()
+            changed = substitute(text, match, ";")
+            yield match, changed[:start] + match["text"] + changed[start:]
+
+
+def move_into_loop(text, _):
+    for match in statements(text, INIT):
+        loop = LOOP.search(text, match.end("text"))
+        if loop and "}" not in text[match.end("text") : loop.start()]:
+            changed = text[: loop.end()] + match["text"] + text[loop.end() :]
+            yield match, substitute(changed, match, ";")
+
+
+Rule = collections.namedtuple("Rule", "mutants roles proof argument")
+ARGUMENT_VALUES = (1, 2, 3)
+COMPUTE = ("unpack", "math")
+RULES = {
+    "delete init": Rule(delete(INIT), COMPUTE, "instructions", PROGRAMS),
+    "swap inits": Rule(swap_inits, COMPUTE, "instructions", PROGRAMS),
+    "init: other buffer": Rule(change_buffer, COMPUTE, "instructions", PROGRAMS),
+    "init: other template": Rule(change_template, COMPUTE, "instructions", PROGRAMS),
+    "init out of loop": Rule(move_out_of_loop, COMPUTE, "instructions", PROGRAMS),
+    "init into loop": Rule(move_into_loop, COMPUTE, "instructions", PROGRAMS),
+    "delete reconfiguration": Rule(
+        delete(r"\w*reconfig\w*"), backends.ROLES, "configuration", FORMATS
+    ),
+    "delete uninit": Rule(
+        delete(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS
+    ),
+    "duplicate uninit": Rule(
+        duplicate(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS
+    ),
+    "delete acquire": Rule(delete("tile_regs_acquire"), ("math",), "code", SECTION),
+    "delete commit": Rule(delete("tile_regs_commit"), ("math",), "code", SECTION),
+    "delete wait": Rule(delete("tile_regs_wait"), ("pack",), "code", SECTION),
+    "delete release": Rule(delete("tile_regs_release"), ("pack",), "code", SECTION),
+    "duplicate acquire": Rule(duplicate("tile_regs_acquire"), ("math",), "", ""),
+    "duplicate commit": Rule(duplicate("tile_regs_commit"), ("math",), "code", SECTION),
+    "delete the only wait_front": Rule(
+        delete_only_call(method("wait_front")), ("unpack",), "code", TILES
+    ),
+    "delete the only reserve_back": Rule(
+        delete_only_call(method("reserve_back")), ("pack",), "code", TILES
+    ),
+    "duplicate pop_front": Rule(duplicate(method("pop_front")), ("unpack",), "", ""),
+    "duplicate push_back": Rule(duplicate(method("push_back")), ("pack",), "", ""),
+    "Dst index 16": Rule(change_dst, ("math",), "code", "Dst has 16 tiles at most"),
+    "packed Dst index 16": Rule(
+        change_packed_dst, ("pack",), "code", "Dst has 16 tiles at most"
+    ),
+}
+LEVELS = ("same code", "same trace", "configuration", "instructions")
+
+
+@dataclass(frozen=True)
+class Observation:
+    """The answer for one thread, and hashes of what SFPI GCC makes of it.
+
+    `code` is None if the compiler rejects the kernel. `trace` and `inputs` are None if
+    it cannot be interpreted. `inputs` leaves out the configuration. The hashes are only
+    comparable between processes that were forked from the same parent.
+    """
+
+    answer: backends.Answer
+    code: int | None = None
+    trace: int | None = None
+    inputs: int | None = None
+
+
+class Campaign:
+    """Compiles, interprets and checks variants of the kernels of a manifest."""
+
+    def __init__(self, executable, metal, sfpi, work):
+        self.metal, self.sfpi, self.work = Path(metal).resolve(), sfpi, work
+        self.backend = backends.Backend(
+            "contract", executable, self.metal, work, timeout=TIMEOUT
+        )
+
+    def observe(self, context, text):
+        """Return an Observation of a context with another kernel text."""
+        directory = Path(tempfile.mkdtemp(dir=self.work))
+        try:
+            log = self.write(context, text, directory)
+            role = context["role"]
+            answer = self.backend.check(context["arch"], log, role)
+            try:
+                linked = device_code.compile_role(log, role, self.sfpi)
+            except device_code.CompileError:
+                return Observation(answer)
+            code = hash(repr(device_code.load_elf(linked)))
+            executed = []
+            try:
+                for value in ARGUMENT_VALUES:
+                    arguments = (value,) * 64
+                    core = device_code.Processor(context["arch"], linked, arguments)
+                    executed += core.run(role).executed
+            except device_code.ExecutionError:
+                return Observation(answer, code)
+            inputs = hash(tuple(entry[:2] for entry in executed))
+            return Observation(answer, code, hash(tuple(executed)), inputs)
+        finally:
+            shutil.rmtree(directory)
+
+    def write(self, context, text, directory):
+        """Copy the generated files of a context for another kernel text."""
+        log = Path(context["log"]).read_text()
+        original = OBJECT_DIRECTORY.search(log)[1]
+        copied = directory / "kernel"
+        shutil.copytree(original, copied)
+        source = self.metal / context["source"]
+        kernel = directory / "kernel.cpp"
+        kernel.write_text(INCLUDE.sub(lambda m: absolute(m, source.parent), text))
+        for path in copied.glob("chlkc_*.cpp"):
+            path.write_text(path.read_text().replace(str(source), str(kernel)))
+        target = directory / "jit.log"
+        target.write_text(log.replace(original, str(copied)))
+        return target
+
+
+def absolute(match, directory):
+    path = directory / match[1]
+    return f'#include "{path.resolve()}"' if path.is_file() else match[0]
+
+
+def level(original, mutant):
+    """Return the evidence for one role from two observations."""
+    if original.code == mutant.code:
+        return "same code"
+    if original.trace is None or mutant.trace is None:
+        return "not interpreted"
+    if original.trace == mutant.trace:
+        return "same trace"
+    return "configuration" if original.inputs == mutant.inputs else "instructions"
+
+
+def is_proof(evidence, wanted):
+    """Whether the evidence reaches the level that a rule asks for."""
+    if wanted == "code":
+        return evidence != "same code"
+    known = wanted and evidence in LEVELS
+    return bool(known) and LEVELS.index(evidence) >= LEVELS.index(wanted)
+
+
+def reaction(original, mutant):
+    """Return how the tool reacts to a mutant in one thread."""
+    if mutant.outcome == "failed":
+        return "timeout" if mutant.error.startswith("timeout") else "tool failure"
+    if set(mutant.findings) - set(original.findings):
+        return "found"
+    verdicts = {mutant.result["properties"][name] for name in PROPERTIES}
+    if any("violation" in verdict for verdict in verdicts):
+        return "violated before"
+    for verdict, name in (("incomplete", "unsupported"), ("undecided", "not decided")):
+        if verdict in verdicts:
+            return name
+    changed = original.result["properties"] != mutant.result["properties"]
+    return "not decided" if changed else "satisfied"
+
+
+def judge(rule, originals, mutants):
+    """Return (label, evidence, reactions) for a mutant from the results by role."""
+    if any(mutant.code is None for mutant in mutants.values()):
+        return "compile failure", {}, {}
+    evidence = {role: level(originals[role], mutants[role]) for role in mutants}
+    reactions = {
+        role: reaction(originals[role].answer, mutants[role].answer) for role in mutants
+    }
+    alike = {"same code"}
+    if rule.proof in ("instructions", "configuration"):
+        alike.add("same trace")
+    if alike.issuperset(evidence.values()):
+        return "equivalent", evidence, reactions
+    if any(is_proof(evidence[role], rule.proof) for role in rule.roles):
+        return "invalid", evidence, reactions
+    return "unknown", evidence, reactions
+
+
+def verdict(label, rule, evidence, reactions):
+    """Summarize the reactions of the threads to one class."""
+    if label == "compile failure":
+        return ""
+    values = list(reactions.values())
+    for worst in ("timeout", "tool failure", "found"):
+        if worst in values:
+            wrong = label == "equivalent" and worst == "found"
+            return "false positive" if wrong else worst
+    if label == "invalid":
+        values = [
+            reactions[role]
+            for role in rule.roles
+            if is_proof(evidence[role], rule.proof)
+        ]
+    for name in ("violated before", "unsupported", "not decided"):
+        if name in values:
+            return name
+    return "satisfied"
+
+
+def contexts_of(manifest, split):
+    """Group the TTNN contexts of a split as {(arch, source): [{role: context}]}."""
+    kernels = collections.defaultdict(dict)
+    for context in json.loads(manifest.read_text()):
+        if context["suite"] == "ttnn" and context["holdout"] == (split == "holdout"):
+            key = context["arch"], context["source"], context["variant"]
+            kernels[key][context["role"]] = context
+    grouped = collections.defaultdict(list)
+    for (arch, source, _), roles in sorted(kernels.items()):
+        if len(roles) == len(backends.ROLES):
+            grouped[arch, source].append(roles)
+    return grouped
+
+
+def draw(rule, name, arch, grouped, metal, seed, limit):
+    """Yield up to `limit` (source, variant, line, statement, text), one per source."""
+    rng = random.Random(f"{seed} {name} {arch}")
+    queues = []
+    for (found_arch, source), variants in grouped.items():
+        if found_arch == arch:
+            text = (Path(metal) / source).read_text()
+            sites = [
+                (source, variant, text.count("\n", 0, m.start("text")) + 1, m, changed)
+                for variant in range(len(variants))
+                for m, changed in rule.mutants(text, rng)
+            ]
+            rng.shuffle(sites)
+            queues.append(sites)
+    rng.shuffle(queues)
+    while limit and any(queues):
+        for sites in filter(None, queues):
+            if limit:
+                source, variant, line, match, changed = sites.pop()
+                yield source, variant, line, " ".join(match["text"].split()), changed
+                limit -= 1
+
+
+def run(campaign, pool, args):
+    """Yield one record for each mutant."""
+    grouped = contexts_of(args.manifest, args.split)
+    jobs = [
+        (name, arch, *drawn)
+        for name, rule in RULES.items()
+        for arch in ("wh", "bh")
+        for drawn in draw(
+            rule, name, arch, grouped, campaign.metal, args.seed, args.limit
+        )
+    ]
+    used = sorted({(arch, source, variant) for _, arch, source, variant, *_ in jobs})
+
+    def observe(jobs):
+        contexts = [grouped[arch, src][var][role] for arch, src, var, role, _ in jobs]
+        return pool.map(campaign.observe, contexts, [job[-1] for job in jobs])
+
+    texts = [(campaign.metal / source).read_text() for _, source, _ in used]
+    roles = backends.ROLES
+    first = [(*key, role, text) for key, text in zip(used, texts) for role in roles]
+    second = [
+        (arch, source, variant, role, text)
+        for _, arch, source, variant, _, _, text in jobs
+        for role in roles
+    ]
+    originals = {job[:4]: seen for job, seen in zip(first, observe(first))}
+    seen = observe(second)
+    for name, arch, source, variant, line, statement, _ in jobs:
+        mutants = {role: next(seen) for role in roles}
+        before = {role: originals[arch, source, variant, role] for role in roles}
+        label, evidence, reactions = judge(RULES[name], before, mutants)
+        yield {
+            "rule": name,
+            "arch": arch,
+            "source": source,
+            "variant": grouped[arch, source][variant]["math"]["variant"],
+            "line": line,
+            "statement": statement,
+            "label": label,
+            "class": verdict(label, RULES[name], evidence, reactions),
+            "evidence": evidence,
+            "reactions": reactions,
+            "findings": {
+                role: sorted(
+                    set(mutants[role].answer.findings)
+                    - set(before[role].answer.findings)
+                )
+                for role in roles
+            },
+        }
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("manifest", type=Path)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--executable", type=Path, required=True)
+    parser.add_argument("--split", choices=("development", "holdout"))
+    parser.add_argument("--metal", type=Path, default=os.getenv("TTKL_TT_METAL_ROOT"))
+    parser.add_argument("--sfpi", type=Path, default=os.getenv("TTKL_SFPI_ROOT"))
+    parser.add_argument("--jobs", type=int, default=min(16, os.cpu_count() or 1))
+    parser.add_argument("--seed", type=int, default=1)
+    parser.add_argument("--limit", type=int, default=2)
+    args = parser.parse_args()
+    if args.metal is None or args.sfpi is None:
+        parser.error(
+            "use --metal and --sfpi, or set TTKL_TT_METAL_ROOT, TTKL_SFPI_ROOT"
+        )
+    with tempfile.TemporaryDirectory() as work:
+        campaign = Campaign(args.executable, args.metal, args.sfpi, work)
+        with concurrent.futures.ProcessPoolExecutor(
+            args.jobs, multiprocessing.get_context("fork")
+        ) as pool:
+            records = list(run(campaign, pool, args))
+    args.out.write_text(json.dumps(records, indent=1) + "\n")
+    counts = collections.Counter((r["rule"], r["label"], r["class"]) for r in records)
+    for key, count in sorted(counts.items()):
+        print(f"{count:5} {' | '.join(key)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

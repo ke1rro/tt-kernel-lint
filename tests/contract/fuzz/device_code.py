@@ -68,15 +68,6 @@ OP_MOP, OP_NOP, OP_MOP_CFG, OP_REPLAY = 0x01, 0x02, 0x03, 0x04
 OP_SETDMAREG, OP_SETADCXX, OP_WRCFG, OP_SETC16 = 0x45, 0x5E, 0xB0, 0xB2
 OP_RMWCIB = range(0xB3, 0xB7)
 OP_REG2FLOP = 0x48
-EXECUTING = {
-    *range(0x08, 0x0C),
-    *range(0x12, 0x14),
-    *range(0x16, 0x19),
-    *range(0x26, 0x29),
-    0x30,
-    *range(0x33, 0x35),
-    *range(0x41, 0x44),
-}
 THCON_CONFIGURATION = {"wh": 52, "bh": 64}
 OP_LOAD, OP_LOADI, OP_STORE, OP_MOV = 0x70, 0x71, 0x72, 0x7C
 OP_CONFIG, OP_SWAP, OP_LOADMACRO = 0x91, 0x92, 0x93
@@ -89,6 +80,16 @@ TARGET_IS_SOURCE = {0x7E, 0x7F, 0x8D}
 TARGET_IS_SOURCE_WITHOUT_IMMEDIATE = {0x79, 0x7A, 0x82, 0x83, 0x89}
 DATA_REGISTERS = 8
 SFPU_OPERATIONS = range(0x70, 0x9A)
+EXECUTING = {
+    *range(0x08, 0x0C),
+    *range(0x12, 0x14),
+    *range(0x16, 0x19),
+    *range(0x26, 0x29),
+    0x30,
+    *range(0x33, 0x35),
+    *range(0x41, 0x44),
+    *(set(SFPU_OPERATIONS) - {OP_LOADI, OP_CONFIG, 0x8F}),
+}
 FIRST_CONSTANT, FIRST_TEMPLATE_WRITE = 11, 12
 
 
@@ -113,7 +114,8 @@ class Trace:
     mark to the registers and slots that were written after it, `sfpu_reads` and
     `replay_reads` to the ones that were read before they were written.
     `data_writes` and `data_reads` do the same for the SFPU data registers. `executed`
-    holds (word, inputs, digest) for each instruction that unpacks, computes or packs.
+    holds (word, inputs, digest) for each instruction that unpacks, computes or packs,
+    without the SFPU instructions that load constants, because an init has them, too.
     The digest stands for the configuration at that point.
     """
 
@@ -353,7 +355,7 @@ class Tensix:
             if name not in self.trace.sfpu_writes.get(self.mark, {}):
                 self.trace.sfpu_reads.setdefault(self.mark, {})[name] = value
         self.trace.events.append(("insn", word, inputs))
-        if operation in EXECUTING or operation in SFPU_OPERATIONS:
+        if operation in EXECUTING:
             if self.digest is None:
                 self.digest = hash(frozenset(self.state.items()))
             self.trace.executed.append((word, inputs, self.digest))
