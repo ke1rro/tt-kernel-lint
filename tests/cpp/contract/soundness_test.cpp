@@ -64,6 +64,13 @@ std::string Template(const std::vector<unsigned>& words) {
     return result;
 }
 
+std::string MayUseRestingMode() {
+    constexpr unsigned kUseMode{0x7290c000};
+    constexpr unsigned kRunMasked{0x01000000};
+    return Template({0, 0, kNopWord, kUseMode, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
+           Issue(std::to_string(kRunMasked));
+}
+
 std::string Operation(const unsigned owner, const std::string& body) {
     const auto suffix{std::to_string(owner) + "()\n"};
     return "call void @OperationEnter." + suffix + body + "call void @OperationLeave." + suffix;
@@ -411,18 +418,22 @@ TEST(AddressModes, AreUsedByAWordThatBecomesATemplate) {
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }
 
+TEST(AddressModes, AreNoViolationIfTheyMayNotBeUsed) {
+    Kernel foreign{Operation(2, ProgramMode(7, 1)) + Operation(1, MayUseRestingMode()) + kReturn.str()};
+    EXPECT_EQ(foreign.RegisterUses(), Outcomes{"undecided"});
+    EXPECT_EQ(foreign.Contradictions(), Outcomes{});
+    Kernel resting{Operation(1, MayUseRestingMode()) + kReturn.str()};
+    EXPECT_EQ(resting.RegisterUses(), Outcomes{"satisfied"});
+    EXPECT_EQ(resting.Contradictions(), Outcomes{});
+}
+
 TEST(AddressModes, MayBeLoadedByAnOpaqueCall) {
     const std::string opaque{"call i32 @next_value()\n"};
     const auto foreign{Operation(2, ProgramMode(7, 1))};
     Kernel inside{foreign + Operation(1, UseMode(7)) + Operation(1, opaque) + kReturn.str()};
     EXPECT_EQ(inside.RegisterUses(), (Outcomes{"undecided", "undecided"}));
     EXPECT_EQ(inside.Contradictions(), Outcomes{});
-    constexpr unsigned kUseMode{0x7290c000};
-    constexpr unsigned kRunMasked{0x01000000};
-    const auto run{
-        Template({0, 0, kNopWord, kUseMode, kNopWord, kNopWord, kNopWord, kNopWord, kNopWord}) +
-        Issue(std::to_string(kRunMasked))};
-    Kernel own{Operation(1, opaque + run) + kReturn.str()};
+    Kernel own{Operation(1, opaque + MayUseRestingMode()) + kReturn.str()};
     EXPECT_EQ(own.RegisterUses(), Outcomes{"undecided"});
     EXPECT_EQ(own.Contradictions(), Outcomes{});
     Kernel outside{foreign + Operation(1, UseMode(7)) + opaque + kReturn.str()};
