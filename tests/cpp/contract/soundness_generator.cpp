@@ -480,6 +480,7 @@ class Generator {
         constexpr std::uint32_t kMultiplyAdd{0x84000000};
         constexpr std::uint32_t kMove{0x7c000000};
         constexpr std::uint32_t kStore{0x72000000};
+        constexpr std::uint32_t kLoadHalf{0x71080000};
         const std::uint32_t constant{AnyConstantRegister()};
         const auto style{random_.Below(100)};
         if (style < 40) {
@@ -498,10 +499,42 @@ class Generator {
         if (style < 85) {
             return kStore | (constant << 20U);
         }
-        if (style < 92) {
+        if (style < 90) {
             return kMultiplyAdd | (constant << 12U) | ((12 + random_.Below(4)) << 4U);
         }
-        return kLoadMacro | (random_.Below(4) << 22U);
+        if (style < 94) {
+            return kLoadHalf | (random_.Below(2) << 17U) | SequenceStep();
+        }
+        return kLoadMacro | (random_.Below(random_.Chance(70) ? 1 : 4) << 22U);
+    }
+
+    std::uint32_t SequenceStep() {
+        constexpr std::array<std::uint32_t, 8> kSteps{0, 0, 2, 4, 5, 6, 7, 4U | (1U << 3U)};
+        return random_.From(kSteps);
+    }
+
+    void LoadSequence() {
+        constexpr std::uint32_t kConfigure{0x91000000};
+        constexpr std::uint32_t kImmediate{1};
+        constexpr std::uint32_t kLoadUpperHalf{0x71080000};
+        constexpr std::uint32_t kLoadLowerHalf{0x710a0000};
+        constexpr std::uint32_t kLoadUnsignedHalf{0x71020000};
+        const auto half{SequenceStep() | (SequenceStep() << 8U)};
+        const std::uint32_t target{(4 + random_.Below(random_.Chance(70) ? 1 : 4)) << 4U};
+        if (random_.Chance(50)) {
+            Issue(Constant(kNumberWidth, kConfigure | (half << 8U) | target | kImmediate));
+            return;
+        }
+        Issue(Constant(kNumberWidth, kLoadUnsignedHalf));
+        for (const auto load : {kLoadLowerHalf, kLoadUpperHalf}) {
+            if (random_.Chance(70)) {
+                Issue(Constant(kNumberWidth, load | half));
+            }
+        }
+        if (random_.Chance(30)) {
+            Record();
+        }
+        Issue(Constant(kNumberWidth, kConfigure | target));
     }
 
     struct SlotRange {
@@ -563,6 +596,8 @@ class Generator {
             const auto first{SfpuWord()};
             Issue(
                 builder_.CreateSelect(Condition(0), Constant(kNumberWidth, first), Constant(kNumberWidth, SfpuWord())));
+        } else if (style < 64) {
+            LoadSequence();
         } else if (style < 72) {
             Issue(Constant(kNumberWidth, AnySlots().Word(0)));
         } else if (style < 90) {

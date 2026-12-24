@@ -19,6 +19,7 @@ enum class Opcode : std::uint32_t {
     kNothing = 0x02,
     kMacroOperationMask = 0x03,
     kReplay = 0x04,
+    kLoadImmediate = 0x71,
     kStore = 0x72,
     kMove = 0x7c,
     kMultiplyAdd = 0x84,
@@ -143,6 +144,59 @@ bool RegisterMachine::ReplaySlots(
     return true;
 }
 
+void RegisterMachine::LoadImmediate(const std::uint32_t word) {
+    constexpr unsigned kUpperHalf{8};
+    constexpr unsigned kLowerHalf{10};
+    constexpr unsigned kUnsignedHalf{2};
+    if (Bits(word, 20, 4) != 0) {
+        return;
+    }
+    const std::uint32_t immediate{Bits(word, 0, 16)};
+    const unsigned mode{Bits(word, 16, 4)};
+    if (mode == kUnsignedHalf) {
+        first_local_ = immediate;
+    } else if (first_local_ && mode == kUpperHalf) {
+        first_local_ = (immediate << 16U) | (*first_local_ & 0xffffU);
+    } else if (first_local_ && mode == kLowerHalf) {
+        first_local_ = (*first_local_ & 0xffff0000U) | immediate;
+    } else {
+        first_local_.reset();
+    }
+}
+
+void RegisterMachine::Configure(const std::uint32_t word, const Operation operation) {
+    const unsigned target{Bits(word, 4, 4)};
+    Write(target, operation);
+    if (target >= kSequences && target < kMacroOptions) {
+        const bool is_immediate{Bits(word, 0, 1) != 0};
+        sequences_.at(target - kSequences) = is_immediate ? std::optional{Bits(word, 8, 16)} : first_local_;
+    }
+}
+
+bool RegisterMachine::RunSequence(
+    const unsigned sequence, const Operation operation, std::vector<Obligation>& violated) {
+    constexpr unsigned kUnits{4};
+    constexpr unsigned kStoreUnit{3};
+    constexpr unsigned kUndefined{1};
+    constexpr unsigned kFirstSelector{4};
+    Read(kSequences + sequence, operation, violated);
+    const auto steps{sequences_.at(sequence)};
+    for (unsigned unit{0}; unit < kUnits && steps; ++unit) {
+        const std::uint32_t step{*steps >> (8U * unit)};
+        const unsigned selector{Bits(step, 0, 3)};
+        if (selector == kUndefined) {
+            return false;
+        }
+        if (selector >= kFirstSelector) {
+            Read(selector - kFirstSelector, operation, violated);
+        }
+        if (selector != 0 && (unit == kStoreUnit || Bits(step, 3, 3) != 0)) {
+            Read(kMacroOptions, operation, violated);
+        }
+    }
+    return true;
+}
+
 bool RegisterMachine::ExecuteOnSfpu(
     const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
     const unsigned first{Bits(word, 16, 4)};
@@ -153,6 +207,9 @@ bool RegisterMachine::ExecuteOnSfpu(
             Write(destination - kBackdoor, operation);
             return;
         }
+        if (destination == 0) {
+            first_local_.reset();
+        }
         for (const auto source : sources) {
             Read(source, operation, violated);
         }
@@ -160,11 +217,18 @@ bool RegisterMachine::ExecuteOnSfpu(
     switch (OpcodeOf(word)) {
         case Opcode::kNothing: return true;
         case Opcode::kConfigure:
-            if (const unsigned target{Bits(word, 4, 4)}; IsShared(target)) {
-                Write(target, operation);
-                return true;
+            if (!IsShared(Bits(word, 4, 4))) {
+                return false;
             }
-            return false;
+            Configure(word, operation);
+            return true;
+        case Opcode::kLoadImmediate:
+            if (Bits(word, 20, 4) >= kBackdoor) {
+                execute(Bits(word, 20, 4), {});
+            } else {
+                LoadImmediate(word);
+            }
+            return true;
         case Opcode::kStore: {
             const unsigned source{Bits(word, 20, 4)};
             execute(source, source == kFirstConstant ? llvm::ArrayRef{source} : llvm::ArrayRef<unsigned>{});
@@ -185,7 +249,7 @@ bool RegisterMachine::ExecuteOnSfpu(
             execute(Bits(word, 4, 4), sources);
             return true;
         }
-        case Opcode::kLoadMacro: execute(0, {0, 1, 2, 3, kSequences + Bits(word, 22, 2), kMacroOptions}); return true;
+        case Opcode::kLoadMacro: first_local_.reset(); return RunSequence(Bits(word, 22, 2), operation, violated);
         default: return false;
     }
 }
@@ -284,6 +348,8 @@ void RegisterMachine::Havoc(
         }
     }
     templates_.fill(std::nullopt);
+    sequences_.fill(std::nullopt);
+    first_local_.reset();
 }
 
 }  // namespace tt::lint::reference
