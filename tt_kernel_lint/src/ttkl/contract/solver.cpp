@@ -59,19 +59,6 @@ struct PathFacts {
             return std::get<1>(entry.first) == value || std::get<2>(entry.first) == value;
         });
     }
-
-    bool Intersect(const PathFacts& other) {
-        const auto before{values.size() + conditions.size()};
-        std::erase_if(values, [&](const auto& entry) {
-            const auto position{other.values.find(entry.first)};
-            return position == other.values.end() || position->second != entry.second;
-        });
-        std::erase_if(conditions, [&](const auto& entry) {
-            const auto position{other.conditions.find(entry.first)};
-            return position == other.conditions.end() || position->second != entry.second;
-        });
-        return values.size() + conditions.size() != before;
-    }
 };
 
 struct Partition {
@@ -228,8 +215,44 @@ public:
 struct TableLoad {
     const Value* index{nullptr};
     std::vector<std::uint32_t> values;
-    bool is_uniform{false};
 };
+
+std::vector<std::uint32_t> PossibleNumbers(const Value& number) {
+    constexpr std::size_t kMaxSources{32};
+    llvm::SmallSetVector<const Value*, 8> sources;
+    sources.insert(&number);
+    llvm::SmallSetVector<std::uint32_t, 8> result;
+    for (std::size_t next{0}; next < sources.size(); ++next) {
+        const auto* const source{sources[next]};
+        if (const auto* const constant{llvm::dyn_cast<llvm::ConstantInt>(source)};
+            constant != nullptr && constant->getValue().getActiveBits() <= kNumberBits) {
+            result.insert(static_cast<std::uint32_t>(constant->getZExtValue()));
+        } else if (llvm::isa<llvm::PHINode, llvm::ZExtInst>(source)) {
+            const auto operands{llvm::cast<Instruction>(source)->operand_values()};
+            sources.insert(operands.begin(), operands.end());
+        } else if (const auto* const select{llvm::dyn_cast<llvm::SelectInst>(source)}) {
+            sources.insert(select->getTrueValue());
+            sources.insert(select->getFalseValue());
+        } else {
+            return {};
+        }
+        if (sources.size() > kMaxSources) {
+            return {};
+        }
+    }
+    return {result.begin(), result.end()};
+}
+
+std::vector<std::uint32_t> PossibleNumbers(const TableLoad& load) {
+    std::vector<std::uint32_t> result;
+    for (const auto index : PossibleNumbers(*load.index)) {
+        if (index >= load.values.size()) {
+            return load.values;
+        }
+        result.push_back(load.values[index]);
+    }
+    return result.empty() ? load.values : result;
+}
 
 std::optional<TableLoad> DescribeTableLoad(const llvm::LoadInst& load) {
     const auto* const place{llvm::dyn_cast<llvm::GEPOperator>(load.getPointerOperand())};
@@ -245,12 +268,11 @@ std::optional<TableLoad> DescribeTableLoad(const llvm::LoadInst& load) {
         !llvm::cast<llvm::ConstantInt>(place->idx_begin()->get())->isZero()) {
         return std::nullopt;
     }
-    TableLoad result{std::next(place->idx_begin())->get(), {}, false};
+    TableLoad result{std::next(place->idx_begin())->get(), {}};
     result.values.reserve(data->getNumElements());
     for (unsigned element{0}; element < data->getNumElements(); ++element) {
         result.values.push_back(static_cast<std::uint32_t>(data->getElementAsInteger(element)));
     }
-    result.is_uniform = llvm::all_equal(result.values);
     return result;
 }
 
@@ -269,6 +291,7 @@ class Solver {
     std::map<const Hook*, SiteReport> reports_;
     std::set<CoverageGap> gap_index_;
     llvm::DenseMap<const Value*, TableLoad> tables_;
+    llvm::DenseMap<const Value*, std::vector<std::uint32_t>> possible_numbers_;
     llvm::DenseSet<const Instruction*> scoped_undescribed_;
     bool recording_{false};
 
@@ -312,8 +335,11 @@ class Solver {
             return operand(*extension, 0);
         }
         if (const auto table{tables_.find(value)}; table != tables_.end()) {
-            const auto& [index, values, is_uniform]{table->second};
-            const auto position{is_uniform ? AbstractValue::Constant(0) : Evaluate(index, facts, depth + 1)};
+            const auto& [index, values]{table->second};
+            if (const auto& possible{possible_numbers_.find(value)->second}; llvm::all_equal(possible)) {
+                return AbstractValue::Constant(possible.front());
+            }
+            const auto position{Evaluate(index, facts, depth + 1)};
             return position.kind == Kind::kConstant && position.bits < values.size()
                        ? AbstractValue::Constant(values[position.bits])
                        : AbstractValue::Symbol(value);
@@ -339,12 +365,26 @@ class Solver {
         return AbstractValue::Symbol(value);
     }
 
-    [[nodiscard]] bool Excludes(const AbstractValue& loaded, const AbstractValue& constant) const {
-        if (loaded.kind != Kind::kSymbol || constant.kind != Kind::kConstant) {
-            return false;
+    [[nodiscard]] std::optional<bool> OutcomeForEveryNumber(
+        const CmpInst::Predicate predicate,
+        const AbstractValue& number,
+        const AbstractValue& constant,
+        const unsigned width) const {
+        if (number.kind != Kind::kSymbol || constant.kind != Kind::kConstant) {
+            return std::nullopt;
         }
-        const auto table{tables_.find(loaded.symbol)};
-        return table != tables_.end() && !llvm::is_contained(table->second.values, constant.bits);
+        const auto possible{possible_numbers_.find(number.symbol)};
+        if (possible == possible_numbers_.end()) {
+            return std::nullopt;
+        }
+        const llvm::APInt bound{width, constant.bits, false, true};
+        const auto outcome{[&](const std::uint32_t bits) {
+            return llvm::ICmpInst::compare(llvm::APInt(width, bits, false, true), bound, predicate);
+        }};
+        const bool first{outcome(possible->second.front())};
+        return llvm::all_of(possible->second, [&](const std::uint32_t bits) { return outcome(bits) == first; })
+                   ? std::optional{first}
+                   : std::nullopt;
     }
 
     static std::pair<ConditionKey, bool> Normalize(const llvm::ICmpInst& compare) {
@@ -383,8 +423,8 @@ class Solver {
             }
             const auto left{Evaluate(compare->getOperand(0), facts, depth + 1)};
             const auto right{Evaluate(compare->getOperand(1), facts, depth + 1)};
+            const unsigned width{type->getIntegerBitWidth()};
             if (left.kind == Kind::kConstant && right.kind == Kind::kConstant) {
-                const unsigned width{type->getIntegerBitWidth()};
                 return llvm::ICmpInst::compare(
                     llvm::APInt(width, left.bits, false, true),
                     llvm::APInt(width, right.bits, false, true),
@@ -393,10 +433,8 @@ class Solver {
             if (left.kind == Kind::kSymbol && left == right) {
                 return CmpInst::isTrueWhenEqual(compare->getPredicate());
             }
-            if (compare->isEquality() && (Excludes(left, right) || Excludes(right, left))) {
-                return compare->getPredicate() == CmpInst::ICMP_NE;
-            }
-            return std::nullopt;
+            const auto outcome{OutcomeForEveryNumber(compare->getPredicate(), left, right, width)};
+            return outcome ? outcome : OutcomeForEveryNumber(compare->getSwappedPredicate(), right, left, width);
         }
         const auto* const logic{llvm::dyn_cast<llvm::BinaryOperator>(condition)};
         if (logic != nullptr && logic->getType()->isIntegerTy(1)) {
@@ -550,29 +588,57 @@ class Solver {
         }
     }
 
+    [[nodiscard]] std::optional<bool> OutcomeOf(
+        const ConditionKey& key, const PathFacts& facts, const Instruction& at) const {
+        const auto& [predicate, left, right]{key};
+        const auto* const type{left->getType()};
+        if (!type->isIntegerTy() || type->getIntegerBitWidth() > kNumberBits || !numbers_.IsCurrentAt(left, at) ||
+            !numbers_.IsCurrentAt(right, at)) {
+            return std::nullopt;
+        }
+        const auto left_value{Evaluate(left, facts)};
+        const auto right_value{Evaluate(right, facts)};
+        if (left_value.kind != Kind::kConstant || right_value.kind != Kind::kConstant) {
+            return std::nullopt;
+        }
+        const unsigned width{type->getIntegerBitWidth()};
+        return llvm::ICmpInst::compare(
+            llvm::APInt(width, left_value.bits, false, true),
+            llvm::APInt(width, right_value.bits, false, true),
+            predicate);
+    }
+
     [[nodiscard]] bool IsFeasible(const PathFacts& facts, const Instruction& at) const {
         return llvm::all_of(facts.conditions, [&](const auto& entry) {
-            const auto& [key, outcome]{entry};
-            const auto& [predicate, left, right]{key};
-            const auto* const type{left->getType()};
-            if (!type->isIntegerTy() || type->getIntegerBitWidth() > kNumberBits || !numbers_.IsCurrentAt(left, at) ||
-                !numbers_.IsCurrentAt(right, at)) {
-                return true;
-            }
-            const auto left_value{Evaluate(left, facts)};
-            const auto right_value{Evaluate(right, facts)};
-            if (left_value.kind != Kind::kConstant || right_value.kind != Kind::kConstant) {
-                return true;
-            }
-            const unsigned width{type->getIntegerBitWidth()};
-            return llvm::ICmpInst::compare(
-                       llvm::APInt(width, left_value.bits, false, true),
-                       llvm::APInt(width, right_value.bits, false, true),
-                       predicate) == outcome;
+            return OutcomeOf(entry.first, facts, at).value_or(entry.second) == entry.second;
         });
     }
 
-    static const Value* UndecidedSelect(const Value* value) {
+    [[nodiscard]] bool Implies(
+        const PathFacts& facts, const std::pair<const ConditionKey, bool>& condition, const Instruction& at) const {
+        const auto known{facts.conditions.find(condition.first)};
+        return known != facts.conditions.end() ? known->second == condition.second
+                                               : OutcomeOf(condition.first, facts, at) == condition.second;
+    }
+
+    bool KeepCommonFacts(PathFacts& facts, const PathFacts& other, const Instruction& at) const {
+        std::map<ConditionKey, bool> implied;
+        for (const auto& condition : other.conditions) {
+            if (!facts.conditions.contains(condition.first) && Implies(facts, condition, at)) {
+                implied.insert(condition);
+            }
+        }
+        const auto lost_conditions{
+            std::erase_if(facts.conditions, [&](const auto& condition) { return !Implies(other, condition, at); })};
+        const auto lost_values{std::erase_if(facts.values, [&](const auto& entry) {
+            const auto position{other.values.find(entry.first)};
+            return position == other.values.end() || position->second != entry.second;
+        })};
+        facts.conditions.merge(implied);
+        return lost_conditions + lost_values != 0;
+    }
+
+    static const llvm::SelectInst* SelectBehind(const Value* value) {
         for (unsigned depth{0}; depth < kMaxExpressionDepth; ++depth) {
             if (const auto* const select{llvm::dyn_cast<llvm::SelectInst>(value)}) {
                 return select;
@@ -599,10 +665,13 @@ class Solver {
             return {std::move(partition)};
         }
         for (const auto* const operand : Operands(hook)) {
+            if (const auto* const choice{SelectBehind(operand)}) {
+                if (const auto known{Decide(choice->getCondition(), partition.facts)}) {
+                    Assume(choice->getCondition(), *known, partition);
+                }
+            }
             const auto value{Evaluate(operand, partition.facts)};
-            const auto* const select{
-                value.kind == Kind::kSymbol ? llvm::dyn_cast_or_null<llvm::SelectInst>(UndecidedSelect(value.symbol))
-                                            : nullptr};
+            const auto* const select{value.kind == Kind::kSymbol ? SelectBehind(value.symbol) : nullptr};
             if (select == nullptr || Decide(select->getCondition(), partition.facts)) {
                 continue;
             }
@@ -787,12 +856,12 @@ class Solver {
                     }
                 }
             }
-            current = Compact(std::move(next));
+            current = Compact(std::move(next), *step.hook->site);
         }
         return current;
     }
 
-    std::vector<Partition> Compact(std::vector<Partition> partitions) {
+    std::vector<Partition> Compact(std::vector<Partition> partitions, const Instruction& at) {
         if (partitions.size() < 2) {
             return partitions;
         }
@@ -800,12 +869,12 @@ class Solver {
         for (auto& partition : partitions) {
             const auto [position, inserted]{merged.try_emplace(std::move(partition.property), partition.facts)};
             if (!inserted) {
-                position->second.Intersect(partition.facts);
+                KeepCommonFacts(position->second, partition.facts, at);
             }
         }
         if (merged.size() > options_.partition_limit) {
             ++result_.joined_blocks;
-            merged = JoinBySilentDepth(merged);
+            merged = JoinBySilentDepth(merged, at);
         }
         std::vector<Partition> result;
         result.reserve(merged.size());
@@ -835,13 +904,14 @@ class Solver {
         Insert(to, partition);
     }
 
-    static std::map<PropertyState, PathFacts> JoinBySilentDepth(const std::map<PropertyState, PathFacts>& partitions) {
+    [[nodiscard]] std::map<PropertyState, PathFacts> JoinBySilentDepth(
+        const std::map<PropertyState, PathFacts>& partitions, const Instruction& at) const {
         std::map<std::uint8_t, Partition> joined;
         for (const auto& [property, facts] : partitions) {
             const auto [position, inserted]{joined.try_emplace(property.silent, property, facts)};
             if (!inserted) {
                 position->second.property.Join(property);
-                position->second.facts.Intersect(facts);
+                KeepCommonFacts(position->second.facts, facts, at);
             }
         }
         std::map<PropertyState, PathFacts> result;
@@ -867,7 +937,7 @@ class Solver {
             property.Widen();
         }
         node.key() = std::move(property);
-        const bool weaker{node.mapped().Intersect(partition.facts)};
+        const bool weaker{KeepCommonFacts(node.mapped(), partition.facts, *block.getFirstNonPHIIt())};
         const auto position{states.partitions.insert(std::move(node)).position};
         if (changed || weaker) {
             Schedule(block, position->first);
@@ -884,13 +954,14 @@ class Solver {
             return;
         }
         const auto [position, inserted]{states.partitions.try_emplace(partition.property, partition.facts)};
-        if (inserted || position->second.Intersect(partition.facts)) {
+        const auto& start{*block.getFirstNonPHIIt()};
+        if (inserted || KeepCommonFacts(position->second, partition.facts, start)) {
             Schedule(block, position->first);
         }
         if (states.partitions.size() > options_.partition_limit) {
             states.joined = true;
             ++result_.joined_blocks;
-            states.partitions = JoinBySilentDepth(states.partitions);
+            states.partitions = JoinBySilentDepth(states.partitions, start);
             for (const auto& [property, facts] : states.partitions) {
                 Schedule(block, property);
             }
@@ -973,6 +1044,15 @@ class Solver {
         }
     }
 
+    void RecordPossibleNumbers(const Instruction& number) {
+        if (!number.getType()->isIntegerTy() || number.getType()->getIntegerBitWidth() > kNumberBits) {
+            return;
+        }
+        if (auto possible{PossibleNumbers(number)}; !possible.empty()) {
+            possible_numbers_.try_emplace(&number, std::move(possible));
+        }
+    }
+
     void BuildSteps(Names& names) {
         std::vector<UnitFields> native_units;
         std::vector<std::uint32_t> open_operations;
@@ -980,8 +1060,13 @@ class Solver {
             for (auto& instruction : block) {
                 if (const auto* const load{llvm::dyn_cast<llvm::LoadInst>(&instruction)}) {
                     if (auto table{DescribeTableLoad(*load)}) {
+                        possible_numbers_.try_emplace(load, PossibleNumbers(*table));
                         tables_.try_emplace(load, std::move(*table));
                     }
+                    continue;
+                }
+                if (llvm::isa<llvm::PHINode, llvm::SelectInst>(instruction)) {
+                    RecordPossibleNumbers(instruction);
                     continue;
                 }
                 const auto* const call{llvm::dyn_cast<llvm::CallBase>(&instruction)};

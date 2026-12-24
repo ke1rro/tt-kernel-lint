@@ -167,7 +167,7 @@ The interpreter shares no code with the solver. It executes one path at a time w
 | violated in the last iteration       | a run shows that it is not the last iteration       |
 | possible violation, undecided, a gap | never. These answers are counted as "open"          |
 
-The generator covers nested and irregular loops, `phi` cycles, switches, calls that are not inlined, partition limits from 1 up, silent zones, all four windows, operation scopes with replay and macro-operations, and raw configuration writes. `soundness_reducer.cpp` shrinks a failing function. Each confirmed defect has a test in `soundness_test.cpp`.
+The generator covers nested and irregular loops, `phi` cycles, tables indexed with merged or chosen numbers, switches, calls that are not inlined, partition limits from 1 up, silent zones, all four windows, operation scopes with replay and macro-operations, and raw configuration writes. `soundness_reducer.cpp` shrinks a failing function. Each confirmed defect has a test in `soundness_test.cpp`.
 
 ### Input fuzzing
 

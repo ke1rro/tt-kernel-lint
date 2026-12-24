@@ -2,6 +2,14 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-24, false findings in production kernels
+
+- **Question.** Which findings in the TTNN corpus are real? Each one was compared with the source of the kernel and with its buffer formats.
+- **Finding.** Three of them were false. In `conv_bmm_tilize`, the last block goes to another buffer (P8). In both `sdpa` variants, the kernel swaps buffers of one format (P9).
+- **Change.** The solver keeps a branch condition that both sides of a merge imply, and it knows the numbers that a merged or chosen value can hold.
+- **Evidence.** 80,000 solver seeds on the way to the final version, none wrong. The generator now makes tables that are indexed with merged and chosen numbers. It finds all four errors that were planted in the new rules, in 1 to 669 of 6,000 programs.
+- **Result.** Labelled kernels are unchanged. `topk` is now satisfied on the math thread, checked by hand: each copy is configured for the format of its buffer. The solver needs less time, because fewer impossible paths are followed: the slowest context fell from 0.84 s to 0.33 s on Wormhole and from 0.90 s to 0.40 s on Blackhole.
+
 ## 2026-12-24, independent review
 
 - **Question.** Does an engineer who did not write the engine find wrong answers?

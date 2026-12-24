@@ -52,6 +52,8 @@ A value is unset, a constant, the current value of an SSA variable, a lower boun
 
 The solver is a worklist algorithm over basic blocks. A block keeps several abstract states apart if they differ in the property state, up to `--partition-limit` (64). Each state also has facts about the branches it took, so that two tests of the same condition agree. Beyond the limit the states are joined, and lower bounds of windows are widened to unknown in loops. Joins lose precision, never violations: a joined value that differs is unknown, and an unknown value cannot satisfy a requirement.
 
+When two states of a block merge, a branch condition survives if both sides imply it: one may have recorded it, and the other may know the numbers that decide it. A value that is a merge or a choice of constants can hold only those numbers. A comparison is decided if all of them give the same answer. Both rules matter for kernels that swap buffers or treat the last block of a loop differently.
+
 Requirements are only recorded after the fixed point is reached, in one last pass.
 
 ## Hardware effects

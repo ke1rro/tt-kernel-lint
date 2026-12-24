@@ -268,5 +268,20 @@
   "property": "configuration",
   "expected": ["satisfied", "undecided"],
   "formats": {"2": [0, 4096], "3": [8, 4096], "4": [9, 2048], "17": [5, 2048], "18": [0, 4096], "19": [6, 1088]}
+ },
+ {
+  "kernel": "last_iteration_elsewhere",
+  "issue": "P8",
+  "role": "pack",
+  "property": "windows",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "format_of_swapped_buffers",
+  "issue": "P9",
+  "role": "pack",
+  "property": "configuration",
+  "formats": {"16": [0, 4096], "17": [5, 2048], "18": [5, 2048], "19": [5, 2048]},
+  "expected": ["satisfied"]
  }
 ]

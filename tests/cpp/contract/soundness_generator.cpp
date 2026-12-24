@@ -211,11 +211,47 @@ class Generator {
         return Remember(builder_.CreateCall(callee));
     }
 
-    Value* TableEntry() {
-        Value* index{Number(kNumberWidth, 1)};
-        if (random_.Chance(70)) {
-            index = Remember(builder_.CreateAnd(index, Constant(kNumberWidth, table_size_ - 1)));
+    Value* EntryNumber(const unsigned width) { return Constant(width, random_.Below(table_size_)); }
+
+    Value* NumberOrEntryNumber(const unsigned width) {
+        return features_.tables && random_.Chance(50) ? EntryNumber(width) : Number(width, 1);
+    }
+
+    Value* ChosenEntryNumber() {
+        const unsigned width{random_.Chance(30) ? 8U : kNumberWidth};
+        auto* chosen{EntryNumber(width)};
+        for (unsigned choices{1 + random_.Below(2)}; choices > 0; --choices) {
+            chosen = random_.Chance(50) ? builder_.CreateSelect(Condition(0), chosen, EntryNumber(width))
+                                        : builder_.CreateSelect(Condition(0), EntryNumber(width), chosen);
         }
+        return Remember(builder_.CreateZExt(chosen, Integer(kNumberWidth)));
+    }
+
+    Value* MergedNumber() {
+        std::vector<Value*> merged;
+        for (auto* const value : values_) {
+            if (llvm::isa<llvm::PHINode>(value) && value->getType()->isIntegerTy(kNumberWidth)) {
+                merged.push_back(value);
+            }
+        }
+        return merged.empty() ? ChosenEntryNumber() : random_.From(merged);
+    }
+
+    Value* EntryIndex() {
+        const auto style{random_.Below(100)};
+        if (style < 25) {
+            return ChosenEntryNumber();
+        }
+        if (style < 50) {
+            return MergedNumber();
+        }
+        auto* const index{Number(kNumberWidth, 1)};
+        return random_.Chance(70) ? Remember(builder_.CreateAnd(index, Constant(kNumberWidth, table_size_ - 1)))
+                                  : index;
+    }
+
+    Value* TableEntry() {
+        auto* const index{EntryIndex()};
         auto* const place{
             builder_.CreateInBoundsGEP(table_->getValueType(), table_, {Constant(kNumberWidth, 0), index})};
         return Remember(builder_.CreateLoad(Integer(table_width_), place));
@@ -864,7 +900,7 @@ class Generator {
         const auto start{random_.Chance(70) ? random_.Below(3) : AnyConstant()};
         std::vector<Value*> initial{random_.Chance(85) ? Constant(width, start) : Number(width, 1)};
         for (unsigned extra{random_.Below(3)}; extra > 0; --extra) {
-            initial.push_back(Number(AnyWidth(), 1));
+            initial.push_back(NumberOrEntryNumber(AnyWidth()));
         }
         auto* const before{builder_.GetInsertBlock()};
         const std::size_t outside{values_.size()};
@@ -997,7 +1033,7 @@ class Generator {
         } else if (locked_scopes_ == 0 && escape < 35 && !loops_.empty()) {
             Leave();
         } else {
-            arms.push_back({nullptr, Number(width, 1)});
+            arms.push_back({nullptr, NumberOrEntryNumber(width)});
             arms.back().end = builder_.GetInsertBlock();
         }
         values_.resize(common);
@@ -1005,7 +1041,7 @@ class Generator {
         if (random_.Chance(50)) {
             Statements(depth, 1 + random_.Below(2));
         }
-        arms.push_back({nullptr, Number(width, 1)});
+        arms.push_back({nullptr, NumberOrEntryNumber(width)});
         arms.back().end = builder_.GetInsertBlock();
         values_.resize(common);
         Merge(arms, after);
