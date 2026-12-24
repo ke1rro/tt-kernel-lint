@@ -268,7 +268,7 @@ llvm::Function* MarkerFactory::ForOperation(
 }
 
 llvm::Function* MarkerFactory::ForWindow(const StringRef kind, const unsigned window) {
-    constexpr std::array<StringRef, 3> kWindows{"DestSection", "ReadableTiles", "WritableTiles"};
+    constexpr std::array<StringRef, 4> kWindows{"DestSection", "ReadableTiles", "WritableTiles", "UnmatchedSection"};
     const std::size_t count{kind == "WindowDrop" ? 1U : 2U};
     return DeclareEvent(
         kind,

@@ -359,8 +359,10 @@ class Generator {
         return Number(kNumberWidth, 2);
     }
 
+    static bool IsSection(const unsigned window) { return window == 0 || window == 3; }
+
     Value* Instance(const unsigned window) {
-        if (window == 0) {
+        if (IsSection(window)) {
             return Constant(kNumberWidth, 0);
         }
         if (!features_.symbolic_windows || random_.Chance(50)) {
@@ -372,7 +374,7 @@ class Generator {
     }
 
     void WindowHook() {
-        constexpr std::array<llvm::StringRef, 9> kKinds{
+        constexpr std::array<llvm::StringRef, 10> kKinds{
             "WindowOpen",
             "WindowOpen",
             "WindowOpen",
@@ -381,8 +383,9 @@ class Generator {
             "WindowUse",
             "WindowCover",
             "WindowClose",
+            "WindowSet",
             "WindowDrop"};
-        const unsigned window{random_.Below(3)};
+        const unsigned window{random_.Below(4)};
         const auto kind{random_.From(kKinds)};
         llvm::SmallVector<Value*, 2> arguments{Instance(window)};
         if (kind != "WindowDrop") {
@@ -916,8 +919,8 @@ class Generator {
     }
 
     void Scan() {
-        const unsigned window{random_.Below(3)};
-        auto* const instance{window == 0 ? Constant(kNumberWidth, 0) : Constant(kNumberWidth, random_.Below(3))};
+        const unsigned window{random_.Below(4)};
+        auto* const instance{IsSection(window) ? Constant(kNumberWidth, 0) : Constant(kNumberWidth, random_.Below(3))};
         auto* const held{random_.Chance(70) ? Constant(kNumberWidth, AnyConstant()) : Number(kNumberWidth, 1)};
         Mark(markers_.ForWindow("WindowOpen", window), {instance, held});
         const unsigned width{AnyWidth()};

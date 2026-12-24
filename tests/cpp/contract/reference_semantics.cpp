@@ -16,6 +16,9 @@ namespace {
 using llvm::StringRef;
 
 constexpr unsigned kDestinationWindow{0};
+constexpr unsigned kUnmatchedWindow{3};
+
+constexpr bool IsSection(const unsigned window) { return window == kDestinationWindow || window == kUnmatchedWindow; }
 
 StringRef RuleName(const Rule rule) {
     switch (rule) {
@@ -99,6 +102,7 @@ std::optional<EventKind> KindOf(const StringRef name) {
         .Case("WindowCover", EventKind::kCover)
         .Case("WindowClose", EventKind::kClose)
         .Case("WindowDrop", EventKind::kDrop)
+        .Case("WindowSet", EventKind::kSet)
         .Case("SilentPush", EventKind::kSilentPush)
         .Case("SilentPop", EventKind::kSilentPop)
         .Case("OperationEnter", EventKind::kEnterOperation)
@@ -111,6 +115,7 @@ std::optional<unsigned> WindowNumber(const StringRef subject) {
         .Case("llk::san::DestSection", 0)
         .Case("llk::san::ReadableTiles", 1)
         .Case("llk::san::WritableTiles", 2)
+        .Case("llk::san::UnmatchedSection", kUnmatchedWindow)
         .Default(std::nullopt);
 }
 
@@ -404,7 +409,7 @@ void ProtocolState::Havoc(Choices& choices) {
     const auto effect{choices.Pick(kEffects)};
     std::uint64_t seed{effect > 1 ? choices.Value(64) : 0};
     for (unsigned window{0}; window < kWindowCount && effect != 0; ++window) {
-        for (std::uint32_t instance{0}; instance < (window == kDestinationWindow ? 1 : kInstances); ++instance) {
+        for (std::uint32_t instance{0}; instance < (IsSection(window) ? 1 : kInstances); ++instance) {
             SetHeld(window, instance, effect == 1 ? 0 : Scramble(Held(window, instance), seed).value_or(0));
         }
     }
@@ -484,13 +489,16 @@ void ProtocolState::ApplyToWindow(
             }
             SetHeld(window, instance, 0);
             return;
+        case EventKind::kSet: SetHeld(window, instance, amount); return;
         default: return;
     }
 }
 
 void ProtocolState::RequireFinished(std::vector<Obligation>& violated) const {
-    for (const auto& [instance, count] : held_[kDestinationWindow]) {
-        violated.push_back({Rule::kBalance, kDestinationWindow, instance});
+    for (const auto window : {kDestinationWindow, kUnmatchedWindow}) {
+        for (const auto& [instance, count] : held_[window]) {
+            violated.push_back({Rule::kBalance, static_cast<std::uint16_t>(window), instance});
+        }
     }
     for (unsigned unit{0}; unit < kUnitCount; ++unit) {
         if (units_[unit].duty && !vocabulary_.MayStayOpen(*units_[unit].duty)) {
@@ -532,6 +540,7 @@ void ProtocolState::Apply(
         case EventKind::kUse:
         case EventKind::kCover:
         case EventKind::kClose:
+        case EventKind::kSet:
         case EventKind::kDrop: ApplyToWindow(event, arguments, violated); return;
         case EventKind::kSilentPush: ++silent_; return;
         case EventKind::kSilentPop: --silent_; return;

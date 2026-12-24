@@ -83,6 +83,8 @@ enum class EventKind : std::uint8_t {
     kCover,
     kClose,
     kDrop,
+    /** States how many items are held, whatever was held before. */
+    kSet,
     kSilentPush,
     kSilentPop,
     kEnterOperation,
@@ -140,7 +142,7 @@ public:
 [[nodiscard]] std::optional<Event> DecodeMarker(const llvm::CallBase& call, Vocabulary& vocabulary);
 
 inline constexpr unsigned kUnitCount{4};
-inline constexpr unsigned kWindowCount{3};
+inline constexpr unsigned kWindowCount{4};
 
 /** Returns the next number of the generator whose state is `seed`. */
 [[nodiscard]] std::uint64_t NextRandom(std::uint64_t& seed);
