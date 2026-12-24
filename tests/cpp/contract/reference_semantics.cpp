@@ -139,10 +139,11 @@ std::string NameRegisterObligation(const std::uint32_t register_index) {
 
 std::string NameAssertion() { return "assertion"; }
 
-std::uint32_t Vocabulary::AddOperation(const StringRef name, const unsigned unit) {
+std::uint32_t Vocabulary::AddOperation(const StringRef name, const unsigned unit, const bool may_stay_open) {
     const auto [position, inserted]{operations_.try_emplace(name.str(), operation_units_.size())};
     if (inserted) {
         operation_units_.push_back(unit);
+        may_stay_open_.push_back(may_stay_open);
     }
     return position->second;
 }
@@ -189,7 +190,8 @@ std::optional<Event> DecodeMarker(const llvm::CallBase& call, Vocabulary& vocabu
     const auto subject_parameters{Parameters(subject)};
     if (subject_name == "Operation") {
         event.unit = *UnitInside(subject_parameters[1]);
-        event.operation = vocabulary.AddOperation(subject_parameters[0], event.unit);
+        const bool may_stay_open{subject_parameters.size() > 5 && subject_parameters[5] == "true"};
+        event.operation = vocabulary.AddOperation(subject_parameters[0], event.unit, may_stay_open);
         event.needs_uninit = subject_parameters[2] == "true";
         for (const auto field : Parameters(Parameters(subject_parameters[3])[1])) {
             vocabulary.AddField(field, event.unit, true);
@@ -482,7 +484,7 @@ void ProtocolState::RequireFinished(std::vector<Obligation>& violated) const {
         violated.push_back({Rule::kBalance, kDestinationWindow, instance});
     }
     for (unsigned unit{0}; unit < kUnitCount; ++unit) {
-        if (units_[unit].duty) {
+        if (units_[unit].duty && !vocabulary_.MayStayOpen(*units_[unit].duty)) {
             violated.push_back({Rule::kDuty, static_cast<std::uint16_t>(unit), 0});
         }
     }

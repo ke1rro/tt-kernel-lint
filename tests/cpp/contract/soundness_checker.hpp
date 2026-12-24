@@ -45,6 +45,8 @@ struct ProbeSettings {
     std::size_t random_runs{1024};
     std::size_t step_limit{4096};
     std::uint64_t seed{0};
+    /** Whether the runs check who loaded LReg[0] to LReg[7]. */
+    bool tracks_data_registers{TracksDataRegisters()};
 };
 
 /** What a comparison covered. */

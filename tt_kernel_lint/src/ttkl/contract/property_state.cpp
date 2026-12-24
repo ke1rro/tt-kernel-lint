@@ -263,15 +263,21 @@ void ForEachRegister(const RegisterSet registers, const F& f) {
 
 void UseRegisters(const RegisterUse& use, StaticMachine& machine) {
     const auto owner{AbstractValue::Constant(use.owner)};
-    ForEachRegister(use.read | use.maybe_read, [&](const Slot slot, const std::uint32_t bit) {
+    bool runs_own_content{true};
+    ForEachRegister(use.content, [&](const Slot slot, std::uint32_t) {
+        runs_own_content &= StaticMachine::Equal(machine.Load(slot), owner) == Truth::kTrue;
+    });
+    const auto certain_reads{use.read | (runs_own_content ? use.read_by_content : 0)};
+    const auto certain_loads{use.loaded | (runs_own_content ? use.loaded_by_content : 0)};
+    ForEachRegister(use.Reads(), [&](const Slot slot, const std::uint32_t bit) {
         const auto held{machine.Load(slot)};
         const auto has_reset_value{bit == kFirstProgrammableConstant ? StaticMachine::IsUnset(held) : Truth::kFalse};
         const auto holds{Or(has_reset_value, StaticMachine::Equal(held, owner))};
-        const bool is_certain{((use.read >> bit) & 1U) != 0};
+        const bool is_certain{((certain_reads >> bit) & 1U) != 0};
         machine.Require(Clause::kOwner, slot, is_certain || holds == Truth::kTrue ? holds : Truth::kUnknown, owner);
     });
-    ForEachRegister(use.loaded, [&](const Slot slot, std::uint32_t) { machine.Assign(slot, owner); });
-    ForEachRegister(use.maybe_loaded, [&](const Slot slot, std::uint32_t) {
+    ForEachRegister(certain_loads, [&](const Slot slot, std::uint32_t) { machine.Assign(slot, owner); });
+    ForEachRegister(use.Loads() & ~certain_loads, [&](const Slot slot, std::uint32_t) {
         if (machine.Load(slot) != owner) {
             machine.Forget(slot);
         }
@@ -395,8 +401,7 @@ bool MayChange(const Hook& hook, const Slot slot) {
             return slot.bank == Bank::kWindow &&
                    slot.field / kWindowInstances == static_cast<std::uint32_t>(hook.window);
         case HookKind::kRegisterUse:
-            return slot.bank == Bank::kRegister &&
-                   (((hook.registers.loaded | hook.registers.maybe_loaded) >> slot.field) & 1U) != 0;
+            return slot.bank == Bank::kRegister && ((hook.registers.Loads() >> slot.field) & 1U) != 0;
         case HookKind::kWrite:
             if (slot.bank == Bank::kRegister) {
                 return ((hook.clobber.registers >> slot.field) & 1U) != 0;

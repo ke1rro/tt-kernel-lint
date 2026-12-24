@@ -17,9 +17,13 @@ struct SolverSettings {
     bool is_path_sensitive{true};
 };
 
-/** What the solver says about one hook, or about a return instruction as the end of the thread. */
+/**
+ * What the solver says about one hook, about a return instruction as the end of the thread, or about an instruction
+ * that reads shared registers for an operation.
+ */
 struct SiteVerdict {
     const llvm::Instruction* site{nullptr};
+    bool is_register_use{false};
     /** Number of abstract states with each outcome. */
     unsigned satisfied{0};
     unsigned violated{0};
@@ -32,7 +36,20 @@ struct SiteVerdict {
     const llvm::Value* violating_counter{nullptr};
 };
 
-/** Runs the solver on `function`. A hook that no abstract state reaches has no verdict in the result. */
-[[nodiscard]] std::vector<SiteVerdict> RunSolver(llvm::Function& function, const SolverSettings& settings);
+/** All verdicts on one function. */
+struct SolverReport {
+    std::vector<SiteVerdict> sites;
+    /** Whether the solver reports an instruction word that it cannot decode. */
+    bool has_undecoded_words{false};
+};
+
+/** Returns whether the solver checks who loaded the data registers LReg[0] to LReg[7]. */
+[[nodiscard]] bool TracksDataRegisters();
+
+/**
+ * Runs the solver on `function`. A hook that no abstract state reaches has no verdict in the result, and neither has an
+ * instruction that only loads shared registers.
+ */
+[[nodiscard]] SolverReport RunSolver(llvm::Function& function, const SolverSettings& settings);
 
 }  // namespace tt::lint::soundness

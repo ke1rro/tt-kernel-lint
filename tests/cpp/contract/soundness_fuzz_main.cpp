@@ -9,9 +9,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/IR/DebugInfo.h"
 #include "llvm/Support/CommandLine.h"
 #include "llvm/Support/MemoryBuffer.h"
@@ -43,8 +45,12 @@ llvm::cl::opt<std::string> input{
     "input", llvm::cl::desc("Check the function in this file instead of generated ones. Markers have short names")};
 llvm::cl::opt<unsigned> partition_limit{
     "partition-limit", llvm::cl::desc("Solver option for --input"), llvm::cl::init(64)};
-llvm::cl::opt<bool> path_insensitive{"path-insensitive", llvm::cl::desc("Solver option for --input")};
+llvm::cl::opt<bool> path_insensitive{"path-insensitive", llvm::cl::desc("Ignore branch conditions in the solver")};
 llvm::cl::opt<bool> reduce{"reduce", llvm::cl::desc("Shrink each function with a wrong verdict")};
+llvm::cl::opt<bool> data_registers{
+    "data-registers",
+    llvm::cl::desc("Generate uses of LReg[0] to LReg[7]"),
+    llvm::cl::init(tt::lint::soundness::TracksDataRegisters())};
 llvm::cl::opt<bool> print_function{"print", llvm::cl::desc("Print the generated functions and their verdicts")};
 
 /** Results of one worker process, in memory that it shares with its parent. */
@@ -61,7 +67,13 @@ struct Progress {
 
 ProbeSettings Effort(const std::uint64_t seed) {
     constexpr std::size_t kSteps{4096};
-    return {runs, runs, kSteps, seed};
+    return {runs, runs, kSteps, seed, tt::lint::soundness::TracksDataRegisters()};
+}
+
+void PrintNames(const llvm::StringRef title, const std::set<std::string>& names) {
+    if (!names.empty()) {
+        llvm::outs() << "    " << title << ": " << llvm::join(names, ", ") << '\n';
+    }
 }
 
 void PrintDefect(const std::uint64_t seed, const GeneratedCase& sample, const Defect& defect) {
@@ -74,6 +86,7 @@ void PrintDefect(const std::uint64_t seed, const GeneratedCase& sample, const De
         llvm::outs() << ' ' << choice;
     }
     llvm::outs() << (defect.choices.size() > kShown ? " ...\n" : "\n");
+    llvm::outs() << "  site:" << *defect.site << '\n';
 }
 
 void PrintReduced(const std::uint64_t seed, const GeneratedCase& sample, const DefectKind kind) {
@@ -93,7 +106,7 @@ void PrintReduced(const std::uint64_t seed, const GeneratedCase& sample, const D
     if (!is_wrong(*sample.function)) {
         solver = sample.solver;
     }
-    effort = {kFewRuns, kFewRuns, kFewSteps, seed};
+    effort = {kFewRuns, kFewRuns, kFewSteps, seed, effort.tracks_data_registers};
     if (!is_wrong(*sample.function)) {
         effort = Effort(seed);
     }
@@ -119,18 +132,21 @@ GeneratedCase ReadInput() {
     for (auto& function : *sample.module) {
         sample.function = function.isDeclaration() ? sample.function : &function;
     }
-    sample.solver = {partition_limit, !path_insensitive};
+    sample.solver.partition_limit = partition_limit;
     return sample;
 }
 
 void CheckSeed(const std::uint64_t seed, Progress& progress) {
-    const auto sample{input.empty() ? tt::lint::soundness::Generate(seed) : ReadInput()};
+    auto sample{input.empty() ? tt::lint::soundness::Generate(seed, data_registers) : ReadInput()};
+    sample.solver.is_path_sensitive &= !path_insensitive;
     ++progress.functions;
     if (print_function) {
         llvm::outs() << PrintWithShortNames(*sample.module);
-        for (const auto& verdict : tt::lint::soundness::RunSolver(*sample.function, sample.solver)) {
+        for (const auto& verdict : tt::lint::soundness::RunSolver(*sample.function, sample.solver).sites) {
             llvm::outs() << *verdict.site << "\n    satisfied " << verdict.satisfied << " violated " << verdict.violated
                          << " undecided " << verdict.undecided << " silenced " << verdict.silenced << '\n';
+            PrintNames("violated", verdict.violated_obligations);
+            PrintNames("open", verdict.open_obligations);
         }
     }
     auto defects{FindDefects(*sample.function, sample.solver, Effort(seed), &progress.coverage)};

@@ -6,6 +6,7 @@
 #include <optional>
 #include <utility>
 
+#include "llvm/ADT/ArrayRef.h"
 #include "llvm/ADT/DenseSet.h"
 #include "llvm/ADT/MapVector.h"
 #include "llvm/ADT/PostOrderIterator.h"
@@ -42,6 +43,7 @@ constexpr std::uint32_t kTemplateWords{9};
 constexpr std::uint32_t kOuterCount{0};
 constexpr std::uint32_t kInnerCount{1};
 constexpr std::uint32_t kFirstTemplate{2};
+constexpr std::uint32_t kFirstEnd{3};
 constexpr std::uint32_t kFirstSequence{4};
 constexpr std::uint32_t kSequences{4};
 constexpr RegisterSet kUsedByAnySequence{0x10f};
@@ -53,12 +55,25 @@ struct Use {
     RegisterSet certain_loads{0};
     RegisterSet runs{0};
     RegisterSet certain_runs{0};
+    RegisterSet content_reads{0};
+    RegisterSet content_loads{0};
 
     [[nodiscard]] Use WithoutCertainty() const { return {.reads = reads, .loads = loads, .runs = runs}; }
+
+    [[nodiscard]] Use AsContent() const {
+        return {
+            .reads = reads,
+            .loads = loads,
+            .runs = runs,
+            .content_reads = certain_reads | content_reads,
+            .content_loads = certain_loads | content_loads};
+    }
 
     void Then(const Use& next) {
         reads |= next.reads & ~certain_loads;
         certain_reads |= next.certain_reads & ~loads;
+        content_reads |= next.content_reads & ~loads;
+        content_loads |= next.content_loads;
         loads |= next.loads;
         certain_loads |= next.certain_loads;
         runs |= next.runs;
@@ -66,6 +81,8 @@ struct Use {
     }
 
     void Or(const Use& other) {
+        content_reads = (certain_reads | content_reads) & (other.certain_reads | other.content_reads);
+        content_loads = (certain_loads | content_loads) & (other.certain_loads | other.content_loads);
         reads |= other.reads;
         certain_reads &= other.certain_reads;
         loads |= other.loads;
@@ -98,6 +115,14 @@ Use UseOf(const HardwareEffect& effect, const bool is_certain) {
     return {};
 }
 
+bool MayBecomeTemplate(const llvm::ArrayRef<HardwareEffect> effects) {
+    constexpr std::uint32_t kTemplates{4};
+    return llvm::any_of(effects, [](const HardwareEffect& effect) {
+        return effect.space == StateSpace::kSfpuConfig && effect.access == AccessKind::kWrite &&
+               effect.address.value_or(0) < kTemplates;
+    });
+}
+
 Use UseOf(const InstructionWord word, const Architecture architecture) {
     llvm::SmallVector<HardwareEffect, 4> effects;
     static_cast<void>(AppendInstructionEffects(word, architecture, effects));
@@ -105,7 +130,7 @@ Use UseOf(const InstructionWord word, const Architecture architecture) {
     for (const auto& effect : effects) {
         result.Then(UseOf(effect, effect.is_certain));
     }
-    return result;
+    return effects.size() > 1 && MayBecomeTemplate(effects) ? result.WithoutCertainty() : result;
 }
 
 template <class F>
@@ -131,6 +156,12 @@ public:
             in_every = in_every.value_or(kUsedByAnySequence) & (value ? RegistersUsedBySequence(*value) : 0);
             in_some |= value ? RegistersUsedBySequence(*value) : kUsedByAnySequence;
         });
+    }
+
+    void LoseCertainty() {
+        for (auto& sequence : sequences_) {
+            sequence.in_every = sequence.in_every ? std::optional{RegisterSet{0}} : std::nullopt;
+        }
     }
 
     [[nodiscard]] RegisterSet AlwaysUsed(const RegisterSet run) const {
@@ -185,6 +216,13 @@ public:
 class TemplateContents {
     std::array<std::optional<Use>, kTemplateWords> words_;
     std::array<std::optional<bool>, kFirstTemplate> has_iterations_;
+    bool may_skip_ends_{false};
+
+    static bool MayBeNop(const InstructionWord word) {
+        constexpr unsigned kOpcodeShift{24};
+        constexpr std::uint32_t kNopOpcode{0x02};
+        return (((word.bits >> kOpcodeShift) ^ kNopOpcode) & (word.known >> kOpcodeShift)) == 0;
+    }
 
     void AddWord(
         const std::uint32_t index, const std::optional<InstructionWord> word, const Architecture architecture) {
@@ -193,6 +231,7 @@ class TemplateContents {
             const auto use{word ? UseOf(*word, architecture) : kAnyUse};
             auto& known{words_.at(index)};
             known ? known->Or(use) : void(known = use);
+            may_skip_ends_ |= index == kFirstEnd && (!word || MayBeNop(*word));
             return;
         }
         auto& has_iterations{has_iterations_.at(index)};
@@ -208,11 +247,16 @@ public:
         }
     }
 
-    void AddUnknownWrite() { has_iterations_.fill(false); }
+    void AddUnknownWrite() {
+        has_iterations_.fill(false);
+        may_skip_ends_ = true;
+    }
 
     [[nodiscard]] bool AlwaysIterates() const {
         return llvm::all_of(has_iterations_, [](const auto& has_iterations) { return has_iterations.value_or(false); });
     }
+
+    [[nodiscard]] bool MaySkipEnds() const { return may_skip_ends_; }
 
     [[nodiscard]] Use At(const std::uint32_t index) const { return words_.at(index).value_or(Use{}); }
 };
@@ -228,6 +272,7 @@ struct Recordings {
         const bool is_write{effect.access == AccessKind::kWrite};
         if (effect.space == StateSpace::kUnresolved) {
             sequences.AddWrite(registers, std::nullopt);
+            replay.AddRecording(registers);
             templates.AddUnknownWrite();
         } else if (effect.space == StateSpace::kSfpuConfig && is_write) {
             sequences.AddWrite(registers, effect.value);
@@ -238,17 +283,24 @@ struct Recordings {
             replay.AddRecording(registers);
         } else if (effect.space == StateSpace::kMacroOperation && is_write) {
             templates.AddWrite(access, architecture);
-            AddTemplateSequences(access, architecture);
+            AddTemplateLoads(access, architecture);
         }
     }
 
+    void LoseCertainty() {
+        sequences.LoseCertainty();
+        replay.AddRecording(kSharedReplaySlots);
+        templates.AddUnknownWrite();
+    }
+
 private:
-    void AddTemplateSequences(const StateAccess& access, const Architecture architecture) {
+    void AddTemplateLoads(const StateAccess& access, const Architecture architecture) {
         if (access.effect.address.value_or(kFirstTemplate) < kFirstTemplate) {
             return;
         }
         const auto use{access.template_word ? UseOf(*access.template_word, architecture) : kAnyUse};
         sequences.AddWrite(use.loads, std::nullopt);
+        replay.AddRecording(use.loads);
     }
 };
 
@@ -258,7 +310,7 @@ class Execution {
 
     [[nodiscard]] Use WithSequences(Use use) const {
         use.reads |= own_.sequences.PossiblyUsed(use.runs);
-        use.certain_reads |= all_.sequences.AlwaysUsed(use.certain_runs);
+        use.content_reads |= all_.sequences.AlwaysUsed(use.certain_runs);
         return use;
     }
 
@@ -273,7 +325,6 @@ class Execution {
             return result;
         }
         constexpr std::uint32_t kStart{2};
-        constexpr std::uint32_t kFirstEnd{3};
         constexpr std::uint32_t kSecondEnd{4};
         constexpr std::uint32_t kLoop{5};
         constexpr std::uint32_t kOtherLoop{6};
@@ -287,11 +338,14 @@ class Execution {
         run.Then(iteration);
         run.Then(word(kOtherLoop).WithoutCertainty());
         run.Then(word(kFirstEnd));
-        run.Then(word(kSecondEnd));
-        result.reads |= run.certain_reads;
+        const auto second_end{word(kSecondEnd)};
+        run.Then(all_.templates.MaySkipEnds() ? second_end.WithoutCertainty() : second_end);
+        result.reads |= run.certain_reads | run.content_reads;
         result.certain_reads = run.certain_reads;
-        result.loads |= run.certain_loads;
+        result.content_reads = run.content_reads;
+        result.loads |= run.certain_loads | run.content_loads;
         result.certain_loads = run.certain_loads;
+        result.content_loads = run.content_loads;
         return result;
     }
 
@@ -312,7 +366,7 @@ public:
                 run.loads |= use.loads;
             }
         });
-        result.Then(run);
+        result.Then(run.AsContent());
         return result;
     }
 
@@ -339,6 +393,11 @@ struct Settled {
         possibly_read &= other.possibly_read;
     }
 
+    void ForgetChecks() {
+        checked = loaded;
+        possibly_read = loaded;
+    }
+
     void Add(const Use& use) {
         loaded |= use.certain_loads;
         checked |= use.certain_loads | use.certain_reads;
@@ -347,11 +406,15 @@ struct Settled {
     }
 
     [[nodiscard]] Use Open(const Use& use) const {
+        const auto certain_reads{use.certain_reads & ~checked};
+        const auto certain_loads{use.certain_loads & ~loaded};
         return {
-            .reads = use.reads & ~use.certain_reads & ~possibly_read & ~checked,
-            .certain_reads = use.certain_reads & ~checked,
-            .loads = use.loads & ~use.certain_loads & ~possibly_loaded,
-            .certain_loads = use.certain_loads & ~loaded};
+            .reads = use.reads & ~use.certain_reads & ~use.content_reads & ~possibly_read & ~checked,
+            .certain_reads = certain_reads,
+            .loads = use.loads & ~use.certain_loads & ~use.content_loads & ~possibly_loaded,
+            .certain_loads = certain_loads,
+            .content_reads = use.content_reads & ~checked & ~certain_reads,
+            .content_loads = use.content_loads & ~loaded & ~certain_loads};
     }
 };
 
@@ -360,6 +423,7 @@ struct Point {
     std::optional<std::uint32_t> owner;
     Use use;
     bool starts_region{false};
+    bool ends_silence{false};
 };
 
 class RegionFlow {
@@ -373,6 +437,9 @@ class RegionFlow {
         for (const auto& point : points_[&block]) {
             if (point.starts_region) {
                 settled = Settled::Nothing();
+            }
+            if (point.ends_silence) {
+                settled.ForgetChecks();
             }
             visit(point, settled);
             settled.Add(point.use);
@@ -432,6 +499,7 @@ bool IsScopeHook(const Hook& hook) {
 class ScopeTable {
     llvm::MapVector<CallFrame, std::uint32_t> owners_;
     llvm::DenseSet<const llvm::Instruction*> borders_;
+    llvm::DenseSet<const llvm::Instruction*> silence_ends_;
     llvm::MapVector<const llvm::Instruction*, Use> uses_;
     std::vector<Hook> untraced_;
     std::map<std::uint32_t, Recordings> recordings_;
@@ -502,6 +570,12 @@ public:
                 result.unscoped_reads.insert(access.site);
             }
         }
+        if (llvm::any_of(hooks, [](const Hook& hook) { return hook.kind == HookKind::kOpaque; })) {
+            all_.LoseCertainty();
+            for (auto& recordings : llvm::make_second_range(recordings_)) {
+                recordings.LoseCertainty();
+            }
+        }
         for (const auto& access : accesses.accesses) {
             if (!access.recorded_slot) {
                 const auto owner{result.owners.find(access.site)};
@@ -512,6 +586,7 @@ public:
                 } else if (ignores_stale_data(owner->second)) {
                     use.reads &= ~kSharedDataRegisters;
                     use.certain_reads &= ~kSharedDataRegisters;
+                    use.content_reads &= ~kSharedDataRegisters;
                 }
                 uses_[access.site].Then(use);
             }
@@ -520,6 +595,10 @@ public:
             const auto owner{OwnerOf(*hook.site)};
             if (owner && hook.kind == HookKind::kUnsupported) {
                 result.scoped_undescribed.insert(hook.site);
+            } else if (hook.kind == HookKind::kThreadInit) {
+                borders_.insert(hook.site);
+            } else if (hook.kind == HookKind::kSilentPop) {
+                silence_ends_.insert(hook.site);
             } else if (hook.kind == HookKind::kOpaque) {
                 borders_.insert(hook.site);
                 if (owner) {
@@ -539,13 +618,15 @@ private:
             for (const auto& instruction : block) {
                 const auto* const use{uses_.find(&instruction)};
                 const bool is_border{borders_.contains(&instruction)};
-                if (use != uses_.end() || is_border) {
+                const bool ends_silence{silence_ends_.contains(&instruction)};
+                if (use != uses_.end() || is_border || ends_silence) {
                     const auto owner{result.owners.find(&instruction)};
                     flow.Add(
                         {.site = &instruction,
                          .owner = owner != result.owners.end() ? std::optional{owner->second} : std::nullopt,
                          .use = use != uses_.end() ? use->second : Use{},
-                         .starts_region = is_border});
+                         .starts_region = is_border,
+                         .ends_silence = ends_silence});
                 }
             }
         }
@@ -560,10 +641,9 @@ private:
                 if ((point.use.reads & kSharedDataRegisters & ~settled.loaded) != 0) {
                     result.unscoped_reads.insert(point.site);
                 }
-                result.unscoped_writes[point.site] = open.loads | open.certain_loads;
+                result.unscoped_writes[point.site] = open.loads | open.certain_loads | open.content_loads;
                 return;
             }
-            needed |= open.reads | open.certain_reads;
             Hook hook;
             hook.kind = HookKind::kRegisterUse;
             hook.site = point.site;
@@ -572,18 +652,24 @@ private:
                 .read = open.certain_reads,
                 .maybe_read = open.reads,
                 .loaded = open.certain_loads,
-                .maybe_loaded = open.loads};
+                .maybe_loaded = open.loads,
+                .content = point.use.reads & (kSharedReplaySlots | kEverySequence),
+                .read_by_content = open.content_reads,
+                .loaded_by_content = open.content_loads};
+            needed |= hook.registers.Reads() | hook.registers.content;
             untraced_.push_back(std::move(hook));
         });
         for (auto& hook : untraced_) {
             hook.registers.loaded &= needed;
             hook.registers.maybe_loaded &= needed;
+            hook.registers.loaded_by_content &= needed;
         }
         for (auto& [site, registers] : result.unscoped_writes) {
             registers &= needed;
         }
         result.unscoped_writes.remove_if([](const auto& entry) { return entry.second == 0; });
-        std::erase_if(untraced_, [](const Hook& hook) { return !hook.registers.IsRelevant(); });
+        std::erase_if(
+            untraced_, [](const Hook& hook) { return (hook.registers.Reads() | hook.registers.Loads()) == 0; });
         hooks.insert(
             hooks.begin(), std::make_move_iterator(untraced_.begin()), std::make_move_iterator(untraced_.end()));
     }
