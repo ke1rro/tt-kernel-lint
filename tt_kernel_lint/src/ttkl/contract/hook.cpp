@@ -144,6 +144,11 @@ std::uint32_t Names::Intern(const std::string& name) {
     return position->second;
 }
 
+bool IsAssertion(const llvm::CallBase& call) {
+    const auto* const callee{call.getCalledFunction()};
+    return callee != nullptr && callee->isDeclaration() && llvm::demangle(callee->getName()) == kAssertion;
+}
+
 std::optional<Hook> DecodeHook(const llvm::CallBase& call, Names& names) {
     const auto* const callee{call.getCalledFunction()};
     if (callee == nullptr || !callee->isDeclaration()) {

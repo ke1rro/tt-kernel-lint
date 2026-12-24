@@ -344,6 +344,11 @@ std::string DescribeChange(const Hook& hook, const std::string& operation, const
     }
 }
 
+bool IsSameChange(const RelatedEvent& left, const RelatedEvent& right) {
+    return left.message == right.message && left.stack.size() == right.stack.size() && left.stack.size() > 1 &&
+           std::equal(left.stack.begin() + 1, left.stack.end(), right.stack.begin() + 1);
+}
+
 std::vector<RelatedEvent> FindRelated(
     const SolverResult& result,
     const Describer& describer,
@@ -361,7 +366,9 @@ std::vector<RelatedEvent> FindRelated(
             RelatedEvent event{
                 DescribeChange(candidate, describer.Operation(candidate), name), StackOf(*candidate.site), 0};
             event.kernel_frame = KernelFrame(event.stack);
-            events.push_back(std::move(event));
+            if (llvm::none_of(events, [&](const RelatedEvent& known) { return IsSameChange(known, event); })) {
+                events.push_back(std::move(event));
+            }
         }
     }
     return events;
@@ -390,7 +397,10 @@ void DescribeAssertion(const llvm::CallBase& assertion, const OriginTracer& trac
     for (const auto input : origin.inputs) {
         finding.inputs.emplace_back(ThreadInputName(input));
     }
-    if (finding.verdict == Verdict::kUndecided && !origin.inputs.empty() && !origin.is_partial) {
+    const bool is_open{
+        finding.verdict == Verdict::kUndecided ||
+        (finding.verdict == Verdict::kPossibleViolation && origin.inputs.contains(ThreadInput::kHardware))};
+    if (is_open && !origin.inputs.empty() && !origin.is_partial) {
         finding.verdict = Verdict::kConditional;
         finding.detail = "depends-on-input";
     }
@@ -428,12 +438,11 @@ void DescribeResult(
         for (const auto& requirement : site.failed) {
             Raise(report, PropertyOf(requirement.first), verdict);
         }
+        const bool is_assertion{site.hook->kind == HookKind::kAssertion};
         for (const auto& requirement : site.unknown) {
             const bool is_witness{requirement == std::pair{site.witness.clause, site.witness.slot}};
-            Raise(
-                report,
-                PropertyOf(requirement.first),
-                is_witness && site.violated == 0 ? verdict : Verdict::kUndecided);
+            const bool has_verdict{is_assertion || (is_witness && site.violated == 0)};
+            Raise(report, PropertyOf(requirement.first), has_verdict ? verdict : Verdict::kUndecided);
         }
         const auto& witness{site.witness};
         finding.id = DiagnosticId(witness.clause, witness.slot);
