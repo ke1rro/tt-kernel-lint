@@ -140,7 +140,7 @@ def main():
                     *measure,
                     *("--suite", "ttnn", "--jobs", jobs),
                 )
-                if code != 0:
+                if code not in (0, 1):
                     raise SystemExit(f"{name}: run_corpus.py failed")
                 entry[key] = {"jobs": jobs} | json.loads(output)
             failed = [

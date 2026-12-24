@@ -64,6 +64,25 @@ foreach(name check_sfpi jit_cli parse_ast)
                    "${CMAKE_CURRENT_SOURCE_DIR}" -p test_${name}.py)
 endforeach()
 
+function(ttkl_add_labelled_kernels backend target)
+  if(NOT TARGET ${target})
+    message(STATUS "Labelled kernels are disabled for ${backend}: no ${target}")
+    return()
+  endif()
+  set(name labelled_kernels_${backend})
+  add_test(
+    NAME ${name}
+    COMMAND
+      Python3::Interpreter "${CMAKE_CURRENT_SOURCE_DIR}/contract/run_cases.py"
+      --backend ${backend} --executable $<TARGET_FILE:${target}> --metal
+      "${TTKL_TT_METAL_ROOT}")
+  set_tests_properties(${name} PROPERTIES SKIP_REGULAR_EXPRESSION
+                                          "set TTKL_SFPI_ROOT")
+endfunction()
+
+ttkl_add_labelled_kernels(init-check tt-init-check)
+ttkl_add_labelled_kernels(contract tt-contract-check)
+
 add_executable(
   ttkl_measure
   "${PROJECT_SOURCE_DIR}/docs/research/unified-verification/prototypes/corpus/measure.cpp"

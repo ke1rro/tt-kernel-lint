@@ -2,8 +2,8 @@
 """Run a backend on unpacked corpus contexts, one process for each context.
 
 usage: run_corpus.py MANIFEST OUT.jsonl --backend NAME --executable PATH
-                     [--expect REFERENCE] [--exact] [--measure PATH] [--arch wh|bh]
-                     [--suite NAME] [--metal DIR] [--jobs N]
+                     [--expect REFERENCE] [--exact] [--subset] [--measure PATH]
+                     [--arch wh|bh] [--suite NAME] [--metal DIR] [--jobs N]
 
 MANIFEST is written by tests/corpus/unpack.py. Each line of OUT.jsonl holds the identity
 of a context, the outcome (see backends.py), the findings, the full result of the
@@ -11,11 +11,13 @@ backend and, with --measure, the wall time, CPU time and peak memory of the proc
 
 --expect compares with an earlier OUT.jsonl, plain or as .xz, or with a file of
 tests/baseline. Contexts that are in only one of the two are differences, unless --arch
-or --suite leaves them out. The comparison covers the outcome, the violated and the
-undecided checks. With --exact it covers the full result except its times.
+or --suite leaves them out. With --subset, contexts that the manifest lacks are no
+differences, which suits a corpus that was unpacked with --part or --split. The
+comparison covers the outcome, the violated and the undecided checks. With --exact it
+covers the full result except its times.
 
 The exit status is 1 if a context differs from the reference, 2 for a usage error, and
-0 otherwise. Without --expect, violated and failed contexts do not change it.
+0 otherwise. Without --expect it is 1 if the backend failed on a context.
 """
 
 import argparse
@@ -108,6 +110,7 @@ def main():
     backends.add_arguments(parser)
     parser.add_argument("--expect", type=Path)
     parser.add_argument("--exact", action="store_true")
+    parser.add_argument("--subset", action="store_true")
     parser.add_argument("--measure", type=Path, help="the ttkl_measure executable")
     parser.add_argument("--arch", choices=tuple(backends.ARCHITECTURES))
     parser.add_argument("--suite")
@@ -138,9 +141,14 @@ def main():
         out.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
     print(json.dumps(summarize(rows), indent=1))
     if args.expect is None:
-        return 0
-    reference = {k: r for k, r in read_rows(args.expect).items() if is_selected(r)}
-    differences = compare({key_of(row): row for row in rows}, reference, args.exact)
+        return 1 if any(row["outcome"] == "failed" for row in rows) else 0
+    current = {key_of(row): row for row in rows}
+    reference = {
+        key: row
+        for key, row in read_rows(args.expect).items()
+        if is_selected(row) and (key in current or not args.subset)
+    }
+    differences = compare(current, reference, args.exact)
     print("\n".join(differences))
     print(f"{len(rows)} contexts, {len(differences)} differ from {args.expect}")
     return 1 if differences else 0

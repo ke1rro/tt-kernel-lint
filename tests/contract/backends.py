@@ -43,6 +43,15 @@ class Answer:
     cost: dict = field(default_factory=dict)
 
 
+def summarize_error(text, code):
+    """Keep the lines that name an error, without directories."""
+    lines = [
+        line for line in text.splitlines() if "error:" in line or "-check: " in line
+    ]
+    chosen = "\n".join(lines) or text.strip()[-1500:] or f"exit status {code}"
+    return re.sub(r"/[^\s:'\"]*/", "", chosen)[:1500]
+
+
 def describe(site):
     """Name a site without source lines, which differ between ways to add contracts."""
     parts = [site["kind"], site.get("operation"), site["verdict"]]
@@ -58,7 +67,7 @@ def parse_contract(text, code, kernel):
     if kernel:
         results = [r for r in results if f"{r['kernel']}/{r['variant']}" == kernel]
     if len(results) != 1:
-        return Answer("failed", error=text.strip()[-1500:] or f"exit status {code}")
+        return Answer("failed", error=summarize_error(text, code))
     sites = results[0]["sites"]
     violated = [s for s in sites if s["verdict"].startswith("violated")]
     undecided = [s for s in sites if s["verdict"] == "undecided"]
@@ -81,7 +90,7 @@ def parse_init_check(text, code, kernel):
         outcome = "violated" if findings else "undecided"
         return Answer(outcome, findings=findings, undecided=incomplete)
     if code != 0:
-        return Answer("failed", error=text.strip()[-1500:] or f"exit status {code}")
+        return Answer("failed", error=summarize_error(text, code))
     return Answer("satisfied")
 
 
