@@ -24,6 +24,8 @@ reference::Rule RuleOf(const contract::Clause clause) {
         case contract::Clause::kBalance: return reference::Rule::kBalance;
         case contract::Clause::kAssertion: return reference::Rule::kAssertion;
         case contract::Clause::kOwner: return reference::Rule::kOwner;
+        case contract::Clause::kAddressMode: return reference::Rule::kAddressMode;
+        case contract::Clause::kStartup: return reference::Rule::kStartup;
     }
     return reference::Rule::kSeat;
 }
@@ -32,6 +34,12 @@ std::string NameOf(const contract::Clause clause, const contract::Slot slot, con
     const auto rule{RuleOf(clause)};
     if (rule == reference::Rule::kAssertion) {
         return reference::NameAssertion();
+    }
+    if (rule == reference::Rule::kStartup) {
+        return reference::NameUnitObligation(rule, slot.unit);
+    }
+    if (rule == reference::Rule::kAddressMode) {
+        return reference::NameAddressModeObligation(slot.field - contract::kFirstAddressMode);
     }
     switch (slot.bank) {
         case contract::Bank::kControl: break;
@@ -66,8 +74,11 @@ SolverReport RunSolver(llvm::Function& function, const SolverSettings& settings)
     const auto solved{contract::Solve(function, registers, names, options)};
     SolverReport report;
     using GapKind = contract::CoverageGap::Kind;
-    report.has_undecoded_words = llvm::any_of(
-        solved.gaps, [](const contract::CoverageGap& gap) { return gap.kind == GapKind::kUndecodedWrite; });
+    for (const auto& gap : solved.gaps) {
+        if (gap.kind == GapKind::kUndecodedWrite) {
+            report.undecoded_words.insert(gap.site);
+        }
+    }
     report.uncovered_writes = llvm::count_if(
         solved.gaps, [](const contract::CoverageGap& gap) { return gap.kind == GapKind::kUncoveredWrite; });
     report.sites.reserve(solved.sites.size());

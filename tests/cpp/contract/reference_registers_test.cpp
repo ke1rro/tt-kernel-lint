@@ -15,13 +15,13 @@ constexpr RegisterMachine::Operation kFirst{1};
 constexpr RegisterMachine::Operation kSecond{2};
 constexpr RegisterMachine::Operation kKernel{};
 
-constexpr std::uint32_t Load(const unsigned target) { return 0x70000000U | (target << 20U); }
+constexpr std::uint32_t Load(const unsigned target) { return 0x7000c000U | (target << 20U); }
 
 constexpr std::uint32_t LoadImmediate(const unsigned target, const unsigned mode) {
     return 0x71000000U | (target << 20U) | (mode << 16U);
 }
 
-constexpr std::uint32_t Store(const unsigned source) { return 0x72000000U | (source << 20U); }
+constexpr std::uint32_t Store(const unsigned source) { return 0x7200c000U | (source << 20U); }
 
 constexpr std::uint32_t Move(const unsigned source, const unsigned target, const unsigned mode = 0) {
     return 0x7c000000U | (source << 8U) | (target << 4U) | mode;
@@ -37,7 +37,7 @@ constexpr std::uint32_t Configure(const unsigned target, const unsigned mode) {
 }
 
 constexpr std::uint32_t RunSequence(const unsigned target) {
-    return 0x93000000U | ((target & 3U) << 20U) | (target >> 2U);
+    return 0x9300c000U | ((target & 3U) << 20U) | (target >> 2U);
 }
 
 constexpr std::uint32_t Replay(const unsigned length, const unsigned mode) {
@@ -45,14 +45,15 @@ constexpr std::uint32_t Replay(const unsigned length, const unsigned mode) {
 }
 
 class DataRegisters : public testing::Test {
-    RegisterMachine machine_{true};
+    AddressModePlan plan_;
+    RegisterMachine machine_{true, plan_};
 
 protected:
     [[nodiscard]] Registers Issue(const std::uint32_t word, const RegisterMachine::Operation operation) {
-        std::vector<Obligation> violated;
-        EXPECT_TRUE(machine_.Issue(word, operation, violated));
+        RegisterFindings found;
+        EXPECT_TRUE(machine_.Issue(word, operation, found));
         Registers result;
-        for (const auto& obligation : violated) {
+        for (const auto& obligation : found.violated) {
             result.push_back(obligation.subject - kFirstDataRegister);
         }
         return result;
@@ -120,10 +121,104 @@ TEST_F(DataRegisters, AreAccessedWhenARecordingRuns) {
 }
 
 TEST(RegisterMachine, IgnoresDataRegistersUnlessRequested) {
-    RegisterMachine machine{false};
-    std::vector<Obligation> violated;
-    EXPECT_TRUE(machine.Issue(Store(3), kFirst, violated));
-    EXPECT_TRUE(violated.empty());
+    const AddressModePlan plan;
+    RegisterMachine machine{false, plan};
+    RegisterFindings found;
+    EXPECT_TRUE(machine.Issue(Store(3), kFirst, found));
+    EXPECT_TRUE(found.violated.empty());
+}
+
+class AddressModeContents : public testing::Test {
+    static constexpr std::uint32_t kFirstWord{23};
+    AddressModePlan plan_;
+    RegisterMachine machine_{false, plan_};
+
+protected:
+    enum class Outcome : std::uint8_t { kRight, kViolated, kUndecided, kUnjudged };
+
+    void Plan(const RegisterMachine::Operation operation, const unsigned mode, const std::uint32_t content) {
+        plan_.Add(operation, mode, content);
+    }
+    void PlanUnknownWord(const RegisterMachine::Operation operation) { plan_.AddUnknownWord(operation); }
+    void PlanUnknownCall(const RegisterMachine::Operation operation) { plan_.AddUnknownCall(operation); }
+    void Program(const unsigned mode, const std::uint32_t value) {
+        machine_.WriteThreadConfiguration(kFirstWord + mode, value);
+    }
+
+    [[nodiscard]] Outcome Issue(const std::uint32_t word, const RegisterMachine::Operation operation) {
+        RegisterFindings found;
+        EXPECT_TRUE(machine_.Issue(word, operation, found));
+        EXPECT_LE(found.violated.size() + found.undecided.size() + found.unjudged.size(), 1U);
+        if (!found.violated.empty()) {
+            return Outcome::kViolated;
+        }
+        if (!found.undecided.empty()) {
+            return Outcome::kUndecided;
+        }
+        return found.unjudged.empty() ? Outcome::kRight : Outcome::kUnjudged;
+    }
+
+    [[nodiscard]] Outcome Use(const unsigned mode, const RegisterMachine::Operation operation) {
+        constexpr std::uint32_t kStoreConstant{0x72900000};
+        constexpr unsigned kFirstUpperMode{4};
+        return Issue(kStoreConstant | ((mode - kFirstUpperMode) << 14U), operation);
+    }
+};
+
+TEST_F(AddressModeContents, HoldWhatTheOperationLoadsItself) {
+    Plan(kFirst, 6, 2);
+    Plan(kSecond, 6, 3);
+    EXPECT_EQ(Use(6, kFirst), Outcome::kViolated);
+    Program(6, 2);
+    EXPECT_EQ(Use(6, kFirst), Outcome::kRight);
+    EXPECT_EQ(Use(6, kSecond), Outcome::kViolated);
+    Program(6, 0x2002);
+    EXPECT_EQ(Use(6, kFirst), Outcome::kRight);
+    Program(6, 0x1002);
+    EXPECT_EQ(Use(6, kFirst), Outcome::kViolated);
+}
+
+TEST_F(AddressModeContents, AreUndecidedForAnOperationThatLoadsNone) {
+    EXPECT_EQ(Use(5, kFirst), Outcome::kViolated);
+    EXPECT_EQ(Use(5, kKernel), Outcome::kViolated);
+    Program(5, 0);
+    EXPECT_EQ(Use(5, kFirst), Outcome::kUndecided);
+    EXPECT_EQ(Use(5, kKernel), Outcome::kUndecided);
+}
+
+TEST_F(AddressModeContents, MayRest) {
+    EXPECT_EQ(Use(7, kFirst), Outcome::kRight);
+    Program(7, 0);
+    EXPECT_EQ(Use(7, kFirst), Outcome::kRight);
+    Program(7, 1);
+    EXPECT_EQ(Use(7, kFirst), Outcome::kViolated);
+}
+
+TEST_F(AddressModeContents, AreNotJudgedIfTheOperationIssuesUnknownWords) {
+    PlanUnknownWord(kFirst);
+    EXPECT_EQ(Use(4, kFirst), Outcome::kViolated);
+    Program(4, 1);
+    EXPECT_EQ(Use(4, kFirst), Outcome::kUnjudged);
+}
+
+TEST_F(AddressModeContents, AreUndecidedAfterAnUnknownCall) {
+    Plan(kSecond, 7, 2);
+    PlanUnknownCall(kFirst);
+    Program(7, 1);
+    EXPECT_EQ(Use(7, kFirst), Outcome::kUndecided);
+    EXPECT_EQ(Use(7, kSecond), Outcome::kViolated);
+    PlanUnknownCall(kKernel);
+    EXPECT_EQ(Use(7, kSecond), Outcome::kUndecided);
+}
+
+TEST_F(AddressModeContents, AreUsedByEveryAccessToDst) {
+    Plan(kFirst, 4, 1);
+    Program(4, 2);
+    EXPECT_EQ(Issue(0x70000000, kFirst), Outcome::kViolated);
+    EXPECT_EQ(Issue(0x70c00000, kFirst), Outcome::kViolated);
+    EXPECT_EQ(Issue(0x72c00000, kFirst), Outcome::kViolated);
+    EXPECT_EQ(Issue(0x93000000, kKernel), Outcome::kUndecided);
+    EXPECT_EQ(Issue(0x71000000, kFirst), Outcome::kRight);
 }
 
 }  // namespace

@@ -485,10 +485,23 @@ class Generator {
         return style < 80 ? kZero : AnyConstantRegister();
     }
 
+    std::uint32_t WithAddressMode(const std::uint32_t word) {
+        constexpr std::uint32_t kLast{3};
+        return word | ((random_.Chance(70) ? kLast : random_.Below(4)) << 14U);
+    }
+
     std::uint32_t LoadDataRegister(const unsigned target) {
-        constexpr std::array<std::uint32_t, 6> kLoads{
-            0x70000000, 0x70000000, 0x700e0000, 0x71000000, 0x71020000, 0x71080000};
-        return random_.From(kLoads) | (target << 20U);
+        constexpr std::array<std::uint32_t, 3> kLoads{0x70000000, 0x70000000, 0x700e0000};
+        constexpr std::array<std::uint32_t, 3> kLoadImmediates{0x71000000, 0x71020000, 0x71080000};
+        const auto load{random_.Chance(50) ? WithAddressMode(random_.From(kLoads)) : random_.From(kLoadImmediates)};
+        return load | (target << 20U);
+    }
+
+    std::uint32_t AddressModeWord() {
+        constexpr std::uint32_t kFirstUpperMode{23 + 4};
+        constexpr std::array<std::uint32_t, 7> kContents{0, 0, 1, 1, 2, 0x2001, 0x1000};
+        const auto mode{random_.Chance(40) ? 3U : random_.Below(4)};
+        return 0xb2000000U | ((kFirstUpperMode + mode) << 16U) | random_.From(kContents);
     }
 
     std::uint32_t DataWord() {
@@ -500,7 +513,7 @@ class Generator {
             return LoadDataRegister(AnyDataRegister());
         }
         if (style < 60) {
-            return kStore | (AnyDataRegister() << 20U);
+            return WithAddressMode(kStore | (AnyDataRegister() << 20U));
         }
         if (style < 70) {
             return kMove | (AnyDataRegister() << 8U) | (AnyDataRegister() << 4U);
@@ -536,7 +549,7 @@ class Generator {
             return kMove | (random_.Below(9) << 8U) | 8U;
         }
         if (style < 85) {
-            return kStore | (constant << 20U);
+            return WithAddressMode(kStore | (constant << 20U));
         }
         if (style < 90) {
             return kMultiplyAdd | (constant << 12U) | ((12 + random_.Below(4)) << 4U);
@@ -544,7 +557,7 @@ class Generator {
         if (style < 94) {
             return kLoadHalf | (random_.Below(2) << 17U) | SequenceStep();
         }
-        return kLoadMacro | (random_.Below(random_.Chance(70) ? 1 : 4) << 22U);
+        return WithAddressMode(kLoadMacro | (random_.Below(random_.Chance(70) ? 1 : 4) << 22U));
     }
 
     std::uint32_t SequenceStep() {
@@ -629,25 +642,33 @@ class Generator {
 
     void CompiledCode() {
         constexpr llvm::StringLiteral kResult{"vector_result"};
-        auto* const pointer{builder_.getPtrTy()};
+        const bool reads_dst{random_.Chance(50)};
         auto* const result{module_.getOrInsertGlobal(kResult, builder_.getInt32Ty())};
-        auto* const callee{llvm::cast<llvm::Function>(
-            module_
-                .getOrInsertFunction(
-                    "__builtin_rvtt_sfpload", llvm::FunctionType::get(builder_.getVoidTy(), {pointer}, false))
-                .getCallee())};
+        llvm::SmallVector<llvm::Type*, 2> parameters{builder_.getPtrTy()};
+        llvm::SmallVector<Value*, 2> arguments{result};
+        if (reads_dst) {
+            parameters.push_back(builder_.getInt32Ty());
+            arguments.push_back(Constant(kNumberWidth, random_.Chance(60) ? 3 : random_.Below(4)));
+        }
+        const auto* const name{reads_dst ? "__builtin_rvtt_sfpload" : "__builtin_rvtt_sfpmul"};
+        auto* const type{llvm::FunctionType::get(builder_.getVoidTy(), parameters, false)};
+        auto* const callee{llvm::cast<llvm::Function>(module_.getOrInsertFunction(name, type).getCallee())};
         const auto returns{llvm::Attribute::getWithStructRetType(module_.getContext(), builder_.getInt32Ty())};
         callee->setDoesNotThrow();
         if (!callee->hasStructRetAttr()) {
             callee->addParamAttr(0, returns);
         }
-        builder_.CreateCall(callee, {result})->addParamAttr(0, returns);
+        builder_.CreateCall(callee, arguments)->addParamAttr(0, returns);
     }
 
     void RegisterAccess() {
         constexpr unsigned kCompiledShare{6};
         if (with_data_registers_ && random_.Chance(kCompiledShare)) {
             CompiledCode();
+            return;
+        }
+        if (random_.Chance(20)) {
+            Issue(Constant(kNumberWidth, AddressModeWord()));
             return;
         }
         const auto style{random_.Below(100)};
@@ -692,7 +713,7 @@ class Generator {
         Mark(markers_.ForScope("OperationEnter", owner));
         scopes_.emplace_back(owner);
         if (with_data_registers_ && random_.Chance(50)) {
-            constexpr std::uint32_t kLoadFirst{0x70000000};
+            constexpr std::uint32_t kLoadFirst{0x7000c000};
             Issue(Constant(kNumberWidth, kLoadFirst));
         }
         Statements(depth, 1 + random_.Below(5));
@@ -1126,6 +1147,16 @@ public:
         }
         for (auto& argument : function_.args()) {
             values_.push_back(&argument);
+        }
+        for (const auto unit : units_) {
+            if (features_.operations && random_.Chance(75)) {
+                const auto operands{Units()[unit].operands};
+                std::vector<Value*> stated;
+                for (const auto& operand : operands) {
+                    stated.push_back(Constant(operand.is_flag ? 1 : kNumberWidth, 1));
+                }
+                Mark(markers_.Configure("Configure", unit, (1U << operands.size()) - 1), stated);
+            }
         }
         budget_ = 4 + static_cast<int>(random_.Below(30));
         while (budget_ > 0) {

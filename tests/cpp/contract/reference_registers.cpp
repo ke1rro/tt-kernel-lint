@@ -13,6 +13,7 @@ constexpr unsigned kMacroOptions{8};
 constexpr unsigned kLaneConfiguration{15};
 constexpr unsigned kImmediateFlag{1};
 
+constexpr unsigned kUpperAddressModes{4};
 constexpr std::uint32_t kNothingWord{0x02000000};
 
 enum class Opcode : std::uint32_t {
@@ -111,20 +112,56 @@ Expansion ExpandLoops(const unsigned outer, const unsigned inner, const IsIdle& 
 
 }  // namespace
 
+std::optional<unsigned> AddressModeAt(const std::uint32_t address) {
+    constexpr std::uint32_t kFirstDstSection{23};
+    const bool is_mode{address >= kFirstDstSection && address < kFirstDstSection + kAddressModeCount};
+    return is_mode ? std::optional{address - kFirstDstSection} : std::nullopt;
+}
+
+std::uint32_t AddressModeContent(const std::uint32_t value) {
+    constexpr unsigned kDstBits{13};
+    return Bits(value, 0, kDstBits);
+}
+
+bool AddressModePlan::Loads(const Operation operation, const unsigned mode, const std::uint32_t content) const {
+    const auto position{loads_.find(operation)};
+    return position != loads_.end() && position->second.contents.at(mode).contains(content);
+}
+
+bool AddressModePlan::LoadsAny(const Operation operation, const unsigned mode) const {
+    const auto position{loads_.find(operation)};
+    return position != loads_.end() && !position->second.contents.at(mode).empty();
+}
+
+void AddressModePlan::AddUnknownCall(const Operation operation) {
+    has_unknown_calls_ |= !operation;
+    loads_[operation].has_unknown_calls = true;
+}
+
+bool AddressModePlan::HasUnknownWords(const Operation operation) const {
+    const auto position{loads_.find(operation)};
+    return position != loads_.end() && position->second.has_unknown_words;
+}
+
+bool AddressModePlan::HasUnknownCalls(const Operation operation) const {
+    const auto position{loads_.find(operation)};
+    return has_unknown_calls_ || (position != loads_.end() && position->second.has_unknown_calls);
+}
+
 RegisterMachine::Loader RegisterMachine::LoaderOf(const Operation operation) {
     return operation ? Loader{Origin::kOperation, *operation} : Loader{Origin::kUnreported, 0};
 }
 
-void RegisterMachine::Reset() { *this = RegisterMachine{tracks_data_registers_}; }
+void RegisterMachine::Reset() { *this = RegisterMachine{tracks_data_registers_, *plan_}; }
 
-void RegisterMachine::Read(const unsigned index, const Operation operation, std::vector<Obligation>& violated) const {
+void RegisterMachine::Read(const unsigned index, const Operation operation, RegisterFindings& found) const {
     if (!operation || !IsShared(index) || (index >= kFirstDataRegister && !tracks_data_registers_)) {
         return;
     }
     const auto& loader{loaders_[index]};
     const bool has_reset_value{index == kFirstConstant && loader.origin == Origin::kReset};
     if (!has_reset_value && loader != LoaderOf(operation)) {
-        violated.push_back({Rule::kOwner, 0, index});
+        found.violated.push_back({Rule::kOwner, 0, index});
     }
 }
 
@@ -134,12 +171,11 @@ bool RegisterMachine::IsForeign(const unsigned index, const Operation operation)
 
 void RegisterMachine::Write(const unsigned index, const Operation operation) { loaders_[index] = LoaderOf(operation); }
 
-void RegisterMachine::ReadLocal(
-    const unsigned local, const Operation operation, std::vector<Obligation>& violated) const {
+void RegisterMachine::ReadLocal(const unsigned local, const Operation operation, RegisterFindings& found) const {
     if (local < kDataRegisterCount) {
-        Read(kFirstDataRegister + local, operation, violated);
+        Read(kFirstDataRegister + local, operation, found);
     } else if (local >= kFirstConstant) {
-        Read(local, operation, violated);
+        Read(local, operation, found);
     }
 }
 
@@ -149,20 +185,48 @@ void RegisterMachine::WriteLocal(const unsigned local, const Operation operation
     }
 }
 
-bool RegisterMachine::ReplaySlots(
-    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+bool RegisterMachine::ReplaySlots(const std::uint32_t word, const Operation operation, RegisterFindings& found) {
     const ReplayWord replay{word};
     for (unsigned slot{replay.first}; slot < replay.first + replay.length; ++slot) {
         const unsigned index{kSfpuRegisterCount + slot};
-        Read(index, operation, violated);
+        Read(index, operation, found);
         if (IsForeign(index, operation)) {
             continue;
         }
-        if (!recorded_[slot] || !ExecuteOnSfpu(*recorded_[slot], operation, violated)) {
+        if (!recorded_[slot] || !ExecuteOnSfpu(*recorded_[slot], operation, found)) {
             return false;
         }
     }
     return true;
+}
+
+void RegisterMachine::UseAddressMode(const unsigned mode, const Operation operation, RegisterFindings& found) const {
+    constexpr unsigned kResting{7};
+    const auto& content{address_modes_.at(mode)};
+    const bool rests{mode == kResting && content.value_or(0) == 0};
+    if (rests || (content && plan_->Loads(operation, mode, *content))) {
+        return;
+    }
+    const Obligation obligation{Rule::kAddressMode, 0, mode};
+    if (!content) {
+        found.violated.push_back(obligation);
+    } else if (plan_->HasUnknownWords(operation)) {
+        found.unjudged.push_back(obligation);
+    } else if (plan_->HasUnknownCalls(operation) || (mode != kResting && !plan_->LoadsAny(operation, mode))) {
+        found.undecided.push_back(obligation);
+    } else {
+        found.violated.push_back(obligation);
+    }
+}
+
+void RegisterMachine::LoadFromDst(const unsigned field, const Operation operation, RegisterFindings& found) const {
+    UseAddressMode(kUpperAddressModes + field, operation, found);
+}
+
+void RegisterMachine::WriteThreadConfiguration(const std::uint32_t address, const std::uint32_t value) {
+    if (const auto mode{AddressModeAt(address)}) {
+        address_modes_.at(*mode) = AddressModeContent(value);
+    }
 }
 
 void RegisterMachine::LoadImmediate(const std::uint32_t word) {
@@ -194,13 +258,12 @@ void RegisterMachine::Configure(const std::uint32_t word, const Operation operat
     }
 }
 
-bool RegisterMachine::RunSequence(
-    const unsigned sequence, const Operation operation, std::vector<Obligation>& violated) {
+bool RegisterMachine::RunSequence(const unsigned sequence, const Operation operation, RegisterFindings& found) {
     constexpr unsigned kUnits{4};
     constexpr unsigned kStoreUnit{3};
     constexpr unsigned kUndefined{1};
     constexpr unsigned kFirstSelector{4};
-    Read(kSequences + sequence, operation, violated);
+    Read(kSequences + sequence, operation, found);
     if (IsForeign(kSequences + sequence, operation)) {
         return true;
     }
@@ -212,21 +275,21 @@ bool RegisterMachine::RunSequence(
             return false;
         }
         if (selector >= kFirstSelector) {
-            Read(selector - kFirstSelector, operation, violated);
+            Read(selector - kFirstSelector, operation, found);
         }
         if (selector != 0 && (unit == kStoreUnit || Bits(step, 3, 3) != 0)) {
-            Read(kMacroOptions, operation, violated);
+            Read(kMacroOptions, operation, found);
         }
     }
     return true;
 }
 
-bool RegisterMachine::ExecuteOnSfpu(
-    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+bool RegisterMachine::ExecuteOnSfpu(const std::uint32_t word, const Operation operation, RegisterFindings& found) {
     const unsigned loaded{Bits(word, 20, 4)};
     const unsigned computed{Bits(word, 4, 4)};
     const unsigned modifiers{Bits(word, 0, 4)};
-    const auto read{[&](const unsigned local) { ReadLocal(local, operation, violated); }};
+    const unsigned address_mode{kUpperAddressModes + Bits(word, 14, 2)};
+    const auto read{[&](const unsigned local) { ReadLocal(local, operation, found); }};
     const auto becomes_template{[&](const unsigned local) {
         if (local >= kBackdoor) {
             Write(local - kBackdoor, operation);
@@ -253,6 +316,9 @@ bool RegisterMachine::ExecuteOnSfpu(
         case Opcode::kLoad:
         case Opcode::kLoadImmediate: {
             const bool is_immediate{OpcodeOf(word) == Opcode::kLoadImmediate};
+            if (!is_immediate) {
+                UseAddressMode(address_mode, operation, found);
+            }
             if (becomes_template(loaded)) {
                 return true;
             }
@@ -265,6 +331,7 @@ bool RegisterMachine::ExecuteOnSfpu(
             return true;
         }
         case Opcode::kStore:
+            UseAddressMode(address_mode, operation, found);
             if (!becomes_template(loaded)) {
                 read(loaded);
             }
@@ -278,7 +345,7 @@ bool RegisterMachine::ExecuteOnSfpu(
             if ((modifiers & kFromConfiguration) == 0) {
                 read(source);
             } else if (source < kFirstConstant) {
-                Read(source, operation, violated);
+                Read(source, operation, found);
             }
             compute();
             return true;
@@ -300,7 +367,8 @@ bool RegisterMachine::ExecuteOnSfpu(
         case Opcode::kLoadMacro: {
             const unsigned target{Bits(word, 20, 2) | (Bits(word, 0, 1) << 2U)};
             first_local_.reset();
-            if (!RunSequence(Bits(word, 22, 2), operation, violated)) {
+            UseAddressMode(address_mode, operation, found);
+            if (!RunSequence(Bits(word, 22, 2), operation, found)) {
                 return false;
             }
             WriteLocal(target, operation);
@@ -310,7 +378,7 @@ bool RegisterMachine::ExecuteOnSfpu(
     }
 }
 
-bool RegisterMachine::Emit(const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+bool RegisterMachine::Emit(const std::uint32_t word, const Operation operation, RegisterFindings& found) {
     const ReplayWord replay{word};
     const bool is_replay{OpcodeOf(word) == Opcode::kReplay};
     if (is_replay && (IsRecording() || !replay.IsDefined())) {
@@ -321,7 +389,7 @@ bool RegisterMachine::Emit(const std::uint32_t word, const Operation operation, 
         recorded_[next_slot_] = word;
         ++next_slot_;
         --left_to_record_;
-        return !is_executing_ || ExecuteOnSfpu(word, operation, violated);
+        return !is_executing_ || ExecuteOnSfpu(word, operation, found);
     }
     if (is_replay && replay.is_recording) {
         next_slot_ = replay.first;
@@ -329,11 +397,11 @@ bool RegisterMachine::Emit(const std::uint32_t word, const Operation operation, 
         is_executing_ = replay.is_executing;
         return true;
     }
-    return is_replay ? ReplaySlots(word, operation, violated) : ExecuteOnSfpu(word, operation, violated);
+    return is_replay ? ReplaySlots(word, operation, found) : ExecuteOnSfpu(word, operation, found);
 }
 
 bool RegisterMachine::ExpandMacroOperation(
-    const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+    const std::uint32_t word, const Operation operation, RegisterFindings& found) {
     constexpr unsigned kCountBits{7};
     const auto is_usable{[&](const std::optional<Word>& entry) {
         return entry && (!operation || entry->loader == LoaderOf(operation));
@@ -355,14 +423,14 @@ bool RegisterMachine::ExpandMacroOperation(
         expansion = ExpandLoops(outer, inner, is_idle);
     }
     return llvm::all_of(
-        expansion, [&](const unsigned index) { return Emit(templates_[index]->bits, operation, violated); });
+        expansion, [&](const unsigned index) { return Emit(templates_[index]->bits, operation, found); });
 }
 
-bool RegisterMachine::Issue(const std::uint32_t word, const Operation operation, std::vector<Obligation>& violated) {
+bool RegisterMachine::Issue(const std::uint32_t word, const Operation operation, RegisterFindings& found) {
     switch (OpcodeOf(word)) {
-        case Opcode::kMacroOperation: return ExpandMacroOperation(word, operation, violated);
+        case Opcode::kMacroOperation: return ExpandMacroOperation(word, operation, found);
         case Opcode::kMacroOperationMask: skip_mask_ = Bits(word, 0, 16); return true;
-        default: return Emit(word, operation, violated);
+        default: return Emit(word, operation, found);
     }
 }
 
@@ -391,13 +459,13 @@ void RegisterMachine::RunCompiledCode(const Operation operation, Choices& choice
 }
 
 void RegisterMachine::Havoc(
-    const Operation operation,
-    const std::uint32_t operation_count,
-    Choices& choices,
-    std::vector<Obligation>& violated) {
+    const Operation operation, const std::uint32_t operation_count, Choices& choices, RegisterFindings& found) {
     if (choices.Pick(2) != 0) {
         for (unsigned index{0}; index < kRegisterCount; ++index) {
-            Read(index, operation, violated);
+            Read(index, operation, found);
+        }
+        for (unsigned mode{kUpperAddressModes}; mode < kAddressModeCount && operation; ++mode) {
+            UseAddressMode(mode, operation, found);
         }
     }
     constexpr unsigned kEffects{3};
@@ -418,6 +486,11 @@ void RegisterMachine::Havoc(
         }
         if (index >= kSfpuRegisterCount && index < kFirstDataRegister) {
             recorded_[index - kSfpuRegisterCount] = kNothingWord;
+        }
+    }
+    for (auto& content : address_modes_) {
+        if (effect != 0 && NextRandom(seed) % 2 == 0) {
+            content = static_cast<std::uint32_t>(NextRandom(seed) % 3);
         }
     }
     templates_.fill(std::nullopt);

@@ -40,6 +40,16 @@ std::string Record(const unsigned first, const std::vector<std::string>& instruc
 
 std::string WriteConfiguration(const unsigned address) { return Issue(std::to_string(0xb2000000U | (address << 16U))); }
 
+std::string ProgramMode(const unsigned mode, const unsigned content) {
+    constexpr unsigned kFirstWord{23};
+    return Issue(std::to_string(0xb2000000U | ((kFirstWord + mode) << 16U) | content));
+}
+
+std::string UseMode(const unsigned mode) {
+    constexpr unsigned kFirstUpperMode{4};
+    return Issue(std::to_string(0x72900000U | ((mode - kFirstUpperMode) << 14U)));
+}
+
 constexpr unsigned kNopWord{0x02000000};
 
 std::string Nop() { return Issue(std::to_string(kNopWord)); }
@@ -90,7 +100,8 @@ public:
         module_(ParseWithShortNames(
             context_,
             ("declare i32 @next_value()\n@vector = external global i32\n"
-             "declare void @__builtin_rvtt_sfpload(ptr sret(i32))\ndefine void @kernel(i32 %a, i32 %b) {\n" +
+             "declare void @__builtin_rvtt_sfpmul(ptr sret(i32))\ndeclare void @__builtin_rvtt_sfpload(ptr sret(i32), "
+             "i32)\ndefine void @kernel(i32 %a, i32 %b) {\n" +
              body + "}\n")
                 .str())),
         function_(module_->getFunction("kernel")) {}
@@ -337,6 +348,62 @@ TEST(EndOfTheKernel, AcceptsAnOperationThatMayStayOpen) {
     EXPECT_EQ(replaced.Contradictions(), Outcomes{});
 }
 
+TEST(Startup, IsMissingWithoutAConfigure) {
+    constexpr llvm::StringLiteral kInit{"call void @Init.OperationSfpuUnary.0()\n"};
+    constexpr llvm::StringLiteral kExecute{"call void @Execute.OperationSfpuUnary.0()\n"};
+    const auto check{[&](const std::string& before, const llvm::StringRef expected) {
+        Kernel kernel{before + kInit.str() + kExecute.str() + kReturn.str()};
+        EXPECT_EQ(kernel.Verdicts("Execute"), Outcomes{expected.str()});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    check("", "violated");
+    check("call void @Configure.1.1(i32 1)\n", "satisfied");
+    check("call void @Reconfigure.1.1(i32 1)\n", "violated");
+    check("call void @Unsupported()\n", "undecided");
+    check("call void @Configure.1.1(i32 1)\ncall void @ThreadInit.12()\n", "violated");
+}
+
+TEST(AddressModes, HoldWhatTheOperationLoadsItself) {
+    const auto check{[](const std::string& body, const Outcomes& expected) {
+        Kernel kernel{body + kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses(), expected);
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    const auto init{Operation(1, ProgramMode(6, 2))};
+    const auto use{Operation(1, UseMode(6))};
+    check(init + use, {"satisfied"});
+    check(init + Operation(2, ProgramMode(6, 3)) + use, {"violated"});
+    check(init + Operation(2, ProgramMode(6, 2)) + use, {"satisfied"});
+    check(init + Operation(2, ProgramMode(6, 0x2002)) + use, {"satisfied"});
+    check(use + init, {"violated"});
+    check(use, {"violated"});
+    check(Operation(2, ProgramMode(6, 3)) + use, {"undecided"});
+    check(UseMode(6), {"violated"});
+    check(Operation(2, ProgramMode(6, 3)) + UseMode(6), {"undecided"});
+    check(ProgramMode(6, 3) + Operation(2, Nop()) + UseMode(6), {"satisfied"});
+    check(ProgramMode(6, 3) + UseMode(6), {});
+}
+
+TEST(AddressModes, MayRest) {
+    const auto check{[](const std::string& before, const llvm::StringRef expected) {
+        Kernel kernel{before + Operation(1, UseMode(7)) + kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses(), Outcomes{expected.str()});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    check("", "satisfied");
+    check(Operation(2, ProgramMode(7, 0)), "satisfied");
+    check(Operation(2, ProgramMode(7, 1)), "violated");
+    check(Operation(2, ProgramMode(7, 1) + ProgramMode(7, 0)), "satisfied");
+}
+
+TEST(AddressModes, AreUsedByCompiledCode) {
+    const std::string load{"call void @__builtin_rvtt_sfpload(ptr sret(i32) @vector, i32 2)\n"};
+    Kernel kernel{
+        Operation(1, ProgramMode(6, 1)) + Operation(2, ProgramMode(6, 2)) + Operation(1, load) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
     constexpr llvm::StringLiteral kConfigure{"call void @Configure.1.1(i32 1)\n"};
     constexpr llvm::StringLiteral kInit{"call void @Init.OperationFpuDatacopy.3(i32 1, i32 1)\n"};
@@ -359,7 +426,8 @@ TEST(UnreportedWrites, HideWhatTheOperationRecorded) {
 
 TEST(UnreportedWrites, HideTheRecordsOfAnOperationThatMayBeSeated) {
     Kernel kernel{
-        "%is_seated = icmp eq i32 %a, 0\nbr i1 %is_seated, label %init, label %write\ninit:\n"
+        "call void @Configure.1.1(i32 1)\n%is_seated = icmp eq i32 %a, 0\nbr i1 %is_seated, label %init, label "
+        "%write\ninit:\n"
         "call void @Init.OperationFpuDatacopy.1(i32 1)\n" +
         WriteConfiguration(5) + "br label %write\nwrite:\n" + WriteConfiguration(5) +
         "call void @Execute.OperationFpuDatacopy.1(i32 2)\n" + kReturn.str()};
@@ -565,8 +633,8 @@ TEST(RegisterUses, AreReportedOnceAfterAWordThatIsNotKnown) {
 }
 
 TEST(RegisterUses, MayBecomeATemplateInstead) {
-    constexpr unsigned kStoreConstant{0x72b00000};
-    constexpr unsigned kStoreData{0x72700000};
+    constexpr unsigned kStoreConstant{0x72b0c000};
+    constexpr unsigned kStoreData{0x7270c000};
     Kernel kernel{
         "%is_set = icmp eq i32 %a, 0\n%word = select i1 %is_set, i32 " + std::to_string(kStoreConstant) + ", i32 " +
         std::to_string(kStoreData) + "\n" + Operation(1, Issue("%word")) + kReturn.str()};
@@ -656,7 +724,7 @@ TEST(MacroOperations, LoadRegisters) {
 TEST(MacroOperations, DoNotRunASequenceThatIsOnlyCopied) {
     constexpr unsigned kStoreSequence{0x91040641};
     constexpr unsigned kCopySequence{0x7c000408};
-    constexpr unsigned kRunSequence{0x93000000};
+    constexpr unsigned kRunSequence{0x9300c000};
     const auto store{Issue(std::to_string(kStoreSequence))};
     Kernel copied{Operation(1, store + Issue(std::to_string(kCopySequence))) + kReturn.str()};
     EXPECT_EQ(copied.RegisterUses(), Outcomes{});
@@ -669,7 +737,7 @@ TEST(MacroOperations, DoNotRunASequenceThatIsOnlyCopied) {
 TEST(MacroOperations, BlameTheSequenceOfAnotherOperation) {
     constexpr unsigned kUseTemplatesOneAndThree{0x91070541};
     constexpr unsigned kUseTemplatesZeroAndTwo{0x91040641};
-    constexpr unsigned kRunFirstSequence{0x93000000};
+    constexpr unsigned kRunFirstSequence{0x9300c000};
     Kernel kernel{
         Operation(1, Issue(std::to_string(kUseTemplatesOneAndThree))) +
         Operation(2, Issue(std::to_string(kRunFirstSequence)) + Issue(std::to_string(kUseTemplatesZeroAndTwo))) +
@@ -746,7 +814,7 @@ TEST(MacroOperations, MayBeReplacedByAnOpaqueCall) {
 }
 
 TEST(Recordings, MayBeReplacedByTheCompiler) {
-    const std::string compiled{"call void @__builtin_rvtt_sfpload(ptr sret(i32) @vector)\n"};
+    const std::string compiled{"call void @__builtin_rvtt_sfpmul(ptr sret(i32) @vector)\n"};
     const auto init{Operation(1, Record(0, {Nop()}))};
     const auto run{Operation(1, Replay(0, 1)) + kReturn.str()};
     Kernel lost{init + Operation(2, compiled) + run};

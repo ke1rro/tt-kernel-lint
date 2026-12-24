@@ -28,7 +28,19 @@ public:
 };
 
 /** Requirement that a hook places on one state variable. */
-enum class Rule : std::uint8_t { kSeat, kLive, kField, kSnapshot, kDuty, kWindow, kBalance, kAssertion, kOwner };
+enum class Rule : std::uint8_t {
+    kSeat,
+    kLive,
+    kField,
+    kSnapshot,
+    kDuty,
+    kWindow,
+    kBalance,
+    kAssertion,
+    kOwner,
+    kAddressMode,
+    kStartup
+};
 
 /** A requirement on one state variable. `subject` is a field, a window instance or a register, depending on the rule.
  */
@@ -39,7 +51,7 @@ struct Obligation {
     friend auto operator<=>(const Obligation&, const Obligation&) = default;
 };
 
-/** Name of an obligation on execution unit `unit`. Seat, liveness and duty have no other subject. */
+/** Name of an obligation on execution unit `unit`. Seat, liveness, duty and startup have no other subject. */
 [[nodiscard]] std::string NameUnitObligation(Rule rule, unsigned unit);
 /** Name of an obligation on the operand, snapshot or parameter `field`, given as its qualified C++ name. */
 [[nodiscard]] std::string NameFieldObligation(Rule rule, llvm::StringRef field);
@@ -49,11 +61,16 @@ struct Obligation {
 [[nodiscard]] std::string NameWholeWindow(unsigned window);
 /** Name of the ownership obligation of a shared register, numbered as in reference_registers.hpp. */
 [[nodiscard]] std::string NameRegisterObligation(std::uint32_t register_index);
+/** Name of the obligation on what address mode `mode` holds. */
+[[nodiscard]] std::string NameAddressModeObligation(std::uint32_t mode);
 [[nodiscard]] std::string NameAssertion();
 
 enum class EventKind : std::uint8_t {
     kThreadInit,
+    /** States operands, and starts every execution unit of the thread. */
     kConfigure,
+    /** States operands of units that have been started. */
+    kReconfigure,
     kInit,
     kExecute,
     kUninit,
@@ -139,6 +156,7 @@ class ProtocolState {
         std::optional<std::uint32_t> seat;
         bool is_live{false};
         std::optional<std::uint32_t> duty;
+        bool is_started{false};
     };
     using Field = std::optional<std::uint32_t>;
 
@@ -186,7 +204,8 @@ public:
     void Apply(const Event& event, llvm::ArrayRef<std::uint32_t> arguments, std::vector<Obligation>& violated);
     /** Lets an unknown effect change every unit and window. */
     void Havoc(Choices& choices);
-    /** Lets a function without a contract state what is unset, and seat operations on units without one. */
+    /** Lets a function without a contract state what is unset, start units, and seat operations on units without one.
+     */
     void HavocUnset(Choices& choices);
     /** Remembers that a function which reports `event` writes configuration word `address`. */
     void Program(std::uint32_t address, const Event& event);

@@ -39,8 +39,8 @@ struct SiteVerdict {
 /** All verdicts on one function. */
 struct SolverReport {
     std::vector<SiteVerdict> sites;
-    /** Whether the solver reports an instruction word that it cannot decode. */
-    bool has_undecoded_words{false};
+    /** Instruction words that the solver reports because it cannot decode them. */
+    std::set<const llvm::Instruction*> undecoded_words;
     /** Number of writes that the solver reports because no contract describes what they change. */
     std::size_t uncovered_writes{0};
 };
