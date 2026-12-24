@@ -118,7 +118,7 @@ statements:
       - >-
         window_use<DestSection>(0, tile_index)
       - >-
-        window_use<WritableTiles>(output, output_tile_index)
+        window_use<WritableTiles>(output, out_of_order_output ? output_tile_index : next_pack_position(output, 1))
   - header: llk_pack_tile_api.h
     function: llk_matmul_pack
     hooks:
@@ -127,7 +127,7 @@ statements:
       - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
-        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : ntiles)
+        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : next_pack_position(output, ntiles) + ntiles)
   - header: llk_pack_rows_api.h
     function: llk_pack_rows
     hooks:
@@ -164,6 +164,8 @@ statements:
     hooks:
       - >-
         window_close<WritableTiles>(operand, num_tiles)
+      - >-
+        pack_position_restarts(operand)
   - header: llk_unpack_A_api.h
     function: llk_unpack_A
     hooks:

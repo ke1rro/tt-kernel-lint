@@ -207,6 +207,19 @@ inline void dest_released() { dest_content = DestContent::Unstated; }
 /** Whether the packer needs every datum of the tiles in the section. */
 inline bool dest_holds_tiles() { return dest_content == DestContent::Tiles; }
 
+/** Number of tiles that each buffer got in order since the last push. */
+inline std::uint32_t packed_tiles[64]{};
+
+/** Returns the position where the packer writes the next tile in order, and moves it by `count`. */
+inline std::uint32_t next_pack_position(const std::uint32_t output, const std::uint32_t count) {
+    const std::uint32_t position{packed_tiles[output]};
+    packed_tiles[output] = position + count;
+    return position;
+}
+
+/** A push starts the next tiles in order at the front again. */
+inline void pack_position_restarts(const std::uint32_t output) { packed_tiles[output] = 0; }
+
 /** The packer advances its row position after `count` reads. */
 inline void pack_reads_set(const std::uint32_t count) { pack_reads_per_plane = count; }
 
