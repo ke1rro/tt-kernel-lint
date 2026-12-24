@@ -9,14 +9,15 @@ MACROS is on or off for SFPLOADMACRO. The labels come from oracle.py. The classe
 defined in docs/development/production-readiness/FUZZING_AND_ADVERSARIAL_VALIDATION.md.
 
 With --regressions, the kernels of regressions/cases.json are checked first. An entry
-with "open" is a known defect of the tool. It describes the wrong answers that the
-defect causes in generated kernels, by class and by a broken rule or a part of a
-finding. Such an answer is counted for the issue. Remove "open" when the defect is
-fixed.
+with "open" is a known defect of the tool, and one with "limit" is a wrong or missing
+answer that is accepted for the reason in "reason". Both describe the answers that they
+cause in generated kernels, by class and by a broken rule or a part of a finding. Such
+an answer is counted for the issue. Remove "open" or "limit" when the answer is right.
 
-The exit status is 1 if an answer is wrong and does not belong to an open issue, if a
-regression kernel has another verdict than its entry says, or if an open issue is fixed.
-It is 2 for a usage error, and 0 otherwise.
+The exit status is 1 if an answer is wrong and does not belong to such an issue, if a
+regression kernel has another verdict than its entry says, or if an issue is fixed. It
+is 2 for a usage error, 3 if the budget ended before all seeds were checked and nothing
+is wrong so far, and 0 otherwise.
 """
 
 import argparse
@@ -180,12 +181,17 @@ def describe(statements, configuration, lines):
     ]
 
 
-def open_issue(record, entry, cases):
-    """Return the known defect that explains an entry of record["classes"], or ""."""
+def cause_of(case):
+    """Return the answers that a known defect or limit causes, or None."""
+    return case.get("open") or case.get("limit")
+
+
+def known_issue(record, entry, cases):
+    """Return the known issue that explains an entry of record["classes"], or ""."""
     role, name, _, _, found = entry
     rules = {r[2] for r in record["rules"] if r[:2] == [role, name]}
     for case in cases:
-        cause = case.get("open")
+        cause = cause_of(case)
         if not cause or (case["role"], case["property"]) != (role, name):
             continue
         if not found.endswith(cause["class"]):
@@ -205,7 +211,7 @@ def summarize(records, cases):
         for entry in record["classes"]:
             role, name, label, _, found = entry
             rules = {r[2] for r in record["rules"] if r[:2] == [role, name]}
-            issue = open_issue(record, entry, cases)
+            issue = known_issue(record, entry, cases)
             counts[name, role, label, " ".join(sorted(rules)), found, issue] += 1
     return counts
 
@@ -225,10 +231,10 @@ def check_regressions(checker, pool, cases, configurations):
     unexpected = 0
     for (case, configuration), verdict in zip(jobs, pool.map(run, jobs)):
         right = verdict in case["expected"]
-        if right == ("open" not in case):
+        if right == (cause_of(case) is None):
             continue
         unexpected += 1
-        reason = "is fixed, remove its entry 'open'" if right else "has a wrong verdict"
+        reason = "is fixed, change its entry" if right else "has a wrong verdict"
         print(f"{case['issue']} {case['kernel']} {configuration} {reason}: {verdict}")
     return unexpected
 
@@ -296,13 +302,14 @@ def main():
         for record in records:
             confirm(checker, record)
     counts = summarize(records, cases)
-    print(f"{len(records)} kernels, {sum(p is None for p in parts)} jobs left out")
+    left_out = sum(part is None for part in parts)
+    print(f"{len(records)} kernels, {left_out} jobs left out")
     for key, count in sorted(counts.items()):
         print(f"{count:6} {' | '.join(key)}")
     if args.out:
         args.out.write_text(json.dumps(records, indent=1) + "\n")
     wrong = any(key[-2] in WRONG and not key[-1] for key in counts)
-    return int(wrong or unexpected > 0)
+    return 1 if wrong or unexpected else 3 if left_out else 0
 
 
 if __name__ == "__main__":

@@ -13,7 +13,8 @@ strength of a relation says what the tool must do:
   weaker  a property may become less certain, but must not change between "satisfied"
           and a violation
 
-The exit status is 1 if a relation does not hold, 2 for a usage error, and 0 otherwise.
+The exit status is 1 if a relation does not hold, 2 for a usage error, 3 if the budget
+ended first and all relations hold so far, and 0 otherwise.
 """
 
 import argparse
@@ -160,35 +161,36 @@ def holds(strength, before, after):
     )
 
 
-def check(checker, configuration, seed, deadline):
-    """Return the records of one seed, or None after the deadline."""
-    if time.monotonic() > deadline:
-        return None
-    records = []
+def variants(seed, configuration):
+    """Yield (kind, relation, text) of a seed. The relation of the original is ""."""
     for kind, statements in fuzz.kernels(seed, configuration):
-        text, _ = generate.render(statements)
-        before = checker.answer(text, configuration)
-        for name, (change, strength) in RELATIONS.items():
+        yield kind, "", generate.render(statements)[0]
+        for name, (change, _) in RELATIONS.items():
             rng = random.Random(f"{name} {seed} {configuration} {kind}")
             changed = change(rng, statements)
-            if changed is None:
-                continue
-            after = checker.answer(changed, configuration)
-            for role, answer in after.items():
-                records.append(
-                    {
-                        "relation": name,
-                        "seed": seed,
-                        "configuration": configuration,
-                        "kind": kind,
-                        "role": role,
-                        "holds": holds(strength, before[role], answer),
-                        "before": summary(before[role]),
-                        "after": summary(answer),
-                        "text": changed,
-                    }
-                )
-    return records
+            if changed is not None:
+                yield kind, name, changed
+
+
+def compare(jobs, answers):
+    """Yield a record for each relation and role that was checked."""
+    originals = {job[:3]: a for job, a in zip(jobs, answers) if not job[3]}
+    for (seed, configuration, kind, name, text), after in zip(jobs, answers):
+        before = originals[seed, configuration, kind]
+        if not name or before is None or after is None:
+            continue
+        for role, answer in after.items():
+            yield {
+                "relation": name,
+                "seed": seed,
+                "configuration": configuration,
+                "kind": kind,
+                "role": role,
+                "holds": holds(RELATIONS[name][1], before[role], answer),
+                "before": summary(before[role]),
+                "after": summary(answer),
+                "text": text,
+            }
 
 
 def summary(answer):
@@ -205,23 +207,31 @@ def main():
     args = fuzz.parse_arguments(parser)
     first, last = map(int, args.seeds.split("-"))
     deadline = time.monotonic() + args.budget
+    jobs = [
+        (seed, configuration, *variant)
+        for seed in range(first, last + 1)
+        for configuration in args.configuration or fuzz.CONFIGURATIONS
+        for variant in variants(seed, configuration)
+    ]
     with tempfile.TemporaryDirectory() as work:
         checker = fuzz.Checker(args.executable, args.metal, args.sfpi, work)
+
+        def answer(job):
+            in_time = time.monotonic() < deadline
+            return checker.answer(job[4], job[1]) if in_time else None
+
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-            jobs = [
-                pool.submit(check, checker, configuration, seed, deadline)
-                for seed in range(first, last + 1)
-                for configuration in args.configuration or fuzz.CONFIGURATIONS
-            ]
-            parts = [job.result() for job in jobs]
-    records = [record for part in parts if part for record in part]
+            answers = list(pool.map(answer, jobs))
+    records = list(compare(jobs, answers))
+    left_out = answers.count(None)
     counts = collections.Counter((r["relation"], r["holds"]) for r in records)
-    print(f"{sum(part is None for part in parts)} jobs left out")
+    print(f"{len(jobs)} kernels, {left_out} left out")
     for (name, kept), count in sorted(counts.items()):
         print(f"{count:6} {name} | {'holds' if kept else 'BROKEN'}")
     if args.out:
         args.out.write_text(json.dumps(records, indent=1) + "\n")
-    return int(any(not record["holds"] for record in records))
+    broken = any(not record["holds"] for record in records)
+    return 1 if broken else 3 if left_out else 0
 
 
 if __name__ == "__main__":
