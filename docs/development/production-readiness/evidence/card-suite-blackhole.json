@@ -1,1353 +1,1360 @@
 {
- "stale edge masks of the packer": {
-  "reduce_mask_cleared": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      203.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "4a888e9a0787c1d7"
-    },
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "as_expected": true
+ "question": "Do the labelled defects change the tiles on a physical card, and do kernels that the tool accepts since K5, K17 and K36 give the right ones?",
+ "command": "TT_METAL_HOME=/path/to/tt-metal $TT_METAL_HOME/python_env/bin/python tests/contract/run_card.py OUT.json --launches 5",
+ "target": "Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal d80d9482a41 (the submodule is three days newer), core (0, 0)",
+ "comparison": "Each variant is compared with the reference variant of its case. elements_that_differ counts the elements of each output tile, out of 1024. Of a tile, the first four elements and a hash are given.",
+ "left_out": "two_sections_one_release. With three launches in a row, the case of two_sections and two_sections_one_release did not end within 90 s. The next program could not start, either, until the card was reset. Which launch hung was not determined. _llk_math_pack_sync_init_ waits until the packer has released every section, which explains it.",
+ "results": {
+  "stale edge masks of the packer": {
+   "reduce_mask_cleared": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       203.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "4a888e9a0787c1d7"
+     },
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_mask_cleared_before_reconfiguration": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       203.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "4a888e9a0787c1d7"
+     },
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     0
+    ],
+    "as_expected": true
+   },
+   "reduce_mask_left": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       203.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "4a888e9a0787c1d7"
+     },
+     {
+      "first": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "3e516988a4425c64"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     960
+    ],
+    "as_expected": true
+   },
+   "reduce_mask_cleared_late": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       203.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "4a888e9a0787c1d7"
+     },
+     {
+      "first": [
+       1.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "3e516988a4425c64"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     960
+    ],
+    "as_expected": true
+   }
   },
-  "reduce_mask_cleared_before_reconfiguration": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      203.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "4a888e9a0787c1d7"
-    },
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    0
-   ],
-   "as_expected": true
+  "edge masks on a second tile": {
+   "reduce_mask_two_tiles_cleared": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       7200.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "00446861dd19e4c6"
+     },
+     {
+      "first": [
+       2.0,
+       2.0,
+       2.0,
+       2.0
+      ],
+      "sha256": "c2d1d814b6729820"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_mask_two_tiles": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       7200.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "00446861dd19e4c6"
+     },
+     {
+      "first": [
+       2.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "4efa0efed0e40cd0"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     1020
+    ],
+    "as_expected": true
+   }
   },
-  "reduce_mask_left": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      203.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "4a888e9a0787c1d7"
-    },
-    {
-     "first": [
-      1.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "3e516988a4425c64"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    960
-   ],
-   "as_expected": true
+  "SFPU data registers": {
+   "running_total_alone": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.125,
+       0.25,
+       0.375,
+       0.5
+      ],
+      "sha256": "14c81ae6505b14d0"
+     },
+     {
+      "first": [
+       4.125,
+       8.25,
+       12.375,
+       16.5
+      ],
+      "sha256": "fccc191a3edd33dd"
+     },
+     {
+      "first": [
+       8.125,
+       16.25,
+       24.375,
+       32.5
+      ],
+      "sha256": "e68bdafe9e0ddcd0"
+     }
+    ],
+    "as_expected": true
+   },
+   "running_total": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.125,
+       0.25,
+       0.375,
+       0.5
+      ],
+      "sha256": "14c81ae6505b14d0"
+     },
+     {
+      "first": [
+       0.125,
+       8.25,
+       0.375,
+       16.5
+      ],
+      "sha256": "44e0ada3f83f1738"
+     },
+     {
+      "first": [
+       0.125,
+       16.25,
+       0.375,
+       32.5
+      ],
+      "sha256": "7da1f667625ed732"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     256,
+     256
+    ],
+    "as_expected": true
+   }
   },
-  "reduce_mask_cleared_late": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      203.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "4a888e9a0787c1d7"
-    },
-    {
-     "first": [
-      1.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "3e516988a4425c64"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    960
-   ],
-   "as_expected": true
-  }
- },
- "edge masks on a second tile": {
-  "reduce_mask_two_tiles_cleared": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      7200.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "00446861dd19e4c6"
-    },
-    {
-     "first": [
-      2.0,
-      2.0,
-      2.0,
-      2.0
-     ],
-     "sha256": "c2d1d814b6729820"
-    }
-   ],
-   "as_expected": true
+  "replay slots of the compiler": {
+   "compiler_recording_inlined": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1416.0,
+       1504.0,
+       1512.0,
+       1536.0
+      ],
+      "sha256": "5994c62b97908181"
+     },
+     {
+      "first": [
+       1416.0,
+       1504.0,
+       1512.0,
+       1536.0
+      ],
+      "sha256": "5994c62b97908181"
+     }
+    ],
+    "as_expected": true
+   },
+   "compiler_recording_restored": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1416.0,
+       1504.0,
+       1512.0,
+       1536.0
+      ],
+      "sha256": "5994c62b97908181"
+     },
+     {
+      "first": [
+       1416.0,
+       1504.0,
+       1512.0,
+       1536.0
+      ],
+      "sha256": "5994c62b97908181"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     0
+    ],
+    "as_expected": true
+   },
+   "compiler_recording": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1416.0,
+       1504.0,
+       1512.0,
+       1536.0
+      ],
+      "sha256": "5994c62b97908181"
+     },
+     {
+      "first": [
+       1.0,
+       2208.0,
+       1.0,
+       2272.0
+      ],
+      "sha256": "6900517a66b78f2e"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     1024
+    ],
+    "as_expected": true
+   }
   },
-  "reduce_mask_two_tiles": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      7200.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "00446861dd19e4c6"
-    },
-    {
-     "first": [
-      2.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "4efa0efed0e40cd0"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    1020
-   ],
-   "as_expected": true
-  }
- },
- "SFPU data registers": {
-  "running_total_alone": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.125,
-      0.25,
-      0.375,
-      0.5
-     ],
-     "sha256": "14c81ae6505b14d0"
-    },
-    {
-     "first": [
-      4.125,
-      8.25,
-      12.375,
-      16.5
-     ],
-     "sha256": "fccc191a3edd33dd"
-    },
-    {
-     "first": [
-      8.125,
-      16.25,
-      24.375,
-      32.5
-     ],
-     "sha256": "e68bdafe9e0ddcd0"
-    }
-   ],
-   "as_expected": true
+  "SFPU address mode": {
+   "address_modes": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.1328125,
+       1.3125,
+       1.4921875,
+       1.671875
+      ],
+      "sha256": "37ac57710fd8723b"
+     },
+     {
+      "first": [
+       0.25,
+       0.5,
+       0.75,
+       1.0
+      ],
+      "sha256": "462e4655a9e95697"
+     }
+    ],
+    "as_expected": true
+   },
+   "address_modes_moved": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.1328125,
+       1.3125,
+       1.4921875,
+       1.671875
+      ],
+      "sha256": "37ac57710fd8723b"
+     },
+     {
+      "first": [
+       0.125,
+       0.25,
+       0.375,
+       0.5
+      ],
+      "sha256": "71b7c9693a8af503"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     1024
+    ],
+    "as_expected": true
+   }
   },
-  "running_total": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.125,
-      0.25,
-      0.375,
-      0.5
-     ],
-     "sha256": "14c81ae6505b14d0"
-    },
-    {
-     "first": [
-      0.125,
-      8.25,
-      0.375,
-      16.5
-     ],
-     "sha256": "44e0ada3f83f1738"
-    },
-    {
-     "first": [
-      0.125,
-      16.25,
-      0.375,
-      32.5
-     ],
-     "sha256": "7da1f667625ed732"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    256,
-    256
-   ],
-   "as_expected": true
-  }
- },
- "replay slots of the compiler": {
-  "compiler_recording_inlined": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1416.0,
-      1504.0,
-      1512.0,
-      1536.0
-     ],
-     "sha256": "5994c62b97908181"
-    },
-    {
-     "first": [
-      1416.0,
-      1504.0,
-      1512.0,
-      1536.0
-     ],
-     "sha256": "5994c62b97908181"
-    }
-   ],
-   "as_expected": true
+  "unpacker after tilize and reduce": {
+   "tilize_reduce": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       13.0,
+       13.0,
+       13.0,
+       13.0
+      ],
+      "sha256": "954a196704e28e79"
+     },
+     {
+      "first": [
+       13.0,
+       13.0,
+       13.0,
+       13.0
+      ],
+      "sha256": "954a196704e28e79"
+     },
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     },
+     {
+      "first": [
+       11.0,
+       12.0,
+       13.0,
+       1.0
+      ],
+      "sha256": "dce2ceccf3541b4d"
+     }
+    ],
+    "as_expected": true
+   },
+   "tilize_reduce_left": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       13.0,
+       13.0,
+       13.0,
+       13.0
+      ],
+      "sha256": "954a196704e28e79"
+     },
+     {
+      "first": [
+       13.0,
+       13.0,
+       13.0,
+       13.0
+      ],
+      "sha256": "954a196704e28e79"
+     },
+     {
+      "first": [
+       10.0,
+       11.0,
+       12.0,
+       13.0
+      ],
+      "sha256": "6e98f6fa6ba924f5"
+     },
+     {
+      "first": [
+       10.0,
+       11.0,
+       12.0,
+       13.0
+      ],
+      "sha256": "9140c3b508ce3e1d"
+     }
+    ],
+    "elements_that_differ": [
+     0,
+     0,
+     944,
+     928
+    ],
+    "as_expected": true
+   }
   },
-  "compiler_recording_restored": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1416.0,
-      1504.0,
-      1512.0,
-      1536.0
-     ],
-     "sha256": "5994c62b97908181"
-    },
-    {
-     "first": [
-      1416.0,
-      1504.0,
-      1512.0,
-      1536.0
-     ],
-     "sha256": "5994c62b97908181"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    0
-   ],
-   "as_expected": true
+  "sign of zero after a reconfiguration": {
+   "copy_zero_sign": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "ffc1f5db1faa7b64"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_zero_sign_lost": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
   },
-  "compiler_recording": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1416.0,
-      1504.0,
-      1512.0,
-      1536.0
-     ],
-     "sha256": "5994c62b97908181"
-    },
-    {
-     "first": [
-      1.0,
-      2208.0,
-      1.0,
-      2272.0
-     ],
-     "sha256": "6900517a66b78f2e"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    1024
-   ],
-   "as_expected": true
-  }
- },
- "SFPU address mode": {
-  "address_modes": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.1328125,
-      1.3125,
-      1.4921875,
-      1.671875
-     ],
-     "sha256": "37ac57710fd8723b"
-    },
-    {
-     "first": [
-      0.25,
-      0.5,
-      0.75,
-      1.0
-     ],
-     "sha256": "462e4655a9e95697"
-    }
-   ],
-   "as_expected": true
-  },
-  "address_modes_moved": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.1328125,
-      1.3125,
-      1.4921875,
-      1.671875
-     ],
-     "sha256": "37ac57710fd8723b"
-    },
-    {
-     "first": [
-      0.125,
-      0.25,
-      0.375,
-      0.5
-     ],
-     "sha256": "71b7c9693a8af503"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    1024
-   ],
-   "as_expected": true
-  }
- },
- "unpacker after tilize and reduce": {
-  "tilize_reduce": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      13.0,
-      13.0,
-      13.0,
-      13.0
-     ],
-     "sha256": "954a196704e28e79"
-    },
-    {
-     "first": [
-      13.0,
-      13.0,
-      13.0,
-      13.0
-     ],
-     "sha256": "954a196704e28e79"
-    },
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    },
-    {
-     "first": [
-      11.0,
-      12.0,
-      13.0,
-      1.0
-     ],
-     "sha256": "dce2ceccf3541b4d"
-    }
-   ],
-   "as_expected": true
-  },
-  "tilize_reduce_left": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      13.0,
-      13.0,
-      13.0,
-      13.0
-     ],
-     "sha256": "954a196704e28e79"
-    },
-    {
-     "first": [
-      13.0,
-      13.0,
-      13.0,
-      13.0
-     ],
-     "sha256": "954a196704e28e79"
-    },
-    {
-     "first": [
-      10.0,
-      11.0,
-      12.0,
-      13.0
-     ],
-     "sha256": "6e98f6fa6ba924f5"
-    },
-    {
-     "first": [
-      10.0,
-      11.0,
-      12.0,
-      13.0
-     ],
-     "sha256": "9140c3b508ce3e1d"
-    }
-   ],
-   "elements_that_differ": [
-    0,
-    0,
-    944,
-    928
-   ],
-   "as_expected": true
-  }
- },
- "sign of zero after a reconfiguration": {
-  "copy_zero_sign": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      1.0,
-      1.0,
-      1.0
-     ],
-     "sha256": "ffc1f5db1faa7b64"
-    }
-   ],
-   "as_expected": true
-  },
-  "copy_zero_sign_lost": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "9f1dcbc35c350d60"
-    }
-   ],
-   "elements_that_differ": [
-    1024
-   ],
-   "as_expected": true
-  }
- },
- "equal SFPU constants": {
-  "initialized again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.1328125,
-      0.287109375,
-      0.46875,
-      0.6796875
-     ],
-     "sha256": "fb24ed190a1826b0"
-    }
-   ],
-   "as_expected": true
-  },
-  "equal_constants": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.1328125,
-      0.287109375,
-      0.46875,
-      0.6796875
-     ],
-     "sha256": "fb24ed190a1826b0"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "reduce_over_old_tile": {
-  "masks until the pack": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      227.0,
-      221.0,
-      215.0,
-      222.0
-     ],
-     "sha256": "1d8c1582876698b6"
-    }
-   ],
-   "as_expected": true
+  "equal SFPU constants": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.1328125,
+       0.287109375,
+       0.46875,
+       0.6796875
+      ],
+      "sha256": "fb24ed190a1826b0"
+     }
+    ],
+    "as_expected": true
+   },
+   "equal_constants": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.1328125,
+       0.287109375,
+       0.46875,
+       0.6796875
+      ],
+      "sha256": "fb24ed190a1826b0"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
   "reduce_over_old_tile": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      227.0,
-      221.0,
-      215.0,
-      222.0
-     ],
-     "sha256": "e179d59cc96636cc"
-    }
-   ],
-   "elements_that_differ": [
-    960
-   ],
-   "as_expected": true
-  }
- },
- "reduce_into_empty_section": {
-  "masks until the pack": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      226.0,
-      219.0,
-      212.0,
-      218.0
-     ],
-     "sha256": "923461b36e18e64a"
-    }
-   ],
-   "as_expected": true
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       227.0,
+       221.0,
+       215.0,
+       222.0
+      ],
+      "sha256": "1d8c1582876698b6"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_over_old_tile": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       227.0,
+       221.0,
+       215.0,
+       222.0
+      ],
+      "sha256": "e179d59cc96636cc"
+     }
+    ],
+    "elements_that_differ": [
+     960
+    ],
+    "as_expected": true
+   }
   },
   "reduce_into_empty_section": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      226.0,
-      219.0,
-      212.0,
-      218.0
-     ],
-     "sha256": "923461b36e18e64a"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "sum_over_old_tile": {
-  "masks until the pack": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      452.0,
-      440.0,
-      426.0,
-      440.0
-     ],
-     "sha256": "547978a5dc293807"
-    }
-   ],
-   "as_expected": true
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       226.0,
+       219.0,
+       212.0,
+       218.0
+      ],
+      "sha256": "923461b36e18e64a"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_into_empty_section": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       226.0,
+       219.0,
+       212.0,
+       218.0
+      ],
+      "sha256": "923461b36e18e64a"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
   "sum_over_old_tile": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      452.0,
-      440.0,
-      426.0,
-      440.0
-     ],
-     "sha256": "5438997d1a265674"
-    }
-   ],
-   "elements_that_differ": [
-    960
-   ],
-   "as_expected": true
-  }
- },
- "reduce_block_over_old_tile": {
-  "masks until the pack": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      13.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "2172c1d998643d7c"
-    }
-   ],
-   "as_expected": true
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       452.0,
+       440.0,
+       426.0,
+       440.0
+      ],
+      "sha256": "547978a5dc293807"
+     }
+    ],
+    "as_expected": true
+   },
+   "sum_over_old_tile": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       452.0,
+       440.0,
+       426.0,
+       440.0
+      ],
+      "sha256": "5438997d1a265674"
+     }
+    ],
+    "elements_that_differ": [
+     960
+    ],
+    "as_expected": true
+   }
   },
   "reduce_block_over_old_tile": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      13.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "c8fdf3e45c51e592"
-    }
-   ],
-   "elements_that_differ": [
-    495
-   ],
-   "as_expected": true
-  }
- },
- "untilize_over_old_tile": {
-  "masks until the pack": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      227.0,
-      221.0,
-      215.0,
-      222.0
-     ],
-     "sha256": "8c533d9c6ad3f4b4"
-    }
-   ],
-   "as_expected": true
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       13.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "2172c1d998643d7c"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_block_over_old_tile": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       13.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c8fdf3e45c51e592"
+     }
+    ],
+    "elements_that_differ": [
+     495
+    ],
+    "as_expected": true
+   }
   },
   "untilize_over_old_tile": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      227.0,
-      221.0,
-      215.0,
-      222.0
-     ],
-     "sha256": "95b65799fca0e478"
-    }
-   ],
-   "elements_that_differ": [
-    512
-   ],
-   "as_expected": true
-  }
- },
- "format_after_integer_copy_init, uint16": {
-  "initialized again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "c99eacbb43839419"
-    }
-   ],
-   "as_expected": true
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       227.0,
+       221.0,
+       215.0,
+       222.0
+      ],
+      "sha256": "8c533d9c6ad3f4b4"
+     }
+    ],
+    "as_expected": true
+   },
+   "untilize_over_old_tile": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       227.0,
+       221.0,
+       215.0,
+       222.0
+      ],
+      "sha256": "95b65799fca0e478"
+     }
+    ],
+    "elements_that_differ": [
+     512
+    ],
+    "as_expected": true
+   }
   },
-  "format_after_integer_copy_init": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "ee866da363eead92"
-    }
-   ],
-   "elements_that_differ": [
-    416
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, bfloat16": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -73.0,
-      -73.0,
-      -73.0,
-      -72.5
-     ],
-     "sha256": "72e023839fa79660"
-    }
-   ],
-   "as_expected": true
+  "format_after_integer_copy_init, uint16": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_after_integer_copy_init": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "ee866da363eead92"
+     }
+    ],
+    "elements_that_differ": [
+     416
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -73.0,
-      -73.0,
-      -73.0,
-      -72.5
-     ],
-     "sha256": "72e023839fa79660"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, bfloat8_b": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -73.0,
-      -73.0,
-      -73.0,
-      -73.0
-     ],
-     "sha256": "131dbc995d0a23c1"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, bfloat16": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -73.0,
-      -73.0,
-      -73.0,
-      -73.0
-     ],
-     "sha256": "131dbc995d0a23c1"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, float32": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -73.0625,
-      -72.875,
-      -72.75,
-      -72.625
-     ],
-     "sha256": "fe7efe4eb93c2ac7"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, bfloat8_b": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -73.0
+      ],
+      "sha256": "131dbc995d0a23c1"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -73.0
+      ],
+      "sha256": "131dbc995d0a23c1"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -73.0625,
-      -72.875,
-      -72.75,
-      -72.625
-     ],
-     "sha256": "fe7efe4eb93c2ac7"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, int32": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -2147482112.0,
-      -2143287808.0,
-      -2139093504.0,
-      -2134899200.0
-     ],
-     "sha256": "68859afa0f208446"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, float32": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0625,
+       -72.875,
+       -72.75,
+       -72.625
+      ],
+      "sha256": "fe7efe4eb93c2ac7"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0625,
+       -72.875,
+       -72.75,
+       -72.625
+      ],
+      "sha256": "fe7efe4eb93c2ac7"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      -2147482112.0,
-      -2143287808.0,
-      -2139093504.0,
-      -2134899200.0
-     ],
-     "sha256": "68859afa0f208446"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, uint8": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, int32": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -2147482112.0,
+       -2143287808.0,
+       -2139093504.0,
+       -2134899200.0
+      ],
+      "sha256": "68859afa0f208446"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -2147482112.0,
+       -2143287808.0,
+       -2139093504.0,
+       -2134899200.0
+      ],
+      "sha256": "68859afa0f208446"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, uint16": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "c99eacbb43839419"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, uint8": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "c99eacbb43839419"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "copy_init_of_other_width, uint16 with a typecast": {
-  "initialized for the width": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "c99eacbb43839419"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, uint16": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "copy_init_of_other_width": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "9f1dcbc35c350d60"
-    }
-   ],
-   "elements_that_differ": [
-    992
-   ],
-   "as_expected": true
-  }
- },
- "packer layout of bfloat8_b": {
-  "pack_other_format_init_again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "as_expected": true
+  "copy_init_of_other_width, uint16 with a typecast": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     992
+    ],
+    "as_expected": true
+   }
   },
-  "pack_other_format_reconfigured": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
+  "packer layout of bfloat8_b": {
+   "pack_other_format_init_again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "pack_other_format_reconfigured": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   },
+   "pack_other_format": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "b4f5ae7451e799bb"
+     }
+    ],
+    "elements_that_differ": [
+     704
+    ],
+    "as_expected": true
+   }
   },
-  "pack_other_format": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "b4f5ae7451e799bb"
-    }
-   ],
-   "elements_that_differ": [
-    704
-   ],
-   "as_expected": true
-  }
- },
- "packer layout of bfloat4_b": {
-  "pack_other_format_init_again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "as_expected": true
+  "packer layout of bfloat4_b": {
+   "pack_other_format_init_again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "pack_other_format_reconfigured": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   },
+   "pack_other_format": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "b4f5ae7451e799bb"
+     }
+    ],
+    "elements_that_differ": [
+     704
+    ],
+    "as_expected": true
+   }
   },
-  "pack_other_format_reconfigured": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
+  "packer layout of float32": {
+   "pack_other_format_init_again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "pack_other_format_reconfigured": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   },
+   "pack_other_format": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "pack_other_format": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "b4f5ae7451e799bb"
-    }
-   ],
-   "elements_that_differ": [
-    704
-   ],
-   "as_expected": true
-  }
- },
- "packer layout of float32": {
-  "pack_other_format_init_again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "as_expected": true
+  "format_after_broadcast_init, bfloat8_b": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "590c5d0c23b79128"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_after_broadcast_init": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "590c5d0c23b79128"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "pack_other_format_reconfigured": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
+  "format_after_transpose_init, bfloat8_b": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       7.0,
+       13.0,
+       6.0
+      ],
+      "sha256": "cb7136f59e629a49"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_after_transpose_init": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       7.0,
+       13.0,
+       6.0
+      ],
+      "sha256": "cb7136f59e629a49"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   },
-  "pack_other_format": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      2.0,
-      3.0,
-      4.0
-     ],
-     "sha256": "85fb461fb4e2c639"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "format_after_broadcast_init, bfloat8_b": {
-  "initialized again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      1.0,
-      1.0,
-      1.0
-     ],
-     "sha256": "590c5d0c23b79128"
-    }
-   ],
-   "as_expected": true
+  "format_after_broadcast_init, uint16": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_after_broadcast_init": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "efaea9eea213b36a"
+     }
+    ],
+    "elements_that_differ": [
+     288
+    ],
+    "as_expected": true
+   }
   },
-  "format_after_broadcast_init": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      1.0,
-      1.0,
-      1.0
-     ],
-     "sha256": "590c5d0c23b79128"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "format_after_transpose_init, bfloat8_b": {
-  "initialized again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      7.0,
-      13.0,
-      6.0
-     ],
-     "sha256": "cb7136f59e629a49"
-    }
-   ],
-   "as_expected": true
-  },
-  "format_after_transpose_init": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      1.0,
-      7.0,
-      13.0,
-      6.0
-     ],
-     "sha256": "cb7136f59e629a49"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
-  }
- },
- "format_after_broadcast_init, uint16": {
-  "initialized again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "c99eacbb43839419"
-    }
-   ],
-   "as_expected": true
-  },
-  "format_after_broadcast_init": {
-   "expected": "differs",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      0.0,
-      0.0,
-      0.0
-     ],
-     "sha256": "efaea9eea213b36a"
-    }
-   ],
-   "elements_that_differ": [
-    288
-   ],
-   "as_expected": true
-  }
- },
- "format_after_transpose_init, uint16": {
-  "initialized again": {
-   "expected": "reference",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      1.0,
-      2.0,
-      63.0
-     ],
-     "sha256": "e68f68b3296a81b2"
-    }
-   ],
-   "as_expected": true
-  },
-  "format_after_transpose_init": {
-   "expected": "same",
-   "every_launch_equal": true,
-   "tiles": [
-    {
-     "first": [
-      0.0,
-      1.0,
-      2.0,
-      63.0
-     ],
-     "sha256": "e68f68b3296a81b2"
-    }
-   ],
-   "elements_that_differ": [
-    0
-   ],
-   "as_expected": true
+  "format_after_transpose_init, uint16": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       1.0,
+       2.0,
+       63.0
+      ],
+      "sha256": "e68f68b3296a81b2"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_after_transpose_init": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       1.0,
+       2.0,
+       63.0
+      ],
+      "sha256": "e68f68b3296a81b2"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
   }
  }
 }
