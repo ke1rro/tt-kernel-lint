@@ -15,8 +15,12 @@ datum with an exponent of eight bits may also be moved into a 32-bit register in
 being added to zero. This even keeps the sign of -0.0 (evidence/copy-zero-sign.json). A
 move does not widen an exponent of five bits (MOVA2D.md).
 
+A copy of any format but UInt16 into a 32-bit register also works with a cleared flag
+for the sign of zero. The flag only changes how an addition reads SrcB, which holds
+zeros, and they are zero only if it is cleared (MatrixUnitArithmetic.md).
+
 32-bit formats are left out, because the unpack thread writes them to the destination
-register. Int8 with a 16-bit register is left out, because no init makes it work
+register. 8-bit integers never work with a 16-bit register
 (evidence/integers-in-narrow-destination.json). The configured formats always fit the
 tile. source_formats.py checks what happens otherwise.
 
@@ -38,7 +42,7 @@ import fuzz
 import oracle
 from source_formats import NAMES, buffer_of, is_short
 
-INT8, UINT16, INT32 = 14, 9, 8
+INT8, UINT8, UINT16, INT32 = 14, 30, 9, 8
 FORMATS = [number for number in NAMES if number != INT32]
 MOVABLE = [
     number for number in FORMATS if "Int" not in NAMES[number] and not is_short(number)
@@ -58,6 +62,7 @@ COPIES = {
     "tilize": ("tilize_init({}, 1, 16);", "tilize_block(0, 1, 16);"),
     "untilize": ("untilize_init({});", "untilize_block(0, 1, 16);"),
 }
+CLEARED_FLAG = "MATH((_configure_src_zero_flag_(false)));"
 MATCHING = {name: "copy_init({});" for name in COPIES if name.startswith("copy")}
 KERNEL = """#include "api/compute/common.h"
 #include "api/compute/tile_move_copy.h"
@@ -78,12 +83,10 @@ void kernel_main() {{
 """
 
 
-def kernel(name, is_initialized_again, marks=("", "")):
+def kernel(name, additions=(), marks=("", "")):
     """Return the text of a kernel that copies buffer 0 after an init for buffer 2."""
     init, copy = COPIES[name]
-    inits = [init.format(2)]
-    if is_initialized_again:
-        inits.append(MATCHING.get(name, init).format(0))
+    inits = [init.format(2), *additions]
     first, last = marks
     return KERNEL.format(inits="\n    ".join(inits), copy=copy, first=first, last=last)
 
@@ -94,11 +97,11 @@ def use(initialized, copied):
     return {buffer: buffer_of(number) for buffer, number in pairs}
 
 
-def trace(paths, job, is_initialized_again):
+def trace(paths, job, additions):
     """Return what the math thread does for the copy."""
     arch, wide, name, initialized, copied = job
     metal, sfpi, work = paths
-    text = kernel(name, is_initialized_again, map(device_code.mark, (1, 2)))
+    text = kernel(name, additions, map(device_code.mark, (1, 2)))
     formats = oracle.FORMATS | use(initialized, copied)
     with tempfile.TemporaryDirectory(dir=work) as directory:
         log = device_code.write_context(
@@ -117,14 +120,25 @@ def writes_lower_half(job):
 
 def is_right(paths, job):
     """Whether the copy of the kernel works like one after a matching init."""
-    arch, wide, _, _, copied = job
-    found, wanted = (trace(paths, job, again) for again in (False, True))
-    if found == wanted:
-        return True
-    if [state for state, _ in found] != [state for state, _ in wanted]:
+    arch, wide, name, _, copied = job
+    if not wide and copied in (INT8, UINT8):
         return False
+    matching = MATCHING.get(name, COPIES[name][0]).format(0)
+    references = [(matching,)]
+    if wide and copied != UINT16:
+        references.append((matching, CLEARED_FLAG))
+    found = trace(paths, job, ())
     is_move_allowed = arch == "bh" and wide and copied in MOVABLE
-    return is_move_allowed and not writes_lower_half(job)
+    for reference in references:
+        wanted = trace(paths, job, reference)
+        if found == wanted:
+            return True
+        has_right_state = [state for state, _ in found] == [
+            state for state, _ in wanted
+        ]
+        if has_right_state and is_move_allowed and not writes_lower_half(job):
+            return True
+    return False
 
 
 def main():
@@ -133,19 +147,15 @@ def main():
     )
     fuzz.add_tool_arguments(parser)
     args = fuzz.parse_arguments(parser)
-    jobs = [
-        job
-        for job in itertools.product(
-            ("wh", "bh"), (False, True), COPIES, FORMATS, FORMATS
-        )
-        if job[1] or job[4] != INT8
-    ]
+    jobs = list(
+        itertools.product(("wh", "bh"), (False, True), COPIES, FORMATS, FORMATS)
+    )
     with tempfile.TemporaryDirectory() as work:
         checker = fuzz.Checker(args.executable, args.metal, args.sfpi, work)
 
         def answer(job):
             arch, wide, name, *formats = job
-            text = kernel(name, False)
+            text = kernel(name)
             result = checker.answer(text, f"{arch}-off", ("math",), use(*formats), wide)
             properties = result["math"].result.get("properties", {})
             return properties.get("configuration", result["math"].error)
