@@ -2,6 +2,14 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, second review of the new rules
+
+- **Question.** Are the fixes for K35 to K37 right?
+- **Finding.** Not all of them. They reported definite violations for kernels that work, among them an unmodified kernel of tt-train, and they missed four variants of the same defects. The final campaign had started on this revision (0815dc7). It was stopped, and its few results were deleted unread.
+- **Cause.** Each rule was derived from one defective kernel. What the hardware tolerates was not checked: which formats the FPU treats alike, which copies give the same datum on Blackhole, and that a reader may ignore datums outside a reduction.
+- **Change.** K35 is undecided now instead of violated, K36 and K37 depend on the architecture. K38 is a defect of the tool that hid missing edge masks of untilizing packs.
+- **Evidence.** The new regression kernels fail on 0815dc7 and pass now. Of 5,766 contexts, two of `sdpa` have one more undecided check, the known reload pattern. Ten defects planted in the new rules are all found. On the card, the four new defective kernels give 495 to 992 wrong elements of 1,024, and six formats are copied correctly after `copy_init<false>` if only the packer reads the tile. All 28 cases of the card suite gave the expected tiles in five launches each.
+
 ## 2026-12-27, review of the new rules
 
 - **Question.** Does an independent reviewer find a wrong verdict in the changes for K5, K17 and K32?

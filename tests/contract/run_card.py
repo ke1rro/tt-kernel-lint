@@ -186,16 +186,31 @@ def cases():
             {},
         ),
     }
-    for name, wanted in (
-        ("reduce_over_old_tile", "differs"),
-        ("reduce_into_empty_section", "same"),
+    packs = "    pack_tile(0, 16);\n"
+    clears = "    reduce_uninit();\n"
+    clears_block = "    reduce_block_max_row_uninit(0);\n"
+    untilizes = "    pack_untilize_dest<1, 1>(16);\n"
+    for name, wanted, edits in (
+        ("reduce_over_old_tile", "differs", [late]),
+        ("reduce_into_empty_section", "same", [late]),
+        ("sum_over_old_tile", "differs", [(clears, ""), (packs, packs + clears)]),
+        (
+            "reduce_block_over_old_tile",
+            "differs",
+            [(clears_block, ""), (packs, packs + clears_block)],
+        ),
+        (
+            "untilize_over_old_tile",
+            "differs",
+            [(clears, ""), (untilizes, untilizes + clears)],
+        ),
     ):
         result[name] = (
             {
-                "masks until the pack": (edited(name, late), "reference"),
+                "masks until the pack": (edited(name, *edits), "reference"),
                 name: (edited(name), wanted),
             },
-            pair,
+            [("bfloat16", "ramp", 2), ("bfloat16", "scaler", 1)],
             1,
             {},
         )
@@ -208,6 +223,44 @@ def cases():
         [("bfloat16", "ramp", 0), ("bfloat16", "ramp", 0), ("uint16", "bits", 1)],
         1,
         {"output": "uint16"},
+    )
+    name = "copy_init_of_other_width"
+    width = "    copy_init<false>(0);\n", "    copy_init(0);\n"
+    for data_format, fill, wanted in (
+        ("bfloat16", "fractions", "same"),
+        ("bfloat8_b", "fractions", "same"),
+        ("float32", "fractions", "same"),
+        ("int32", "all bits", "same"),
+        ("uint8", "ramp", "same"),
+        ("uint16", "bits", "same"),
+    ):
+        result[f"{name}, {data_format}"] = (
+            {
+                "initialized for the width": (stored(name, width), "reference"),
+                name: (stored(name), wanted),
+            },
+            [(data_format, fill, 1)],
+            1,
+            {"output": data_format, "wide": True},
+        )
+    types = "<(uint32_t)DataFormat::UInt16, (uint32_t)DataFormat::UInt32>"
+    common = '#include "api/compute/common.h"\n'
+    commit = "    tile_regs_commit();\n"
+    typecast = (
+        (common, common + '#include "api/compute/eltwise_unary/typecast.h"\n'),
+        (
+            commit,
+            f"    typecast_tile_init{types}();\n    typecast_tile{types}(0);\n{commit}",
+        ),
+    )
+    result[f"{name}, uint16 with a typecast"] = (
+        {
+            "initialized for the width": (stored(name, width, *typecast), "reference"),
+            name: (stored(name, *typecast), "differs"),
+        },
+        [("uint16", "bits", 1)],
+        1,
+        {"output": "uint32", "wide": True},
     )
     for other in ("bfloat8_b", "bfloat4_b", "float32"):
         same, differs = ["pack_other_format_reconfigured"], ["pack_other_format"]
@@ -253,6 +306,10 @@ def values(kind, tiles):
     if kind == "negative zero":
         return torch.full(shape, -0.0)
     ramp = torch.arange(1024 * shape[0]).reshape(shape)
+    if kind == "all bits":
+        return (ramp - 512) * 4194301.0 + ramp * 3.0
+    if kind == "fractions":
+        return (ramp - 511.5) / 7
     if kind == "bits":
         patterns = [sign | bits for sign in (0, 0x8000) for bits in SPECIAL_BITS]
         return torch.tensor(patterns)[ramp // 32 % 32]
