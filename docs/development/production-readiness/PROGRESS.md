@@ -2,6 +2,17 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, seventh and eighth review of the new rules
+
+- **Question.** Do the rules for formats hold for every way to start the FPU?
+- **Finding.** No. The seventh review found reductions that were satisfied after a reconfiguration to a format that the FPU cannot compute with. The eighth review found that the fix ignored the flag for integers. It then listed every operation of the math thread, and found functions without any contract and a raw write to the width of the destination register that were satisfied. It also found a definite violation for a right kernel: `matmul_block_init` followed by a product of single tiles.
+- **Cause.** The rules were attached to single functions of the API. Each review found another way around them. One field without a list of registers also hid every raw write to the registers of the startup.
+- **Method.** All functions of both LLKs that issue arithmetic instructions of the FPU were listed. Exactly five operations have a contract, and each of them has rules for its formats. The functions below them now report a gap unless their caller has a contract.
+- **Change.** K57 to K60. The engine got one new option, `delegates`, for functions that only call another operation.
+- **Evidence.** The findings about the flag and the width were confirmed with the simulator for both chips, not on the card. In the corpora, no context became satisfied or a violation, and none stopped being one. Eight contexts of the LLK tests changed from incomplete to undecided.
+- **Campaign.** The run on bc65b93 was stopped after the seventh review. Its finished parts had no wrong answer: 100,000 functions of the solver fuzzer, and 21,938 kernels with source formats and copies.
+- **Tests.** 53 regression entries are new.
+
 ## 2026-12-27, fifth and sixth review of the new rules
 
 - **Question.** Are the rules for formats right at 85bc4a3, and do they cover what the FPU cannot do at all?

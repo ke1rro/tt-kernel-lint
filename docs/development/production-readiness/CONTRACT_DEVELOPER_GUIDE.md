@@ -159,6 +159,15 @@ operations:
     functions: [ema_init, ema_clear_previous_output, ema_tile]
 ```
 
+Functions that only call functions of another operation must not form a group of their own, because the outermost group owns what is loaded. Otherwise the init of one of them does not fit the inner function if a kernel calls that directly. An entry with `delegates: true` takes them out of the automatic pairs:
+
+```yaml
+operations:
+  - name: matmul_block
+    functions: [matmul_block_init, matmul_block, matmul_block_math_dynamic_throttle]
+    delegates: true
+```
+
 ## 2. Correct a contract
 
 - **A hook that the tool adds:** edit its entry under `statements`.
