@@ -2339,5 +2339,104 @@
   "role": "math",
   "property": "configuration",
   "expected": ["incomplete"]
+ },
+ {
+  "kernel": "sum_by_inner_function",
+  "issue": "K59",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "reuse_by_inner_function",
+  "issue": "K59",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "fast_tilize_by_internal_function",
+  "issue": "K59",
+  "role": "math",
+  "property": "windows",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "sum_after_fast_tilize_with_changed_width",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "sum_after_fast_tilize_with_changed_width",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "fast_tilize_with_changed_width",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "fast_tilize_for_other_width",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "fast_tilize_for_other_width",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "end_of_fast_tilize_for_other_width_in_math",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "end_of_fast_tilize_for_other_width_in_math",
+  "issue": "K61",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "end_of_fast_tilize_for_other_width_in_pack",
+  "issue": "K61",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "end_of_fast_tilize_for_other_width_in_pack",
+  "issue": "K61",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "wide": true,
+  "architectures": ["bh"]
  }
 ]

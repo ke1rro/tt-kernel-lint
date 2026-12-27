@@ -182,12 +182,16 @@ declarations:
     inline bool fpu_has_contract{false};
     /** A function with a contract is about to start the FPU. */
     inline void describes_fpu() { fpu_has_contract = true; }
-    /** The FPU starts. The function that starts it states nothing, so a kernel that calls it directly has a gap. */
-    inline void starts_fpu() {
+    /** A function that states nothing leads to the FPU, so a kernel that calls it directly has a gap. */
+    inline void leads_to_fpu() {
         if (!fpu_has_contract) {
             unsupported();
             window_unstated();
         }
+    }
+    /** The FPU starts, in a function that states nothing. The next start needs a contract of its own. */
+    inline void starts_fpu() {
+        leads_to_fpu();
         fpu_has_contract = false;
     }
     /** Whether the function that calls llk_math_matmul next has named the buffers. */
@@ -249,6 +253,11 @@ declarations:
         if (has_8bit_integers(format) || (has_no_arithmetic(format) && format != 0)) {
             execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(true));
         }
+    #ifdef ARCH_BLACKHOLE
+        if (!has_switched_dest_width) {
+            execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::DestWidth32>(false));
+        }
+    #endif
     }
     /** The unpack thread gives the math thread a tile of this format in one source and clears the other one. */
     template <class Format, auto Broadcast, auto Reuse>
@@ -620,25 +629,26 @@ statements:
         execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(unpack_dst_format[get_operand_id(operand)])))
       - >-
+        describes_fpu()
+      - >-
         fast_tilizes(unpack_dst_format[get_operand_id(operand)])
       - >-
         if (unit_dim > 1)
         reads_source_b<OperationFpuFastTilizeWh>(unpack_dst_format[get_operand_id(operand)])
-  # These functions switch the width of the destination register for their own instructions.
+  # On Wormhole, these functions write the width into the second bank of the configuration, and every other operation
+  # uses the first one. On Blackhole, they switch the width for their own instructions.
   - header: llk_math_fast_tilize.h
     function: _llk_math_fast_tilize_init_
     architectures: [wormhole]
     hooks:
       - >-
-        if (unpack_dst_format != static_cast<std::uint32_t>(DataFormat::Tf32))
-        reconfigure(StateVal<Operand<Exu::Fpu>::DestWidth32>(false))
+        keeps<Operand<Exu::Fpu>::DestWidth32>()
   - header: llk_math_fast_tilize.h
     function: _llk_math_fast_tilize_uninit_
     architectures: [wormhole]
     hooks:
       - >-
-        if (unpack_dst_format != static_cast<std::uint32_t>(DataFormat::Tf32))
-        reconfigure(StateVal<Operand<Exu::Fpu>::DestWidth32>(is_fp32_dest_acc_en))
+        keeps<Operand<Exu::Fpu>::DestWidth32>()
   - header: experimental/llk_math_fast_tilize.h
     function: _llk_math_fast_tilize_init_
     architectures: [blackhole]
@@ -671,6 +681,28 @@ statements:
         describes_fpu()
   - header: llk_math_eltwise_binary.h
     function: _llk_math_eltwise_binary_
+    hooks:
+      - >-
+        leads_to_fpu()
+  - header: llk_math_eltwise_binary.h
+    function: _llk_math_eltwise_binary_standard_
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_eltwise_binary.h
+    function: _llk_math_eltwise_binary_with_dest_reuse_
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_block_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        starts_fpu()
+  - header: experimental/llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_block_
+    architectures: [blackhole]
     hooks:
       - >-
         starts_fpu()
@@ -911,14 +943,18 @@ statements:
     architectures: [wormhole]
     hooks:
       - >-
-        keeps<Operand<Exu::Pack>::DestWidth32,
-        Operand<Exu::Pack>::InputFormat>()
+        keeps<Operand<Exu::Pack>::InputFormat>()
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::DestWidth32>(is_fp32_dest_acc_en))
   - header: experimental/llk_pack_fast_tilize_api.h
     function: llk_pack_fast_tilize_uninit
     architectures: [blackhole]
     hooks:
       - >-
-        keeps<Operand<Exu::Pack>::DestWidth32>()
+        if (is_fp32_dest_acc_en) keeps<Operand<Exu::Pack>::DestWidth32>()
+      - >-
+        if (is_fp32_dest_acc_en != DST_ACCUM_MODE)
+        reconfigure(StateVal<Operand<Exu::Pack>::DestWidth32>(llk::san::any_number != 0))
   # The initialization shortens a face to one row for operand A, and the uninitialization restores it.
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_tilizeA_B_init
@@ -1503,6 +1539,8 @@ statements:
     function: llk_math_fast_tilize_block_
     architectures: [blackhole]
     hooks:
+      - >-
+        describes_fpu()
       - >-
         fast_tilizes(unpack_dst_format[get_operand_id(operand)])
       - >-
