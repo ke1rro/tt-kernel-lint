@@ -1,0 +1,2 @@
+# Clang 20 leaks the text of a diagnostic about access in a template.
+leak:clang::DependentDiagnostic::Create

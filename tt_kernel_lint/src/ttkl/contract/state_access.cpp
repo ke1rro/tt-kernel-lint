@@ -251,11 +251,11 @@ std::optional<std::uint32_t> ImmediateIn(const Value& vector) {
         }
         const auto* const call{llvm::dyn_cast_or_null<llvm::CallBase>(writer)};
         const auto* const callee{call != nullptr ? call->getCalledFunction() : nullptr};
-        if (callee == nullptr || callee->getName() != "__builtin_rvtt_sfpxloadi") {
-            return std::nullopt;
-        }
         constexpr unsigned kImmediateOperand{2};
         constexpr unsigned kWidthOperand{5};
+        if (callee == nullptr || callee->getName() != "__builtin_rvtt_sfpxloadi" || call->arg_size() <= kWidthOperand) {
+            return std::nullopt;
+        }
         constexpr std::int64_t kUnsignedWord{-32};
         constexpr std::int64_t kSignedWord{31};
         const auto* const immediate{llvm::dyn_cast<llvm::ConstantInt>(call->getArgOperand(kImmediateOperand))};
@@ -591,8 +591,9 @@ class Collector {
     }
 
     void AddBuiltin(const llvm::CallBase& call, const llvm::StringRef name) {
-        const auto argument{
-            [&](const unsigned index) { return words_.Read(*call.getArgOperand(index), call).Field(0, ~0U); }};
+        const auto argument{[&](const unsigned index) {
+            return index < call.arg_size() ? words_.Read(*call.getArgOperand(index), call).Field(0, ~0U) : std::nullopt;
+        }};
         StopRecording();
         first_register_.Forget();
         if (name == "ttreplay") {
