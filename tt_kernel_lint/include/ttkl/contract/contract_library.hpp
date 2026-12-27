@@ -88,6 +88,27 @@ struct StaleDataReads {
     std::vector<Architecture> architectures;
 };
 
+/**
+ * What initializations take from operand fields that their hooks state.
+ *
+ * Without such an entry, an initialization relies on the whole value, and a later change of the field needs another
+ * one.
+ */
+struct InitDependency {
+    /** Names of operation types in namespace llk::san. */
+    std::vector<std::string> operations;
+    /** Execution unit and field, for example `Unpack::InputFormatA`. */
+    std::vector<std::string> fields;
+    /**
+     * Field of the operation that states the part of the values that the initialization takes. It takes nothing from
+     * the fields when this is empty. A hook that states one of the fields must state the part, too.
+     */
+    std::string part;
+    std::string reason;
+    /** Every architecture when empty. */
+    std::vector<Architecture> architectures;
+};
+
 /** Operations that a kernel may leave initialized when it ends. */
 struct RestoredOperations {
     /** Names of operation types in namespace llk::san. */
@@ -113,7 +134,7 @@ struct DestinationEffect {
 
 /** Contracts to attach to TT-Metal headers, and what they say about the hardware. */
 struct ContractLibrary {
-    /** C++ declarations of operations that the published headers do not have, for namespace llk::san. */
+    /** C++ declarations that the published headers do not have, for namespace llk::san. */
     std::vector<std::string> declarations;
     std::vector<HookStatement> statements;
     std::vector<DestinationEffect> dest_effects;
@@ -122,6 +143,7 @@ struct ContractLibrary {
     std::vector<FieldRegisters> fields;
     std::vector<IndependentRegisters> independent;
     std::vector<StaleDataReads> stale_data_reads;
+    std::vector<InitDependency> init_dependencies;
     std::vector<RestoredOperations> restored_at_startup;
 
     /**

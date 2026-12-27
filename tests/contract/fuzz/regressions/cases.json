@@ -25,24 +25,53 @@
   "issue": "K5",
   "role": "unpack",
   "property": "configuration",
-  "expected": ["satisfied"],
-  "limit": {
-   "class": "false positive",
-   "finding": "snapshot:InputFormat"
-  },
-  "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
+  "expected": ["satisfied"]
  },
  {
   "kernel": "format_after_transpose_init",
   "issue": "K5",
   "role": "math",
   "property": "configuration",
-  "expected": ["satisfied"],
-  "limit": {
-   "class": "false positive",
-   "finding": "snapshot:Format"
-  },
-  "reason": "The tool reports a definite violation that the hardware does not confirm: the device code executes the same instructions with the same configuration as with a second init. The contracts require an init after a change of the format."
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "format_after_transpose_init",
+  "issue": "K5",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [14, 1088]}
+ },
+ {
+  "kernel": "zero_flag_other_format",
+  "issue": "K5",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [0, 4096]}
+ },
+ {
+  "kernel": "format_after_tilize_init",
+  "issue": "K5",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [1, 2048]}
+ },
+ {
+  "kernel": "format_after_broadcast_init",
+  "issue": "K5",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "format_after_broadcast_init",
+  "issue": "K5",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [9, 2048]}
  },
  {
   "kernel": "uninit_twice",

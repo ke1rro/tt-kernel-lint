@@ -12,6 +12,35 @@ declarations:
         struct ZeroA : Field<bool> {};
         using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
     };
+  # Returns one format for all formats that need the same program for a copy in the math thread.
+  - |-
+    template <class Format, auto Type, auto Broadcast, bool IsDestWide>
+    constexpr std::uint32_t program_format(const std::uint32_t format) {
+        constexpr auto kShared{static_cast<std::uint32_t>(Format::Float16_b)};
+        constexpr bool kIsBroadcast{Broadcast != decltype(Broadcast)::NONE};
+        constexpr bool kSharesUInt16{
+            Broadcast == decltype(Broadcast)::ROW ||
+            (!kIsBroadcast && Type == decltype(Type)::A2D && !IsDestWide)};
+        if (format == static_cast<std::uint32_t>(Format::UInt16)) {
+            return kSharesUInt16 ? kShared : format;
+        }
+        for (const auto wide : {Format::Float32, Format::Int32, Format::UInt32}) {
+            if (format == static_cast<std::uint32_t>(wide)) {
+                return static_cast<std::uint32_t>(Format::Float32);
+            }
+        }
+        if (kIsBroadcast) {
+            return kShared;
+        }
+        for (const auto shared : {
+                 Format::Float16, Format::Bfp8, Format::Bfp4, Format::Bfp2, Format::Lf8,
+                 Format::Bfp8_b, Format::Bfp4_b, Format::Bfp2_b}) {
+            if (format == static_cast<std::uint32_t>(shared)) {
+                return kShared;
+            }
+        }
+        return format;
+    }
 
 # What the compute API does to the tiles of the destination register. The packer needs it to judge the edge masks of a
 # reduction. A function that is not listed may write any tile.
@@ -927,6 +956,35 @@ stale_data_reads:
     architectures: [blackhole]
     reason: A template of SFPLOADMACRO loads LReg[1] through the index in LReg[7] before it is read.
 
+# What initializations take from operand fields that their hooks state. Without an entry, the operation needs another
+# initialization after every change of the field. The use of the operation still requires the right value of the field.
+init_dependencies:
+  - operations: [OperationUnpackBinary, OperationUnpackMatmul]
+    fields: [
+      Unpack::InputFormatA, Unpack::OutputFormatA, Unpack::InputFormatB, Unpack::OutputFormatB]
+    reason: >-
+      The initializations program loops, counters and the transpose from the shape of the tiles. They do not use the
+      formats, and issue the same instructions for all of them (evidence/init-formats.json).
+  - operations: [OperationFpuMatmul]
+    fields: [Fpu::Format]
+    reason: >-
+      The initialization does not use the format, and issues the same instructions for all of them
+      (evidence/init-formats.json).
+  - operations: [OperationUnpackUnary]
+    fields: [
+      Unpack::InputFormatA, Unpack::OutputFormatA, Unpack::InputFormatB, Unpack::OutputFormatB]
+    part: Unpacks32Bit
+    reason: >-
+      The initialization uses the formats only to decide whether the tiles go straight to the destination register,
+      see should_unpack_to_dest (evidence/init-formats.json).
+  - operations: [OperationFpuEltwiseUnaryDatacopy]
+    fields: [Fpu::Format]
+    part: ProgramFormat
+    reason: >-
+      The initialization selects other instructions for UInt16 and UInt8, and transpose_init does so for every 8-bit
+      integer and 32-bit format. The other formats share one program (evidence/init-formats.json). The zero flag that
+      copy_init sets is the field KeepsZeroSign.
+
 # Operations that a kernel may leave initialized when it ends. The library asks for the cleanup only before another
 # operation is initialized. OperationFpuFastTilizeWh needs it on Wormhole: it selects another configuration bank, and
 # nothing selects the first one again when the next kernel starts.
@@ -1053,6 +1111,38 @@ repairs:
                   StateVal<Operand<Exu::Unpack>::NumFacesB>(num_faces)));
           }
   - header: llk_unpack_A_api.h
+    reason: The published hook does not state whether the tiles go straight to the destination register.
+    count: 2
+    published: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[operand_id]),
+    repaired: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<OperationUnpackUnary::Unpacks32Bit>(should_unpack_to_dest(unpack_to_dest, unpack_src_format[operand_id], unpack_dst_format[operand_id])),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[operand_id]),
+  - header: llk_unpack_A_api.h
+    architectures: [wormhole]
+    reason: The published hook does not state whether the tiles go straight to the destination register.
+    count: 1
+    published: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(operand_unpack_src_format),
+    repaired: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<OperationUnpackUnary::Unpacks32Bit>(should_unpack_to_dest(unpack_to_dest, operand_unpack_src_format, operand_unpack_dst_format)),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(operand_unpack_src_format),
+  - header: llk_unpack_A_api.h
+    architectures: [blackhole]
+    reason: The published hook does not state whether the tiles go straight to the destination register.
+    count: 1
+    published: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(src_format),
+    repaired: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<OperationUnpackUnary::Unpacks32Bit>(should_unpack_to_dest(unpack_to_dest, src_format, dst_format)),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(src_format),
+  - header: llk_unpack_A_api.h
     reason: A broadcast without accumulation reads its operand through unpacker B, but the published hook names A.
     published: |-
       StateVal<Operand<Exu::Unpack>::InputFormatA>
@@ -1095,14 +1185,18 @@ repairs:
               StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[operand_id])
     repaired: |-
       Datacopy::NumFaces>(get_operand_num_faces(operand_id)),
-              std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(unpack_dst_format[operand_id])
+              std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(unpack_dst_format[operand_id]),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
+                  program_format<DataFormat, type, src_b_bcast_type, is_fp32_dest_acc_en>(unpack_dst_format[operand_id]))
   - header: llk_math_unary_datacopy_api.h
     reason: A broadcast reads SrcB, so the format of SrcA does not matter.
     count: 1
     published: |-
       StateVal<Operand<Exu::Fpu>::Format>(dst_format)
     repaired: |-
-      std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(dst_format)
+      std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(dst_format),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
+                  program_format<DataFormat, type, src_b_bcast_type, is_fp32_dest_acc_en>(dst_format))
   - header: llk_pack_common_api.h
     architectures: [blackhole]
     reason: The initialization programs the face height, but the published hook omits it.
@@ -1137,6 +1231,54 @@ repairs:
           SAN_HOOK(unsupported());
     repaired: |-
       llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+  - header: sanitizer/operation.h
+    reason: The published model has no field for the program that the formats select.
+    count: 1
+    published: |-
+      struct UnpackToDest : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationUnpackUnary,
+              /* Fields */
+    repaired: |-
+      struct UnpackToDest : Field<std::uint32_t>
+          {
+          };
+
+          struct Unpacks32Bit : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationUnpackUnary,
+              /* Fields */
+              Unpacks32Bit,
+  - header: sanitizer/operation.h
+    reason: The published model has no field for the program that the format selects.
+    count: 1
+    published: |-
+      struct NumFaces : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationFpuEltwiseUnaryDatacopy,
+              /* Fields */
+    repaired: |-
+      struct NumFaces : Field<std::uint32_t>
+          {
+          };
+
+          struct ProgramFormat : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationFpuEltwiseUnaryDatacopy,
+              /* Fields */
+              ProgramFormat,
   - header: sanitizer/operation.h
     reason: The published model has no fields for two flags of the math unit. One keeps -0.0, the other selects integers.
     count: 1
