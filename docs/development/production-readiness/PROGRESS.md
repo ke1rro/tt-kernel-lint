@@ -2,6 +2,16 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, fourth review of the new rules
+
+- **Question.** Are the rules for formats and copies right at 5621a08, and do the two programs that check them prove it?
+- **Finding.** No. Kernels with a wrong flag for integers, with a wrong format on the source that an operation does not unpack to, and with a moved exponent of five bits were satisfied. A copy after a harmless change of one thread was a definite violation. Both programs had confirmed all of this.
+- **Cause.** The oracle of `source_formats.py` came from the same reasoning as the rule. It knew SrcA and seven operations. What it left out, the rule left out, too. All cases need an integer buffer, an exponent of five bits beside one of eight bits, or a direct call of an LLK function, so no kernel of the corpora shows them.
+- **Method.** The oracle is now a model of the instructions after the ISA pages, with 13 operations and both sources. It does not know the rule. It found two errors in the first version of the new rules, both wrong violations for Float16 tiles beside a block format.
+- **Change.** K41 to K45 and E12. Reading the ISA pages for the model showed one more gap: operations that reuse Dst cannot read an exponent of five bits or an 8-bit integer from a 32-bit register.
+- **Evidence.** All 12,362 answers of `source_formats.py` and all 3,900 of `copy_formats.py` are right now. Of the 5,766 contexts of the corpora, one has another verdict: `compute_kernel_sentinel` of the LLK tests was violated because of the exact comparison (K44) and is satisfied now. It only calls inits. Five more have the same verdict with other findings.
+- **Not confirmed.** The rules for Wormhole come from the documentation alone. A row broadcast into its 32-bit register is undefined there, so the tool says undecided.
+
 ## 2026-12-27, third review of the new rules
 
 - **Question.** Are the corrected fixes for K35 to K37 right?

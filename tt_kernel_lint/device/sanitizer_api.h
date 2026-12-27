@@ -259,6 +259,9 @@ inline std::uint64_t reduction_masks{0};
 /** Tiles of the section where a reduction left datums of an older tile outside its result, one bit for each. */
 inline std::uint32_t tiles_with_old_datums{0};
 
+/** Tiles of the section that reductions in several dimensions changed, one bit for each. Nothing shows their masks. */
+inline std::uint32_t tiles_with_unclear_masks{0};
+
 /** Whether the section holds a tile that needs all of its datums. */
 inline bool has_ordinary_tile{false};
 
@@ -326,6 +329,9 @@ inline void dest_loses_tiles(const std::uint32_t first, const std::uint32_t coun
     if (tiles_with_old_datums != 0) {
         tiles_with_old_datums &= ~tile_bits(first, count);
     }
+    if (tiles_with_unclear_masks != 0) {
+        tiles_with_unclear_masks &= ~tile_bits(first, count);
+    }
 }
 
 /** An operation wrote all datums of `count` tiles from `first`. */
@@ -346,9 +352,11 @@ inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t c
 inline void dest_reduces_tiles(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
     if (writes_section_of_packer()) {
         const std::uint64_t other_masks{reduction_masks & mask_bits(first, count, 3) & ~mask_bits(first, count, mask)};
+        const bool is_unclear{other_masks != 0 || (tiles_with_unclear_masks & tile_bits(first, count)) != 0};
         dest_loses_tiles(first, count);
         has_reduced_tile = true;
-        reduction_masks |= other_masks == 0 ? mask_bits(first, count, mask) : 0;
+        reduction_masks |= is_unclear ? 0 : mask_bits(first, count, mask);
+        tiles_with_unclear_masks |= is_unclear ? tile_bits(first, count) : 0;
     }
 }
 
@@ -381,10 +389,13 @@ inline void dest_combines_tiles(const std::uint32_t to, const Tiles... from) {
         const bool is_reduced{((reduction_mask_of(from) == 0 || reduction_mask_of(from) == mask) && ...)};
         const bool has_old_datums{
             tiles_with_old_datums != 0 && (((tiles_with_old_datums & tile_bits(from, 1)) != 0) || ...)};
+        const bool is_unclear{
+            tiles_with_unclear_masks != 0 && (((tiles_with_unclear_masks & tile_bits(from, 1)) != 0) || ...)};
         dest_loses_tiles(to, 1);
         ordinary_tiles |= is_ordinary ? tile_bits(to, 1) : 0;
-        reduction_masks |= is_reduced ? mask_bits(to, 1, mask) : 0;
+        reduction_masks |= is_reduced && !is_unclear ? mask_bits(to, 1, mask) : 0;
         tiles_with_old_datums |= has_old_datums ? tile_bits(to, 1) : 0;
+        tiles_with_unclear_masks |= is_unclear ? tile_bits(to, 1) : 0;
     }
 }
 
@@ -462,6 +473,7 @@ inline void dest_is_empty() {
     ordinary_tiles = 0;
     reduction_masks = 0;
     tiles_with_old_datums = 0;
+    tiles_with_unclear_masks = 0;
     has_undescribed_math = false;
     has_ordinary_tile = false;
     has_reduced_tile = false;

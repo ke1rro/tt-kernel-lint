@@ -741,5 +741,382 @@
   "property": "configuration",
   "expected": ["violation"],
   "formats": {"0": [9, 2048]}
+ },
+ {
+  "kernel": "integer_flag_of_other_source",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "integer_flag_of_other_source",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [8, 4096]},
+  "wide": true
+ },
+ {
+  "kernel": "integer_flag_of_other_source",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [8, 4096]}
+ },
+ {
+  "kernel": "integer_flag_of_other_source",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "integer_flag_of_other_source_in_transpose",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [8, 4096]},
+  "wide": true
+ },
+ {
+  "kernel": "integer_flag_of_other_source_in_transpose",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [30, 1088], "2": [8, 4096]},
+  "wide": true
+ },
+ {
+  "kernel": "integer_flag_cleared_by_other_source",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [30, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "integer_flag_cleared_by_other_source",
+  "issue": "K41",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_a_of_reuse",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "other_format_on_source_a_of_reuse",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "other_format_on_source_a_of_reuse",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_a_of_reuse",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_b_of_reuse",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "other_format_on_source_b_of_reuse",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [30, 1088]},
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "other_format_on_source_b_of_reuse",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_b_of_reuse",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [1, 2048], "2": [3, 576]}
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [1, 2048], "2": [3, 576]}
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [4, 4096]},
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "other_format_on_source_a",
+  "issue": "K42",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [4, 4096]},
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [1, 2048]},
+  "wide": true
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [10, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "reuse_of_destination",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [30, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "reuse_of_destination",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [10, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "reuse_of_destination",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [10, 1088]}
+ },
+ {
+  "kernel": "reuse_of_destination",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true
+ },
+ {
+  "kernel": "row_broadcast",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [30, 1088]},
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "row_broadcast",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [10, 1088]},
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "row_broadcast",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "row_broadcast",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "row_broadcast",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [9, 2048]},
+  "wide": true
+ },
+ {
+  "kernel": "row_broadcast",
+  "issue": "K43",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [10, 1088]}
+ },
+ {
+  "kernel": "format_changed_in_unpacker",
+  "issue": "K44",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "format_changed_in_unpacker",
+  "issue": "K44",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "format_changed_in_unpacker",
+  "issue": "K44",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "format_changed_in_unpacker",
+  "issue": "K44",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "format_changed_in_unpacker",
+  "issue": "K44",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [10, 1088]},
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "three_sfpu_reductions",
+  "issue": "K45",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
  }
 ]

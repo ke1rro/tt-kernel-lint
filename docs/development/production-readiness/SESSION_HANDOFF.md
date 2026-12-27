@@ -4,13 +4,13 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 ## State
 
-| Item          | Value                                                                                                                                                 |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                            |
-| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                 |
-| Engine        | K5, K17 and K32 to K40 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). The final campaign and review R5 started on 5621a08 on 2026-12-27 |
-| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                              |
-| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                          |
+| Item          | Value                                                                                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                |
+| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                     |
+| Engine        | K5, K17 and K32 to K45 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Review R5 of 5621a08 is finished and its findings are fixed. The final campaign has not run on the fixed revision yet |
+| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                  |
+| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                                                              |
 
 ## The machine
 
@@ -44,7 +44,7 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 
 ## Final campaign
 
-The campaign of 2026-12-24 is lost, and the one on 0815dc7 was stopped because of review R3. The new one started on 5621a08 at the same time as review R5. If R5 leads to a change of the engine or the contracts, delete its results unread and start again on the fixed revision. It runs in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
+The campaign of 2026-12-24 is lost, and the one on 0815dc7 was stopped because of review R3. The one on 5621a08 was stopped because of review R5. The next one starts on the frozen revision with new seeds for the solver. It runs in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
 
 ```bash
 . /home/user/ttkl-env/env.sh

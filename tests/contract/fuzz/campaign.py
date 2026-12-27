@@ -43,11 +43,14 @@ def batches(out, build, corpus, jobs):
     result = {
         "regressions": [HERE / "fuzz.py", *tool, "--regressions", "--seeds=1-1"],
     }
-    for name in ("source", "copy"):
-        script = HERE / f"{name}_formats.py"
-        output = "--out", out / f"formats-{name}.json"
-        result[f"formats-{name}"] = [script, *tool, *output]
-    for first in range(8_300_000, 8_400_000, 25_000):
+    for name, script, options in (
+        ("formats-source-wh", "source_formats.py", ("--arch", "wh")),
+        ("formats-source-bh", "source_formats.py", ("--arch", "bh")),
+        ("formats-copy", "copy_formats.py", ()),
+    ):
+        output = "--out", out / f"{name}.json"
+        result[name] = [HERE / script, *tool, *options, *output]
+    for first in range(8_500_000, 8_600_000, 25_000):
         solver = build / "tests" / "ttkl_contract_fuzz"
         seeds = f"--first={first}", "--seeds=25000"
         result[f"solver-{first}"] = [solver, *seeds, f"--jobs={jobs}"]

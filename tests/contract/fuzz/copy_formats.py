@@ -11,12 +11,14 @@ widths of the destination register.
 The oracle compiles the kernel with SFPI GCC and runs it in the interpreter of
 device_code.py. The kernel is right if the copy issues the same instructions with the
 same configuration as after a second, matching init. On Blackhole, a floating-point
-datum may also be moved into a 32-bit register instead of being added to zero. This
-even keeps the sign of -0.0 (evidence/copy-zero-sign.json).
+datum with an exponent of eight bits may also be moved into a 32-bit register instead of
+being added to zero. This even keeps the sign of -0.0 (evidence/copy-zero-sign.json). A
+move does not widen an exponent of five bits (MOVA2D.md).
 
 32-bit formats are left out, because the unpack thread writes them to the destination
 register. Int8 with a 16-bit register is left out, because no init makes it work
-(evidence/integers-in-narrow-destination.json).
+(evidence/integers-in-narrow-destination.json). The configured formats always fit the
+tile. source_formats.py checks what happens otherwise.
 
 The exit status is 1 if an answer is wrong, 2 for a usage error, and 0 otherwise.
 """
@@ -34,11 +36,13 @@ from pathlib import Path
 import device_code
 import fuzz
 import oracle
-from source_formats import NAMES, TILE_SIZES
+from source_formats import NAMES, TILE_SIZES, is_short
 
-INT8, UINT16, INT32, LF8 = 14, 9, 8, 10
-FORMATS = [number for number in NAMES if number not in (INT32, LF8)]
-FLOATS = [number for number in FORMATS if "Int" not in NAMES[number]]
+INT8, UINT16, INT32 = 14, 9, 8
+FORMATS = [number for number in NAMES if number != INT32]
+MOVABLE = [
+    number for number in FORMATS if "Int" not in NAMES[number] and not is_short(number)
+]
 DATACOPY = "llk_math_eltwise_unary_datacopy_init<DataCopyType::A2D, DST_ACCUM_MODE"
 COPIES = {
     "copy": ("copy_init({});", "copy_tile(0, 0, 0);"),
@@ -119,7 +123,7 @@ def is_right(paths, job):
         return True
     if [state for state, _ in found] != [state for state, _ in wanted]:
         return False
-    is_move_allowed = arch == "bh" and wide and copied in FLOATS
+    is_move_allowed = arch == "bh" and wide and copied in MOVABLE
     return is_move_allowed and not writes_lower_half(job)
 
 

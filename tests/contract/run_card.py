@@ -321,6 +321,128 @@ def cases():
             1,
             {},
         )
+    return result | cases_of_sources()
+
+
+def cases_of_sources():
+    """Return the cases for the formats of the sources and the flag for integers.
+
+    The kernels do nothing with the buffer 2 except to configure something for it. The
+    host only takes Fp8_e4m3 in rows, so its tiles are pages of 1024 datums.
+    """
+    result = {}
+    everything = "startup(0, 0, 16)"
+    reuse_a = "    reconfig_data_format_srca(2);\n", ""
+    reuse_b = "startup(0, 2, 16)", everything
+    for name, edit, tile, others in (
+        ("integer_flag_of_other_source", reuse_b, "bfloat16", ("int32", "uint8")),
+        ("integer_flag_of_other_source_in_transpose", reuse_b, "bfloat16", ("int32",)),
+        (
+            "integer_flag_cleared_by_other_source",
+            ("    reconfig_data_format_srcb(2);\n", ""),
+            "uint8",
+            ("bfloat16",),
+        ),
+        (
+            "other_format_on_source_a",
+            ("startup(2, 0, 16)", everything),
+            "bfloat16",
+            ("bfloat8_b", "uint8"),
+        ),
+        ("other_format_on_source_a_of_reuse", reuse_a, "bfloat16", ("uint8",)),
+        ("other_format_on_source_b_of_reuse", reuse_b, "bfloat16", ("uint8",)),
+    ):
+        for other in others:
+            wanted = "same" if other == "bfloat8_b" else "differs"
+            result[f"{name}, {tile}, {other}"] = (
+                {
+                    "configured for its tiles": (stored(name, edit), "reference"),
+                    name: (stored(name), wanted),
+                },
+                [(tile, "ramp", 1), ("bfloat16", "ramp", 0), (other, "ramp", 0)],
+                1,
+                {"output": tile, "wide": True},
+            )
+    name = "format_changed_in_unpacker"
+    call = """    UNPACK((llk_unpack_reconfig_data_format_srca<
+            DST_ACCUM_MODE,
+            p_dim_stride_target::IGNORE,
+            false>(0)));
+"""
+    header = '#include "api/compute/common.h"\n'
+    both = (
+        (call, "    reconfig_data_format_srca(0);\n"),
+        (header, header + '#include "api/compute/reconfig_data_format.h"\n'),
+    )
+    for bits in (16, 32):
+        result[f"{name}, {bits} bits"] = (
+            {
+                "changed in both threads": (stored(name, *both), "reference"),
+                name: (stored(name), "same"),
+            },
+            [("bfloat16", "fractions", 1)] + [("bfloat8_b", "ramp", 0)] * 2,
+            1,
+            {"wide": bits == 32},
+        )
+    name, types = "reuse_of_destination", "<EltwiseBinaryReuseDestType::DEST_TO_SRCA>"
+    added = (
+        (f"    add_reuse_dest_init{types}(0);\n", "    add_init(0, 0);\n"),
+        (
+            f"    add_reuse_dest_tiles{types}(0, 0, 0);\n",
+            "    add_tiles(0, 0, 0, 0, 0);\n",
+        ),
+    )
+    row = "row_broadcast"
+    rows = (
+        ("startup(0, 0, 16)", "startup(1, 0, 16)"),
+        ("cb_wait_front(0, 1);", "cb_wait_front(0, 1);\n    cb_wait_front(1, 1);"),
+        ("unary_bcast_init<BroadcastType::ROW>(0)", "add_bcast_rows_init(1, 0)"),
+        (
+            "unary_bcast<BroadcastType::ROW>(0, 0, 0)",
+            "add_tiles_bcast_rows(1, 0, 0, 0, 0)",
+        ),
+    )
+    for data_format, wanted in (
+        ("bfloat16", "same"),
+        ("uint8", "differs"),
+        ("fp8_e4m3", "differs"),
+    ):
+        output = "uint8" if data_format == "uint8" else "bfloat16"
+        options = {"output": output, "wide": True}
+        result[f"{name}, {data_format}"] = (
+            {
+                "read twice from the buffer": (stored(name, *added), "reference"),
+                name: (stored(name), wanted),
+            },
+            [(data_format, "ramp", 1)],
+            1,
+            options,
+        )
+        result[f"{row}, {data_format}"] = (
+            {
+                "added to zeros": (stored(row, *rows), "reference"),
+                row: (stored(row), wanted),
+            },
+            [(data_format, "ramp", 1), (data_format, "negative zero", 1)],
+            1,
+            options,
+        )
+    name = "copy_init_of_other_width"
+    result[f"{name}, fp8_e4m3, 32 bits"] = (
+        {
+            "initialized for the width": (
+                stored(
+                    name,
+                    ("    copy_init<!DST_ACCUM_MODE>(0);\n", "    copy_init(0);\n"),
+                ),
+                "reference",
+            ),
+            name: (stored(name), "differs"),
+        },
+        [("fp8_e4m3", "ramp", 1)],
+        1,
+        {"wide": True},
+    )
     return result
 
 
@@ -365,10 +487,13 @@ def launch(name, launches):
         def tensor(data_format, numbers):
             kind = getattr(ttnn, data_format)
             whole = "int" in data_format
+            is_tiled = data_format != "fp8_e4m3"
+            if not is_tiled:
+                numbers = numbers.reshape(-1, 1, 1, 1024)
             return ttnn.from_torch(
                 numbers.to(torch.int32 if whole else torch.float32),
                 dtype=kind,
-                layout=ttnn.TILE_LAYOUT,
+                layout=ttnn.TILE_LAYOUT if is_tiled else ttnn.ROW_MAJOR_LAYOUT,
                 device=device,
             )
 

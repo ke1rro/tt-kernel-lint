@@ -44,6 +44,7 @@ statements:
 - `header` is the path below an include directory of the kernel. The function must be defined there as `inline` or `ALWI`.
 - Hooks run at the start of the function. They can use its parameters, its template parameters, functions, arrays, and names with a namespace such as `math::src_zero_flag_srca_fmt`. A misspelled parameter is an error.
 - If the header changes and the function disappears, the tool stops with an error instead of skipping the contract.
+- `unsupported()` in a function with other hooks marks no gap. If nobody knows which value an operation needs, state the field with `any_number`, as `copies_tiles` does. The answer is then `undecided`.
 
 Read the implementation before you write the contract. The comment above a function is not evidence.
 
@@ -263,7 +264,7 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 python3 tests/contract/fuzz/fuzz.py --help
 ```
 
-A rule about data formats has too many cases for examples: three reviews in a row found an error in one. Two programs check these rules for every pair of formats, on both architectures. Run them after each change to `reads_sources`, `copies_source_a`, `program_format` or `init_dependencies`. They need a few minutes and end with 1 if an answer is wrong:
+A rule about data formats has too many cases for examples: four reviews in a row found an error in one. Two programs check these rules for every pair of formats, on both architectures. Run them after each change to `reads_sources`, `copies_tiles`, `clears_other_source`, `program_format` or `init_dependencies`. With 32 jobs they need about 25 minutes together, and `source_formats.py --step 8` gives a first answer after a few minutes. They end with 1 if an answer is wrong. The oracle of `source_formats.py` is a model of the instructions. If you add an operation, add the instruction that it issues, not the rule that you wrote:
 
 ```bash
 python3 tests/contract/fuzz/source_formats.py --executable build/tt-contract-check --jobs 32
