@@ -8,7 +8,7 @@ Read this file first when the work continues. Then check `git status`, `git work
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                             |
 | Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                  |
-| Engine        | K5, K17 and K32 to K38 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). The final campaign runs on the revision that `campaign.json` names |
+| Engine        | K5, K17 and K32 to K40 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). The final campaign runs on the revision that `campaign.json` names |
 | Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                               |
 | Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                           |
 

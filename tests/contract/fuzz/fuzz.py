@@ -282,16 +282,21 @@ def confirm(checker, record):
         record["classes"] = [[role, "", "", "", "invalid input"]]
 
 
-def add_arguments(parser):
-    """Add the options that a campaign on generated kernels needs."""
+def add_tool_arguments(parser):
+    """Add the options that every program with a Checker needs."""
     parser.add_argument("--executable", type=Path, required=True)
     parser.add_argument("--metal", type=Path, default=os.getenv("TTKL_TT_METAL_ROOT"))
     parser.add_argument("--sfpi", type=Path, default=os.getenv("TTKL_SFPI_ROOT"))
     parser.add_argument("--jobs", type=int, default=min(16, os.cpu_count() or 1))
+    parser.add_argument("--out", type=Path)
+
+
+def add_arguments(parser):
+    """Add the options that a campaign on generated kernels needs."""
+    add_tool_arguments(parser)
     parser.add_argument("--seeds", default="1-8")
     parser.add_argument("--budget", type=float, default=60.0)
     parser.add_argument("--configuration", action="append", choices=CONFIGURATIONS)
-    parser.add_argument("--out", type=Path)
 
 
 def parse_arguments(parser):

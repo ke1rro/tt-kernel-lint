@@ -781,7 +781,7 @@
     "as_expected": true
    }
   },
-  "copy_init_of_other_width, bfloat16": {
+  "copy_init_of_other_width, bfloat16, 32 bits": {
    "initialized for the width": {
     "expected": "reference",
     "every_launch_equal": true,
@@ -818,7 +818,7 @@
     "as_expected": true
    }
   },
-  "copy_init_of_other_width, bfloat8_b": {
+  "copy_init_of_other_width, bfloat8_b, 32 bits": {
    "initialized for the width": {
     "expected": "reference",
     "every_launch_equal": true,
@@ -855,7 +855,7 @@
     "as_expected": true
    }
   },
-  "copy_init_of_other_width, float32": {
+  "copy_init_of_other_width, float32, 32 bits": {
    "initialized for the width": {
     "expected": "reference",
     "every_launch_equal": true,
@@ -892,7 +892,7 @@
     "as_expected": true
    }
   },
-  "copy_init_of_other_width, int32": {
+  "copy_init_of_other_width, int32, 32 bits": {
    "initialized for the width": {
     "expected": "reference",
     "every_launch_equal": true,
@@ -929,7 +929,7 @@
     "as_expected": true
    }
   },
-  "copy_init_of_other_width, uint8": {
+  "copy_init_of_other_width, uint8, 32 bits": {
    "initialized for the width": {
     "expected": "reference",
     "every_launch_equal": true,
@@ -966,7 +966,7 @@
     "as_expected": true
    }
   },
-  "copy_init_of_other_width, uint16": {
+  "copy_init_of_other_width, uint16, 32 bits": {
    "initialized for the width": {
     "expected": "reference",
     "every_launch_equal": true,
@@ -999,6 +999,191 @@
     ],
     "elements_that_differ": [
      0
+    ],
+    "as_expected": true
+   }
+  },
+  "copy_init_of_other_width, int8, 32 bits": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -127.0,
+       -126.0,
+       -125.0,
+       -124.0
+      ],
+      "sha256": "3e29f2308bd21dc0"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -1.0,
+       -1.0,
+       -1.0,
+       -1.0
+      ],
+      "sha256": "986c67b9227c7a3a"
+     }
+    ],
+    "elements_that_differ": [
+     1012
+    ],
+    "as_expected": true
+   }
+  },
+  "copy_init_of_other_width, bfloat16, 16 bits": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "copy_init_of_other_width, bfloat8_b, 16 bits": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -73.0
+      ],
+      "sha256": "131dbc995d0a23c1"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -73.0
+      ],
+      "sha256": "131dbc995d0a23c1"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "copy_init_of_other_width, uint16, 16 bits": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "5603ece7f3e50ab6"
+     }
+    ],
+    "elements_that_differ": [
+     448
+    ],
+    "as_expected": true
+   }
+  },
+  "copy_init_of_other_width, sign of zero, 16 bits": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "ffc1f5db1faa7b64"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     1024
     ],
     "as_expected": true
    }
@@ -1352,6 +1537,80 @@
     ],
     "elements_that_differ": [
      0
+    ],
+    "as_expected": true
+   }
+  },
+  "format_of_broadcast_in_math, uint8": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_of_broadcast_in_math": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "format_of_reduce_in_math, uint8": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       226.0,
+       219.0,
+       212.0,
+       218.0
+      ],
+      "sha256": "923461b36e18e64a"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_of_reduce_in_math": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     32
     ],
     "as_expected": true
    }

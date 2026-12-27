@@ -225,27 +225,44 @@ def cases():
         {"output": "uint16"},
     )
     name = "copy_init_of_other_width"
-    width = "    copy_init<false>(0);\n", "    copy_init(0);\n"
-    for data_format, fill, wanted in (
-        ("bfloat16", "fractions", "same"),
-        ("bfloat8_b", "fractions", "same"),
-        ("float32", "fractions", "same"),
-        ("int32", "all bits", "same"),
-        ("uint8", "ramp", "same"),
-        ("uint16", "bits", "same"),
+    width = "    copy_init<!DST_ACCUM_MODE>(0);\n", "    copy_init(0);\n"
+    for data_format, fill, bits, wanted in (
+        ("bfloat16", "fractions", 32, "same"),
+        ("bfloat8_b", "fractions", 32, "same"),
+        ("float32", "fractions", 32, "same"),
+        ("int32", "all bits", 32, "same"),
+        ("uint8", "ramp", 32, "same"),
+        ("uint16", "bits", 32, "same"),
+        ("int8", "signed bytes", 32, "differs"),
+        ("bfloat16", "fractions", 16, "same"),
+        ("bfloat8_b", "fractions", 16, "same"),
+        ("uint16", "bits", 16, "differs"),
     ):
-        result[f"{name}, {data_format}"] = (
+        result[f"{name}, {data_format}, {bits} bits"] = (
             {
                 "initialized for the width": (stored(name, width), "reference"),
                 name: (stored(name), wanted),
             },
-            [(data_format, fill, 1)],
+            [(data_format, fill, 1)] + [(data_format, "ramp", 0)] * 2,
             1,
-            {"output": data_format, "wide": True},
+            {"output": data_format, "wide": bits == 32},
         )
     types = "<(uint32_t)DataFormat::UInt16, (uint32_t)DataFormat::UInt32>"
     common = '#include "api/compute/common.h"\n'
     commit = "    tile_regs_commit();\n"
+    sign = (
+        (common, common + '#include "api/compute/compute_kernel_api.h"\n'),
+        (commit, f"    signbit_tile_init();\n    signbit_tile(0);\n{commit}"),
+    )
+    result[f"{name}, sign of zero, 16 bits"] = (
+        {
+            "initialized for the width": (stored(name, width, *sign), "reference"),
+            name: (stored(name, *sign), "differs"),
+        },
+        [("bfloat16", "negative zero", 1)],
+        1,
+        {},
+    )
     typecast = (
         (common, common + '#include "api/compute/eltwise_unary/typecast.h"\n'),
         (
@@ -291,6 +308,19 @@ def cases():
                 1,
                 {"output": output},
             )
+    change = (
+        "    MATH((llk_math_reconfig_data_format_srca<DST_ACCUM_MODE, false>(0, 2)));\n"
+    )
+    for name in ("format_of_broadcast_in_math", "format_of_reduce_in_math"):
+        result[f"{name}, uint8"] = (
+            {
+                "configured for its tiles": (stored(name, (change, "")), "reference"),
+                name: (stored(name), "differs"),
+            },
+            [*pair, ("uint8", "ramp", 0)],
+            1,
+            {},
+        )
     return result
 
 
@@ -308,6 +338,8 @@ def values(kind, tiles):
     ramp = torch.arange(1024 * shape[0]).reshape(shape)
     if kind == "all bits":
         return (ramp - 512) * 4194301.0 + ramp * 3.0
+    if kind == "signed bytes":
+        return ramp % 255 - 127.0
     if kind == "fractions":
         return (ramp - 511.5) / 7
     if kind == "bits":

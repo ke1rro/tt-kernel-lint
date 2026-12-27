@@ -2,13 +2,22 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, third review of the new rules
+
+- **Question.** Are the corrected fixes for K35 to K37 right?
+- **Finding.** For the kernels of both earlier reviews, yes. Two verdicts were new and wrong: an Int8 copy after `copy_init<false>` on Blackhole was satisfied, and kernels that change the width of the destination register at run time were violated. The class of formats for Wormhole was too coarse, and four older gaps came up.
+- **Cause.** The card had confirmed that a move and an addition of zero agree, but only for formats that really use both. The unpacker writes int32 straight to the destination register, and for uint8 both inits select the same instruction, so these cases compared nothing. The rule had been extended to all formats except UInt16.
+- **Method.** Each review had found another error in the rule for source formats. `source_formats.py` now checks it for all pairs of formats against the ISA pages. Its first run found one more gap: the flag for integers was not checked for broadcasts, reductions and operations that reuse Dst. `copy_formats.py` does the same for copies, with the device code as its oracle. It found that a 16-bit build accepted every init for floating-point formats, and that the remaining false violations of K5 for Tf32, Int8 and UInt8 were unnecessary.
+- **Change.** K35 to K37 corrected, K39 and K40 new. Two gaps stay and are listed in KNOWN_LIMITATIONS.md: `acc_to_dest` over older datums, and the format of SrcB in the math thread.
+- **Evidence.** The new regression cases fail on e70fb21 and pass now. A first version of the check for `reduce_tile` reported three working `layernorm` kernels, because a sum over rows swaps its operands. The corpus comparison found it before the commit. Now none of the 5,766 contexts has another answer. The regressions find all 18 planted defects, four of them only after new cases. All 2,548 answers of `source_formats.py` and all 3,312 of `copy_formats.py` are right. The card confirms the Int8 copy (1,012 of 1,024 elements are wrong), the flag for integers (all elements of a broadcast and of a reduction), and the lost sign of -0.0 after `copy_init<true>` in a 16-bit build. It also shows that 8-bit integers do not work with a 16-bit destination register, whatever the kernel does. The tool does not report that, see KNOWN_LIMITATIONS.md.
+
 ## 2026-12-27, second review of the new rules
 
 - **Question.** Are the fixes for K35 to K37 right?
 - **Finding.** Not all of them. They reported definite violations for kernels that work, among them an unmodified kernel of tt-train, and they missed four variants of the same defects. The final campaign had started on this revision (0815dc7). It was stopped, and its few results were deleted unread.
 - **Cause.** Each rule was derived from one defective kernel. What the hardware tolerates was not checked: which formats the FPU treats alike, which copies give the same datum on Blackhole, and that a reader may ignore datums outside a reduction.
 - **Change.** K35 is undecided now instead of violated, K36 and K37 depend on the architecture. K38 is a defect of the tool that hid missing edge masks of untilizing packs.
-- **Evidence.** The new regression kernels fail on 0815dc7 and pass now. Of 5,766 contexts, two of `sdpa` have one more undecided check, the known reload pattern. Ten defects planted in the new rules are all found. On the card, the four new defective kernels give 495 to 992 wrong elements of 1,024, and six formats are copied correctly after `copy_init<false>` if only the packer reads the tile. All 28 cases of the card suite gave the expected tiles in five launches each.
+- **Evidence.** The new regression kernels fail on 0815dc7 and pass now. Of 5,766 contexts, two of `sdpa` have one more undecided check, the known reload pattern. Ten defects planted in the new rules are all found. On the card, the four new defective kernels give 495 to 992 wrong elements of 1,024, and six formats are copied correctly after `copy_init<false>` if only the packer reads the tile. (For int32 and uint8, this compares nothing, see the third review.) All 28 cases of the card suite gave the expected tiles in five launches each.
 
 ## 2026-12-27, review of the new rules
 

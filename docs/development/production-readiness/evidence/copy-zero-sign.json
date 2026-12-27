@@ -60,5 +60,28 @@
     "every_launch_equal": true
    }
   }
+ },
+ "init_for_the_other_width_on_blackhole_card": {
+  "target": "Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal d80d9482a41, core (0, 0), three launches with equal results",
+  "program": "tests/contract/fuzz/regressions/copy_init_of_other_width.cpp, then signbit_tile and pack_tile. Every input element is -0.0, so 1.0 means that the copy kept the sign.",
+  "meaning": "copy_init selects a move in a 16-bit build and an addition of zero in a 32-bit build. The addition loses the sign.",
+  "first_output_element": {
+   "bfloat16, 16 bits": {
+    "copy_init(0)": 1.0,
+    "copy_init<!DST_ACCUM_MODE>(0)": 0.0
+   },
+   "float32, 16 bits": {
+    "copy_init(0)": 1.0,
+    "copy_init<!DST_ACCUM_MODE>(0)": 0.0
+   },
+   "bfloat16, 32 bits": {
+    "copy_init(0)": 0.0,
+    "copy_init<!DST_ACCUM_MODE>(0)": 1.0
+   },
+   "float32, 32 bits": {
+    "copy_init(0)": 0.0,
+    "copy_init<!DST_ACCUM_MODE>(0)": 1.0
+   }
+  }
  }
 }

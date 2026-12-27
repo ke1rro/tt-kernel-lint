@@ -40,7 +40,16 @@
   "role": "math",
   "property": "configuration",
   "expected": ["violation"],
-  "formats": {"2": [14, 1088]}
+  "formats": {"2": [30, 1088]}
+ },
+ {
+  "kernel": "format_after_transpose_init",
+  "issue": "K5",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [14, 1088]},
+  "wide": true
  },
  {
   "kernel": "zero_flag_other_format",
@@ -412,6 +421,24 @@
   "wide": true
  },
  {
+  "kernel": "format_after_copy_init",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [9, 2048]},
+  "wide": true
+ },
+ {
+  "kernel": "format_after_copy_init",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [9, 2048], "2": [9, 2048]},
+  "wide": true
+ },
+ {
   "kernel": "copy_init_of_other_width",
   "issue": "K36",
   "role": "math",
@@ -461,7 +488,7 @@
   "issue": "K36",
   "role": "math",
   "property": "configuration",
-  "expected": ["satisfied"]
+  "expected": ["violation"]
  },
  {
   "kernel": "format_after_scalar_init",
@@ -674,5 +701,45 @@
   "property": "configuration",
   "expected": ["satisfied"],
   "formats": {"0": [1, 2048], "2": [2, 1088]}
+ },
+ {
+  "kernel": "format_of_reduce_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [14, 1088]}
+ },
+ {
+  "kernel": "format_of_broadcast_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [14, 1088]}
+ },
+ {
+  "kernel": "format_of_broadcast_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [7, 576]}
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [9, 2048]}
+ },
+ {
+  "kernel": "format_after_copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [9, 2048]}
  }
 ]

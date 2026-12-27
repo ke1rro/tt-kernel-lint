@@ -40,7 +40,13 @@ def batches(out, build, corpus, jobs):
     """Return the command of each batch by name, in the order in which they run."""
     tool = "--executable", build / "tt-contract-check", "--jobs", jobs
     budget = "--budget", BATCH_SECONDS
-    result = {"regressions": [HERE / "fuzz.py", *tool, "--regressions", "--seeds=1-1"]}
+    result = {
+        "regressions": [HERE / "fuzz.py", *tool, "--regressions", "--seeds=1-1"],
+    }
+    for name in ("source", "copy"):
+        script = HERE / f"{name}_formats.py"
+        output = "--out", out / f"formats-{name}.json"
+        result[f"formats-{name}"] = [script, *tool, *output]
     for first in range(8_300_000, 8_400_000, 25_000):
         solver = build / "tests" / "ttkl_contract_fuzz"
         seeds = f"--first={first}", "--seeds=25000"

@@ -13,58 +13,61 @@ declarations:
         using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
     };
   # Returns one format for all formats that need the same program for a copy in the math thread. The instruction of a copy
-  # from SrcA also depends on other things, see copy_instruction.
+  # from SrcA also depends on other things and has a field of its own, see copy_instruction.
   - |-
     template <class Format, auto Type, auto Broadcast>
     constexpr std::uint32_t program_format(const std::uint32_t format) {
         constexpr auto kShared{static_cast<std::uint32_t>(Format::Float16_b)};
-        constexpr bool kIsBroadcast{Broadcast != decltype(Broadcast)::NONE};
-        constexpr bool kSharesUInt16{
-            Broadcast == decltype(Broadcast)::ROW ||
-            (!kIsBroadcast && Type == decltype(Type)::A2D)};
-        if (format == static_cast<std::uint32_t>(Format::UInt16)) {
-            return kSharesUInt16 ? kShared : format;
-        }
         for (const auto wide : {Format::Float32, Format::Int32, Format::UInt32}) {
             if (format == static_cast<std::uint32_t>(wide)) {
                 return static_cast<std::uint32_t>(Format::Float32);
             }
         }
-        if (kIsBroadcast) {
-            return kShared;
+        if constexpr (Broadcast != decltype(Broadcast)::NONE) {
+            return Broadcast != decltype(Broadcast)::ROW && format == static_cast<std::uint32_t>(Format::UInt16)
+                       ? format
+                       : kShared;
         }
-        for (const auto shared : {
-                 Format::Float16, Format::Bfp8, Format::Bfp4, Format::Bfp2, Format::Lf8,
-                 Format::Bfp8_b, Format::Bfp4_b, Format::Bfp2_b}) {
-            if (format == static_cast<std::uint32_t>(shared)) {
-                return kShared;
-            }
-        }
-        return format;
+        return Type == decltype(Type)::A2D ? kShared : format;
     }
-  # Returns the instruction that eltwise_unary_configure_mop selects for a copy from SrcA. On Blackhole, a move and an
-  # addition of zero write the same 32-bit datum for floating-point formats (evidence/card-suite-blackhole.json). For
-  # integers, only the addition converts the datum (ELWADD.md and MOVA2D.md of the ISA documentation).
+  # Returns the instruction that eltwise_unary_configure_mop selects for a copy from SrcA. The instructions write different
+  # datums. Only on Blackhole, a move of a floating-point datum into a 32-bit destination register works as well as the
+  # addition of zero that the library selects there: it also keeps the sign of -0.0. See ELWADD.md and MOVA2D.md of the ISA
+  # documentation, evidence/card-suite-blackhole.json and evidence/copy-zero-sign.json.
   - |-
     enum class CopyInstruction : std::uint32_t { kAdd, kMove, kMoveToLowerHalf };
     template <class Format, bool IsDestWide, bool UsesIntegerFpu>
     constexpr CopyInstruction copy_instruction(const std::uint32_t format) {
         const bool is_uint16{format == static_cast<std::uint32_t>(Format::UInt16)};
-    #ifdef ARCH_BLACKHOLE
-        if (DST_ACCUM_MODE && !is_uint16 && !is_int8_or_int32_format(format)) {
-            return CopyInstruction::kMove;
-        }
-    #endif
         if (((IsDestWide || UsesIntegerFpu) && !is_uint16) || format == static_cast<std::uint32_t>(Format::UInt8)) {
             return CopyInstruction::kAdd;
         }
         return is_uint16 && IsDestWide ? CopyInstruction::kMoveToLowerHalf : CopyInstruction::kMove;
     }
-    /** Whether a copy of tiles of this format does not work with every instruction that an initialization selects. */
-    template <class Format, bool IsDestWide>
+    /**
+     * Whether a copy of tiles of this format works with only one of the instructions.
+     *
+     * Int8 works with none of them in a 16-bit destination register (evidence/integers-in-narrow-destination.json).
+     */
+    template <class Format>
     constexpr bool needs_copy_instruction(const std::uint32_t format) {
-        return IsDestWide || format == static_cast<std::uint32_t>(Format::UInt16) ||
-               format == static_cast<std::uint32_t>(Format::UInt8);
+    #ifdef ARCH_BLACKHOLE
+        if (DST_ACCUM_MODE) {
+            return format == static_cast<std::uint32_t>(Format::UInt16) || is_int8_or_int32_format(format);
+        }
+    #endif
+        return DST_ACCUM_MODE || format != static_cast<std::uint32_t>(Format::Int8);
+    }
+    /** The math thread copies tiles of this format from SrcA. */
+    template <class Format>
+    inline void copies_source_a(const std::uint32_t format) {
+        const auto instruction{copy_instruction<Format, DST_ACCUM_MODE, false>(format)};
+        execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<OperationFpuEltwiseUnaryDatacopy::WritesLowerHalf>(
+            instruction == CopyInstruction::kMoveToLowerHalf));
+        if (needs_copy_instruction<Format>(format)) {
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(
+                to_underlying(instruction)));
+        }
     }
 
   # What the FPU of Wormhole does to a datum of SrcA because of the configured format. See TruncateSrc and SrcAStyle in the
@@ -91,13 +94,19 @@ declarations:
             default: return false;
         }
     }
-    /** `Operation` reads tiles of this format from SrcA. */
-    template <class Operation>
-    inline void reads_source_a(const std::uint32_t format) {
-        execute<Operation>(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(format)));
-        if (has_low_mantissa(format)) {
-            execute<Operation>(StateVal<Operand<Exu::Fpu>::LowMantissa>(true));
+    /** `Operation` reads tiles of these formats from SrcA and SrcB, or a tile of Dst in the place of SrcA. */
+    template <class Operation, bool ReadsSrcA = true>
+    inline void reads_sources(const std::uint32_t format_a, const std::uint32_t format_b) {
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+            is_int8_or_int32_format(format_a) || is_int8_or_int32_format(format_b)));
+    #ifndef ARCH_BLACKHOLE
+        if constexpr (ReadsSrcA) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(format_a)));
+            if (has_low_mantissa(format_a)) {
+                execute<Operation>(StateVal<Operand<Exu::Fpu>::LowMantissa>(true));
+            }
         }
+    #endif
     }
 
 # What the compute API does to the tiles of the destination register. The packer needs it to judge the edge masks of a
@@ -304,60 +313,40 @@ statements:
       - >-
         if (dest_width_is_of_build() && type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
         !(unpack_to_dest && is_32bit_input(
-        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])) &&
-        needs_copy_instruction<DataFormat, DST_ACCUM_MODE>(unpack_dst_format[get_operand_id(operand)]))
-        execute<OperationFpuEltwiseUnaryDatacopy>(
-        StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(to_underlying(
-        copy_instruction<DataFormat, DST_ACCUM_MODE, false>(unpack_dst_format[get_operand_id(operand)]))))
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])))
+        copies_source_a<DataFormat>(unpack_dst_format[get_operand_id(operand)])
   - header: llk_math_unary_datacopy_api.h
     function: llk_math_eltwise_unary_datacopy_block
     hooks:
       - >-
         if (dest_width_is_of_build() && type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
         !(unpack_to_dest && is_32bit_input(
-        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])) &&
-        needs_copy_instruction<DataFormat, DST_ACCUM_MODE>(unpack_dst_format[get_operand_id(operand)]))
-        execute<OperationFpuEltwiseUnaryDatacopy>(
-        StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(to_underlying(
-        copy_instruction<DataFormat, DST_ACCUM_MODE, false>(unpack_dst_format[get_operand_id(operand)]))))
-  # The published hook does not state what the FPU needs to know about SrcA, which holds the second operand.
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])))
+        copies_source_a<DataFormat>(unpack_dst_format[get_operand_id(operand)])
+  # The published hooks do not state what the FPU needs to know about its sources. matmul reads its second operand from
+  # SrcA, and a sum or average over rows reads the scaler from there.
   - header: api/compute/reduce.h
     function: reduce_tile
-    architectures: [wormhole]
     hooks:
       - >-
-        MATH(reads_source_a<OperationFpuReduce>(unpack_dst_format[
-        reduce_dim == ReduceDim::REDUCE_ROW && reduce_type != PoolType::MAX ? icb_scaler : icb]))
+        MATH(reads_sources<OperationFpuReduce>(
+        unpack_dst_format[reduce_dim == ReduceDim::REDUCE_ROW && reduce_type != PoolType::MAX ? icb_scaler : icb],
+        unpack_dst_format[reduce_dim == ReduceDim::REDUCE_ROW && reduce_type != PoolType::MAX ? icb : icb_scaler]))
   - header: api/compute/matmul.h
     function: matmul_tiles
     hooks:
       - >-
-        MATH(execute<OperationFpuMatmul>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
-        is_int8_or_int32_format(unpack_dst_format[in0_cb_id]) || is_int8_or_int32_format(unpack_dst_format[in1_cb_id]))))
-  - header: api/compute/matmul.h
-    function: matmul_tiles
-    architectures: [wormhole]
-    hooks:
-      - >-
-        MATH(reads_source_a<OperationFpuMatmul>(unpack_dst_format[in1_cb_id]))
+        MATH(reads_sources<OperationFpuMatmul>(unpack_dst_format[in1_cb_id], unpack_dst_format[in0_cb_id]))
   - header: api/compute/matmul.h
     function: matmul_block
     hooks:
       - >-
-        MATH(execute<OperationFpuMatmul>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
-        is_int8_or_int32_format(unpack_dst_format[in0_cb_id]) || is_int8_or_int32_format(unpack_dst_format[in1_cb_id]))))
-  - header: api/compute/matmul.h
-    function: matmul_block
-    architectures: [wormhole]
-    hooks:
-      - >-
-        MATH(reads_source_a<OperationFpuMatmul>(unpack_dst_format[in1_cb_id]))
+        MATH(reads_sources<OperationFpuMatmul>(unpack_dst_format[in1_cb_id], unpack_dst_format[in0_cb_id]))
   - header: api/compute/matmul.h
     function: matmul_block_math_dynamic_throttle
     hooks:
       - >-
-        MATH(execute<OperationFpuMatmul>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
-        is_int8_or_int32_format(unpack_dst_format[in0_cb_id]) || is_int8_or_int32_format(unpack_dst_format[in1_cb_id]))))
+        MATH(reads_sources<OperationFpuMatmul>(unpack_dst_format[in1_cb_id], unpack_dst_format[in0_cb_id]))
   # Fast tilize saves these registers when it starts, reprograms them, and restores them when it ends.
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_fast_tilize_init
@@ -485,24 +474,6 @@ statements:
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
         StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
-  - header: api/compute/eltwise_binary.h
-    function: add_tiles
-    hooks:
-      - >-
-        MATH(execute<OperationFpuEltwiseBinary>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
-        is_int8_or_int32_format(unpack_dst_format[icb0]) || is_int8_or_int32_format(unpack_dst_format[icb1]))))
-  - header: api/compute/eltwise_binary.h
-    function: sub_tiles
-    hooks:
-      - >-
-        MATH(execute<OperationFpuEltwiseBinary>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
-        is_int8_or_int32_format(unpack_dst_format[icb0]) || is_int8_or_int32_format(unpack_dst_format[icb1]))))
-  - header: api/compute/eltwise_binary.h
-    function: mul_tiles
-    hooks:
-      - >-
-        MATH(execute<OperationFpuEltwiseBinary>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
-        is_int8_or_int32_format(unpack_dst_format[icb0]) || is_int8_or_int32_format(unpack_dst_format[icb1]))))
   # The packer finds the faces of a tile through offsets on Wormhole and strides on Blackhole. pack_init also programs
   # them, for the buffer that it gets.
   - header: cpack_common.h
@@ -1399,10 +1370,11 @@ repairs:
               StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
                   program_format<DataFormat, type, src_b_bcast_type>(dst_format)),
               StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(
-                  to_underlying(copy_instruction<DataFormat, is_fp32_dest_acc_en, is_int_fpu_en>(dst_format)))
+                  to_underlying(copy_instruction<DataFormat, is_fp32_dest_acc_en, is_int_fpu_en>(dst_format))),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::WritesLowerHalf>(
+                  copy_instruction<DataFormat, is_fp32_dest_acc_en, is_int_fpu_en>(dst_format) == CopyInstruction::kMoveToLowerHalf)
   - header: llk_math_binary_api.h
-    architectures: [wormhole]
-    reason: The published hook does not state what the FPU needs to know about SrcA, which holds the first operand.
+    reason: The published hook does not state what the FPU needs to know about its sources.
     count: 1
     published: |-
       StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
@@ -1412,9 +1384,8 @@ repairs:
       StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
               StateDiscard<std::uint32_t>(dst_index),
               StateDiscard<bool>(clear_fp32_dst_acc)));
-          if constexpr (binary_reuse_dest != EltwiseBinaryReuseDestType::DEST_TO_SRCA) {
-              SAN_HOOK(reads_source_a<OperationFpuEltwiseBinary>(unpack_dst_format[operand_id]));
-          }
+          SAN_HOOK(reads_sources<OperationFpuEltwiseBinary, binary_reuse_dest != EltwiseBinaryReuseDestType::DEST_TO_SRCA>(
+              unpack_dst_format[operand_id], unpack_dst_format[get_operand_id(operand_B)]));
   - header: llk_pack_common_api.h
     architectures: [blackhole]
     reason: The initialization programs the face height, but the published hook omits it.
@@ -1493,6 +1464,10 @@ repairs:
           {
           };
 
+          struct WritesLowerHalf : Field<bool>
+          {
+          };
+
           struct CopyInstruction : Field<std::uint32_t>
           {
           };
@@ -1502,6 +1477,7 @@ repairs:
               /* Fields */
               ProgramFormat,
               CopyInstruction,
+              WritesLowerHalf,
   - header: sanitizer/operation.h
     reason: >-
       The published model has no fields for two flags of the math unit, and none for what the unit does to a datum
