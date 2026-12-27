@@ -50,7 +50,7 @@ def batches(out, build, corpus, jobs):
     ):
         output = "--out", out / f"{name}.json"
         result[name] = [HERE / script, *tool, *options, *output]
-    for first in range(8_500_000, 8_600_000, 25_000):
+    for first in range(8_600_000, 8_700_000, 25_000):
         solver = build / "tests" / "ttkl_contract_fuzz"
         seeds = f"--first={first}", "--seeds=25000"
         result[f"solver-{first}"] = [solver, *seeds, f"--jobs={jobs}"]
