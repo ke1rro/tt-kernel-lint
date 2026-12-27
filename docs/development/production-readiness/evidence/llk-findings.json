@@ -1,5 +1,5 @@
 {
- "corpus": "402 contexts drawn from the captured LLK tests, and all 64 captured pack threads of reconfig.cpp",
+ "corpus": "all 4,794 captured contexts of the LLK tests. 132 of them have a definite or possible violation, and every one is listed here. 21 cannot be compiled",
  "tt_metal": "07fac6de536e",
  "kernels": [
   {
@@ -33,7 +33,13 @@
    "role": "unpack, math, pack",
    "class": "api-rule",
    "finding": "missing-uninit, operand-configuration and stale-operand-configuration in a row of inits",
-   "effect": "None. The kernel tests the bookkeeping of the compute API and never computes a tile."
+   "effect": "None. The kernel tests the bookkeeping of the compute API and never computes a tile.",
+   "reported": {
+    "tt-contract-check": {
+     "wormhole": "2",
+     "blackhole": "2"
+    }
+   }
   },
   {
    "source": "sum_reduce_scalar.cpp, mul_reduce_scalar.cpp and norm_fidelity_mul_reduce.cpp in tests/tt_metal/tt_metal/test_kernels/compute",
@@ -55,6 +61,36 @@
     "address-mode-at-start.json"
    ],
    "effect": "The result depends on the previous program of the core. After fast exp, the sum of 1024 ones is 1032 on a Blackhole card. The tests run alone and pass. The only model kernel that uses these functions, rmsnorm.hpp, initializes an SFPU operation before."
+  },
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/sdpa_chunk_compile_limits.cpp",
+   "line": 16,
+   "role": "pack",
+   "class": "defect without effect",
+   "finding": "address-mode: compute_sdpa_chunk reduces with the SFPU of the pack thread, but the kernel does not call llk_math_sfpu_sdpa_reduce_row_init there, which programs address modes 5 and 7",
+   "reported": {
+    "tt-contract-check": {
+     "blackhole": "5 of the 5 contexts that compile"
+    },
+    "not reported": "sdpa_merged_kv, whose fixture sdpa_chunk_test_helpers.hpp calls this init"
+   },
+   "effect": "None. TT-Metal compiles this kernel to test static assertions and never runs it. The kernels of the models call the init."
+  },
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/reconfig_srca_2_0.cpp",
+   "line": 40,
+   "role": "math",
+   "class": "no effect on the output",
+   "finding": "operand-configuration: reconfig_data_format_srca clears the zero flag that copy_init set, so the copy into a 16-bit destination register loses the sign of -0.0 (K9)",
+   "reported": {
+    "tt-contract-check": {
+     "blackhole": "1 of 1"
+    }
+   },
+   "evidence": [
+    "copy-zero-sign.json"
+   ],
+   "effect": "None in this kernel. The sign is lost in the destination register, but only the packer reads the tile, and it writes every zero without a sign. An SFPU operation such as signbit_tile would see the difference."
   }
  ],
  "failed": {
