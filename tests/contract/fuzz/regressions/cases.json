@@ -529,5 +529,150 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"]
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [14, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "section_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "section_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"],
+  "wide": true
+ },
+ {
+  "kernel": "section_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["incomplete"],
+  "formats": {"0": [9, 2048]},
+  "wide": true
+ },
+ {
+  "kernel": "section_of_other_width",
+  "issue": "K39",
+  "role": "math",
+  "property": "windows",
+  "expected": ["incomplete"],
+  "wide": true
+ },
+ {
+  "kernel": "section_of_other_width",
+  "issue": "K39",
+  "role": "math",
+  "property": "windows",
+  "expected": ["incomplete"]
+ },
+ {
+  "kernel": "format_of_sum_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [2, 1088], "2": [3, 576]}
+ },
+ {
+  "kernel": "format_of_sum_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [3, 576], "2": [1, 2048]}
+ },
+ {
+  "kernel": "format_of_sum_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [1, 2048], "2": [3, 576]},
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "format_of_reduce_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [1, 2048]},
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "format_of_reduce_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [1, 2048]},
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "format_of_reduce_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [5, 2048]}
+ },
+ {
+  "kernel": "pack_block_with_old_datums",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "reduce_in_place_twice",
+  "issue": "K40",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "format_of_row_reductions_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [1, 2048]}
+ },
+ {
+  "kernel": "format_of_row_reductions_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"1": [1, 2048]}
+ },
+ {
+  "kernel": "section_of_other_width",
+  "issue": "K39",
+  "role": "pack",
+  "property": "windows",
+  "expected": ["incomplete"],
+  "wide": true
+ },
+ {
+  "kernel": "format_of_sum_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [1, 2048], "2": [2, 1088]}
  }
 ]

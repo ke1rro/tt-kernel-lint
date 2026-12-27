@@ -291,6 +291,15 @@ inline std::uint32_t reduction_mask_of(const std::uint32_t index) {
     return (reduction_masks >> (2 * (index % 32))) & 3;
 }
 
+/** Whether the destination register has the width that the build selects. A kernel can change it. */
+inline bool has_width_of_build{true};
+
+/** The kernel sets the width of the destination register. */
+inline void dest_width_set(const bool is_of_build) { has_width_of_build = is_of_build; }
+
+/** Returns what the last dest_width_set() said, or true without one. */
+inline bool dest_width_is_of_build() { return has_width_of_build; }
+
 /** How many more sections of the destination register the other thread ended than this one. */
 inline std::int32_t unmatched_sections{0};
 
@@ -331,13 +340,15 @@ inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t c
 /**
  * A reduction in place turned `count` tiles from `first` into its result, which the edge masks `mask` keep.
  *
- * The function promises nothing about the other datums, and it does not ask for the masks.
+ * The function promises nothing about the other datums, and it does not ask for the masks. After a second reduction in
+ * another dimension, it depends on the reader of the output which masks are right.
  */
 inline void dest_reduces_tiles(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
     if (writes_section_of_packer()) {
+        const std::uint64_t other_masks{reduction_masks & mask_bits(first, count, 3) & ~mask_bits(first, count, mask)};
         dest_loses_tiles(first, count);
         has_reduced_tile = true;
-        reduction_masks |= mask_bits(first, count, mask);
+        reduction_masks |= other_masks == 0 ? mask_bits(first, count, mask) : 0;
     }
 }
 
@@ -350,7 +361,9 @@ inline void dest_receives_reduction(const std::uint32_t first, const std::uint32
     if (writes_section_of_packer()) {
         const std::uint32_t old_datums{
             has_ordinary_tile ? (ordinary_tiles | tiles_with_old_datums) & tile_bits(first, count) : 0};
-        dest_reduces_tiles(first, count, mask);
+        dest_loses_tiles(first, count);
+        has_reduced_tile = true;
+        reduction_masks |= mask_bits(first, count, mask);
         tiles_with_old_datums |= old_datums;
     }
 }
@@ -376,7 +389,8 @@ inline void dest_combines_tiles(const std::uint32_t to, const Tiles... from) {
 }
 
 /**
- * Whether `code`, the argument of MATH(), is a single call of an LLK function that initializes or reconfigures, or a hook.
+ * Whether `code`, the argument of MATH(), is a single call of an LLK function that initializes or reconfigures, or a
+ * hook.
  *
  * Neither writes a tile.
  */
@@ -509,15 +523,15 @@ inline volatile std::uint32_t any_number{0};
 /**
  * Returns the edge masks that the packer needs for `count` tiles from `first` if needs_reduce_mask() is true.
  *
- * Nothing shows whether the datums of an older tile are zero or whether the reader of the output uses them. The result is
- * therefore unknown if they are packed without masks.
+ * Nothing shows whether the datums of an older tile are zero or whether the reader of the output uses them. The result
+ * is therefore unknown if they are packed without masks.
  */
 inline std::uint32_t needed_reduce_mask(const std::uint32_t first, const std::uint32_t count) {
+    if (!packer_is_masked) {
+        return packs_old_datums(first, count) ? any_number : 0;
+    }
     if (packs_ordinary_tile(first, count)) {
         return 0;
-    }
-    if (!packer_is_masked) {
-        return any_number;
     }
     const std::uint32_t mask{reduction_mask_of(first)};
     if (knows_tiles_of_packer() && mask != 0 &&

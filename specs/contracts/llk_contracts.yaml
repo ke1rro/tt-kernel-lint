@@ -43,14 +43,15 @@ declarations:
         return format;
     }
   # Returns the instruction that eltwise_unary_configure_mop selects for a copy from SrcA. On Blackhole, a move and an
-  # addition of zero write the same 32-bit datum (evidence/card-suite-blackhole.json).
+  # addition of zero write the same 32-bit datum for floating-point formats (evidence/card-suite-blackhole.json). For
+  # integers, only the addition converts the datum (ELWADD.md and MOVA2D.md of the ISA documentation).
   - |-
     enum class CopyInstruction : std::uint32_t { kAdd, kMove, kMoveToLowerHalf };
     template <class Format, bool IsDestWide, bool UsesIntegerFpu>
     constexpr CopyInstruction copy_instruction(const std::uint32_t format) {
         const bool is_uint16{format == static_cast<std::uint32_t>(Format::UInt16)};
     #ifdef ARCH_BLACKHOLE
-        if (DST_ACCUM_MODE && !is_uint16) {
+        if (DST_ACCUM_MODE && !is_uint16 && !is_int8_or_int32_format(format)) {
             return CopyInstruction::kMove;
         }
     #endif
@@ -66,15 +67,36 @@ declarations:
                format == static_cast<std::uint32_t>(Format::UInt8);
     }
 
-  # Returns the same number for all formats of SrcA that the FPU of Wormhole treats alike. See TruncateSrc and SrcAStyle in
-  # the description of MVMUL and ELWADD. On Blackhole, the FPU gets the format from the unpacker.
+  # What the FPU of Wormhole does to a datum of SrcA because of the configured format. See TruncateSrc and SrcAStyle in the
+  # description of MVMUL and ELWADD. GAPOOL and GMPOOL do the same. On Blackhole, the unpacker passes the format on.
   - |-
-    constexpr std::uint32_t source_class(const std::uint32_t format) {
+    /** Whether the FPU reads five bits of the exponent. */
+    constexpr bool has_short_exponent(const std::uint32_t format) {
         switch (format & 0xf) {
-            case 1: case 2: case 10: case 14: return 1;
-            case 3: case 11: return 2;
-            case 4: return 3;
-            default: return 0;
+            case 1: case 2: case 3: case 10: case 11: case 14: return true;
+            default: return false;
+        }
+    }
+    /** Whether the FPU keeps the low three bits of the mantissa. */
+    constexpr bool keeps_low_mantissa(const std::uint32_t format) {
+        switch (format & 0xf) {
+            case 1: case 2: case 4: case 10: case 14: return true;
+            default: return false;
+        }
+    }
+    /** Whether the unpacker writes other bits than zeros there. */
+    constexpr bool has_low_mantissa(const std::uint32_t format) {
+        switch (format & 0xf) {
+            case 1: case 4: case 14: return true;
+            default: return false;
+        }
+    }
+    /** `Operation` reads tiles of this format from SrcA. */
+    template <class Operation>
+    inline void reads_source_a(const std::uint32_t format) {
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(format)));
+        if (has_low_mantissa(format)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::LowMantissa>(true));
         }
     }
 
@@ -200,11 +222,28 @@ dest_effects:
 
 # The hooks of a statement run at the start of the named function and may use its parameters.
 statements:
+  # Everything else that depends on the width of the destination register uses the width that the build selects.
+  - header: llk_math_common_api.h
+    function: llk_math_set_fp32_dest_acc
+    hooks:
+      - >-
+        unsupported()
+      - >-
+        dest_width_set(enable == DST_ACCUM_MODE)
+  - header: llk_pack_common_api.h
+    function: llk_pack_wait_fp32_dest_acc
+    hooks:
+      - >-
+        unsupported()
+      - >-
+        dest_width_set(enable == DST_ACCUM_MODE)
   - header: llk_math_common.h
     function: _llk_math_wait_for_dest_available_
     hooks:
       - >-
-        window_open<DestSection>(0, get_dest_max_tiles<Dst, DST_ACCUM_MODE, DstTileShape::Tile32x32>())
+        window_open<DestSection>(0, dest_width_is_of_build() ?
+        get_dest_max_tiles<Dst, DST_ACCUM_MODE, DstTileShape::Tile32x32>() :
+        get_dest_max_tiles<Dst, !DST_ACCUM_MODE, DstTileShape::Tile32x32>())
   - header: llk_math_common.h
     function: _llk_math_dest_section_done_
     hooks:
@@ -216,7 +255,9 @@ statements:
     function: _llk_packer_wait_for_math_done_
     hooks:
       - >-
-        window_open<DestSection>(0, get_dest_max_tiles<DST_SYNC_MODE, DST_ACCUM_MODE, DstTileShape::Tile32x32>())
+        window_open<DestSection>(0, dest_width_is_of_build() ?
+        get_dest_max_tiles<DST_SYNC_MODE, DST_ACCUM_MODE, DstTileShape::Tile32x32>() :
+        get_dest_max_tiles<DST_SYNC_MODE, !DST_ACCUM_MODE, DstTileShape::Tile32x32>())
   - header: llk_pack_common.h
     function: _llk_pack_dest_section_done_
     hooks:
@@ -261,7 +302,7 @@ statements:
     function: llk_math_eltwise_unary_datacopy
     hooks:
       - >-
-        if (type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
+        if (dest_width_is_of_build() && type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
         !(unpack_to_dest && is_32bit_input(
         unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])) &&
         needs_copy_instruction<DataFormat, DST_ACCUM_MODE>(unpack_dst_format[get_operand_id(operand)]))
@@ -272,7 +313,7 @@ statements:
     function: llk_math_eltwise_unary_datacopy_block
     hooks:
       - >-
-        if (type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
+        if (dest_width_is_of_build() && type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
         !(unpack_to_dest && is_32bit_input(
         unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])) &&
         needs_copy_instruction<DataFormat, DST_ACCUM_MODE>(unpack_dst_format[get_operand_id(operand)]))
@@ -280,6 +321,13 @@ statements:
         StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(to_underlying(
         copy_instruction<DataFormat, DST_ACCUM_MODE, false>(unpack_dst_format[get_operand_id(operand)]))))
   # The published hook does not state what the FPU needs to know about SrcA, which holds the second operand.
+  - header: api/compute/reduce.h
+    function: reduce_tile
+    architectures: [wormhole]
+    hooks:
+      - >-
+        MATH(reads_source_a<OperationFpuReduce>(unpack_dst_format[
+        reduce_dim == ReduceDim::REDUCE_ROW && reduce_type != PoolType::MAX ? icb_scaler : icb]))
   - header: api/compute/matmul.h
     function: matmul_tiles
     hooks:
@@ -291,8 +339,7 @@ statements:
     architectures: [wormhole]
     hooks:
       - >-
-        MATH(execute<OperationFpuMatmul>(
-        StateVal<Operand<Exu::Fpu>::SourceClass>(source_class(unpack_dst_format[in1_cb_id]))))
+        MATH(reads_source_a<OperationFpuMatmul>(unpack_dst_format[in1_cb_id]))
   - header: api/compute/matmul.h
     function: matmul_block
     hooks:
@@ -304,8 +351,7 @@ statements:
     architectures: [wormhole]
     hooks:
       - >-
-        MATH(execute<OperationFpuMatmul>(
-        StateVal<Operand<Exu::Fpu>::SourceClass>(source_class(unpack_dst_format[in1_cb_id]))))
+        MATH(reads_source_a<OperationFpuMatmul>(unpack_dst_format[in1_cb_id]))
   - header: api/compute/matmul.h
     function: matmul_block_math_dynamic_throttle
     hooks:
@@ -392,7 +438,7 @@ statements:
     architectures: [wormhole]
     hooks:
       - >-
-        keeps<Operand<Exu::Fpu>::Format, Operand<Exu::Fpu>::SourceClass>()
+        keeps<Operand<Exu::Fpu>::Format, Operand<Exu::Fpu>::ShortExponent, Operand<Exu::Fpu>::LowMantissa>()
   # The flag for integers belongs to both sources, but each reconfiguration derives it from the formats that it gets.
   - header: llk_math_common.h
     function: _llk_math_hw_configure_
@@ -423,19 +469,22 @@ statements:
     architectures: [wormhole]
     hooks:
       - >-
-        reconfigure(StateVal<Operand<Exu::Fpu>::SourceClass>(source_class(srca_data_format)))
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
   - header: llk_math_common.h
     function: _llk_math_reconfig_data_format_
     architectures: [wormhole]
     hooks:
       - >-
-        reconfigure(StateVal<Operand<Exu::Fpu>::SourceClass>(source_class(srca_data_format)))
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
   - header: llk_math_common.h
     function: _llk_math_reconfig_data_format_srca_
     architectures: [wormhole]
     hooks:
       - >-
-        reconfigure(StateVal<Operand<Exu::Fpu>::SourceClass>(source_class(srca_data_format)))
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
   - header: api/compute/eltwise_binary.h
     function: add_tiles
     hooks:
@@ -986,7 +1035,12 @@ fields:
       - {name: ALU_FORMAT_SPEC_REG0_SrcA}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
-  - field: Fpu::SourceClass
+  - field: Fpu::ShortExponent
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG0_SrcA}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  - field: Fpu::LowMantissa
     registers:
       - {name: ALU_FORMAT_SPEC_REG0_SrcA}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
@@ -1353,10 +1407,14 @@ repairs:
     published: |-
       StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
               StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
     repaired: |-
       StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
-              std::conditional_t<binary_reuse_dest != EltwiseBinaryReuseDestType::DEST_TO_SRCA, StateVal<Operand<Exu::Fpu>::SourceClass>, StateDiscard<std::uint32_t>>(source_class(unpack_dst_format[operand_id])),
               StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+          if constexpr (binary_reuse_dest != EltwiseBinaryReuseDestType::DEST_TO_SRCA) {
+              SAN_HOOK(reads_source_a<OperationFpuEltwiseBinary>(unpack_dst_format[operand_id]));
+          }
   - header: llk_pack_common_api.h
     architectures: [blackhole]
     reason: The initialization programs the face height, but the published hook omits it.
@@ -1446,8 +1504,8 @@ repairs:
               CopyInstruction,
   - header: sanitizer/operation.h
     reason: >-
-      The published model has no fields for two flags of the math unit, and none for the formats that the unit treats
-      alike. One flag keeps -0.0, the other selects integers.
+      The published model has no fields for two flags of the math unit, and none for what the unit does to a datum
+      because of its format. One flag keeps -0.0, the other selects integers.
     count: 1
     published: |-
       struct Format : Field<std::uint32_t>
@@ -1471,7 +1529,11 @@ repairs:
           {
           };
 
-          struct SourceClass : Field<std::uint32_t>
+          struct ShortExponent : Field<bool>
+          {
+          };
+
+          struct LowMantissa : Field<bool>
           {
           };
 
@@ -1481,7 +1543,8 @@ repairs:
               Format,
               KeepsZeroSign,
               IntegerMath,
-              SourceClass>;
+              ShortExponent,
+              LowMantissa>;
   - header: sanitizer/operation.h
     reason: The published model has no fields for the datums that the packer replaces by zero and for the distance of faces.
     count: 1
