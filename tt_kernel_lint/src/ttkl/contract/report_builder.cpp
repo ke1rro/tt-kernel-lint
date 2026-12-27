@@ -27,6 +27,8 @@ namespace {
 using llvm::StringRef;
 using ValueKind = AbstractValue::Kind;
 
+constexpr StringRef kHooksFile{"/sanitizer/api.h"};
+
 constexpr std::array<StringRef, kWindowKinds> kWindowNames{
     "DestSection", "ReadableTiles", "WritableTiles", "UnmatchedSection"};
 
@@ -177,6 +179,11 @@ std::vector<SourceFrame> StackOf(const llvm::Instruction& site) {
              std::string{path},
              place->getLine(),
              place->getColumn()});
+    }
+    const auto described{
+        llvm::find_if(stack, [](const SourceFrame& frame) { return !StringRef{frame.file}.ends_with(kHooksFile); })};
+    if (described != stack.end()) {
+        stack.erase(stack.begin(), described);
     }
     return stack;
 }

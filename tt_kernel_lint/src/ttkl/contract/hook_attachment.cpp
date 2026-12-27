@@ -41,9 +41,26 @@ constexpr llvm::StringLiteral kAssertHeader{"llk_assert.h"};
 constexpr llvm::StringLiteral kUnpackApiHeader{"llk_unpack_common_api.h"};
 constexpr llvm::StringLiteral kRegisterHeader{"cfg_defines.h"};
 constexpr llvm::StringLiteral kInitSuffix{"_init"};
-constexpr llvm::StringLiteral kIncludeHooks{"#pragma once\n#include \"sanitizer/api.h\"\n"};
+constexpr llvm::StringLiteral kIncludeHooks{"#pragma once\n#include \"sanitizer/api.h\""};
 constexpr llvm::StringLiteral kPragmaOnce{"#pragma once\n"};
 constexpr llvm::StringLiteral kUnsupportedHook{"SAN_HOOK(unsupported());"};
+
+std::string NumberNextLine(const std::size_t number) { return "\n#line " + std::to_string(number); }
+
+bool ContainsDirective(const StringRef text) { return text.starts_with("#") || text.contains("\n#"); }
+
+std::string WithLineBreaks(const StringRef text, const std::size_t count) {
+    std::string result;
+    result.reserve(text.size() + count);
+    std::size_t kept{0};
+    for (const char character : text) {
+        const bool is_break{character == '\n'};
+        result += is_break && kept == count ? ' ' : character;
+        kept += is_break && kept < count ? 1 : 0;
+    }
+    result.append(count - kept, '\n');
+    return result;
+}
 
 bool IsIdentifier(const char character) { return llvm::isAlnum(character) || character == '_'; }
 
@@ -262,7 +279,7 @@ public:
         std::size_t start{0};
         for (const auto& [position, inserted] : insertions) {
             result += text.slice(start, position);
-            result += inserted;
+            result += WithLineBreaks(inserted, 0);
             start = position;
         }
         result += text.substr(start);
@@ -278,7 +295,8 @@ public:
             const auto pragma{text.find(kPragmaOnce)};
             const bool includes_hooks{StringRef{text}.contains("\"sanitizer/api.h\"")};
             if (hooked_.contains(path) && !includes_hooks && pragma != std::string::npos) {
-                text.replace(pragma, kPragmaOnce.size(), kIncludeHooks);
+                const auto line{static_cast<std::size_t>(std::count(text.begin(), text.begin() + pragma, '\n')) + 1};
+                text.replace(pragma, kPragmaOnce.size(), kIncludeHooks.str() + NumberNextLine(line + 1) + "\n");
             }
             result.push_back({path, std::move(text)});
         }
@@ -321,12 +339,18 @@ class Attacher {
             const auto expected{repair.count ? std::to_string(*repair.count) : std::string{"at least 1"}};
             return MakeError(kRepairMessage, repair.header, found, expected, repair.published);
         }
+        const bool needs_own_lines{ContainsDirective(repair.repaired)};
+        const auto breaks{StringRef{repair.published}.count('\n')};
+        const auto repaired{needs_own_lines ? repair.repaired : WithLineBreaks(repair.repaired, breaks)};
         std::string result;
         StringRef rest{*text};
+        std::size_t line{1};
         for (auto position{rest.find(repair.published)}; position != StringRef::npos;
              position = rest.find(repair.published)) {
+            line += rest.take_front(position).count('\n') + breaks;
             result += rest.take_front(position);
-            result += repair.repaired;
+            result += repaired;
+            result += needs_own_lines ? NumberNextLine(line + 1) : "";
             rest = rest.substr(position + repair.published.size());
         }
         result += rest;
@@ -361,7 +385,7 @@ class Attacher {
                 if (const auto name{FindUnboundName(hook, definition)}) {
                     return MakeError(kParameterMessage, statement.header, statement.function, *name);
                 }
-                hooks += "\n    SAN_HOOK(" + hook + ");";
+                hooks += " SAN_HOOK(" + hook + ");";
             }
             insertions.push_back({definition.body, std::move(hooks)});
         }
@@ -413,8 +437,7 @@ class Attacher {
             std::erase_if(shared, [&](const auto& name) { return !member->parameters.contains(name); });
         }
         std::string scope{
-            (is_compute_api ? "\n    LLK_MATH_OPERATION(" : "\n    LLK_OPERATION(") +
-            std::to_string(operations_.size())};
+            (is_compute_api ? " LLK_MATH_OPERATION(" : " LLK_OPERATION(") + std::to_string(operations_.size())};
         for (const auto& parameter : shared) {
             scope += ", static_cast<std::uint32_t>(" + parameter + ")";
         }
@@ -539,8 +562,8 @@ class Attacher {
                         if (const auto name{FindUnboundName(effect.hook, definition)}) {
                             return MakeError(kParameterMessage, path, definition.name, *name);
                         }
-                        const auto hook{effect.hook.empty() ? "" : "\n    PACK(SAN_HOOK(" + effect.hook + "));"};
-                        insertions[path.str()].push_back({definition.body, "\n    LLK_DESCRIBED_MATH();" + hook});
+                        const auto hook{effect.hook.empty() ? "" : " PACK(SAN_HOOK(" + effect.hook + "));"};
+                        insertions[path.str()].push_back({definition.body, " LLK_DESCRIBED_MATH();" + hook});
                     }
                 }
                 if (!is_found) {
@@ -585,7 +608,7 @@ class Attacher {
                 const bool addresses_buffer{
                     llvm::any_of(kBufferAddresses, [&](const StringRef name) { return body.contains(name); })};
                 if (addresses_buffer && !definition.returns_number && !body.contains("SAN_HOOK(window_")) {
-                    insertions.push_back({definition.body, "\n    SAN_HOOK(window_unstated());"});
+                    insertions.push_back({definition.body, " SAN_HOOK(window_unstated());"});
                 }
             }
             headers_.Insert(path, std::move(insertions));
