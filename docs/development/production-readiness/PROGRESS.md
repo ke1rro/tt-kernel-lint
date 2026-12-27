@@ -2,6 +2,13 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, ninth review of the new rules
+
+- **Question.** Did K57 to K60 break right kernels, and is there still a way around them?
+- **Finding.** No right kernel without raw writes or wrong template arguments lost its verdict. Fast tilize hid a wrong width of the destination register, and functions one level below the hooked ones still started the FPU without a gap. One end of fast tilize was a wrong violation on Wormhole.
+- **Change.** K61, and more functions in K59. The rule for Wormhole now follows the two banks of the configuration that fast tilize uses.
+- **Evidence.** The simulator, for the changed width on both chips. Nothing ran on the card.
+
 ## 2026-12-27, seventh and eighth review of the new rules
 
 - **Question.** Do the rules for formats hold for every way to start the FPU?
