@@ -11,7 +11,8 @@ defined in docs/development/production-readiness/FUZZING_AND_ADVERSARIAL_VALIDAT
 With --regressions, the kernels of regressions/cases.json are checked first. An entry
 with "open" is a known defect of the tool. One with "limit" is a wrong answer that the
 tool keeps for now, with "reason". It is still counted as wrong. "formats" gives buffers
-other formats, as [format, tile size]. "open" and "limit" describe the
+other formats, as [format, tile size]. "wide" selects 32-bit datums in the destination
+register. "open" and "limit" describe the
 answers that they cause in generated kernels, by class and by a broken rule or a part of
 a finding, so that a new cause stands out. Remove "open" or "limit" when it is fixed.
 
@@ -73,8 +74,11 @@ class Checker:
             "contract", executable, self.metal, work, timeout=TIMEOUT
         )
 
-    def answer(self, text, configuration, roles=oracle.ROLES, formats=None):
-        """Return the Answer for each role. `formats` adds to the default ones."""
+    def answer(self, text, configuration, roles=oracle.ROLES, formats=None, wide=False):
+        """Return the Answer for each role. `formats` adds to the default ones.
+
+        `wide` selects 32-bit datums in the destination register.
+        """
         arch, macros = configuration.split("-")
         directory = Path(tempfile.mkdtemp(dir=self.work))
         try:
@@ -86,6 +90,7 @@ class Checker:
                 self.sfpi,
                 macros == "on",
                 oracle.FORMATS | (formats or {}),
+                wide,
             )
             return {role: self.backend.check(arch, log, role) for role in roles}
         finally:
@@ -241,8 +246,9 @@ def check_regressions(checker, pool, cases, configurations):
         text = (REGRESSIONS / f"{case['kernel']}.cpp").read_text()
         role = case["role"]
         formats = {int(buffer): use for buffer, use in case.get("formats", {}).items()}
+        wide = case.get("wide", False)
         return complaint(
-            case, checker.answer(text, configuration, (role,), formats)[role]
+            case, checker.answer(text, configuration, (role,), formats, wide)[role]
         )
 
     jobs = [(case, name) for case in cases for name in configurations]

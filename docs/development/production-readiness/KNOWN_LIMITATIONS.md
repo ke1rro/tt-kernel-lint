@@ -25,6 +25,8 @@
 - **Tiles that a direct `llk_unpack_tilize` reads after the first page.**
 - **The remap of the destination register on Blackhole** (`llk_math_reconfig_remap`).
 - **The zero flag of `unary_bcast`** (K31). A row broadcast keeps the sign of -0.0 after `copy_init` and drops it after a reconfiguration. The library does not say which one is meant.
+- **The format of a direct `llk_math_matmul`.** The function does not name its buffers. Only `matmul_tiles` and `matmul_block` state the format that the math thread needs.
+- **Datums outside the result of a reduction.** The tool knows that a reduction left datums of an older complete tile. It does not know this for the result of an older reduction with other edge masks. It does not follow what an SFPU operation such as `exp_tile` makes of the zeros around the result if the tile is packed without the edge masks.
 - **Numbers.** A satisfied kernel can still compute the wrong result with a correctly programmed unit.
 
 ## Reported although the kernel works

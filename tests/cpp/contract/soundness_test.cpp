@@ -806,6 +806,32 @@ TEST(ProgrammableConstants, HaveNoKnownContentAfterCodeThatMayLoadTheFirstRegist
     check("call void @__builtin_rvtt_sfpmul(ptr sret(i32) @vector)\n", "violated");
 }
 
+TEST(ProgrammableConstants, HaveTheNumberThatTheModesOfTheLoadsGive) {
+    const std::string unsigned_seven{Issue(std::to_string(0x71020007))};
+    const std::string zero_upper_half{Issue(std::to_string(0x71080000))};
+    const std::string seven_lower_half{Issue(std::to_string(0x710a0007))};
+    const std::string short_float_seven{Issue(std::to_string(0x71000007))};
+    const std::string copy{Issue(std::to_string(0x910000c0))};
+    const std::string copy_of_another_mode{Issue(std::to_string(0x910000c2))};
+    const auto check{[&](const std::string& load, const llvm::StringRef expected) {
+        Kernel kernel{
+            Operation(1, unsigned_seven + copy) + Operation(2, load) + Operation(1, Read(12)) + kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses(), Outcomes{expected.str()});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    check(zero_upper_half + seven_lower_half + copy, "satisfied");
+    check(short_float_seven + copy, "violated");
+    check(unsigned_seven + copy_of_another_mode, "violated");
+}
+
+TEST(ProgrammableConstants, MayComeFromAnOpaqueCallOutsideAllOperations) {
+    Kernel kernel{
+        "call i32 @next_value()\n" + Operation(1, LoadNumber(12, 7)) + Operation(2, LoadNumber(12, 7)) +
+        Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_NE(kernel.RegisterUses(), Outcomes{"satisfied"});
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
 TEST(ProgrammableConstants, HaveNoKnownContentAfterAnOpaqueCall) {
     const auto init{Operation(1, LoadNumber(12, 7))};
     const std::string load{Issue(std::to_string(0x71020007)) + "call i32 @next_value()\n"};

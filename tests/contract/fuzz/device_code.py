@@ -178,10 +178,11 @@ def set_formats(descriptors, formats):
     return descriptors
 
 
-def write_context(arch, directory, text, metal, sfpi, macros, formats=None):
+def write_context(arch, directory, text, metal, sfpi, macros, formats=None, wide=False):
     """Write the capture of one kernel and return its log. `macros` allows SFPLOADMACRO.
 
     `formats` is described at `set_formats`. The default is the one of the fixture.
+    `wide` selects 32-bit datums in the destination register.
     The fixtures were captured on hardware. The definition that disables SFPLOADMACRO is
     therefore added if `macros` is false.
     """
@@ -191,7 +192,13 @@ def write_context(arch, directory, text, metal, sfpi, macros, formats=None):
         lines = lines.replace(" -DUCK_CHLKC_", f" {NO_MACROS} -DUCK_CHLKC_")
     log.write_text(lines)
     for path in directory.rglob("chlkc_descriptors.h"):
-        path.write_text(set_formats(path.read_text(), formats or {}))
+        descriptors = set_formats(path.read_text(), formats or {})
+        if wide:
+            narrow = "DST_ACCUM_MODE = false"
+            if descriptors.count(narrow) != 1:
+                raise ValueError(f"{narrow!r} does not occur exactly once")
+            descriptors = descriptors.replace(narrow, "DST_ACCUM_MODE = true")
+        path.write_text(descriptors)
     return log
 
 

@@ -334,7 +334,7 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"],
-  "reason": "The library asks for another order, but reduce_uninit has no code in the math thread. Only the pack thread needs the order."
+  "reason": "The library asks for another order, but reduce_uninit has no code in the math thread. The kernel does not pack."
  },
  {
   "kernel": "reduce_uninit_after_init",
@@ -342,6 +342,101 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"],
-  "reason": "The library asks for another order, but reduce_uninit has no code in the math thread. Only the pack thread needs the order."
+  "reason": "The library asks for another order, but reduce_uninit has no code in the math thread. The kernel does not pack."
+ },
+ {
+  "kernel": "reduce_over_old_tile",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["violation"]
+ },
+ {
+  "kernel": "reduce_into_empty_section",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "format_after_integer_copy_init",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "format_after_integer_copy_init",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"0": [9, 2048], "2": [9, 2048]}
+ },
+ {
+  "kernel": "format_after_copy_init",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [9, 2048]},
+  "wide": true
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "wide": true
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"0": [9, 2048]},
+  "wide": true
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "format_after_scalar_init",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "format_of_matmul_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [1, 2048]}
+ },
+ {
+  "kernel": "format_of_matmul_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [5, 2048]}
+ },
+ {
+  "kernel": "format_of_sum_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [1, 2048]}
  }
 ]

@@ -79,6 +79,8 @@ TEST(StateAccessTest, VectorsKeepTheImmediateThatFillsThem) {
     const auto load{LoadVector("%place", "1069066811", kUnsignedWord)};
     EXPECT_EQ(LoadedConstant(load + copy + configure), 1069066811U);
     EXPECT_EQ(LoadedConstant(load + load + copy + configure), std::nullopt);
+    const std::string other_mode{"call void @__builtin_rvtt_sfpwriteconfig_v(ptr %copy, i32 2, i32 12)\n"};
+    EXPECT_EQ(LoadedConstant(load + copy + other_mode), std::nullopt);
     EXPECT_EQ(LoadedConstant(LoadVector("%place", "7", kUnsignedHalf) + copy + configure), std::nullopt);
     EXPECT_EQ(
         LoadedConstant(

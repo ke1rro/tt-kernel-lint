@@ -12,15 +12,16 @@ declarations:
         struct ZeroA : Field<bool> {};
         using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
     };
-  # Returns one format for all formats that need the same program for a copy in the math thread.
+  # Returns one format for all formats that need the same program for a copy in the math thread. The instruction of a copy
+  # from SrcA also depends on other things, see copy_instruction.
   - |-
-    template <class Format, auto Type, auto Broadcast, bool IsDestWide>
+    template <class Format, auto Type, auto Broadcast>
     constexpr std::uint32_t program_format(const std::uint32_t format) {
         constexpr auto kShared{static_cast<std::uint32_t>(Format::Float16_b)};
         constexpr bool kIsBroadcast{Broadcast != decltype(Broadcast)::NONE};
         constexpr bool kSharesUInt16{
             Broadcast == decltype(Broadcast)::ROW ||
-            (!kIsBroadcast && Type == decltype(Type)::A2D && !IsDestWide)};
+            (!kIsBroadcast && Type == decltype(Type)::A2D)};
         if (format == static_cast<std::uint32_t>(Format::UInt16)) {
             return kSharesUInt16 ? kShared : format;
         }
@@ -40,6 +41,23 @@ declarations:
             }
         }
         return format;
+    }
+  # Returns the instruction that eltwise_unary_configure_mop selects for a copy from SrcA.
+  - |-
+    enum class CopyInstruction : std::uint32_t { kAdd, kMove, kMoveToLowerHalf };
+    template <class Format, bool IsDestWide, bool UsesIntegerFpu>
+    constexpr CopyInstruction copy_instruction(const std::uint32_t format) {
+        const bool is_uint16{format == static_cast<std::uint32_t>(Format::UInt16)};
+        if (((IsDestWide || UsesIntegerFpu) && !is_uint16) || format == static_cast<std::uint32_t>(Format::UInt8)) {
+            return CopyInstruction::kAdd;
+        }
+        return is_uint16 && IsDestWide ? CopyInstruction::kMoveToLowerHalf : CopyInstruction::kMove;
+    }
+    /** Whether only one instruction copies tiles of this format without a change. */
+    template <class Format, bool IsDestWide>
+    constexpr bool needs_copy_instruction(const std::uint32_t format) {
+        return IsDestWide || format == static_cast<std::uint32_t>(Format::UInt16) ||
+               format == static_cast<std::uint32_t>(Format::UInt8);
     }
 
 # What the compute API does to the tiles of the destination register. The packer needs it to judge the edge masks of a
@@ -219,6 +237,46 @@ statements:
         execute<OperationFpuEltwiseUnaryDatacopy>(
         StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
         (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+  # The initialization selects the instruction from the format, the width of the destination register and a flag that the
+  # copy does not know. A copy that unpacks straight to the destination register does not issue it.
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_eltwise_unary_datacopy
+    hooks:
+      - >-
+        if (type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
+        !(unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])) &&
+        needs_copy_instruction<DataFormat, is_fp32_dest_acc_en>(unpack_dst_format[get_operand_id(operand)]))
+        execute<OperationFpuEltwiseUnaryDatacopy>(
+        StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(to_underlying(
+        copy_instruction<DataFormat, is_fp32_dest_acc_en, false>(unpack_dst_format[get_operand_id(operand)]))))
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_eltwise_unary_datacopy_block
+    hooks:
+      - >-
+        if (type == DataCopyType::A2D && src_b_bcast_type == BroadcastType::NONE &&
+        !(unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])) &&
+        needs_copy_instruction<DataFormat, is_fp32_dest_acc_en>(unpack_dst_format[get_operand_id(operand)]))
+        execute<OperationFpuEltwiseUnaryDatacopy>(
+        StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(to_underlying(
+        copy_instruction<DataFormat, is_fp32_dest_acc_en, false>(unpack_dst_format[get_operand_id(operand)]))))
+  # The published hook does not state the format of SrcA, which holds the second operand.
+  - header: api/compute/matmul.h
+    function: matmul_tiles
+    hooks:
+      - >-
+        MATH(execute<OperationFpuMatmul>(StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[in1_cb_id])))
+  - header: api/compute/matmul.h
+    function: matmul_block
+    hooks:
+      - >-
+        MATH(execute<OperationFpuMatmul>(StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[in1_cb_id])))
+  - header: api/compute/matmul.h
+    function: matmul_block_math_dynamic_throttle
+    hooks:
+      - >-
+        MATH(execute<OperationFpuMatmul>(StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[in1_cb_id])))
   # Fast tilize saves these registers when it starts, reprograms them, and restores them when it ends.
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_fast_tilize_init
@@ -957,7 +1015,8 @@ stale_data_reads:
     reason: A template of SFPLOADMACRO loads LReg[1] through the index in LReg[7] before it is read.
 
 # What initializations take from operand fields that their hooks state. Without an entry, the operation needs another
-# initialization after every change of the field. The use of the operation still requires the right value of the field.
+# initialization after every change of the field. Add an entry only if a hook where the operation is used states the value
+# of the field that it needs. Without such a hook, nothing checks the field any more.
 init_dependencies:
   - operations: [OperationUnpackBinary, OperationUnpackMatmul]
     fields: [
@@ -1187,7 +1246,7 @@ repairs:
       Datacopy::NumFaces>(get_operand_num_faces(operand_id)),
               std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(unpack_dst_format[operand_id]),
               StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
-                  program_format<DataFormat, type, src_b_bcast_type, is_fp32_dest_acc_en>(unpack_dst_format[operand_id]))
+                  program_format<DataFormat, type, src_b_bcast_type>(unpack_dst_format[operand_id]))
   - header: llk_math_unary_datacopy_api.h
     reason: A broadcast reads SrcB, so the format of SrcA does not matter.
     count: 1
@@ -1196,7 +1255,19 @@ repairs:
     repaired: |-
       std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(dst_format),
               StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
-                  program_format<DataFormat, type, src_b_bcast_type, is_fp32_dest_acc_en>(dst_format))
+                  program_format<DataFormat, type, src_b_bcast_type>(dst_format)),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(
+                  to_underlying(copy_instruction<DataFormat, is_fp32_dest_acc_en, is_int_fpu_en>(dst_format)))
+  - header: llk_math_binary_api.h
+    reason: The published hook does not state the format of SrcA, which holds the first operand.
+    count: 1
+    published: |-
+      StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
+              StateDiscard<std::uint32_t>(dst_index),
+    repaired: |-
+      StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
+              std::conditional_t<binary_reuse_dest != EltwiseBinaryReuseDestType::DEST_TO_SRCA, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(unpack_dst_format[operand_id]),
+              StateDiscard<std::uint32_t>(dst_index),
   - header: llk_pack_common_api.h
     architectures: [blackhole]
     reason: The initialization programs the face height, but the published hook omits it.
@@ -1275,10 +1346,15 @@ repairs:
           {
           };
 
+          struct CopyInstruction : Field<std::uint32_t>
+          {
+          };
+
           using Struct = StateStruct<
               OperationFpuEltwiseUnaryDatacopy,
               /* Fields */
               ProgramFormat,
+              CopyInstruction,
   - header: sanitizer/operation.h
     reason: The published model has no fields for two flags of the math unit. One keeps -0.0, the other selects integers.
     count: 1

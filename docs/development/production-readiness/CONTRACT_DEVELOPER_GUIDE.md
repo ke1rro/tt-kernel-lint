@@ -90,7 +90,7 @@ Read the implementation before you write the contract. The comment above a funct
        reason: The initialization uses the formats only to choose between two unpack programs.
    ```
 
-   Each `init` and `execute` hook that states one of the fields must state the part, too. Otherwise the kernel does not compile. An entry removes violations, so it needs evidence: compare the instructions and the configuration that the init issues for every format, on both architectures and with a 16-bit and a 32-bit destination register. [init-formats.json](evidence/init-formats.json) is an example.
+   Each `init` and `execute` hook that states one of the fields must state the part, too. Otherwise the kernel does not compile. The `execute` hook must state the value of the field that it needs, or nothing checks the field any more (K37). An entry removes violations, so it needs evidence: compare the instructions and the configuration that the init issues for every format, on both architectures and with a 16-bit and a 32-bit destination register. [init-formats.json](evidence/init-formats.json) is an example.
 
 The values of the operation itself (`BlockCtDim`) are compared between `init` and `execute`. Values of an operand (`Operand<Exu::Unpack>::…`) are compared with what the last `configure` or `reconfigure` stated.
 

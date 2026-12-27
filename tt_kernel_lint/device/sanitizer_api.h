@@ -256,6 +256,9 @@ inline std::uint32_t ordinary_tiles{0};
  */
 inline std::uint64_t reduction_masks{0};
 
+/** Tiles of the section where a reduction left datums of an older tile outside its result, one bit for each. */
+inline std::uint32_t tiles_with_old_datums{0};
+
 /** Whether the section holds a tile that needs all of its datums. */
 inline bool has_ordinary_tile{false};
 
@@ -311,6 +314,9 @@ inline bool writes_section_of_packer() {
 inline void dest_loses_tiles(const std::uint32_t first, const std::uint32_t count) {
     ordinary_tiles &= ~tile_bits(first, count);
     reduction_masks &= ~mask_bits(first, count, 3);
+    if (tiles_with_old_datums != 0) {
+        tiles_with_old_datums &= ~tile_bits(first, count);
+    }
 }
 
 /** An operation wrote all datums of `count` tiles from `first`. */
@@ -325,9 +331,12 @@ inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t c
 /** A reduction whose result needs the edge masks `mask` used `count` tiles from `first` for it. */
 inline void dest_receives_reduction(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
     if (writes_section_of_packer()) {
+        const std::uint32_t old_datums{
+            has_ordinary_tile ? (ordinary_tiles | tiles_with_old_datums) & tile_bits(first, count) : 0};
         dest_loses_tiles(first, count);
         has_reduced_tile = true;
         reduction_masks |= mask_bits(first, count, mask);
+        tiles_with_old_datums |= old_datums;
     }
 }
 
@@ -417,6 +426,7 @@ inline void reduce_init_starts() { reduce_tile_follows = true; }
 inline void dest_is_empty() {
     ordinary_tiles = 0;
     reduction_masks = 0;
+    tiles_with_old_datums = 0;
     has_undescribed_math = false;
     has_ordinary_tile = false;
     has_reduced_tile = false;
@@ -457,9 +467,20 @@ inline bool packs_ordinary_tile(const std::uint32_t first, const std::uint32_t c
            (!has_reduced_tile || (ordinary_tiles & tile_bits(first, count)) != 0);
 }
 
-/** Whether the edge masks matter for `count` tiles from `first`. */
+/** Whether only the edge masks remove the datums of an older tile from one of `count` tiles from `first`. */
+inline bool packs_old_datums(const std::uint32_t first, const std::uint32_t count) {
+    return tiles_with_old_datums != 0 && knows_tiles_of_packer() &&
+           (tiles_with_old_datums & tile_bits(first, count)) != 0;
+}
+
+/**
+ * Whether the edge masks matter for `count` tiles from `first`.
+ *
+ * A reduction leaves the datums outside its result as they were. In an empty section they are zero, so its result may be
+ * packed without the masks.
+ */
 inline bool needs_reduce_mask(const std::uint32_t first, const std::uint32_t count) {
-    return packer_is_masked || packs_ordinary_tile(first, count);
+    return packer_is_masked || packs_ordinary_tile(first, count) || packs_old_datums(first, count);
 }
 
 /** A number that the analyzer cannot know. */
