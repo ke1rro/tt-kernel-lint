@@ -84,13 +84,18 @@ def labelled(name):
     return text
 
 
-def stored(name, *edits):
-    """Return a kernel of fuzz/regressions that packs its first tile at the end."""
+def edited(name, *edits):
+    """Return a kernel of fuzz/regressions with each of `edits` applied once."""
     text = (HERE / f"fuzz/regressions/{name}.cpp").read_text()
     for old, new in edits:
         assert text.count(old) == 1
         text = text.replace(old, new)
-    body = text.rstrip()
+    return text
+
+
+def stored(name, *edits):
+    """Return a kernel of fuzz/regressions that packs its first tile at the end."""
+    body = edited(name, *edits).rstrip()
     assert body.endswith("}")
     return '#include "api/compute/pack.h"\n' + body[:-1] + EPILOGUE
 
@@ -116,6 +121,10 @@ def cases():
     again = "    reconfig_data_format(2, 2);\n"
     broadcast = again, again + "    unary_bcast_init<BroadcastType::COL>(2);\n"
     transpose = again, again + "    transpose_init(2);\n"
+    copy = "    reconfig_data_format_srca(0, 2);\n"
+    integer = copy, copy + "    copy_init(2);\n"
+    early = "    reduce_uninit();\n    pack_tile(0, 16);\n"
+    late = early, "    pack_tile(0, 16);\n    reduce_uninit();\n"
     result = {
         "stale edge masks of the packer": (
             variants(
@@ -177,6 +186,29 @@ def cases():
             {},
         ),
     }
+    for name, wanted in (
+        ("reduce_over_old_tile", "differs"),
+        ("reduce_into_empty_section", "same"),
+    ):
+        result[name] = (
+            {
+                "masks until the pack": (edited(name, late), "reference"),
+                name: (edited(name), wanted),
+            },
+            pair,
+            1,
+            {},
+        )
+    name = "format_after_integer_copy_init"
+    result[f"{name}, uint16"] = (
+        {
+            "initialized again": (stored(name, integer), "reference"),
+            name: (stored(name), "differs"),
+        },
+        [("bfloat16", "ramp", 0), ("bfloat16", "ramp", 0), ("uint16", "bits", 1)],
+        1,
+        {"output": "uint16"},
+    )
     for other in ("bfloat8_b", "bfloat4_b", "float32"):
         same, differs = ["pack_other_format_reconfigured"], ["pack_other_format"]
         if other == "float32":

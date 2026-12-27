@@ -559,6 +559,117 @@
     "as_expected": true
    }
   },
+  "reduce_over_old_tile": {
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       227.0,
+       221.0,
+       215.0,
+       222.0
+      ],
+      "sha256": "1d8c1582876698b6"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_over_old_tile": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       227.0,
+       221.0,
+       215.0,
+       222.0
+      ],
+      "sha256": "e179d59cc96636cc"
+     }
+    ],
+    "elements_that_differ": [
+     960
+    ],
+    "as_expected": true
+   }
+  },
+  "reduce_into_empty_section": {
+   "masks until the pack": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       226.0,
+       219.0,
+       212.0,
+       218.0
+      ],
+      "sha256": "923461b36e18e64a"
+     }
+    ],
+    "as_expected": true
+   },
+   "reduce_into_empty_section": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       226.0,
+       219.0,
+       212.0,
+       218.0
+      ],
+      "sha256": "923461b36e18e64a"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "format_after_integer_copy_init, uint16": {
+   "initialized again": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "c99eacbb43839419"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_after_integer_copy_init": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "ee866da363eead92"
+     }
+    ],
+    "elements_that_differ": [
+     416
+    ],
+    "as_expected": true
+   }
+  },
   "packer layout of bfloat8_b": {
    "pack_other_format_init_again": {
     "expected": "reference",
