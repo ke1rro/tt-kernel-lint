@@ -170,7 +170,7 @@ The first run found one soundness defect, K30, and errors in the oracle, E8. The
 | Native sanitizers    | unit tests, 300 solver seeds from 8,400,000, every sixth context of the TTNN corpus              |
 | Regressions          | all stored kernels and all labelled kernels                                                      |
 
-The machine was lost during the preparation of this run. K5, K17, K32 and K33 were fixed before it started, and no seed of this table was used while they were fixed. The reader of contract files changed with K5, so the input readers run again, too, with 60 seconds each. `campaign.py` runs the parts in batches, except the input readers and the sanitizers, which need other builds.
+The machine was lost during the preparation of this run. K5, K17, K32 and K33 were fixed before it started, and no seed of this table was used while they were fixed. Review R2 then led to K35 to K37, again without these seeds. The reader of contract files changed with K5, so the input readers run again, too, with 60 seconds each. `campaign.py` runs the parts in batches, except the input readers and the sanitizers, which need other builds.
 
 ## Runs on the card
 
@@ -178,7 +178,7 @@ The machine was lost during the preparation of this run. K5, K17, K32 and K33 we
 
 [evidence/card-suite-blackhole.json](evidence/card-suite-blackhole.json) holds the last run. All twelve kernels with a defect give wrong tiles. Nine of them are: stale edge masks (three kernels), a lost value in `LReg[4]` to `LReg[7]`, overwritten replay slots, a foreign address mode, a missing `tilize` cleanup, a lost sign of zero, and the packer layout of another format. The tenth is the defect of `unary_bcast` that the tool missed before K5. It gives 288 wrong elements for UInt16. The last two come from review R2: a reduction over an older tile that is packed without the edge masks (960 wrong elements), and a UInt16 copy after an init for the integer FPU (416). The kernels that the tool accepts since K5 and K17 give the same tiles as with a second init.
 
-One kernel must not run there. After `two_sections_one_release` the card started no program until it was reset with `tt-smi -r`. The packer never releases the second section, and the next kernel waits for that.
+`two_sections_one_release` is left out. When the kernels of `two_sections` were launched repeatedly, the card hung until it was reset with `tt-smi -r`. Which launch hung was not determined. A likely cause is that the packer never releases the second section, and the initialization of the next kernel waits for that.
 
 This is evidence for Blackhole only. There is no Wormhole card, and the runtime of the card is three days older than the submodule.
 
@@ -197,16 +197,12 @@ The interpreter shares no code with the solver. It executes one path at a time w
 
 The generator covers nested and irregular loops, `phi` cycles, tables indexed with merged or chosen numbers, switches, calls that are not inlined, partition limits from 1 up, silent zones, all four windows, operation scopes with replay and macro-operations, and raw configuration writes. `soundness_reducer.cpp` shrinks a failing function. Each confirmed defect has a test in `soundness_test.cpp`.
 
-### Native sanitizers
-
-A build with `-fsanitize=address,undefined -fno-sanitize=vptr` and without `NDEBUG` runs the unit tests, solver seeds and real contexts. The assertions of LLVM are on in this build. It needs `ASAN_OPTIONS=detect_leaks=1:allow_user_poisoning=0:fast_unwind_on_malloc=0`, because the libraries of LLVM are not instrumented, and `LSAN_OPTIONS=suppressions=tests/lsan.supp` for one leak in Clang. A seed may take 30 times longer than in a release build, so give `ttkl_contract_fuzz` the option `--seconds-per-seed=300`.
-
 ### Input fuzzing
 
 `ttkl_input_fuzz` is a libFuzzer target for the three readers of untrusted text and bits. The first byte selects the reader: capture logs with the command translation, contract files, or instruction words. It is built only if the compiler flags enable coverage:
 
 ```bash
-cmake -S . -B build-fuzz -G Ninja -DBUILD_KERNELS=OFF \
+cmake -S . -B build-fuzz -G Ninja -DBUILD_KERNELS=OFF -DTTKL_BUILD_TESTS=ON \
   -DCMAKE_CXX_FLAGS="-fsanitize=fuzzer-no-link,address,undefined -fno-sanitize=vptr"
 cmake --build build-fuzz --target ttkl_input_fuzz
 ```
@@ -219,7 +215,10 @@ Clang itself parses the kernels, and it is not a target.
 cmake -S . -B build-asan -G Ninja -DBUILD_KERNELS=OFF -DTTKL_BUILD_TESTS=ON \
   -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer"
 cmake --build build-asan
-export ASAN_OPTIONS=detect_leaks=1:allow_user_poisoning=0
+export ASAN_OPTIONS=detect_leaks=1:allow_user_poisoning=0:fast_unwind_on_malloc=0
+export LSAN_OPTIONS=suppressions=$PWD/tests/lsan.supp
 ```
 
-`allow_user_poisoning=0` is necessary, because the installed LLVM library is built without AddressSanitizer (E6 in [ISSUES.md](ISSUES.md)). It turns off only the marks that a program sets itself. This project sets none. Checks of the heap, the stack, globals, freed memory and leaks stay on.
+The build has no `NDEBUG`, so the assertions of LLVM headers are on. It runs the unit tests, solver seeds and real contexts.
+
+`allow_user_poisoning=0` is necessary, because the installed LLVM library is built without AddressSanitizer (E6 in [ISSUES.md](ISSUES.md)). It turns off only the marks that a program sets itself. This project sets none. Checks of the heap, the stack, globals, freed memory and leaks stay on. The suppression names one function of Clang 20 that leaks the text of a diagnostic. It matches only with complete stacks, which `fast_unwind_on_malloc=0` gives. A solver seed may take 30 times longer than in a release build, so give `ttkl_contract_fuzz` the option `--seconds-per-seed=300`.

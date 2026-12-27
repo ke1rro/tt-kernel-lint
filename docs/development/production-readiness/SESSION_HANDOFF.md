@@ -4,13 +4,13 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 ## State
 
-| Item          | Value                                                                                                                           |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly      |
-| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                           |
-| Engine        | K5, K17, K32 and K33 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). The final campaign has not run on this engine |
-| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                        |
-| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                    |
+| Item          | Value                                                                                                                                                                     |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                |
+| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                     |
+| Engine        | frozen at 0815dc7. K5, K17 and K32 to K37 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). The final campaign started on this revision on 2026-12-27 at 14:08 |
+| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                  |
+| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                              |
 
 ## The machine
 
@@ -44,11 +44,12 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 
 ## Final campaign
 
-The campaign of 2026-12-24 is lost and must run again, on the last revision of the engine. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
+The campaign of 2026-12-24 is lost. The new one runs on 0815dc7 in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
 
 ```bash
 . /home/user/ttkl-env/env.sh
-python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --build build --corpus /home/user/ttkl-env/corpus --jobs 80
+cd /home/user/ttkl-env/wt/final
+python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --build build --corpus /home/user/ttkl-env/corpus --jobs 72
 ```
 
 `campaign.json` in that directory records the finished batches, and `summary.txt` adds them up. The results are not in the repository until the summary is copied into the validation report. The input readers and the sanitizers need other builds and run separately.
