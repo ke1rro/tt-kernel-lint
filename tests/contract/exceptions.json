@@ -1,7 +1,6 @@
 [
  {
   "backends": [
-   "contract",
    "prototype"
   ],
   "archs": [

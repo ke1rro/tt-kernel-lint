@@ -305,8 +305,7 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"],
-  "limit": {"class": "false positive", "finding": "execute OperationFpuReduce violated"},
-  "reason": "The tool reports a definite violation that the hardware does not confirm: the library asks for this order, but reduce_uninit has no code in the math thread. The pack thread needs the order."
+  "reason": "The library asks for another order, but reduce_uninit has no code in the math thread. Only the pack thread needs the order."
  },
  {
   "kernel": "reduce_uninit_after_init",
@@ -314,7 +313,6 @@
   "role": "math",
   "property": "configuration",
   "expected": ["satisfied"],
-  "limit": {"class": "false positive", "finding": "uninit OperationFpuReduce violated"},
-  "reason": "The tool reports a definite violation that the hardware does not confirm: the library asks for this order, but reduce_uninit has no code in the math thread. The pack thread needs the order."
+  "reason": "The library asks for another order, but reduce_uninit has no code in the math thread. Only the pack thread needs the order."
  }
 ]

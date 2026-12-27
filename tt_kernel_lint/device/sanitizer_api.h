@@ -464,9 +464,6 @@ inline void section_ends() {
     window_set<UnmatchedSection>(0, unmatched_sections > 0 ? unmatched_sections : 0);
 }
 
-/** Whether the math thread initialized a reduction that nothing uninitialized yet. */
-inline bool reduction_is_active{false};
-
 /** Whether the pack thread initialized an untilizing pack that nothing uninitialized yet. */
 inline bool pack_untilize_is_active{false};
 
