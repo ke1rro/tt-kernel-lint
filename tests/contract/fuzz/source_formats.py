@@ -6,22 +6,27 @@ usage: source_formats.py --executable PATH [--arch ARCH] [--step N] [--jobs N]
 
 Every kernel reads tiles of one format and configures something for another one: only
 the math thread, for SrcA, SrcB or both, or the whole kernel for the source that the
-operation does not unpack to. All pairs of a format from TILES and one from NAMES run
-with each entry of OPERATIONS, on both architectures and with both widths of the
-destination register. `--step 8` runs only every eighth kernel.
+operation does not unpack to. Or the second tile of an operation has the other format,
+and everything is configured for the two tiles. All pairs of a format from TILES and one
+from NAMES run with each entry of OPERATIONS, on both architectures and with both widths
+of the destination register. `--step 8` runs only every eighth kernel.
 
 The oracle is a model of the instructions that the library issues, written after the
-pages ELWADD, MOVA2D, MOVB2D, MOVD2A, MOVD2B, MatrixUnit and SrcASrcB of the ISA
+pages ELWADD, GMPOOL, MOVA2D, MOVB2D, MOVD2A, MOVD2B, MatrixUnit and SrcASrcB of the ISA
 documentation. It sends datums of the format through them. The kernel is right if each
-of them arrives as the same number. Two things have no known answer. A row broadcast
-into a 32-bit register of Wormhole is undefined with every format that the library
-configures, so the tool must say "undecided". A tile that is read again from the
-destination register may lose three bits of its mantissas, which the oracle ignores.
+of them arrives as the same number. In one point the model follows the card instead of
+ELWADD.md: the format of SrcA does not cut the mantissas in SrcB
+(evidence/low-mantissa.json). Three things have no known answer. A row broadcast
+into a 32-bit register of Wormhole is undefined unless SrcA has the format Tf32. The
+library only configures this for Float32, so the tool must say "undecided" for tiles of
+other formats. A maximum of rows with exponents of five bits is right for a scaler of
+1.0 that has eight, and otherwise wrong. A tile that is read again from the destination
+register may lose three bits of its mantissas, which the oracle ignores.
 
-Left out: 32-bit formats as tiles, because the unpack thread writes them to the
-destination register, 8-bit integers with a 16-bit register, because no init makes them
-work (evidence/integers-in-narrow-destination.json), and operations that read tiles of
-different formats. Fp8_e4m3 of Blackhole counts as Lf8, whose encoding it shares.
+A tile of Int32 is only used where the math thread broadcasts it in the destination
+register. Left out: 8-bit integers with a 16-bit register, because no init makes them
+work (evidence/integers-in-narrow-destination.json). Fp8_e4m3 of Blackhole counts as
+Lf8, whose encoding it shares.
 
 The exit status is 1 if an answer is wrong, 2 for a usage error, and 0 otherwise.
 """
@@ -56,16 +61,19 @@ NAMES = {
 }
 MANTISSA_BITS = {1: 10, 2: 7, 4: 10, 5: 7, 9: 7, 10: 2, 30: 10}
 TILES = tuple(MANTISSA_BITS)
-FLOAT32, TF32, UINT16, UINT8 = 0, 4, 9, 30
+FLOAT32, TF32, INT32, UINT16, UINT8 = 0, 4, 8, 9, 30
+MANTISSA_BITS[INT32] = 7
+BROADCASTS = ("ROW", "COL", "SCALAR")
 SHORT_EXPONENT = (1, 2, 3, 10, 11, 14)
 INTEGER = (8, 14)
 TILE_SIZES = {1: 2048, 3: 576, 5: 2048, 7: 576, 8: 4096, 9: 2048}
 TILE_SIZES |= {11: 352, 15: 352}
 VERDICTS = ("satisfied", "undecided", "violation")
-SCENARIOS = ("math A", "math B", "math", "other", "other, own again")
+SCENARIOS = ("math A", "math B", "math", "other", "other, own again", "second tile")
 
 ROWS = "<PoolType::SUM, ReduceDim::REDUCE_ROW>"
 COLUMNS = "<PoolType::SUM, ReduceDim::REDUCE_COL>"
+DATUM = "<PoolType::SUM, ReduceDim::REDUCE_SCALAR>"
 TO_A = "<EltwiseBinaryReuseDestType::DEST_TO_SRCA>"
 TO_B = "<EltwiseBinaryReuseDestType::DEST_TO_SRCB>"
 
@@ -74,7 +82,8 @@ TO_B = "<EltwiseBinaryReuseDestType::DEST_TO_SRCB>"
 class Operation:
     """An operation and what it reads: tiles of a buffer from `tiles`, Dst as `dst`.
 
-    `does` is "compute", "copy", or the kind of a broadcast.
+    `does` is "compute", "maximum", "copy", or the kind of a broadcast. `swaps` tells
+    that the first buffer goes to SrcB and the second one to SrcA.
     """
 
     init: str
@@ -82,6 +91,13 @@ class Operation:
     tiles: str
     does: str = "compute"
     dst: str = ""
+    swaps: bool = False
+
+
+def maximum_of(dimension, dst=""):
+    kinds = f"<PoolType::MAX, ReduceDim::REDUCE_{dimension}>"
+    init, run = f"reduce_init{kinds}(0, 1, 16)", f"reduce_tile{kinds}(0, 1, 0, 0, 0)"
+    return Operation(init, run, "ab", "maximum", dst)
 
 
 def broadcast(kind):
@@ -95,13 +111,33 @@ OPERATIONS = {
     "broadcast": Operation(
         "mul_bcast_scalar_init(0, 1)", "mul_tiles_bcast_scalar(0, 1, 0, 0, 0)", "ab"
     ),
-    "matmul": Operation("matmul_init(0, 1)", "matmul_tiles(0, 1, 0, 0, 0)", "ab"),
+    "matmul": Operation(
+        "matmul_init(0, 1)", "matmul_tiles(0, 1, 0, 0, 0)", "ab", swaps=True
+    ),
+    "matmul of blocks": Operation(
+        "matmul_block_init(0, 1)",
+        "matmul_block(0, 1, 0, 0, 0, 0, 1, 1, 1)",
+        "ab",
+        swaps=True,
+    ),
     "column reduction": Operation(
         f"reduce_init{COLUMNS}(0, 1, 16)", f"reduce_tile{COLUMNS}(0, 1, 0, 0, 0)", "ab"
     ),
     "row reduction": Operation(
-        f"reduce_init{ROWS}(0, 1, 16)", f"reduce_tile{ROWS}(0, 1, 0, 0, 0)", "ab"
+        f"reduce_init{ROWS}(0, 1, 16)",
+        f"reduce_tile{ROWS}(0, 1, 0, 0, 0)",
+        "ab",
+        swaps=True,
     ),
+    "reduction to a datum": Operation(
+        f"reduce_init{DATUM}(0, 1, 16)",
+        f"reduce_tile{DATUM}(0, 1, 0, 0, 0)",
+        "ab",
+        dst="b",
+    ),
+    "maximum of columns": maximum_of("COL"),
+    "maximum of rows": maximum_of("ROW", "b"),
+    "maximum of a tile": maximum_of("SCALAR", "b"),
     "sum with Dst as SrcA": Operation(
         f"add_reuse_dest_init{TO_A}(0)",
         f"add_reuse_dest_tiles{TO_A}(0, 0, 0)",
@@ -191,7 +227,8 @@ def number(datum, data_format):
 def datums(data_format):
     """Yield datums of the format as the unpacker writes them, without their signs.
 
-    The hardware selects and moves bits, so one datum for each bit is enough.
+    The hardware selects and moves bits, so one datum for each bit is enough. A tile of
+    Int32 goes through a source in halves of 16 bits, which look like Float16_b.
     """
     bits = MANTISSA_BITS[data_format]
     unused = 10 - bits
@@ -224,7 +261,7 @@ def compute(unit, datum, source):
         return ("integer", mantissa if exponent else 0) if unit.wide else None
     if is_short(unit.a):
         return "float", mantissa, (exponent & 31) - 15
-    return "float", mantissa if unit.a == TF32 else mantissa & ~7, exponent - 127
+    return "float", mantissa, exponent - 127
 
 
 def move(unit, datum, source, tile, to_lower_half=False):
@@ -267,6 +304,21 @@ def read_back(unit, datum, source, tile):
     return bits >> 8 << 3, bits & 255
 
 
+def maximum(unit, datum, scaler):
+    """Return the number that GMPOOL writes for a datum if the scaler is 1.0."""
+    mantissa, exponent = truncate(unit, datum, unit.a)
+    one = 16 if is_integer(scaler) else 15 if is_short(scaler) else 127
+    scale = truncate(unit, (0, one), unit.b)[1]
+    if unit.integer:
+        return ("integer", mantissa & ~7) if unit.wide else None
+    if is_short(unit.a):
+        exponent, scale = exponent & 31, scale & 31
+        mantissa &= ~7 if unit.wide else ~0
+    if unit.wide or not is_short(unit.a):
+        return "float", mantissa, (exponent + scale - 127) % 256 - 127
+    return "float", mantissa, (exponent + scale - 15) % 32 - 15
+
+
 def without_low_bits(value):
     return value and (value[0], value[1] & ~7, *value[2:])
 
@@ -275,12 +327,20 @@ def arrives(unit, operation, tile, datum):
     """Whether the operation works with this datum of its tiles."""
     source = operation.tiles[0]
     wanted = number(datum, tile)
-    if operation.does == "compute":
+    if tile == INT32:
+        return truncate(unit, datum, unit.b) == datum if unit.arch == "wh" else True
+    if operation.does in ("compute", "maximum") and tile == UINT16:
+        return False
+    if operation.does == "maximum" and maximum(unit, datum, tile) != wanted:
+        return False
+    if operation.does in ("compute", "maximum"):
         if operation.dst:
             reused = read_back(unit, datum, operation.dst, tile)
             found = without_low_bits(compute(unit, reused, operation.dst))
             if found != without_low_bits(wanted):
                 return False
+        if operation.does == "maximum":
+            return True
         return all(compute(unit, datum, entry) == wanted for entry in operation.tiles)
     if operation.does == "copy":
         adds = (unit.wide and tile != UINT16) or tile == UINT8
@@ -299,10 +359,21 @@ def arrives(unit, operation, tile, datum):
     return moves(unit, datum, source, tile) == wanted
 
 
+def source_of(operation, tile):
+    """Return the source whose unpacker reads the tile.
+
+    Unpacker A writes tiles of 32-bit formats to the destination register.
+    """
+    return "a" if tile == INT32 else operation.tiles
+
+
 def unit_of(arch, wide, operation, scenario, tile, other):
     """Return the state that the kernel of KERNEL leaves for the math thread."""
-    if scenario.startswith("other"):
-        a, b = (tile, other) if operation.tiles == "a" else (other, tile)
+    if scenario == "second tile":
+        registers = unpackers = (other, tile) if operation.swaps else (tile, other)
+        integer = is_integer(tile) or is_integer(other)
+    elif scenario.startswith("other"):
+        a, b = (tile, other) if source_of(operation, tile) == "a" else (other, tile)
         registers = unpackers = a, b
         integer = is_integer(tile)
         integer |= scenario == "other" and is_integer(other)
@@ -316,27 +387,53 @@ def unit_of(arch, wide, operation, scenario, tile, other):
     return Unit(arch, wide, *sources, integer, keeps_zeros)
 
 
+def works_with_both(unit, operation, tile, other):
+    """Whether an operation works with tiles of two formats in the buffers 0 and 1."""
+    if {tile, other} & {UINT16, INT32}:
+        return False
+    formats = (other, tile) if operation.swaps else (tile, other)
+    if operation.does == "maximum":
+        return all(
+            maximum(unit, datum, other) == number(datum, tile) for datum in datums(tile)
+        )
+    return all(
+        compute(unit, datum, source) == number(datum, data_format)
+        for source, data_format in zip("ab", formats)
+        for datum in datums(data_format)
+    )
+
+
 @functools.lru_cache(None)
 def wanted_verdict(arch, wide, name, scenario, tile, other):
     operation = OPERATIONS[name]
     unit = unit_of(arch, wide, operation, scenario, tile, other)
-    if arch == "wh" and wide and operation.does == "ROW" and tile != UINT16:
+    if scenario == "second tile" and tile != other:
+        if name == "maximum of rows" and is_short(tile) and not is_integer(tile):
+            if not is_short(other) and other not in (UINT16, INT32):
+                return "undecided"
+        both = works_with_both(unit, operation, tile, other)
+        first = Unit(arch, wide, tile, tile, is_integer(tile), False)
+        alone = all(arrives(first, operation, tile, datum) for datum in datums(tile))
+        return "satisfied" if both and alone else "violation"
+    is_row = operation.does == "ROW" and tile not in (UINT16, TF32, INT32)
+    if arch == "wh" and wide and is_row:
         exact = all(truncate(unit, datum, unit.b) == datum for datum in datums(tile))
         return "undecided" if exact else "violation"
     right = all(arrives(unit, operation, tile, datum) for datum in datums(tile))
     return "satisfied" if right else "violation"
 
 
-def kernel(name, scenario):
+def kernel(name, scenario, tile):
     """Return the text for a tile in the buffers 0 and 1 and the other format in 2."""
     operation = OPERATIONS[name]
-    a, b, change = 0, 1, ""
-    if operation.tiles == "ab" and "matmul" in name or name == "row reduction":
-        a, b = 1, 0
-    if scenario.startswith("other"):
-        a, b = (0, 2) if operation.tiles == "a" else (2, 0)
+    a, b, change = (1, 0, "") if operation.swaps else (0, 1, "")
+    if scenario == "second tile":
+        pass
+    elif scenario.startswith("other"):
+        source = source_of(operation, tile)
+        a, b = (0, 2) if source == "a" else (2, 0)
         if scenario != "other":
-            change = f"reconfig_data_format_src{operation.tiles}(0);"
+            change = f"reconfig_data_format_src{source}(0);"
     else:
         old, last = "<DST_ACCUM_MODE, false>", scenario[-1].lower()
         if last in "ab":
@@ -351,12 +448,19 @@ def kernel(name, scenario):
 def all_jobs(archs):
     """Yield every combination that is worth a kernel."""
     for arch, wide, name, scenario, tile, other in itertools.product(
-        archs, (False, True), OPERATIONS, SCENARIOS, TILES, NAMES
+        archs, (False, True), OPERATIONS, SCENARIOS, (*TILES, INT32), NAMES
     ):
-        needs_wide = {tile, other} & {TF32} or tile == UINT8
+        needs_wide = {tile, other} & {TF32} or tile in (UINT8, INT32)
         is_binary = OPERATIONS[name].tiles == "ab"
         if needs_wide and not wide:
             continue
+        if tile == INT32 and OPERATIONS[name].does not in BROADCASTS:
+            continue
+        if scenario == "second tile":
+            if not is_binary or other not in (*TILES, INT32):
+                continue
+            if other == UINT8 and not wide:
+                continue
         if is_binary and scenario.startswith("other"):
             continue
         if scenario == "math" and tile != UINT16:
@@ -381,12 +485,13 @@ def main():
 
         def answer(job):
             arch, wide, name, scenario, tile, other = job
+            second = other if scenario == "second tile" else tile
             formats = {
                 buffer: buffer_of(number)
-                for buffer, number in ((0, tile), (1, tile), (2, other))
+                for buffer, number in ((0, tile), (1, second), (2, other))
             }
             roles = ("math", "unpack") if scenario.startswith("other") else ("math",)
-            text = kernel(name, scenario)
+            text = kernel(name, scenario, tile)
             answers = checker.answer(text, f"{arch}-off", roles, formats, wide)
             verdicts = [
                 entry.result.get("properties", {}).get("configuration", entry.error)

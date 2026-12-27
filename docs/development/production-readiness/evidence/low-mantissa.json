@@ -1,0 +1,197 @@
+{
+ "question": "Does the format of SrcA cut the low mantissa bits of a tile in SrcB?",
+ "answer": "No. ELWADD.md says so, but the card and both simulated chips give the tile of the reference.",
+ "method": "The kernels other_format_on_source_a and other_format_on_source_a_of_reuse with tiles that have low mantissa bits. 'own' configures SrcA for the tile, 'foreign' for a format with a shorter mantissa. The output is float32, the destination register has 32 bits.",
+ "blackhole_card": {
+  "target": "Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal d80d9482a41, core (0, 0)",
+  "results": {
+   "other_format_on_source_a, float32, bfloat16": {
+    "own": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"]
+    },
+    "foreign": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"],
+     "elements_that_differ": [0]
+    }
+   },
+   "other_format_on_source_a_of_reuse, float32, bfloat16": {
+    "own": {
+     "first": [
+      [2.001953125, 2.07421875, 2.146484375, 2.21875]
+     ],
+     "sha256": ["7c03e0c33f0ce201"]
+    },
+    "foreign": {
+     "first": [
+      [2.0009765625, 2.068359375, 2.1435546875, 2.21875]
+     ],
+     "sha256": ["6cacc6ffa65e38a9"],
+     "elements_that_differ": [896]
+    }
+   },
+   "other_format_on_source_a, float32, bfloat8_b": {
+    "own": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"]
+    },
+    "foreign": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"],
+     "elements_that_differ": [0]
+    }
+   },
+   "other_format_on_source_a_of_reuse, float32, bfloat8_b": {
+    "own": {
+     "first": [
+      [2.001953125, 2.07421875, 2.146484375, 2.21875]
+     ],
+     "sha256": ["7c03e0c33f0ce201"]
+    },
+    "foreign": {
+     "first": [
+      [2.0009765625, 2.068359375, 2.1435546875, 2.21875]
+     ],
+     "sha256": ["6cacc6ffa65e38a9"],
+     "elements_that_differ": [896]
+    }
+   }
+  }
+ },
+ "simulators": {
+  "target": "ttsim v1.20.0 (b2bae786d7e), TT-Metal d80d9482a41",
+  "wormhole": {
+   "other_format_on_source_a, float32, bfloat16": {
+    "own": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"]
+    },
+    "foreign": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"],
+     "elements_that_differ": [0]
+    }
+   },
+   "other_format_on_source_a_of_reuse, float32, bfloat16": {
+    "own": {
+     "first": [
+      [2.001953125, 2.07421875, 2.146484375, 2.21875]
+     ],
+     "sha256": ["7c03e0c33f0ce201"]
+    },
+    "foreign": {
+     "first": [
+      [2.0009765625, 2.068359375, 2.1435546875, 2.21875]
+     ],
+     "sha256": ["6cacc6ffa65e38a9"],
+     "elements_that_differ": [896]
+    }
+   },
+   "other_format_on_source_a, float32, bfloat8_b": {
+    "own": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"]
+    },
+    "foreign": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"],
+     "elements_that_differ": [0]
+    }
+   },
+   "other_format_on_source_a_of_reuse, float32, bfloat8_b": {
+    "own": {
+     "first": [
+      [2.001953125, 2.07421875, 2.146484375, 2.21875]
+     ],
+     "sha256": ["7c03e0c33f0ce201"]
+    },
+    "foreign": {
+     "first": [
+      [2.0009765625, 2.068359375, 2.1435546875, 2.21875]
+     ],
+     "sha256": ["6cacc6ffa65e38a9"],
+     "elements_that_differ": [896]
+    }
+   }
+  },
+  "blackhole": {
+   "other_format_on_source_a, float32, bfloat16": {
+    "own": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"]
+    },
+    "foreign": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"],
+     "elements_that_differ": [0]
+    }
+   },
+   "other_format_on_source_a_of_reuse, float32, bfloat16": {
+    "own": {
+     "first": [
+      [2.001953125, 2.07421875, 2.146484375, 2.21875]
+     ],
+     "sha256": ["7c03e0c33f0ce201"]
+    },
+    "foreign": {
+     "first": [
+      [2.0009765625, 2.068359375, 2.1435546875, 2.21875]
+     ],
+     "sha256": ["6cacc6ffa65e38a9"],
+     "elements_that_differ": [896]
+    }
+   },
+   "other_format_on_source_a, float32, bfloat8_b": {
+    "own": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"]
+    },
+    "foreign": {
+     "first": [
+      [1.0009765625, 1.0009765625, 1.0009765625, 1.0009765625]
+     ],
+     "sha256": ["d93307896332b9ef"],
+     "elements_that_differ": [0]
+    }
+   },
+   "other_format_on_source_a_of_reuse, float32, bfloat8_b": {
+    "own": {
+     "first": [
+      [2.001953125, 2.07421875, 2.146484375, 2.21875]
+     ],
+     "sha256": ["7c03e0c33f0ce201"]
+    },
+    "foreign": {
+     "first": [
+      [2.0009765625, 2.068359375, 2.1435546875, 2.21875]
+     ],
+     "sha256": ["6cacc6ffa65e38a9"],
+     "elements_that_differ": [896]
+    }
+   }
+  }
+ }
+}

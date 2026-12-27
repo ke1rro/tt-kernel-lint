@@ -2,6 +2,7 @@
 """Run reviewed kernels on a Tenstorrent card and compare the tiles that they pack.
 
 usage: run_card.py OUT.json [--only TEXT] [--launches N] [--timeout SECONDS]
+                   [--simulator JOBS]
 
 Run it with the Python of a built TT-Metal tree, and set TT_METAL_HOME to this tree. It
 needs neither the analyzer nor SFPI, because the runtime compiles the kernels itself.
@@ -16,18 +17,28 @@ kernels of two_sections were launched repeatedly, and only a reset ended that.
 Each case runs on core (0, 0) in a process of its own with a time limit. After a timeout
 nothing else runs, because the card may need a reset. The exit status is 1 if a case has
 another result than CASES says, 3 after a timeout, and 0 otherwise.
+
+--simulator runs JOBS kernels at once on the chip that TT_METAL_SIMULATOR names. Set
+TT_METAL_SLOW_DISPATCH_MODE and TT_METAL_DISABLE_SFPLOADMACRO to 1. The simulator ends
+the process at an operation that it calls undefined or unsupported, so each kernel gets
+a process of its own, and the record gives the reason. The exit status is then 1 if a
+kernel gives another tile than CASES says, or is refused although it says "same".
 """
 
 import argparse
+import concurrent.futures
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 PAGES = 4
+REFUSAL = re.compile(r"(\w+(?:Behavior|Functionality)|TT_FATAL): (.*)")
 SPECIAL_BITS = (0x0, 0x1, 0x2, 0x3F, 0x7F, 0x80, 0x81, 0xFF)
 SPECIAL_BITS += (0x100, 0x3F80, 0x3FFF, 0x4000, 0x7F7F, 0x7F80, 0x7F81, 0x7FFF)
 READER = """
@@ -95,7 +106,12 @@ def edited(name, *edits):
 
 def stored(name, *edits):
     """Return a kernel of fuzz/regressions that packs its first tile at the end."""
-    body = edited(name, *edits).rstrip()
+    return packed(edited(name, *edits))
+
+
+def packed(text):
+    """Return a kernel that packs its first tile at the end."""
+    body = text.rstrip()
     assert body.endswith("}")
     return '#include "api/compute/pack.h"\n' + body[:-1] + EPILOGUE
 
@@ -321,7 +337,7 @@ def cases():
             1,
             {},
         )
-    return result | cases_of_sources()
+    return result | cases_of_sources() | cases_of_arithmetic()
 
 
 def cases_of_sources():
@@ -448,6 +464,68 @@ def cases_of_sources():
     return result
 
 
+def cases_of_arithmetic():
+    """Return the cases for formats that an operation cannot read, or not together.
+
+    The buffers 1 and 2 hold the same numbers. Only their formats differ.
+    """
+    result = {}
+    name = "sum_of_two_buffers"
+    other_buffer = (
+        ("startup(0, 1, 16)", "startup(0, 2, 16)"),
+        ("add_init(0, 1);", "add_init(0, 2);"),
+        ("add_tiles(0, 1, 0, 0, 0);", "add_tiles(0, 2, 0, 0, 0);"),
+        ("cb_wait_front(1, 1);", "cb_wait_front(2, 1);"),
+    )
+    for other, wanted in (
+        ("bfloat8_b", "same"),
+        ("uint8", "differs"),
+        ("fp8_e4m3", "differs"),
+    ):
+        result[f"{name}, bfloat16, {other}"] = (
+            {
+                "both bfloat16": (stored(name, *other_buffer), "reference"),
+                name: (stored(name), wanted),
+            },
+            [("bfloat16", "ramp", 1), (other, "ramp", 1), ("bfloat16", "ramp", 1)],
+            1,
+            {"wide": True},
+        )
+    name = "fast_tilize_beside_other_format"
+    slow = (
+        ("fast_tilize_init(0, 2, 16)", "tilize_init(0, 2, 16)"),
+        ("fast_tilize_block(0, 2, 16)", "tilize_block(0, 2, 16)"),
+        ("fast_tilize_uninit(0, 16, 2)", "tilize_uninit(0, 16)"),
+    )
+    for data_format, wanted in (
+        ("bfloat16", "same"),
+        ("uint16", "differs"),
+        ("uint8", "differs"),
+    ):
+        result[f"{name}, {data_format}"] = (
+            {"tilize_block": (edited(name, *slow), "reference")}
+            | {name: (edited(name), wanted)},
+            [(data_format, "ramp", 2), ("bfloat16", "ramp", 0)]
+            + [(data_format, "ramp", 0)],
+            2,
+            {"output": data_format, "wide": True},
+        )
+    name = "zero_flag_of_a_copy"
+    flag = "    MATH((_configure_src_zero_flag_(true)));\n"
+    cleared = flag, flag.replace("true", "false")
+    for data_format, wanted in (("bfloat16", "same"), ("fp8_e4m3", "differs")):
+        result[f"{name}, {data_format}"] = (
+            {
+                "cleared": (stored(name, cleared), "reference"),
+                name: (stored(name), wanted),
+            },
+            [(data_format, "ramp with zeros", 1)],
+            1,
+            {"wide": True},
+        )
+    return result
+
+
 def values(kind, tiles):
     """Return the numbers of an input tensor."""
     import torch
@@ -464,122 +542,145 @@ def values(kind, tiles):
         return (ramp - 512) * 4194301.0 + ramp * 3.0
     if kind == "signed bytes":
         return ramp % 255 - 127.0
+    if kind == "fine":
+        return 1 + (ramp * 37 + 1) % 1024 / 1024
+    if kind == "spread":
+        return (1 + ramp % 128 / 128) * 2.0 ** (ramp // 128 - 4) * (1 - ramp % 2 * 2)
     if kind == "fractions":
         return (ramp - 511.5) / 7
     if kind == "bits":
         patterns = [sign | bits for sign in (0, 0x8000) for bits in SPECIAL_BITS]
         return torch.tensor(patterns)[ramp // 32 % 32]
+    if kind == "ramp with zeros":
+        return ramp % 13 + 0.0
     return ramp % 13 + 1.0 if kind == "ramp" else ramp % 8 / 8 + 0.125
 
 
-def launch(name, launches):
-    """Run the variants of a case and return a record for each of them."""
+def launch(name, launches, variant=None):
+    """Run the variants of a case and return a record for each of them.
+
+    With `variant`, only this one runs after the reference.
+    """
+    import ttnn
+
+    texts, *rest = cases()[name]
+    if variant:
+        texts = {
+            key: text
+            for key, text in texts.items()
+            if key == variant or text[1] == "reference"
+        }
+    device = ttnn.open_device(device_id=0)
+    try:
+        return run_case(device, (texts, *rest), launches)
+    finally:
+        ttnn.close_device(device)
+
+
+def run_case(device, case, launches):
+    """Run the variants of a case on an open device."""
     import torch
     import ttnn
 
-    texts, inputs, outputs, options = cases()[name]
+    texts, inputs, outputs, options = case
     core = ttnn.CoreCoord(0, 0)
     cores = ttnn.CoreRangeSet([ttnn.CoreRange(core, core)])
     source = ttnn.KernelDescriptor.SourceType.SOURCE_CODE
     inputs = inputs + [("bfloat16", "ramp", 0)] * (3 - len(inputs))
     output_format = options.get("output", "bfloat16")
-    device = ttnn.open_device(device_id=0)
-    try:
 
-        def tensor(data_format, numbers):
-            kind = getattr(ttnn, data_format)
-            whole = "int" in data_format
-            is_tiled = data_format != "fp8_e4m3"
-            if not is_tiled:
-                numbers = numbers.reshape(-1, 1, 1, 1024)
-            return ttnn.from_torch(
-                numbers.to(torch.int32 if whole else torch.float32),
-                dtype=kind,
-                layout=ttnn.TILE_LAYOUT if is_tiled else ttnn.ROW_MAJOR_LAYOUT,
-                device=device,
-            )
+    def tensor(data_format, numbers):
+        kind = getattr(ttnn, data_format)
+        whole = "int" in data_format
+        is_tiled = data_format != "fp8_e4m3"
+        if not is_tiled:
+            numbers = numbers.reshape(-1, 1, 1, 1024)
+        return ttnn.from_torch(
+            numbers.to(torch.int32 if whole else torch.float32),
+            dtype=kind,
+            layout=ttnn.TILE_LAYOUT if is_tiled else ttnn.ROW_MAJOR_LAYOUT,
+            device=device,
+        )
 
-        def buffer(index, data_format, pages=PAGES):
-            kind = getattr(ttnn, data_format)
-            size = ttnn.Tile([32, 32]).get_tile_size(kind)
-            return ttnn.CBDescriptor(
-                total_size=pages * size,
-                core_ranges=cores,
-                format_descriptors=[
-                    ttnn.CBFormatDescriptor(
-                        buffer_index=index, data_format=kind, page_size=size
-                    )
-                ],
-            )
+    def buffer(index, data_format, pages=PAGES):
+        kind = getattr(ttnn, data_format)
+        size = ttnn.Tile([32, 32]).get_tile_size(kind)
+        return ttnn.CBDescriptor(
+            total_size=pages * size,
+            core_ranges=cores,
+            format_descriptors=[
+                ttnn.CBFormatDescriptor(
+                    buffer_index=index, data_format=kind, page_size=size
+                )
+            ],
+        )
 
-        def kernel(text, config, accessors=(), arguments=()):
-            runtime = ttnn.RuntimeArgs()
-            runtime[0][0] = list(arguments)
-            compiled = [
-                argument
-                for entry in accessors
-                for argument in ttnn.TensorAccessorArgs(entry).get_compile_time_args()
+    def kernel(text, config, accessors=(), arguments=()):
+        runtime = ttnn.RuntimeArgs()
+        runtime[0][0] = list(arguments)
+        compiled = [
+            argument
+            for entry in accessors
+            for argument in ttnn.TensorAccessorArgs(entry).get_compile_time_args()
+        ]
+        return ttnn.KernelDescriptor(
+            kernel_source=text,
+            source_type=source,
+            core_ranges=cores,
+            compile_time_args=compiled,
+            runtime_args=runtime,
+            config=config,
+        )
+
+    tensors = [tensor(kind, values(fill, count)) for kind, fill, count in inputs]
+    addresses = [entry.buffer_address() for entry in tensors]
+    counts = [count for _, _, count in inputs]
+    result = tensor(output_format, torch.zeros(outputs, 1, 32, 32))
+    buffers = [buffer(index, entry[0]) for index, entry in enumerate(inputs)]
+    buffers += [buffer(16, output_format)]
+    buffers += [buffer(17, options["other"])] if "other" in options else []
+    records = {}
+    for variant, (text, wanted) in texts.items():
+        compute = ttnn.ComputeConfigDescriptor(
+            math_fidelity=ttnn.MathFidelity.HiFi4,
+            fp32_dest_acc_en=options.get("wide", False),
+        )
+        program = ttnn.ProgramDescriptor(
+            kernels=[
+                kernel(
+                    READER,
+                    ttnn.ReaderConfigDescriptor(),
+                    tensors,
+                    addresses + counts,
+                ),
+                kernel(text, compute),
+                kernel(
+                    WRITER,
+                    ttnn.WriterConfigDescriptor(),
+                    [result],
+                    [result.buffer_address(), outputs],
+                ),
+            ],
+            semaphores=[],
+            cbs=buffers,
+        )
+        runs = []
+        for _ in range(launches):
+            ttnn.generic_op([*tensors, result], program)
+            ttnn.synchronize_device(device)
+            runs.append(ttnn.to_torch(result).to(torch.float64))
+        records[variant] = describe(runs, wanted)
+        if wanted == "reference":
+            reference = runs[0]
+            proves = all(bool(tile.any()) for tile in reference)
+            records[variant]["as_expected"] = proves
+        else:
+            changed = [
+                int((tile != old).sum()) for tile, old in zip(runs[0], reference)
             ]
-            return ttnn.KernelDescriptor(
-                kernel_source=text,
-                source_type=source,
-                core_ranges=cores,
-                compile_time_args=compiled,
-                runtime_args=runtime,
-                config=config,
-            )
-
-        tensors = [tensor(kind, values(fill, count)) for kind, fill, count in inputs]
-        addresses = [entry.buffer_address() for entry in tensors]
-        counts = [count for _, _, count in inputs]
-        result = tensor(output_format, torch.zeros(outputs, 1, 32, 32))
-        buffers = [buffer(index, entry[0]) for index, entry in enumerate(inputs)]
-        buffers += [buffer(16, output_format)]
-        buffers += [buffer(17, options["other"])] if "other" in options else []
-        records = {}
-        for variant, (text, wanted) in texts.items():
-            compute = ttnn.ComputeConfigDescriptor(
-                math_fidelity=ttnn.MathFidelity.HiFi4,
-                fp32_dest_acc_en=options.get("wide", False),
-            )
-            program = ttnn.ProgramDescriptor(
-                kernels=[
-                    kernel(
-                        READER,
-                        ttnn.ReaderConfigDescriptor(),
-                        tensors,
-                        addresses + counts,
-                    ),
-                    kernel(text, compute),
-                    kernel(
-                        WRITER,
-                        ttnn.WriterConfigDescriptor(),
-                        [result],
-                        [result.buffer_address(), outputs],
-                    ),
-                ],
-                semaphores=[],
-                cbs=buffers,
-            )
-            runs = []
-            for _ in range(launches):
-                ttnn.generic_op([*tensors, result], program)
-                ttnn.synchronize_device(device)
-                runs.append(ttnn.to_torch(result).to(torch.float64))
-            records[variant] = describe(runs, wanted)
-            if wanted == "reference":
-                reference = runs[0]
-                proves = all(bool(tile.any()) for tile in reference)
-                records[variant]["as_expected"] = proves
-            else:
-                changed = [
-                    int((tile != old).sum()) for tile, old in zip(runs[0], reference)
-                ]
-                records[variant]["elements_that_differ"] = changed
-                records[variant]["as_expected"] = any(changed) == (wanted == "differs")
-        return records
-    finally:
-        ttnn.close_device(device)
+            records[variant]["elements_that_differ"] = changed
+            records[variant]["as_expected"] = any(changed) == (wanted == "differs")
+    return records
 
 
 def describe(runs, wanted):
@@ -595,6 +696,47 @@ def describe(runs, wanted):
     return {"expected": wanted, "every_launch_equal": equal, "tiles": tiles}
 
 
+def simulate(job):
+    """Run one variant of a case on a simulator and return its record."""
+    name, variant, wanted, launches, timeout = job
+    with tempfile.TemporaryDirectory() as directory:
+        out = Path(directory, "record.json")
+        command = [sys.executable, __file__, out, "--case", name, "--variant", variant]
+        command += ["--launches", str(launches)]
+        child = subprocess.run(
+            command,
+            cwd=directory,
+            timeout=timeout,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+        )
+        if out.exists():
+            return json.loads(out.read_text())[variant]
+    refusal = REFUSAL.search(child.stdout)
+    reason = " ".join(refusal.groups()) if refusal else child.stdout[-500:]
+    return {"expected": wanted, "refused": reason, "as_expected": wanted != "same"}
+
+
+def run_on_simulator(args):
+    jobs = [
+        (name, variant, wanted, args.launches, args.timeout)
+        for name, (texts, *_) in cases().items()
+        for variant, (_, wanted) in texts.items()
+        if args.only in name
+    ]
+    with concurrent.futures.ThreadPoolExecutor(args.simulator) as pool:
+        records = list(pool.map(simulate, jobs))
+    results = {}
+    for (name, variant, wanted, *_), record in zip(jobs, records):
+        results.setdefault(name, {})[variant] = record
+        found = record.get("refused", record.get("elements_that_differ", ""))
+        mark = "ok" if record["as_expected"] else "WRONG"
+        print(f"{mark:5} {name} | {variant} | {wanted} | {found}")
+    args.out.write_text(json.dumps(results, indent=1) + "\n")
+    return 0 if all(record["as_expected"] for record in records) else 1
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -603,13 +745,20 @@ def main():
     parser.add_argument("--only", default="")
     parser.add_argument("--launches", type=int, default=3)
     parser.add_argument("--timeout", type=float, default=90)
+    parser.add_argument("--simulator", type=int, metavar="JOBS")
     parser.add_argument("--case", help=argparse.SUPPRESS)
+    parser.add_argument("--variant", help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.case:
-        args.out.write_text(json.dumps(launch(args.case, args.launches)))
+        records = launch(args.case, args.launches, args.variant)
+        args.out.write_text(json.dumps(records))
         return 0
     if "TT_METAL_HOME" not in os.environ:
         parser.error("set TT_METAL_HOME")
+    if args.simulator:
+        if "TT_METAL_SIMULATOR" not in os.environ:
+            parser.error("set TT_METAL_SIMULATOR")
+        return run_on_simulator(args)
     results = {}
     status = 0
     for name in cases():
