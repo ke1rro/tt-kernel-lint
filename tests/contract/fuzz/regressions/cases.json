@@ -1778,7 +1778,7 @@
   "issue": "K55",
   "role": "math",
   "property": "configuration",
-  "expected": ["satisfied"],
+  "expected": ["undecided"],
   "formats": {"0": [30, 1088], "1": [30, 1088]},
   "wide": true
  },
@@ -1908,7 +1908,7 @@
   "issue": "K55",
   "role": "math",
   "property": "configuration",
-  "expected": ["satisfied"],
+  "expected": ["undecided"],
   "formats": {"0": [2, 1088], "1": [2, 1088]}
  },
  {
@@ -1919,5 +1919,126 @@
   "expected": ["undecided"],
   "formats": {"0": [2, 1088], "1": [2, 1088]},
   "wide": true
+ },
+ {
+  "kernel": "reduction_after_reconfiguration",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "reduction_after_reconfiguration",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "reduction_after_reconfiguration_of_source_a",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "reduction_after_reconfiguration_of_source_a",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "reduction_after_reconfiguration_of_source_b",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "reduction_after_reconfiguration_of_source_b",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "reduction_of_other_buffer",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "reduction_of_other_buffer",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "reduction_by_shape",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "reduction_by_shape",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "reduction_after_reconfiguration",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [30, 1088]},
+  "wide": true
+ },
+ {
+  "kernel": "product_by_direct_call",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "product_by_direct_call",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
+ },
+ {
+  "kernel": "sum_by_direct_call",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["undecided"],
+  "formats": {"2": [9, 2048]}
+ },
+ {
+  "kernel": "sum_by_direct_call",
+  "issue": "K57",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [6, 1088]}
  }
 ]

@@ -68,6 +68,10 @@ declarations:
             default: return false;
         }
     }
+    /** Whether the FPU computes with this format whatever the operation and the width of the destination register. */
+    constexpr bool always_has_arithmetic(const std::uint32_t format) {
+        return !has_no_arithmetic(format) && !has_short_exponent(format);
+    }
     /** Returns the format of a source that its unpacker clears on Blackhole instead of writing a tile to it. */
     constexpr std::uint32_t format_of_cleared_source(const std::uint32_t input_format, const std::uint32_t output_format) {
         return (input_format & 3) == 3 ? input_format : output_format;
@@ -150,6 +154,31 @@ declarations:
         }
     }
     /**
+     * `Operation` reads tiles from SrcA and SrcB, but does not name their buffers.
+     *
+     * Only the configuration of the math thread shows their formats. If one of them has no arithmetic for some operation,
+     * the result is unknown.
+     */
+    template <class Operation>
+    inline void reads_configured_sources() {
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(true));
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(true));
+    }
+    /** Whether the function that calls llk_math_matmul next has named the buffers. */
+    inline bool matmul_names_buffers{false};
+    /** The compute API multiplies tiles of these formats. The second operand of a product is in SrcA. */
+    inline void multiplies_tiles(const std::uint32_t format_in0, const std::uint32_t format_in1) {
+        reads_sources<OperationFpuMatmul>(format_in1, format_in0);
+        matmul_names_buffers = true;
+    }
+    /** llk_math_matmul runs. A kernel can call it without the compute API. */
+    inline void multiplies() {
+        if (!matmul_names_buffers) {
+            reads_configured_sources<OperationFpuMatmul>();
+        }
+        matmul_names_buffers = false;
+    }
+    /**
      * The math thread reduces a tile of this format with a scaler of the other one.
      *
      * GMPOOL only reads the exponent of the scaler. Into a 32-bit destination register, it writes exponents of five bits
@@ -183,15 +212,6 @@ declarations:
         if ((kIsMaximum || Dim == decltype(Dim)::REDUCE_SCALAR) && has_short_exponent(format) && dest_width_is_of_build()) {
             execute<OperationFpuReduce>(StateVal<Fpu::DestWidth32>(may_cancel_out && any_number != 0));
         }
-    }
-    /** Whether some configuration lets the FPU reduce tiles of this format with a scaler of the other one. See above. */
-    template <auto Pool, auto Dim>
-    constexpr bool can_reduce(const std::uint32_t format, const std::uint32_t scaler_format) {
-        constexpr bool kReadsDest{Pool == decltype(Pool)::MAX || Dim == decltype(Dim)::REDUCE_SCALAR};
-        const bool fits_destination{
-            DST_ACCUM_MODE ? !kReadsDest || !has_short_exponent(format) : !has_8bit_integers(format)};
-        return fits_destination && !has_no_arithmetic(format) && !has_no_arithmetic(scaler_format) &&
-               have_same_arithmetic(format, scaler_format);
     }
     /**
      * The math thread moves datums of this format for a fast tilize, which switches to a 16-bit destination register.
@@ -574,36 +594,28 @@ statements:
       - >-
         if (unit_dim > 1)
         reads_source_b<OperationFpuFastTilizeWh>(unpack_dst_format[get_operand_id(operand)])
-  # reduce_tile_math does not name its buffers. If the initialization named some that cannot be reduced, only a kernel
-  # that reads other ones without a new initialization is right. The library does not allow this, but it works.
-  - header: llk_math_reduce_api.h
-    function: llk_math_reduce_init
-    hooks:
-      - >-
-        reconfigure(StateVal<Operand<Exu::Fpu>::ReducesFormatsOfInit>(can_reduce<type, dim>(
-        unpack_dst_format[get_operand_id(operandA)], unpack_dst_format[get_operand_id(operandB)]) || llk::san::any_number != 0))
-  - header: api/compute/reduce.h
-    function: reduce_tile_math
-    hooks:
-      - >-
-        MATH(execute<OperationFpuReduce>(StateVal<Operand<Exu::Fpu>::ReducesFormatsOfInit>(true)))
-  # The published hooks do not state what the FPU needs to know about its sources. matmul reads its second operand from
-  # SrcA. The repair of llk_math_reduce does the same for reductions.
+  # The published hooks do not state what the FPU needs to know about its sources. Repairs do the same for the overloads of
+  # llk_math_eltwise_binary and llk_math_reduce.
   - header: api/compute/matmul.h
     function: matmul_tiles
     hooks:
       - >-
-        MATH(reads_sources<OperationFpuMatmul>(unpack_dst_format[in1_cb_id], unpack_dst_format[in0_cb_id]))
+        MATH(multiplies_tiles(unpack_dst_format[in0_cb_id], unpack_dst_format[in1_cb_id]))
   - header: api/compute/matmul.h
     function: matmul_block
     hooks:
       - >-
-        MATH(reads_sources<OperationFpuMatmul>(unpack_dst_format[in1_cb_id], unpack_dst_format[in0_cb_id]))
+        MATH(multiplies_tiles(unpack_dst_format[in0_cb_id], unpack_dst_format[in1_cb_id]))
   - header: api/compute/matmul.h
     function: matmul_block_math_dynamic_throttle
     hooks:
       - >-
-        MATH(reads_sources<OperationFpuMatmul>(unpack_dst_format[in1_cb_id], unpack_dst_format[in0_cb_id]))
+        MATH(multiplies_tiles(unpack_dst_format[in0_cb_id], unpack_dst_format[in1_cb_id]))
+  - header: llk_math_matmul_api.h
+    function: llk_math_matmul
+    hooks:
+      - >-
+        multiplies()
   # Fast tilize saves these registers when it starts, reprograms them, and restores them when it ends.
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_fast_tilize_init
@@ -710,29 +722,46 @@ statements:
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithUInt16Or32Bits>(false),
         StateVal<Operand<Exu::Fpu>::DecodesSourcesSeparately>(false),
-        StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(false),
-        StateVal<Operand<Exu::Fpu>::ReducesFormatsOfInit>(llk::san::any_number != 0))
+        StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(false))
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(
+        always_has_arithmetic(srca_data_format) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(
+        always_has_arithmetic(srcb_data_format) || llk::san::any_number != 0))
   - header: llk_math_common.h
     function: _llk_math_reconfig_data_format_
     hooks:
       - >-
         if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(
+        always_has_arithmetic(srca_data_format) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(
+        always_has_arithmetic(srcb_data_format) || llk::san::any_number != 0))
   - header: llk_math_common.h
     function: _llk_math_reconfig_data_format_srca_
     hooks:
       - >-
         if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(srca_data_format)))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(
+        always_has_arithmetic(srca_data_format) || llk::san::any_number != 0))
   - header: llk_math_common.h
     function: _llk_math_reconfig_data_format_srcb_
     hooks:
       - >-
         if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(srcb_data_format)))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(
+        always_has_arithmetic(srcb_data_format) || llk::san::any_number != 0))
   - header: llk_math_common.h
     function: _llk_math_hw_configure_
     architectures: [wormhole]
@@ -1382,8 +1411,18 @@ fields:
     registers: []
   - field: Fpu::FastTilizesIntegers
     registers: []
-  - field: Fpu::ReducesFormatsOfInit
-    registers: []
+  # What an operation asks for that does not name its buffers. The value is true or unknown, because other formats are right
+  # for some operations.
+  - field: Fpu::ComputesWithSourceA
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG0_SrcA}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  - field: Fpu::ComputesWithSourceB
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG1_SrcB}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_override}
   - field: Fpu::OverridesWithTf32
     registers:
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
@@ -1761,6 +1800,20 @@ repairs:
     repaired: |-
       StateDiscard<std::uint32_t>(unpack_dst_format[in1_id])
   - header: llk_math_binary_api.h
+    reason: >-
+      This overload does not name its buffers, so only the configuration of the math thread shows what the FPU computes
+      with.
+    count: 1
+    published: |-
+      StateVal<OperationFpuEltwiseBinary::ReuseDest>(to_underlying(binary_reuse_dest)),
+              StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+    repaired: |-
+      StateVal<OperationFpuEltwiseBinary::ReuseDest>(to_underlying(binary_reuse_dest)),
+              StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+          SAN_HOOK(reads_configured_sources<OperationFpuEltwiseBinary>());
+  - header: llk_math_binary_api.h
     reason: The published hook does not state what the FPU needs to know about its sources.
     count: 1
     published: |-
@@ -1951,7 +2004,11 @@ repairs:
           {
           };
 
-          struct ReducesFormatsOfInit : Field<bool>
+          struct ComputesWithSourceA : Field<bool>
+          {
+          };
+
+          struct ComputesWithSourceB : Field<bool>
           {
           };
 
@@ -1973,7 +2030,8 @@ repairs:
               ComputesWithUInt16Or32Bits,
               DecodesSourcesSeparately,
               FastTilizesIntegers,
-              ReducesFormatsOfInit,
+              ComputesWithSourceA,
+              ComputesWithSourceB,
               OverridesWithTf32>;
   - header: sanitizer/operation.h
     reason: The published model has no fields for the datums that the packer replaces by zero and for the distance of faces.
@@ -2060,8 +2118,7 @@ repairs:
       llk::san::pack_reads_per_plane == 1,
   - header: llk_math_reduce_api.h
     reason: >-
-      The published hook does not state what the FPU needs to know about its sources. The other overload does not name
-      them.
+      The published hook does not state what the FPU needs to know about its sources.
     count: 1
     published: |-
       get_operand_tensor_shape(operand_id);
@@ -2073,6 +2130,16 @@ repairs:
           SAN_HOOK((reduces_tile<type, dim>(
               unpack_dst_format[operand_id], unpack_dst_format[get_operand_id(operandB)])));
           SAN_HOOK(execute<OperationFpuReduce>(
+  - header: llk_math_reduce_api.h
+    reason: >-
+      This overload does not name its buffers, so only the configuration of the math thread shows what the FPU reduces.
+      reduce_tile_math and the reductions of experimental/2_0 use it.
+    count: 1
+    published: |-
+      inline void llk_math_reduce(const std::uint32_t dst_index, const ckernel::TensorShape tensor_shape) {
+    repaired: |-
+      inline void llk_math_reduce(const std::uint32_t dst_index, const ckernel::TensorShape tensor_shape) {
+          SAN_HOOK(reads_configured_sources<OperationFpuReduce>());
   - header: llk_math_reduce_api.h
     reason: >-
       _llk_math_reduce_uninit_ is empty on both architectures. The function may run in any order, and the reduction stays
