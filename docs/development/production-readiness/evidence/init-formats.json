@@ -1,0 +1,576 @@
+{
+ "question": "Which part of the data format of its operand does an init use, so that a later change of the format needs another init?",
+ "formats": "0 Float32, 1 Float16, 2 Bfp8, 3 Bfp4, 5 Float16_b, 6 Bfp8_b, 7 Bfp4_b, 8 Int32, 9 UInt16, 10 Lf8, 11 Bfp2, 14 Int8, 15 Bfp2_b, 24 UInt32, 30 UInt8",
+ "init_groups": {
+  "method": "The device code of each init runs in the instruction interpreter of tests/contract/fuzz/device_code.py, once for every format. Formats are in one group if the init issues the same instructions, configuration writes, general purpose registers and MOP words. Tilize and untilize are listed for comparison.",
+  "results": {
+   "wormhole": {
+    "16_bit_dst": {
+     "every_format_equal": [
+      "math add",
+      "math add_cols",
+      "math add_reuse_srcb",
+      "math add_rows",
+      "math add_scalar",
+      "math matmul",
+      "math max_col",
+      "math mul_reuse_srca",
+      "math sum_row",
+      "unpack add",
+      "unpack add_cols",
+      "unpack add_reuse_srcb",
+      "unpack add_rows",
+      "unpack add_scalar",
+      "unpack matmul",
+      "unpack max_col",
+      "unpack mul_reuse_srca",
+      "unpack sum_row"
+     ],
+     "groups": {
+      "unpack copy": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math copy": [
+       "0 1 2 3 5 6 7 8 11 14 15 24",
+       "9 10",
+       "30"
+      ],
+      "unpack transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 15",
+       "14 30"
+      ],
+      "unpack unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "unpack unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack pack_untilize": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math pack_untilize": [
+       "0 1 2 3 5 6 7 8 9 10 11 14 15 24",
+       "30"
+      ],
+      "unpack tilize": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "5",
+       "6",
+       "7",
+       "8 24",
+       "9",
+       "10",
+       "11",
+       "14 30",
+       "15"
+      ],
+      "math tilize": [
+       "0 1 2 3 5 6 7 8 9 10 11 14 15 24",
+       "30"
+      ],
+      "unpack untilize": [
+       "0 8 24",
+       "1 5 9",
+       "2 3 6 7 10 11 14 15 30"
+      ],
+      "math untilize": [
+       "0 1 2 3 5 6 7 8 9 10 11 14 15 24",
+       "30"
+      ]
+     }
+    },
+    "32_bit_dst": {
+     "every_format_equal": [
+      "math add",
+      "math add_cols",
+      "math add_reuse_srcb",
+      "math add_rows",
+      "math add_scalar",
+      "math matmul",
+      "math max_col",
+      "math mul_reuse_srca",
+      "math sum_row",
+      "unpack add",
+      "unpack add_cols",
+      "unpack add_reuse_srcb",
+      "unpack add_rows",
+      "unpack add_scalar",
+      "unpack matmul",
+      "unpack max_col",
+      "unpack mul_reuse_srca",
+      "unpack sum_row"
+     ],
+     "groups": {
+      "unpack copy": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math copy": [
+       "0 1 2 3 5 6 7 8 11 14 15 24 30",
+       "9",
+       "10"
+      ],
+      "unpack transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "unpack unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack pack_untilize": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math pack_untilize": [
+       "0 1 2 3 5 6 7 8 10 11 14 15 24 30",
+       "9"
+      ],
+      "unpack tilize": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "5",
+       "6",
+       "7",
+       "8 24",
+       "9",
+       "10",
+       "11",
+       "14 30",
+       "15"
+      ],
+      "math tilize": [
+       "0 1 2 3 5 6 7 8 10 11 14 15 24 30",
+       "9"
+      ],
+      "unpack untilize": [
+       "0 8 24",
+       "1 5 9",
+       "2 3 6 7 10 11 14 15 30"
+      ],
+      "math untilize": [
+       "0 1 2 3 5 6 7 8 10 11 14 15 24 30",
+       "9"
+      ]
+     }
+    }
+   },
+   "blackhole": {
+    "16_bit_dst": {
+     "every_format_equal": [
+      "math add",
+      "math add_cols",
+      "math add_reuse_srcb",
+      "math add_rows",
+      "math add_scalar",
+      "math matmul",
+      "math max_col",
+      "math mul_reuse_srca",
+      "math sum_row",
+      "unpack add",
+      "unpack add_cols",
+      "unpack add_reuse_srcb",
+      "unpack add_rows",
+      "unpack add_scalar",
+      "unpack matmul",
+      "unpack max_col",
+      "unpack mul_reuse_srca",
+      "unpack sum_row"
+     ],
+     "groups": {
+      "unpack copy": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math copy": [
+       "0 1 2 3 5 6 7 8 11 14 15 24",
+       "9 10",
+       "30"
+      ],
+      "unpack transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 15",
+       "14 30"
+      ],
+      "unpack unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "unpack unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack pack_untilize": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math pack_untilize": [
+       "0 1 2 3 5 6 7 8 9 10 11 14 15 24",
+       "30"
+      ],
+      "unpack tilize": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "5",
+       "6",
+       "7",
+       "8 24",
+       "9",
+       "10",
+       "11",
+       "14 30",
+       "15"
+      ],
+      "math tilize": [
+       "0 1 2 3 5 6 7 8 9 10 11 14 15 24",
+       "30"
+      ],
+      "unpack untilize": [
+       "0 8 24",
+       "1 5 9",
+       "2 3 6 7 10 11 14 15 30"
+      ],
+      "math untilize": [
+       "0 1 2 3 5 6 7 8 9 10 11 14 15 24",
+       "30"
+      ]
+     }
+    },
+    "32_bit_dst": {
+     "every_format_equal": [
+      "math add",
+      "math add_cols",
+      "math add_reuse_srcb",
+      "math add_rows",
+      "math add_scalar",
+      "math matmul",
+      "math max_col",
+      "math mul_reuse_srca",
+      "math sum_row",
+      "unpack add",
+      "unpack add_cols",
+      "unpack add_reuse_srcb",
+      "unpack add_rows",
+      "unpack add_scalar",
+      "unpack matmul",
+      "unpack max_col",
+      "unpack mul_reuse_srca",
+      "unpack sum_row"
+     ],
+     "groups": {
+      "unpack copy": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math copy": [
+       "0 1 2 3 5 6 7 8 11 14 15 24 30",
+       "9",
+       "10"
+      ],
+      "unpack transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math transpose": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_col": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_row": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "unpack unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math unary_bcast_scalar": [
+       "0 8 24",
+       "1 2 3 5 6 7 10 11 14 15 30",
+       "9"
+      ],
+      "unpack pack_untilize": [
+       "0 8 24",
+       "1 2 3 5 6 7 9 10 11 14 15 30"
+      ],
+      "math pack_untilize": [
+       "0 1 2 3 5 6 7 8 10 11 14 15 24 30",
+       "9"
+      ],
+      "unpack tilize": [
+       "0",
+       "1",
+       "2",
+       "3",
+       "5",
+       "6",
+       "7",
+       "8 24",
+       "9",
+       "10",
+       "11",
+       "14 30",
+       "15"
+      ],
+      "math tilize": [
+       "0 1 2 3 5 6 7 8 10 11 14 15 24 30",
+       "9"
+      ],
+      "unpack untilize": [
+       "0 8 24",
+       "1 5 9",
+       "2 3 6 7 10 11 14 15 30"
+      ],
+      "math untilize": [
+       "0 1 2 3 5 6 7 8 10 11 14 15 24 30",
+       "9"
+      ]
+     }
+    }
+   }
+  }
+ },
+ "format_changes": {
+  "method": "init(f1); reconfig_data_format(f1 to f2); operation(f2) is compared with the same kernel that has a second init after the reconfiguration. Semaphores of the 32-bit pairs read as 0 and 1 in turn, so that a wait for the other thread ends. 'configuration' means equal instructions under another configuration, 'instructions' means other instructions. The verdict is the property configuration of tt-contract-check for the kernel without the second init. Pairs are listed where the two answers do not simply agree on 'nothing changes'.",
+  "results": {
+   "wormhole": {
+    "16_bit_dst": {
+     "device code same, tool satisfied": {
+      "cases": 990
+     },
+     "device code same, tool violation": {
+      "cases": 18,
+      "pairs": {
+       "math transpose": "14>30 30>14",
+       "math pack_untilize": "5>14 14>5 6>14 9>14 5>0 0>5 5>8 8>5 5>24 24>5 0>14 14>0",
+       "math copy": "5>0 5>8 5>24 14>0"
+      }
+     },
+     "device code same, tool incomplete": {
+      "cases": 4,
+      "pairs": {
+       "unpack transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code same, tool undecided": {
+      "cases": 4,
+      "pairs": {
+       "math transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code configuration, tool violation": {
+      "cases": 36
+     },
+     "device code instructions, tool violation": {
+      "cases": 84
+     },
+     "device code instructions, tool undecided": {
+      "cases": 4
+     }
+    },
+    "32_bit_dst": {
+     "device code same, tool satisfied": {
+      "cases": 985
+     },
+     "device code same, tool violation": {
+      "cases": 26,
+      "pairs": {
+       "math transpose": "5>14 14>5 5>30 30>5 6>14 14>30 30>14",
+       "math pack_untilize": "5>14 14>5 5>30 30>5 6>14 14>30 30>14 5>0 0>5 5>8 8>5 5>24 24>5 0>14 14>0",
+       "math copy": "5>0 5>8 5>24 14>0"
+      }
+     },
+     "device code same, tool incomplete": {
+      "cases": 4,
+      "pairs": {
+       "unpack transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code same, tool undecided": {
+      "cases": 4,
+      "pairs": {
+       "math transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code configuration, tool violation": {
+      "cases": 38
+     },
+     "device code instructions, tool violation": {
+      "cases": 79
+     },
+     "device code instructions, tool undecided": {
+      "cases": 4
+     }
+    }
+   },
+   "blackhole": {
+    "16_bit_dst": {
+     "device code same, tool satisfied": {
+      "cases": 968
+     },
+     "device code same, tool violation": {
+      "cases": 18,
+      "pairs": {
+       "math transpose": "14>30 30>14",
+       "math pack_untilize": "5>14 14>5 6>14 9>14 5>0 0>5 5>8 8>5 5>24 24>5 0>14 14>0",
+       "math copy": "5>0 5>8 5>24 14>0"
+      }
+     },
+     "device code same, tool incomplete": {
+      "cases": 26,
+      "pairs": {
+       "math pack_untilize": "5>9 9>5 5>6 6>5 5>1 1>5 5>2 2>5 5>3 3>5 5>7 7>5 5>10 10>5 5>11 11>5 5>15 15>5 0>8 8>0 0>24 24>8",
+       "unpack transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code same, tool undecided": {
+      "cases": 4,
+      "pairs": {
+       "math transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code configuration, tool violation": {
+      "cases": 36
+     },
+     "device code instructions, tool violation": {
+      "cases": 84
+     },
+     "device code instructions, tool undecided": {
+      "cases": 4
+     }
+    },
+    "32_bit_dst": {
+     "device code same, tool satisfied": {
+      "cases": 965
+     },
+     "device code same, tool violation": {
+      "cases": 26,
+      "pairs": {
+       "math transpose": "5>14 14>5 5>30 30>5 6>14 14>30 30>14",
+       "math pack_untilize": "5>14 14>5 5>30 30>5 6>14 14>30 30>14 5>0 0>5 5>8 8>5 5>24 24>5 0>14 14>0",
+       "math copy": "5>0 5>8 5>24 14>0"
+      }
+     },
+     "device code same, tool incomplete": {
+      "cases": 24,
+      "pairs": {
+       "math pack_untilize": "5>6 6>5 5>1 1>5 5>2 2>5 5>3 3>5 5>7 7>5 5>10 10>5 5>11 11>5 5>15 15>5 0>8 8>0 0>24 24>8",
+       "unpack transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code same, tool undecided": {
+      "cases": 4,
+      "pairs": {
+       "math transpose": "0>8 8>0 0>24 24>8"
+      }
+     },
+     "device code configuration, tool violation": {
+      "cases": 38
+     },
+     "device code instructions, tool violation": {
+      "cases": 79
+     },
+     "device code instructions, tool undecided": {
+      "cases": 4
+     }
+    }
+   }
+  }
+ }
+}

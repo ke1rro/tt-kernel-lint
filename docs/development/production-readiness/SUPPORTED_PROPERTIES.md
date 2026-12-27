@@ -15,7 +15,7 @@ An operation runs only on a unit that is programmed for it.
 | `operation-uninitialized`     | the operation runs after its `uninit`                                         | none, checked by the solver campaign                   |
 | `operation-parameter`         | init and execution disagree about a parameter, for example the block size     | `kernels/tilize_reduce_width`                          |
 | `operand-configuration`       | a unit is set to another data format, face geometry, mask or mode than needed | `pack_under_later_mask`, `zero_flag_*`                 |
-| `stale-operand-configuration` | an operand changed after the init that depends on it                          | `format_after_init`                                    |
+| `stale-operand-configuration` | an operand changed after the init that depends on its value                   | `format_after_tilize_init`                             |
 | `missing-uninit`              | an operation that changes a mode of the unit is not undone in time            | `kernels/tilize_reduce_left`                           |
 
 ## windows
