@@ -90,6 +90,7 @@ struct MappingTraits<OperationGroup> {
         io.mapOptional("header", group.header);
         io.mapOptional("architectures", group.architectures);
         io.mapRequired("functions", group.functions);
+        io.mapOptional("delegates", group.delegates);
     }
 };
 

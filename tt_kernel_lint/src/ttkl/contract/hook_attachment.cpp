@@ -476,7 +476,7 @@ class Attacher {
                     return MakeError(kFunctionMessage, is_compute_api ? kComputeApi : header, pattern);
                 }
             }
-            if (!members.empty()) {
+            if (!members.empty() && !group.delegates) {
                 AttachScope(group.name, members, is_compute_api, insertions);
             }
         }

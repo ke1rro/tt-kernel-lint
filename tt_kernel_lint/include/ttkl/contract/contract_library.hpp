@@ -46,6 +46,8 @@ struct OperationGroup {
     std::vector<Architecture> architectures;
     /** Function names. A `*` matches any text. */
     std::vector<std::string> functions;
+    /** Whether the functions only call functions of other operations, which own the registers. */
+    bool delegates{false};
 };
 
 /** Bits of a configuration register, by the name that cfg_defines.h gives them. */
