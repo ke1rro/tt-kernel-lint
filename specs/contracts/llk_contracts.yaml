@@ -184,10 +184,19 @@ declarations:
             execute<OperationFpuReduce>(StateVal<Fpu::DestWidth32>(may_cancel_out && any_number != 0));
         }
     }
+    /** Whether some configuration lets the FPU reduce tiles of this format with a scaler of the other one. See above. */
+    template <auto Pool, auto Dim>
+    constexpr bool can_reduce(const std::uint32_t format, const std::uint32_t scaler_format) {
+        constexpr bool kReadsDest{Pool == decltype(Pool)::MAX || Dim == decltype(Dim)::REDUCE_SCALAR};
+        const bool fits_destination{
+            DST_ACCUM_MODE ? !kReadsDest || !has_short_exponent(format) : !has_8bit_integers(format)};
+        return fits_destination && !has_no_arithmetic(format) && !has_no_arithmetic(scaler_format) &&
+               have_same_arithmetic(format, scaler_format);
+    }
     /**
      * The math thread moves datums of this format for a fast tilize, which switches to a 16-bit destination register.
      *
-     * The library only uses it for Float32 and Float16_b. Integers arrive wrong (evidence/fast-tilize-formats.json).
+     * The library only uses it for Float32 and Float16_b. Integers do not all arrive: evidence/fast-tilize-formats.json.
      */
     inline void fast_tilizes(const std::uint32_t format) {
         if (has_8bit_integers(format) || (has_no_arithmetic(format) && format != 0)) {
@@ -244,9 +253,10 @@ declarations:
     /**
      * A copy into a 16-bit destination register keeps the sign of -0.0, see _configure_copy_zero_flag_state_.
      *
-     * A copy into a 32-bit register adds zero and loses the sign with each value of the flag, so it demands none. The two
-     * 8-bit floating-point formats, whose encodings share the low four bits, turn zeros into other numbers if the flag
-     * is set. See evidence/copy-zero-sign.json.
+     * A copy into a 32-bit register adds zero and loses the sign with each value of the flag, so it demands none. If the
+     * flag is set, the added zero counts as the smallest number of the format (MatrixUnitArithmetic.md). The library
+     * avoids this only for the two 8-bit floating-point formats, whose encodings share the low four bits. See
+     * evidence/copy-zero-sign.json.
      */
     template <class Format>
     inline void copies_zeros(const std::uint32_t format) {
@@ -564,13 +574,21 @@ statements:
       - >-
         if (unit_dim > 1)
         reads_source_b<OperationFpuFastTilizeWh>(unpack_dst_format[get_operand_id(operand)])
-  # The published hooks do not state what the FPU needs to know about its sources. matmul reads its second operand from
-  # SrcA, and a sum or average over rows reads the scaler from there.
-  - header: api/compute/reduce.h
-    function: reduce_tile
+  # reduce_tile_math does not name its buffers. If the initialization named some that cannot be reduced, only a kernel
+  # that reads other ones without a new initialization is right. The library does not allow this, but it works.
+  - header: llk_math_reduce_api.h
+    function: llk_math_reduce_init
     hooks:
       - >-
-        MATH((reduces_tile<reduce_type, reduce_dim>(unpack_dst_format[icb], unpack_dst_format[icb_scaler])))
+        reconfigure(StateVal<Operand<Exu::Fpu>::ReducesFormatsOfInit>(can_reduce<type, dim>(
+        unpack_dst_format[get_operand_id(operandA)], unpack_dst_format[get_operand_id(operandB)]) || llk::san::any_number != 0))
+  - header: api/compute/reduce.h
+    function: reduce_tile_math
+    hooks:
+      - >-
+        MATH(execute<OperationFpuReduce>(StateVal<Operand<Exu::Fpu>::ReducesFormatsOfInit>(true)))
+  # The published hooks do not state what the FPU needs to know about its sources. matmul reads its second operand from
+  # SrcA. The repair of llk_math_reduce does the same for reductions.
   - header: api/compute/matmul.h
     function: matmul_tiles
     hooks:
@@ -681,6 +699,7 @@ statements:
     architectures: [wormhole]
     hooks:
       - >-
+        if (is_32bit)
         reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
   # The flag for integers belongs to both sources, but each reconfiguration derives it from the formats that it gets.
   - header: llk_math_common.h
@@ -691,7 +710,8 @@ statements:
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithUInt16Or32Bits>(false),
         StateVal<Operand<Exu::Fpu>::DecodesSourcesSeparately>(false),
-        StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(false))
+        StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(false),
+        StateVal<Operand<Exu::Fpu>::ReducesFormatsOfInit>(llk::san::any_number != 0))
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)))
@@ -1362,6 +1382,8 @@ fields:
     registers: []
   - field: Fpu::FastTilizesIntegers
     registers: []
+  - field: Fpu::ReducesFormatsOfInit
+    registers: []
   - field: Fpu::OverridesWithTf32
     registers:
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
@@ -1929,6 +1951,10 @@ repairs:
           {
           };
 
+          struct ReducesFormatsOfInit : Field<bool>
+          {
+          };
+
           struct OverridesWithTf32 : Field<bool>
           {
           };
@@ -1947,6 +1973,7 @@ repairs:
               ComputesWithUInt16Or32Bits,
               DecodesSourcesSeparately,
               FastTilizesIntegers,
+              ReducesFormatsOfInit,
               OverridesWithTf32>;
   - header: sanitizer/operation.h
     reason: The published model has no fields for the datums that the packer replaces by zero and for the distance of faces.
@@ -2031,6 +2058,21 @@ repairs:
       is_pack_reads_per_xy_plane(1),
     repaired: |-
       llk::san::pack_reads_per_plane == 1,
+  - header: llk_math_reduce_api.h
+    reason: >-
+      The published hook does not state what the FPU needs to know about its sources. The other overload does not name
+      them.
+    count: 1
+    published: |-
+      get_operand_tensor_shape(operand_id);
+
+          SAN_HOOK(execute<OperationFpuReduce>(
+    repaired: |-
+      get_operand_tensor_shape(operand_id);
+
+          SAN_HOOK((reduces_tile<type, dim>(
+              unpack_dst_format[operand_id], unpack_dst_format[get_operand_id(operandB)])));
+          SAN_HOOK(execute<OperationFpuReduce>(
   - header: llk_math_reduce_api.h
     reason: >-
       _llk_math_reduce_uninit_ is empty on both architectures. The function may run in any order, and the reduction stays
