@@ -120,5 +120,7 @@ of the library depend on circular buffers that the host sets up.
 
 - [Supported properties](docs/development/production-readiness/SUPPORTED_PROPERTIES.md)
 - [Known limitations](docs/development/production-readiness/KNOWN_LIMITATIONS.md)
+- [Validation report](docs/development/production-readiness/VALIDATION_REPORT.md)
+- [Production readiness](docs/development/production-readiness/PRODUCTION_READINESS_REPORT.md)
 - [How to write contracts](docs/development/production-readiness/CONTRACT_DEVELOPER_GUIDE.md)
 - [Architecture](docs/development/production-readiness/ARCHITECTURE.md)
