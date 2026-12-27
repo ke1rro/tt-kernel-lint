@@ -8,7 +8,7 @@ Read this file first when the work continues. Then check `git status`, `git work
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                |
 | Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                     |
-| Engine        | K5, K17 and K32 to K45 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Review R5 of 5621a08 is finished and its findings are fixed. The final campaign has not run on the fixed revision yet |
+| Engine        | K5, K17 and K32 to K54 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 and R6 are finished and their findings are fixed. The final campaign has not run on the fixed revision yet |
 | Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                  |
 | Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                                                              |
 
@@ -18,7 +18,7 @@ The work runs in a Kubernetes pod that was replaced on 2026-12-24 at 20:16. Ever
 
 - `/mnt/data`, the only directory that would survive, is not mounted. Commit and push often, and before every long run.
 - The pod may use 64 GiB of memory, although `free` shows 503 GiB. Run at most 80 to 90 analyses at once.
-- The card is a Blackhole p150b. There is no Wormhole card, and `ttsim` is not installed.
+- The card is a Blackhole p150b. There is no Wormhole card. `ttsim` v1.20.0 is built in `/home/user/ttkl-env/sim`, see its scripts `formats.sh` and `suite.sh`. They use the LLK of the submodule through a directory of links, because TT-Metal takes its sources from `TT_METAL_RUNTIME_ROOT` and not from `TT_METAL_HOME`.
 - `/home/user/ttkl-env/` holds what can be made again: `env.sh` (source it first), the corpora, frozen tools, worktrees and results.
 
 ## Design decided for M1 and M3
@@ -44,7 +44,7 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 
 ## Final campaign
 
-The campaign of 2026-12-24 is lost, and the one on 0815dc7 was stopped because of review R3. The one on 5621a08 was stopped because of review R5. The next one starts on the frozen revision with new seeds for the solver. It runs in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
+The campaign of 2026-12-24 is lost, and the one on 0815dc7 was stopped because of review R3. The one on 5621a08 was stopped because of review R5, and none was started on 85bc4a3 because of review R6. The next one starts on the frozen revision with new seeds for the solver. It runs in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
 
 ```bash
 . /home/user/ttkl-env/env.sh

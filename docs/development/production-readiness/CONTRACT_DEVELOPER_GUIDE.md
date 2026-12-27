@@ -264,12 +264,18 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 python3 tests/contract/fuzz/fuzz.py --help
 ```
 
-A rule about data formats has too many cases for examples: four reviews in a row found an error in one. Two programs check these rules for every pair of formats, on both architectures. Run them after each change to `reads_sources`, `copies_tiles`, `clears_other_source`, `program_format` or `init_dependencies`. With 32 jobs they need about 25 minutes together, and `source_formats.py --step 8` gives a first answer after a few minutes. They end with 1 if an answer is wrong. The oracle of `source_formats.py` is a model of the instructions. If you add an operation, add the instruction that it issues, not the rule that you wrote:
+A rule about data formats has too many cases for examples: five reviews in a row found an error in one. Two programs check these rules for every pair of formats, on both architectures. Run them after each change to `reads_sources`, `reduces_tile`, `copies_tiles`, `clears_other_source`, `program_format` or `init_dependencies`. With 80 jobs they need about 15 minutes together, and `source_formats.py --step 8` gives a first answer after a few minutes. They end with 1 if an answer is wrong. The oracle of `source_formats.py` is a model of the instructions. If you add an operation, add the instruction that it issues, not the rule that you wrote:
 
 ```bash
 python3 tests/contract/fuzz/source_formats.py --executable build/tt-contract-check --jobs 32
 python3 tests/contract/fuzz/copy_formats.py --executable build/tt-contract-check --jobs 32
 ```
+
+If TT-Metal and `ttsim` are installed, `simulate_formats.py` compares the oracle itself with a simulated chip. Do this if you change the oracle, because an error in it hides the same error in the rule.
+
+Some tiles are wrong whatever the kernel configures, for example an addition of Int32 tiles. State this with a field that is always false, such as `Fpu::ComputesWithUInt16Or32Bits`. `_llk_math_hw_configure_` sets it once, and the operation demands `true`. The name of the field then explains the violation. Give such a field `registers: []`.
+
+A hook is a list of statements with plain `if`. The checker of the hooks refuses `else` and `if constexpr`. Write two hooks, or put the decision into a helper at the top of the file.
 
 ## 6. Check a real kernel
 
