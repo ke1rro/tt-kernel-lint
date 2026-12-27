@@ -1,5 +1,7 @@
 #pragma once
 
+#include <type_traits>
+
 #include "sanitizer/operation.h"
 #include "sanitizer/types.h"
 
@@ -70,6 +72,31 @@ struct Argument<llk::san::StateVal<F>> {
     static constexpr typename F::Type Get(const llk::san::StateVal<F>& value) { return value.value; }
 };
 
+/**
+ * What the initialization of `Op` takes from the operand field `F` that its hook states.
+ *
+ * `Part` is `F` if a later change of the field needs another initialization. It is void if the initialization does not
+ * use the field, and a field of the operation if it uses only what that field states. The contracts specialize it.
+ */
+template <class Op, class F>
+struct InitDependency {
+    using Part = F;
+};
+
+template <class Op, class F>
+using PartOf = typename InitDependency<Op, F>::Part;
+
+template <class Part, class... Fields>
+inline constexpr bool kIsStated{std::is_void_v<Part> || (std::is_same_v<Part, Fields> || ...)};
+
+/** Whether a hook of `Op` with these fields also states every part that stands for one of them. */
+template <class Op, class... Fields>
+inline constexpr bool kStatesParts{(kIsStated<PartOf<Op, Fields>, Fields...> && ...)};
+
+/** The operand field `F` in an initialization that relies on its value, and Discarded in any other one. */
+template <class Op, class F>
+using Recorded = std::conditional_t<std::is_same_v<PartOf<Op, F>, F>, F, Discarded>;
+
 /** Whether a kernel may end before `Op` is uninitialized. The contracts specialize it. */
 template <class Op>
 inline constexpr bool kMayStayOpen{false};
@@ -124,12 +151,15 @@ inline void reconfigure(const Vs&... values) {
 template <class Op, class... Vs>
 inline void init(const Vs&... values) {
     using namespace ttkl::marker;
-    Event<ttkl::marker::Init, Describe<Op>, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
+    static_assert(kStatesParts<Op, typename Argument<Vs>::Field...>, "the hook omits a part of init_dependencies");
+    Event<ttkl::marker::Init, Describe<Op>, Recorded<Op, typename Argument<Vs>::Field>...>(
+        Argument<Vs>::Get(values)...);
 }
 
 template <class Op, class... Vs>
 inline void execute(const Vs&... values) {
     using namespace ttkl::marker;
+    static_assert(kStatesParts<Op, typename Argument<Vs>::Field...>, "the hook omits a part of init_dependencies");
     Event<ttkl::marker::Execute, Describe<Op>, typename Argument<Vs>::Field...>(Argument<Vs>::Get(values)...);
 }
 

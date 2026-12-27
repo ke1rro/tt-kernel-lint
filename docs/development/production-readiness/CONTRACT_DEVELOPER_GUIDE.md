@@ -80,6 +80,18 @@ Read the implementation before you write the contract. The comment above a funct
 
 3. `restored_at_startup` lists the operation if a kernel may end without the uninit. This needs evidence, because the default is the stricter rule.
 
+4. `init_dependencies` says what the init takes from an operand field that its hook states. Without an entry it takes the whole value, and every later change of the field needs another init. An entry without `part` says that the init does not use the fields. With `part`, the init uses only what that field of the operation states:
+
+   ```yaml
+   init_dependencies:
+     - operations: [OperationUnpackUnary]
+       fields: [Unpack::InputFormatA, Unpack::OutputFormatA]
+       part: Unpacks32Bit
+       reason: The initialization uses the formats only to choose between two unpack programs.
+   ```
+
+   Each `init` and `execute` hook that states one of the fields must state the part, too. Otherwise the kernel does not compile. An entry removes violations, so it needs evidence: compare the instructions and the configuration that the init issues for every format, on both architectures and with a 16-bit and a 32-bit destination register. [init-formats.json](evidence/init-formats.json) is an example.
+
 The values of the operation itself (`BlockCtDim`) are compared between `init` and `execute`. Values of an operand (`Operand<Exu::Unpack>::…`) are compared with what the last `configure` or `reconfigure` stated.
 
 ### Tiles that math code writes

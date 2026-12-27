@@ -286,6 +286,21 @@ public:
     }
 };
 
+std::string SpecializeInitDependency(const InitDependency& entry) {
+    std::string result;
+    for (const auto& operation : entry.operations) {
+        const auto type{"llk::san::" + operation};
+        const auto part{entry.part.empty() ? "void" : type + "::" + entry.part};
+        for (const auto& field : entry.fields) {
+            const auto [unit, name]{StringRef{field}.split("::")};
+            result += "\ntemplate <>\nstruct ttkl::marker::InitDependency<" + type +
+                      ", llk::san::Operand<llk::san::Exu::" + unit.str() + ">::" + name.str() +
+                      "> {\n    using Part = " + part + ";\n};\n";
+        }
+    }
+    return result;
+}
+
 class Attacher {
     HeaderSet headers_;
     const ContractLibrary& library_;
@@ -609,6 +624,11 @@ public:
         auto hooks{kSanitizerApiHeader.str()};
         for (const auto& declaration : library_.declarations) {
             hooks += "\nnamespace llk::san {\n" + declaration + "\n}\n";
+        }
+        for (const auto& entry : library_.init_dependencies) {
+            if (AppliesTo(entry.architectures, architecture_)) {
+                hooks += SpecializeInitDependency(entry);
+            }
         }
         for (const auto& entry : library_.restored_at_startup) {
             if (AppliesTo(entry.architectures, architecture_)) {

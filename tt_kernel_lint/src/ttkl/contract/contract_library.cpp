@@ -23,6 +23,7 @@ using tt::lint::contract::FieldRegisters;
 using tt::lint::contract::HeaderRepair;
 using tt::lint::contract::HookStatement;
 using tt::lint::contract::IndependentRegisters;
+using tt::lint::contract::InitDependency;
 using tt::lint::contract::OperationGroup;
 using tt::lint::contract::RegisterReference;
 using tt::lint::contract::RestoredOperations;
@@ -37,6 +38,7 @@ LLVM_YAML_IS_SEQUENCE_VECTOR(RegisterReference)
 LLVM_YAML_IS_SEQUENCE_VECTOR(FieldRegisters)
 LLVM_YAML_IS_SEQUENCE_VECTOR(IndependentRegisters)
 LLVM_YAML_IS_SEQUENCE_VECTOR(StaleDataReads)
+LLVM_YAML_IS_SEQUENCE_VECTOR(InitDependency)
 LLVM_YAML_IS_SEQUENCE_VECTOR(RestoredOperations)
 
 namespace llvm::yaml {
@@ -131,6 +133,22 @@ struct MappingTraits<StaleDataReads> {
 };
 
 template <>
+struct MappingTraits<InitDependency> {
+    static void mapping(IO& io, InitDependency& entry) {
+        io.mapRequired("operations", entry.operations);
+        io.mapRequired("fields", entry.fields);
+        io.mapOptional("part", entry.part);
+        io.mapRequired("reason", entry.reason);
+        io.mapOptional("architectures", entry.architectures);
+    }
+
+    static std::string validate(IO& /*io*/, InitDependency& entry) {
+        const auto names_unit{[](const llvm::StringRef field) { return field.contains("::"); }};
+        return llvm::all_of(entry.fields, names_unit) ? "" : "a field needs its unit, as in 'Unpack::InputFormatA'";
+    }
+};
+
+template <>
 struct MappingTraits<RestoredOperations> {
     static void mapping(IO& io, RestoredOperations& entry) {
         io.mapRequired("operations", entry.operations);
@@ -149,6 +167,7 @@ struct MappingTraits<ContractLibrary> {
         io.mapOptional("fields", library.fields);
         io.mapOptional("independent", library.independent);
         io.mapOptional("stale_data_reads", library.stale_data_reads);
+        io.mapOptional("init_dependencies", library.init_dependencies);
         io.mapOptional("restored_at_startup", library.restored_at_startup);
         io.mapOptional("repairs", library.repairs);
     }
@@ -221,6 +240,7 @@ void ContractLibrary::Append(ContractLibrary other) {
     MoveAppend(fields, other.fields);
     MoveAppend(independent, other.independent);
     MoveAppend(stale_data_reads, other.stale_data_reads);
+    MoveAppend(init_dependencies, other.init_dependencies);
     MoveAppend(restored_at_startup, other.restored_at_startup);
 }
 

@@ -24,5 +24,11 @@ TEST(ContractLibraryTest, RejectsDeepNestingInsteadOfOverflowingTheStack) {
     EXPECT_EQ(ErrorOf("declarations: ['struct A { int b[2]; };']"), "");
 }
 
+TEST(ContractLibraryTest, InitDependencyNamesTheUnitOfItsFields) {
+    const std::string entry{"init_dependencies: [{operations: [OperationUnpackUnary], reason: unused, fields: "};
+    EXPECT_NE(ErrorOf(entry + "[Unpack::InputFormatA, OutputFormatA]}]").find("needs its unit"), std::string::npos);
+    EXPECT_EQ(ErrorOf(entry + "[Unpack::InputFormatA]}]"), "");
+}
+
 }  // namespace
 }  // namespace tt::lint::contract
