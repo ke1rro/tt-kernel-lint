@@ -170,7 +170,7 @@ The first run found one soundness defect, K30, and errors in the oracle, E8. The
 | Native sanitizers    | unit tests, 300 solver seeds from 8,400,000, every sixth context of the TTNN corpus              |
 | Regressions          | all stored kernels and all labelled kernels                                                      |
 
-The input readers did not change, so their runs are not repeated.
+The machine was lost during the preparation of this run. K5, K17, K32 and K33 were fixed before it started, and no seed of this table was used while they were fixed. The reader of contract files changed with K5, so the input readers run again, too, with 60 seconds each. `campaign.py` runs the parts in batches, except the input readers and the sanitizers, which need other builds.
 
 ## Solver campaign
 

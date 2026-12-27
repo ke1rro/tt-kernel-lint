@@ -4,13 +4,22 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 ## State
 
-| Item          | Value                                                                                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                          |
-| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                               |
-| Agents        | none runs. The review R1 is finished, and all its findings are fixed. The user wants few agents                                                                     |
-| Not committed | documents of the user in `docs/` (`01-*` to `09-*`, `README.md`, `claude-research/`, `pipeline.py`, `probe.py`), `tt-isa-documentation/`, the zip. Leave them alone |
-| Not ours      | `docs/research/unified-verification/09-related-work.md` has a change that nobody of us made (a character in a link). Do not commit or restore it                    |
+| Item          | Value                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly      |
+| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                           |
+| Engine        | K5, K17, K32 and K33 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). The final campaign has not run on this engine |
+| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                        |
+| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                    |
+
+## The machine
+
+The work runs in a Kubernetes pod that was replaced on 2026-12-24 at 20:16. Everything outside GitHub was lost, including the results of the campaign that ran then.
+
+- `/mnt/data`, the only directory that would survive, is not mounted. Commit and push often, and before every long run.
+- The pod may use 64 GiB of memory, although `free` shows 503 GiB. Run at most 80 to 90 analyses at once.
+- The card is a Blackhole p150b. There is no Wormhole card, and `ttsim` is not installed.
+- `/home/user/ttkl-env/` holds what can be made again: `env.sh` (source it first), the corpora, frozen tools, worktrees and results.
 
 ## Design decided for M1 and M3
 
@@ -35,19 +44,20 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 
 ## Final campaign
 
-It runs on the frozen tool of `42ba8b7`. Later commits only reject deeply nested contract files, shorten the text report, and correct test scripts. The JSON answers for 972 TTNN and 402 LLK contexts are identical. Results are in `/home/user/ttkl-env/tmp/campaign/final/` (`log.txt` first).
+The campaign of 2026-12-24 is lost and must run again, on the last revision of the engine. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
 
-| Part                                  | State                                                                                                      |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Solver, input readers, sanitizers     | done, see the validation report                                                                            |
-| Generated kernels, seeds 2001 to 4000 | running since 18:49                                                                                        |
-| Mutants, both splits                  | running again since 19:10 with corrected scripts. The first run was invalid (E7 in [ISSUES.md](ISSUES.md)) |
-| Relations, seeds 201 to 300           | starts when the mutants are done                                                                           |
+```bash
+. /home/user/ttkl-env/env.sh
+python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --build build --corpus /home/user/ttkl-env/corpus --jobs 80
+```
+
+`campaign.json` in that directory records the finished batches, and `summary.txt` adds them up. The results are not in the repository until the summary is copied into the validation report. The input readers and the sanitizers need other builds and run separately.
 
 ## Next
 
-1. Compare the results with the pass criteria in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md). Look at the compile failures first, not only at the exit status. K5 and K17 are open, so criterion 1 is not fully met. Say so in the report.
-2. CTest and all labelled kernels on the last revision.
-3. Performance numbers on an idle machine, `BENCHMARK_RESULTS.md`.
-4. `VALIDATION_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`. Drafts: `/home/user/ttkl-env/tmp/validation_draft.md` and `readiness_draft.md`.
-5. Pull request from `wip/register-uses` into `feat/unified-verification`. The user merges it.
+1. Fix what the independent review R2 finds, each with a regression test.
+2. Freeze the engine, push, and run the final campaign, the input readers and the sanitizers. Compare with the pass criteria in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md). Look at the compile failures first, not only at the exit status.
+3. Controlled runs of minimized kernels on the Blackhole card, with a time limit for each.
+4. Performance numbers on an idle machine, `BENCHMARK_RESULTS.md`.
+5. `VALIDATION_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`.
+6. Pull request from `wip/register-uses` into `feat/unified-verification`. The user merges it.

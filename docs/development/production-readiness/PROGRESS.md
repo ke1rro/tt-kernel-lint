@@ -2,6 +2,15 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, known false violations
+
+- **Question.** Which definite violations does the tool still report for kernels that the hardware executes correctly?
+- **Baseline.** Revision 3b7b8e3 was built again after the loss of the machine, and all 14 test suites passed. On 1,600 generated kernels it gave 17 definite false violations: 16 are K5 and one is K32. Of 1,592 mutants, 13 were false positives: 11 are K5 and one is K17. The last one was an error of the oracle, which never ran the path that the tool reported.
+- **Change.** K17: the solver follows the content of the programmable SFPU constants. K32: `reduce_uninit` has no effect in the math thread. K5: contracts state what an init takes from a data format, with evidence for 15 formats. K5 also uncovered a missed defect in `unary_bcast`, and K17 led to K33.
+- **Evidence.** All 15 test suites pass. K17 and K32 change no answer in the TTNN and LLK corpora with 5,766 contexts. K5 changes four contexts of `welford_reduce_hw`, where one undecided check is gone. On a Blackhole card the three variants of K32 give the same tile ([evidence/reduce-uninit-order.json](evidence/reduce-uninit-order.json)).
+- **Tests that tested nothing.** The stored kernel for K17 had never compiled, and the runner counted that as "unchanged" (E9). The solver fuzzer never reached the new rule for constants, and found none of five planted defects (E10). Both are fixed, and all five are found now.
+- **Remaining.** One mutant of `softmax` with an init of `recip_tile` for other template arguments is still a definite violation. The library forbids this, but the loaded constants are the same.
+
 ## 2026-12-24, false findings in production kernels
 
 - **Question.** Which findings in the TTNN corpus are real? Each one was compared with the source of the kernel and with its buffer formats.
