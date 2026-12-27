@@ -264,19 +264,22 @@ void ForEachRegister(const RegisterSet registers, const F& f) {
     }
 }
 
-AbstractValue ContentOf(const AddressModeContent& loaded) {
+AbstractValue ContentOf(const RegisterContent& loaded) {
     return loaded.content ? AbstractValue::Constant(*loaded.content) : AbstractValue::Unknown();
 }
 
-void ReadAddressMode(
-    const RegisterUse& use, const Slot slot, const std::uint32_t mode, const bool is_certain, StaticMachine& machine) {
+constexpr Slot ContentSlot(const std::uint32_t bit) { return {kThreadUnit, Bank::kRegisterContent, bit}; }
+
+constexpr bool IsProgrammableConstant(const std::uint32_t bit) { return ((kProgrammableConstants >> bit) & 1U) != 0; }
+
+void ReadAddressMode(const RegisterUse& use, const Slot slot, const bool is_certain, StaticMachine& machine) {
     const auto held{machine.Load(slot)};
-    const bool is_resting{mode == kRestingAddressMode};
+    const bool is_resting{slot.field == kFirstAddressMode + kRestingAddressMode};
     auto expected{is_resting ? AbstractValue::Constant(0) : AbstractValue::Unknown()};
     auto holds{is_resting ? StaticMachine::Equal(held, expected) : Not(StaticMachine::IsUnset(held))};
     bool has_expectation{is_resting};
-    for (const auto& loaded : use.expected_modes) {
-        if (loaded.mode == mode) {
+    for (const auto& loaded : use.expected_contents) {
+        if (loaded.index == slot.field) {
             const auto content{ContentOf(loaded)};
             const auto is_equal{StaticMachine::Equal(held, content)};
             holds = has_expectation ? Or(holds, is_equal) : is_equal;
@@ -288,14 +291,30 @@ void ReadAddressMode(
     machine.Require(Clause::kAddressMode, slot, is_decided ? holds : Truth::kUnknown, expected);
 }
 
-AbstractValue LoadedValue(const RegisterUse& use, const std::uint32_t bit) {
-    if (bit < kFirstAddressMode) {
-        return AbstractValue::Constant(use.owner);
-    }
-    const auto loaded{llvm::find_if(
-        use.loaded_modes, [&](const AddressModeContent& entry) { return entry.mode == bit - kFirstAddressMode; })};
-    return loaded != use.loaded_modes.end() ? ContentOf(*loaded) : AbstractValue::Unknown();
+bool HoldsTheOnlyOwnContent(const RegisterUse& use, const std::uint32_t bit, const StaticMachine& machine) {
+    const auto is_loaded{[&](const RegisterContent& entry) { return entry.index == bit; }};
+    const auto loaded{llvm::find_if(use.expected_contents, is_loaded)};
+    return llvm::count_if(use.expected_contents, is_loaded) == 1 &&
+           StaticMachine::Equal(machine.Load(ContentSlot(bit)), ContentOf(*loaded)) == Truth::kTrue;
 }
+
+AbstractValue LoadedContent(const RegisterUse& use, const std::uint32_t bit) {
+    const auto loaded{
+        llvm::find_if(use.loaded_contents, [&](const RegisterContent& entry) { return entry.index == bit; })};
+    return loaded != use.loaded_contents.end() ? ContentOf(*loaded) : AbstractValue::Unknown();
+}
+
+template <class F>
+void ForEachLoadedValue(const RegisterUse& use, const RegisterSet registers, const F& f) {
+    ForEachRegister(registers, [&](const Slot slot, const std::uint32_t bit) {
+        f(slot, bit < kFirstAddressMode ? AbstractValue::Constant(use.owner) : LoadedContent(use, bit));
+        if (IsProgrammableConstant(bit)) {
+            f(ContentSlot(bit), LoadedContent(use, bit));
+        }
+    });
+}
+
+bool IsRegister(const Slot slot) { return slot.bank == Bank::kRegister || slot.bank == Bank::kRegisterContent; }
 
 void UseRegisters(const RegisterUse& use, StaticMachine& machine) {
     const auto owner{AbstractValue::Constant(use.owner)};
@@ -307,19 +326,21 @@ void UseRegisters(const RegisterUse& use, StaticMachine& machine) {
     const auto certain_loads{use.loaded | (runs_own_content ? use.loaded_by_content : 0)};
     ForEachRegister(use.Reads(), [&](const Slot slot, const std::uint32_t bit) {
         if (bit >= kFirstAddressMode) {
-            ReadAddressMode(use, slot, bit - kFirstAddressMode, ((certain_reads >> bit) & 1U) != 0, machine);
+            ReadAddressMode(use, slot, ((certain_reads >> bit) & 1U) != 0, machine);
             return;
         }
         const auto held{machine.Load(slot)};
         const auto has_reset_value{bit == kFirstProgrammableConstant ? StaticMachine::IsUnset(held) : Truth::kFalse};
-        const auto holds{Or(has_reset_value, StaticMachine::Equal(held, owner))};
+        const auto holds{
+            HoldsTheOnlyOwnContent(use, bit, machine) ? Truth::kTrue
+                                                      : Or(has_reset_value, StaticMachine::Equal(held, owner))};
         const bool is_certain{((certain_reads >> bit) & 1U) != 0};
         machine.Require(Clause::kOwner, slot, is_certain || holds == Truth::kTrue ? holds : Truth::kUnknown, owner);
     });
-    ForEachRegister(
-        certain_loads, [&](const Slot slot, const std::uint32_t bit) { machine.Assign(slot, LoadedValue(use, bit)); });
-    ForEachRegister(use.Loads() & ~certain_loads, [&](const Slot slot, const std::uint32_t bit) {
-        if (machine.Load(slot) != LoadedValue(use, bit)) {
+    ForEachLoadedValue(
+        use, certain_loads, [&](const Slot slot, const AbstractValue loaded) { machine.Assign(slot, loaded); });
+    ForEachLoadedValue(use, use.Loads() & ~certain_loads, [&](const Slot slot, const AbstractValue loaded) {
+        if (machine.Load(slot) != loaded) {
             machine.Forget(slot);
         }
     });
@@ -352,8 +373,12 @@ void ApplyWrite(const Hook& hook, PropertyState& state) {
             ForgetOperation(state, unit.unit);
         }
     }
-    ForEachRegister(
-        clobber.registers, [&](const Slot slot, std::uint32_t) { state.Set(slot, AbstractValue::Unknown()); });
+    ForEachRegister(clobber.registers, [&](const Slot slot, const std::uint32_t bit) {
+        state.Set(slot, AbstractValue::Unknown());
+        if (IsProgrammableConstant(bit)) {
+            state.Set(ContentSlot(bit), AbstractValue::Unknown());
+        }
+    });
 }
 
 void ApplyUndescribedFunction(const Hook& hook, PropertyState& state) {
@@ -455,10 +480,9 @@ bool MayChange(const Hook& hook, const Slot slot) {
         case HookKind::kWindowDrop:
             return slot.bank == Bank::kWindow &&
                    slot.field / kWindowInstances == static_cast<std::uint32_t>(hook.window);
-        case HookKind::kRegisterUse:
-            return slot.bank == Bank::kRegister && ((hook.registers.Loads() >> slot.field) & 1U) != 0;
+        case HookKind::kRegisterUse: return IsRegister(slot) && ((hook.registers.Loads() >> slot.field) & 1U) != 0;
         case HookKind::kWrite:
-            if (slot.bank == Bank::kRegister) {
+            if (IsRegister(slot)) {
                 return ((hook.clobber.registers >> slot.field) & 1U) != 0;
             }
             if (slot.bank == Bank::kOperand) {

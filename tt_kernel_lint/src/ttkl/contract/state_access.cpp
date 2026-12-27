@@ -213,6 +213,62 @@ AssemblyKind Classify(const llvm::CallBase& call, const llvm::InlineAsm& assembl
     return llvm::all_of(statements, IsHarmless) ? AssemblyKind::kHarmless : AssemblyKind::kUnknown;
 }
 
+const Instruction* OnlyWriterOf(const Value& place) {
+    const Instruction* writer{nullptr};
+    for (const auto* const user : place.users()) {
+        const auto* const store{llvm::dyn_cast<llvm::StoreInst>(user)};
+        const auto* const call{llvm::dyn_cast<llvm::CallBase>(user)};
+        const auto* const callee{call != nullptr ? call->getCalledFunction() : nullptr};
+        const bool is_result{call != nullptr && call->hasStructRetAttr() && call->getArgOperand(0) == &place};
+        const bool only_reads{
+            llvm::isa<llvm::LoadInst>(user) ||
+            (callee != nullptr &&
+             (call->isLifetimeStartOrEnd() || (callee->getName().starts_with(kBuiltinPrefix) && !is_result)))};
+        if (only_reads) {
+            continue;
+        }
+        const bool writes{is_result || (store != nullptr && store->getPointerOperand() == &place)};
+        if (!writes || writer != nullptr) {
+            return nullptr;
+        }
+        writer = llvm::cast<Instruction>(user);
+    }
+    return writer;
+}
+
+std::optional<std::uint32_t> ImmediateIn(const Value& vector) {
+    const auto* place{&vector};
+    llvm::SmallPtrSet<const Value*, 4> visited;
+    while (llvm::isa<llvm::AllocaInst>(place) && visited.insert(place).second) {
+        const auto* const writer{OnlyWriterOf(*place)};
+        if (const auto* const store{llvm::dyn_cast_or_null<llvm::StoreInst>(writer)}) {
+            const auto* const copied{llvm::dyn_cast<llvm::LoadInst>(store->getValueOperand())};
+            if (copied == nullptr) {
+                return std::nullopt;
+            }
+            place = copied->getPointerOperand();
+            continue;
+        }
+        const auto* const call{llvm::dyn_cast_or_null<llvm::CallBase>(writer)};
+        const auto* const callee{call != nullptr ? call->getCalledFunction() : nullptr};
+        if (callee == nullptr || callee->getName() != "__builtin_rvtt_sfpxloadi") {
+            return std::nullopt;
+        }
+        constexpr unsigned kImmediateOperand{2};
+        constexpr unsigned kWidthOperand{5};
+        constexpr std::int64_t kUnsignedWord{-32};
+        constexpr std::int64_t kSignedWord{31};
+        const auto* const immediate{llvm::dyn_cast<llvm::ConstantInt>(call->getArgOperand(kImmediateOperand))};
+        const auto* const width{llvm::dyn_cast<llvm::ConstantInt>(call->getArgOperand(kWidthOperand))};
+        const bool fills_register{
+            width != nullptr && (width->getSExtValue() == kUnsignedWord || width->getSExtValue() == kSignedWord)};
+        return immediate != nullptr && fills_register
+                   ? std::optional{static_cast<std::uint32_t>(immediate->getZExtValue())}
+                   : std::nullopt;
+    }
+    return std::nullopt;
+}
+
 class FirstLocalRegister {
     InstructionWord content_;
 
@@ -223,6 +279,8 @@ public:
 
     void Execute(const InstructionWord word) {
         constexpr std::uint32_t kLowHalf{0xffff};
+        constexpr std::uint32_t kLoadShortFloat{0x0};
+        constexpr std::uint32_t kLoadUnsigned{0x2};
         constexpr std::uint32_t kLoadUpperHalf{0x8};
         constexpr std::uint32_t kLoadLowerHalf{0xa};
         constexpr std::uint32_t kLoadImmediate{0x71};
@@ -248,7 +306,11 @@ public:
         }
         const auto mode{word.Field(16, 0xf)};
         const InstructionWord half{word.known & kLowHalf, word.bits & kLowHalf};
-        if (mode == kLoadLowerHalf) {
+        if (mode == kLoadUnsigned) {
+            content_ = {~kLowHalf | half.known, half.bits};
+        } else if (mode == kLoadShortFloat) {
+            content_ = {kLowHalf | (half.known << 16U), half.bits << 16U};
+        } else if (mode == kLoadLowerHalf) {
             content_ = {(content_.known & ~kLowHalf) | half.known, (content_.bits & ~kLowHalf) | half.bits};
         } else if (mode == kLoadUpperHalf) {
             content_ = {
@@ -397,7 +459,12 @@ class Collector {
             constexpr std::uint32_t kFirstSequence{4};
             constexpr std::uint32_t kLastSequence{7};
             const auto address{effect.space == StateSpace::kSfpuConfig ? effect.address : std::nullopt};
-            if (address >= kFirstSequence && address <= kLastSequence && word.Field(0, 1) == 0U) {
+            const bool sets_sequence{address >= kFirstSequence && address <= kLastSequence && word.Field(0, 1) == 0U};
+            constexpr std::uint32_t kModifiers{0xf};
+            const bool sets_constant{
+                address >= kFirstProgrammableConstant && address <= kLastProgrammableConstant &&
+                word.Field(0, kModifiers) == 0U};
+            if (sets_sequence || sets_constant) {
                 effect.value = first_register_.Value();
             }
         }
@@ -535,7 +602,14 @@ class Collector {
         } else if (name == "sfpwritelreg") {
             AddRegisterWrite(call, argument(call.arg_size() - 1));
         } else if (name.contains("config")) {
-            Add(call, {StateSpace::kSfpuConfig, AccessKind::kWrite, argument(call.arg_size() - 1), ~0U, std::nullopt});
+            constexpr unsigned kModifierOperand{1};
+            const bool copies_vector{name == "sfpwriteconfig_v" && argument(kModifierOperand) == 0U};
+            Add(call,
+                {StateSpace::kSfpuConfig,
+                 AccessKind::kWrite,
+                 argument(call.arg_size() - 1),
+                 ~0U,
+                 copies_vector ? ImmediateIn(*call.getArgOperand(0)) : std::nullopt});
         } else if (name.starts_with("sfp") && call.hasStructRetAttr()) {
             Add(call, {StateSpace::kSfpuData, AccessKind::kWrite, std::nullopt, 0, std::nullopt});
             AddCompilerRecording(call);
@@ -604,7 +678,10 @@ class Collector {
             case AssemblyKind::kInstructionWord: AddIssuedWord(call, *call.getArgOperand(0)); return;
             case AssemblyKind::kStore: AddStore(call, *call.getArgOperand(0), call.getArgOperand(1), true); return;
             case AssemblyKind::kHarmless: return;
-            case AssemblyKind::kUnknown: result_.unknown_assembly.push_back(&call); return;
+            case AssemblyKind::kUnknown:
+                first_register_.Forget();
+                result_.unknown_assembly.push_back(&call);
+                return;
         }
     }
 
@@ -617,7 +694,11 @@ class Collector {
             auto name{callee->getName()};
             if (name.consume_front(kBuiltinPrefix)) {
                 AddBuiltin(call, name);
+            } else if (!callee->isIntrinsic()) {
+                first_register_.Forget();
             }
+        } else {
+            first_register_.Forget();
         }
     }
 

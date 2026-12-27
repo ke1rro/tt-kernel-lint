@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <map>
 #include <optional>
 #include <iterator>
@@ -435,16 +436,16 @@ struct Settled {
         possibly_read |= use.certain_loads | use.reads;
     }
 
-    [[nodiscard]] Use Open(const Use& use) const {
+    [[nodiscard]] Use Open(const Use& use, const RegisterSet with_content) const {
         const auto certain_reads{use.certain_reads & ~checked};
-        const auto certain_loads{use.certain_loads & ~(loaded & ~kSharedAddressModes)};
+        const auto certain_loads{use.certain_loads & ~(loaded & ~with_content)};
         return {
             .reads = use.reads & ~use.certain_reads & ~use.content_reads & ~possibly_read & ~checked,
             .certain_reads = certain_reads,
-            .loads = use.loads & ~use.certain_loads & ~use.content_loads & ~(possibly_loaded & ~kSharedAddressModes),
+            .loads = use.loads & ~use.certain_loads & ~use.content_loads & ~(possibly_loaded & ~with_content),
             .certain_loads = certain_loads,
             .content_reads = use.content_reads & ~checked & ~certain_reads,
-            .content_loads = use.content_loads & ~(loaded & ~kSharedAddressModes) & ~certain_loads};
+            .content_loads = use.content_loads & ~(loaded & ~with_content) & ~certain_loads};
     }
 };
 
@@ -522,25 +523,22 @@ std::optional<CallFrame> ScopeFrame(const llvm::Instruction& marker) {
     return place != nullptr ? std::optional{FrameOf(*place)} : std::nullopt;
 }
 
-class AddressModes {
-    std::map<std::uint32_t, std::set<AddressModeContent>> loaded_by_;
+class RegisterContents {
+    std::map<std::uint32_t, std::set<RegisterContent>> loaded_by_;
     bool has_opaque_calls_{false};
-    llvm::DenseMap<const llvm::Instruction*, std::vector<AddressModeContent>> loaded_at_;
+    llvm::DenseMap<const llvm::Instruction*, std::vector<RegisterContent>> loaded_at_;
 
 public:
     void Add(const StateAccess& access, const std::uint32_t owner) {
         const auto& effect{access.effect};
-        const bool is_load{
-            effect.space == StateSpace::kUnresolved ||
-            (effect.space == StateSpace::kAddressMode && effect.access == AccessKind::kWrite)};
-        if (!is_load) {
+        const bool is_load{effect.space == StateSpace::kUnresolved || effect.access == AccessKind::kWrite};
+        const auto registers{is_load ? SharedRegistersOf(effect) & kContentRegisters : 0};
+        if (!std::has_single_bit(registers)) {
+            AddUnknown(registers, owner);
             return;
         }
-        if (!effect.address) {
-            AddUnknown(kSharedAddressModes, owner);
-            return;
-        }
-        const AddressModeContent loaded{.mode = *effect.address, .content = effect.value};
+        const RegisterContent loaded{
+            .index = static_cast<std::uint32_t>(std::countr_zero(registers)), .content = effect.value};
         loaded_by_[owner].insert(loaded);
         if (!access.recorded_slot) {
             loaded_at_[access.site].push_back(loaded);
@@ -548,28 +546,28 @@ public:
     }
 
     void AddUnknown(const RegisterSet registers, const std::uint32_t owner) {
-        ForEachBit(registers, kFirstAddressMode, kAddressModes, [&](const std::uint32_t mode) {
-            loaded_by_[owner].insert({.mode = mode, .content = std::nullopt});
+        ForEachBit(registers & kContentRegisters, 0, kSharedRegisters, [&](const std::uint32_t index) {
+            loaded_by_[owner].insert({.index = index, .content = std::nullopt});
         });
     }
 
     void AddOpaqueCall(const std::optional<std::uint32_t> owner) {
         has_opaque_calls_ |= !owner;
-        AddUnknown(kSharedAddressModes, owner.value_or(kNoOwner));
+        AddUnknown(kContentRegisters, owner.value_or(kNoOwner));
     }
 
     void AddTo(RegisterUse& use, const llvm::Instruction& site) {
-        ForEachBit(use.Reads(), kFirstAddressMode, kAddressModes, [&](const std::uint32_t mode) {
+        ForEachBit(use.Reads() & kContentRegisters, 0, kSharedRegisters, [&](const std::uint32_t index) {
+            auto loaded{loaded_by_[use.owner]};
             if (has_opaque_calls_) {
-                use.expected_modes.push_back({.mode = mode, .content = std::nullopt});
+                loaded.insert({.index = index, .content = std::nullopt});
             }
-            llvm::copy_if(
-                loaded_by_[use.owner], std::back_inserter(use.expected_modes), [&](const AddressModeContent& loaded) {
-                    return loaded.mode == mode;
-                });
+            llvm::copy_if(loaded, std::back_inserter(use.expected_contents), [&](const RegisterContent& entry) {
+                return entry.index == index;
+            });
         });
-        if ((use.loaded & kSharedAddressModes) != 0) {
-            use.loaded_modes = loaded_at_.lookup(&site);
+        if ((use.loaded & kContentRegisters) != 0) {
+            use.loaded_contents = loaded_at_.lookup(&site);
         }
     }
 };
@@ -586,7 +584,7 @@ class ScopeTable {
     std::vector<Hook> untraced_;
     std::map<std::uint32_t, Recordings> recordings_;
     Recordings all_;
-    AddressModes address_modes_;
+    RegisterContents contents_;
 
     [[nodiscard]] const CallFrame* OutermostAround(const llvm::Instruction& site) const {
         const CallFrame* outermost{nullptr};
@@ -646,9 +644,9 @@ public:
         for (const auto& access : accesses.accesses) {
             all_.Add(access, architecture);
             const auto owner{OwnerOf(*access.site)};
-            address_modes_.Add(access, owner.value_or(kNoOwner));
+            contents_.Add(access, owner.value_or(kNoOwner));
             const auto template_loads{UseOfTemplate(access, architecture).loads};
-            address_modes_.AddUnknown(template_loads, owner.value_or(kNoOwner));
+            contents_.AddUnknown(template_loads, owner.value_or(kNoOwner));
             may_record_what_follows |= (template_loads & kSharedReplaySlots) != 0;
             if (owner) {
                 recordings_[*owner].Add(access, architecture);
@@ -697,7 +695,7 @@ public:
                 silence_ends_.insert(hook.site);
             } else if (hook.kind == HookKind::kOpaque) {
                 borders_.insert(hook.site);
-                address_modes_.AddOpaqueCall(owner);
+                contents_.AddOpaqueCall(owner);
                 if (owner) {
                     uses_[hook.site].Then(kAnyUse);
                     result.owners[hook.site] = *owner;
@@ -733,7 +731,7 @@ private:
             needed |= hook.registers.maybe_read;
         }
         flow.ForEachPoint([&](const Point& point, const Settled& settled) {
-            const auto open{settled.Open(point.use)};
+            const auto open{settled.Open(point.use, point.owner ? kContentRegisters : kSharedAddressModes)};
             if (!point.owner) {
                 if ((point.use.reads & kSharedDataRegisters & ~settled.loaded) != 0) {
                     result.unscoped_reads.insert(point.site);
@@ -754,7 +752,7 @@ private:
                 .content = point.use.reads & (kSharedReplaySlots | kEverySequence) & usable,
                 .read_by_content = open.content_reads & usable,
                 .loaded_by_content = open.content_loads & usable};
-            address_modes_.AddTo(hook.registers, *point.site);
+            contents_.AddTo(hook.registers, *point.site);
             needed |= hook.registers.Reads() | hook.registers.content;
             untraced_.push_back(std::move(hook));
         });

@@ -28,6 +28,13 @@ std::string Issue(const std::string& word) {
 
 std::string Load(const unsigned constant) { return Issue(std::to_string(0x91000001U | (constant << 4U))); }
 
+std::string LoadNumber(const unsigned constant, const unsigned number) {
+    constexpr unsigned kLoadFirstRegister{0x71020000};
+    constexpr unsigned kCopyFirstRegister{0x91000000};
+    return Issue(std::to_string(kLoadFirstRegister | number)) +
+           Issue(std::to_string(kCopyFirstRegister | (constant << 4U)));
+}
+
 std::string Read(const unsigned constant) { return Issue(std::to_string(0x84009900U | (constant << 16U))); }
 
 std::string Replay(const unsigned first, const unsigned count) {
@@ -759,9 +766,66 @@ TEST(SharedRegisters, AreReadWhenTheRecordingRuns) {
     const auto execute{Operation(1, Replay(0, 2))};
     Kernel right{init + execute + kReturn.str()};
     EXPECT_EQ(right.RegisterUses(), Outcomes{"satisfied"});
-    Kernel wrong{init + Operation(2, Load(12)) + execute + kReturn.str()};
+    Kernel wrong{init + Operation(2, LoadNumber(12, 1)) + execute + kReturn.str()};
     EXPECT_EQ(wrong.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(wrong.Contradictions(), Outcomes{});
+}
+
+TEST(ProgrammableConstants, MayComeFromAnotherOperationWithEqualContent) {
+    const auto check{[](const std::string& before, const llvm::StringRef expected) {
+        Kernel kernel{before + Operation(1, Read(12)) + kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses(), Outcomes{expected.str()});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    const auto init{Operation(1, LoadNumber(12, 7))};
+    check(init + Operation(2, LoadNumber(12, 7)), "satisfied");
+    check(init + Operation(2, LoadNumber(12, 8)), "violated");
+    check(init + Operation(2, LoadNumber(12, 7) + LoadNumber(12, 8)), "violated");
+    check(init + Operation(2, LoadNumber(12, 8) + LoadNumber(12, 7)), "satisfied");
+    check(init + Operation(2, LoadNumber(13, 7)), "satisfied");
+    check(Operation(2, LoadNumber(12, 7)), "violated");
+    check(init + Operation(1, LoadNumber(12, 8)) + Operation(2, LoadNumber(12, 8)), "violated");
+    check(init + Operation(1, LoadNumber(12, 8)) + Operation(2, LoadNumber(12, 7)), "violated");
+    check(init + LoadNumber(12, 7), "undecided");
+    check(Operation(1, Load(12)) + Operation(2, Load(12)), "satisfied");
+}
+
+TEST(ProgrammableConstants, HaveNoKnownContentAfterCodeThatMayLoadTheFirstRegister) {
+    const auto init{Operation(1, LoadNumber(12, 7))};
+    const std::string load{Issue(std::to_string(0x71020007))};
+    const std::string copy{Issue(std::to_string(0x910000c0))};
+    const auto check{[&](const std::string& between, const llvm::StringRef expected) {
+        Kernel kernel{init + Operation(2, load + between + copy) + Operation(1, Read(12)) + kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses().back(), expected);
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    check(Nop(), "satisfied");
+    check(Issue(std::to_string(0x71120008)), "satisfied");
+    check(Issue(std::to_string(0x71020008)), "violated");
+    check(Issue(std::to_string(0x84009900)), "violated");
+    check("call void @__builtin_rvtt_sfpmul(ptr sret(i32) @vector)\n", "violated");
+}
+
+TEST(ProgrammableConstants, HaveNoKnownContentAfterAnOpaqueCall) {
+    const auto init{Operation(1, LoadNumber(12, 7))};
+    const std::string load{Issue(std::to_string(0x71020007)) + "call i32 @next_value()\n"};
+    const std::string copy{Issue(std::to_string(0x910000c0))};
+    Kernel kernel{init + Operation(2, load + copy) + Operation(1, Read(12)) + kReturn.str()};
+    EXPECT_EQ(kernel.RegisterUses().back(), "violated");
+    EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+}
+
+TEST(ProgrammableConstants, AreEqualOnBothPaths) {
+    const auto check{[](const unsigned number, const llvm::StringRef expected) {
+        Kernel kernel{
+            Operation(1, LoadNumber(12, 7)) + "%is_set = icmp eq i32 %a, 0\nbr i1 %is_set, label %load, label %use\n" +
+            "load:\n" + Operation(2, LoadNumber(12, number)) + "br label %use\nuse:\n" + Operation(1, Read(12)) +
+            kReturn.str()};
+        EXPECT_EQ(kernel.RegisterUses(), Outcomes{expected.str()});
+        EXPECT_EQ(kernel.Contradictions(), Outcomes{});
+    }};
+    check(7, "satisfied");
+    check(8, "undecided");
 }
 
 TEST(RegisterUses, MayFollowALoadOnOnePath) {
@@ -1087,7 +1151,7 @@ TEST(Recordings, MayBeReplacedByTheCompiler) {
 TEST(Recordings, KeepWordsThatAlsoRunAtOnce) {
     constexpr unsigned kRecordAndExecute{0x04000013};
     const auto init{Load(12) + Issue(std::to_string(kRecordAndExecute)) + Read(12)};
-    Kernel kernel{Operation(1, init) + Operation(2, Load(12)) + Operation(1, Replay(0, 1)) + kReturn.str()};
+    Kernel kernel{Operation(1, init) + Operation(2, LoadNumber(12, 1)) + Operation(1, Replay(0, 1)) + kReturn.str()};
     EXPECT_EQ(kernel.RegisterUses(), Outcomes{"violated"});
     EXPECT_EQ(kernel.Contradictions(), Outcomes{});
 }

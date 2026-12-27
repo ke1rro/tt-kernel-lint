@@ -51,7 +51,7 @@ enum class HookKind : std::uint8_t {
 };
 
 /** Groups of slots. Windows and registers belong to the thread, the other groups to one execution unit. */
-enum class Bank : std::uint8_t { kControl, kOperand, kSnapshot, kRecord, kWindow, kRegister };
+enum class Bank : std::uint8_t { kControl, kOperand, kSnapshot, kRecord, kWindow, kRegister, kRegisterContent };
 
 inline constexpr std::uint8_t kExecutionUnits{4};
 /** Unit of the slots that belong to the thread. */
@@ -94,10 +94,12 @@ inline constexpr std::uint32_t kWindowInstances{64};
  * kFirstReplayRegister stand for the slots of the replay buffer, the bits from kFirstDataRegister for the data
  * registers LReg[0] to LReg[7] of the SFPU, and the bits from kFirstAddressMode for the address modes. Only the modes 4
  * to 7 are shared, because the initialization of an FPU operation programs the lower ones. What counts for an address
- * mode is its content and not the operation that loaded it.
+ * mode is its content and not the operation that loaded it. A programmable constant may come from another operation if
+ * it holds the only value that the reader itself loads into it anywhere in the thread.
  */
 using RegisterSet = std::uint64_t;
 inline constexpr std::uint32_t kFirstProgrammableConstant{11};
+inline constexpr std::uint32_t kLastProgrammableConstant{14};
 inline constexpr std::uint32_t kFirstReplayRegister{16};
 inline constexpr std::uint32_t kReplaySlots{32};
 inline constexpr std::uint32_t kFirstDataRegister{kFirstReplayRegister + kReplaySlots};
@@ -109,6 +111,9 @@ inline constexpr RegisterSet kSharedSfpuRegisters{0x79ff};
 inline constexpr RegisterSet kSharedReplaySlots{((RegisterSet{1} << kReplaySlots) - 1) << kFirstReplayRegister};
 inline constexpr RegisterSet kSharedDataRegisters{((RegisterSet{1} << kDataRegisters) - 1) << kFirstDataRegister};
 inline constexpr RegisterSet kSharedAddressModes{RegisterSet{0xf0} << kFirstAddressMode};
+inline constexpr RegisterSet kProgrammableConstants{RegisterSet{0xf} << kFirstProgrammableConstant};
+/** Registers whose content matters. */
+inline constexpr RegisterSet kContentRegisters{kProgrammableConstants | kSharedAddressModes};
 inline constexpr RegisterSet kAllSharedRegisters{
     kSharedSfpuRegisters | kSharedReplaySlots | kSharedDataRegisters | kSharedAddressModes};
 
@@ -121,11 +126,12 @@ inline constexpr std::uint32_t kRestingAddressMode{7};
 /** Stands for instructions outside every operation. They may only use address modes. */
 inline constexpr std::uint32_t kNoOwner{~0U};
 
-/** What an address mode holds, or nullopt if that is not known. */
-struct AddressModeContent {
-    std::uint32_t mode{0};
+/** What one of kContentRegisters holds, or nullopt if that is not known. */
+struct RegisterContent {
+    /** Position of the register in a RegisterSet. */
+    std::uint32_t index{0};
     std::optional<std::uint32_t> content;
-    friend auto operator<=>(const AddressModeContent&, const AddressModeContent&) = default;
+    friend auto operator<=>(const RegisterContent&, const RegisterContent&) = default;
 };
 
 /** What an instruction does to shared registers on behalf of the operation that runs it. */
@@ -145,10 +151,13 @@ struct RegisterUse {
     /** Registers that the content reads and loads if the owner loaded all of `content`. Otherwise it may do so. */
     RegisterSet read_by_content{0};
     RegisterSet loaded_by_content{0};
-    /** What the owner loads into the address modes that it reads. Empty if it relies on another operation. */
-    std::vector<AddressModeContent> expected_modes;
-    /** What it loads into address modes. The content of other modes in `loaded` is not known. */
-    std::vector<AddressModeContent> loaded_modes;
+    /**
+     * Everything that the owner loads anywhere in the thread into those of kContentRegisters that it reads here,
+     * without duplicates. A register without an entry relies on another operation.
+     */
+    std::vector<RegisterContent> expected_contents;
+    /** What it loads into kContentRegisters. The content of the others in `loaded` is not known. */
+    std::vector<RegisterContent> loaded_contents;
 
     /** Returns every register that it can read. */
     [[nodiscard]] constexpr RegisterSet Reads() const noexcept { return read | maybe_read | read_by_content; }

@@ -297,8 +297,7 @@
   "role": "math",
   "property": "shared-registers",
   "expected": ["satisfied"],
-  "limit": {"class": "false positive", "finding": "owner:LReg[1"},
-  "reason": "The tool compares which operation loaded a constant, not its value. Both operations load equal constants."
+  "reason": "Another operation loaded the constants, but with the only values that the reader loads itself."
  },
  {
   "kernel": "reduce_after_uninit",

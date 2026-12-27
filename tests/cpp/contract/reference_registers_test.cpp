@@ -50,7 +50,7 @@ constexpr std::uint32_t Replay(const unsigned length, const unsigned mode) {
 }
 
 class DataRegisters : public testing::Test {
-    AddressModePlan plan_;
+    LoadPlan plan_;
     RegisterMachine machine_{true, plan_};
 
 protected:
@@ -133,7 +133,7 @@ TEST(RegisterMachine, IssuesOnlyTheWordsThatAMaskedLoopEnables) {
     constexpr unsigned kFlags{1};
     constexpr std::uint32_t kRunOnce{0x01000000};
     constexpr std::uint32_t kSkipOnce{0x01000001};
-    const AddressModePlan plan;
+    const LoadPlan plan;
     RegisterMachine machine{true, plan};
     machine.WriteThreadConfiguration(kAddressMode7, 0);
     for (const auto& [index, word] : llvm::enumerate(kWords)) {
@@ -151,7 +151,7 @@ TEST(RegisterMachine, IssuesOnlyTheWordsThatAMaskedLoopEnables) {
 }
 
 TEST(RegisterMachine, IgnoresDataRegistersUnlessRequested) {
-    const AddressModePlan plan;
+    const LoadPlan plan;
     RegisterMachine machine{false, plan};
     machine.WriteThreadConfiguration(kAddressMode7, 0);
     RegisterFindings found;
@@ -161,7 +161,7 @@ TEST(RegisterMachine, IgnoresDataRegistersUnlessRequested) {
 
 class AddressModeContents : public testing::Test {
     static constexpr std::uint32_t kFirstWord{23};
-    AddressModePlan plan_;
+    LoadPlan plan_;
     RegisterMachine machine_{false, plan_};
 
 protected:
@@ -250,6 +250,47 @@ TEST_F(AddressModeContents, AreUsedByEveryAccessToDst) {
     EXPECT_EQ(Issue(0x72c00000, kFirst), Outcome::kViolated);
     EXPECT_EQ(Issue(0x93000000, kKernel), Outcome::kUndecided);
     EXPECT_EQ(Issue(0x71000000, kFirst), Outcome::kRight);
+}
+
+TEST(ProgrammableConstants, AreNotJudgedIfTheyHoldTheOnlyNumberOfTheReader) {
+    constexpr unsigned kUnsignedHalf{2};
+    const auto is_left_open{[&](const std::uint32_t held, const std::vector<std::optional<std::uint32_t>>& loaded) {
+        LoadPlan plan;
+        for (const auto& content : loaded) {
+            plan.AddConstant(kFirst, 12, content);
+        }
+        RegisterMachine machine{false, plan};
+        machine.WriteThreadConfiguration(kAddressMode7, 0);
+        RegisterFindings found;
+        EXPECT_TRUE(machine.Issue(LoadImmediate(0, kUnsignedHalf) | held, kSecond, found));
+        EXPECT_TRUE(machine.Issue(Configure(12, 0), kSecond, found));
+        EXPECT_TRUE(machine.Issue(MultiplyAdd(12, 9, 9, 1), kFirst, found));
+        return found.violated.empty() && !found.unjudged.empty();
+    }};
+    EXPECT_TRUE(is_left_open(7, {7}));
+    EXPECT_FALSE(is_left_open(8, {7}));
+    EXPECT_FALSE(is_left_open(7, {7, 8}));
+    EXPECT_FALSE(is_left_open(7, {7, std::nullopt}));
+    EXPECT_FALSE(is_left_open(7, {}));
+}
+
+TEST(ProgrammableConstants, ArePlannedFromTheWordsOfABlock) {
+    constexpr unsigned kUnsignedHalf{2};
+    const auto holds{[&](const std::vector<std::uint32_t>& words, const std::uint32_t content) {
+        LoadPlan plan;
+        ConstantLoads loads;
+        for (const auto word : words) {
+            loads.Issue(word, kFirst, plan);
+        }
+        return plan.MayLoadOnly(kFirst, 12, content);
+    }};
+    const auto load{LoadImmediate(0, kUnsignedHalf) | 7U};
+    EXPECT_TRUE(holds({load, Configure(12, 0)}, 7));
+    EXPECT_FALSE(holds({load, Configure(12, 0)}, 8));
+    EXPECT_FALSE(holds({load, Configure(13, 0)}, 7));
+    EXPECT_FALSE(holds({load, Load(0), Configure(12, 0)}, 7));
+    EXPECT_FALSE(holds({load, Replay(1, 1), Configure(12, 0)}, 7));
+    EXPECT_TRUE(holds({Configure(12, 1)}, 0x3b000000));
 }
 
 }  // namespace

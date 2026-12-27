@@ -629,6 +629,58 @@ class Generator {
         Issue(Constant(kNumberWidth, kConfigure | target));
     }
 
+    void CopyFirstRegisterTo(const unsigned constant) {
+        constexpr std::uint32_t kConfigure{0x91000000};
+        constexpr std::uint32_t kRecordOne{0x04000011};
+        constexpr std::uint32_t kReplayOne{0x04000010};
+        auto* const word{Constant(kNumberWidth, kConfigure | (constant << 4U))};
+        const auto style{random_.Below(100)};
+        if (style < 10) {
+            Issue(builder_.CreateSelect(Condition(0), word, Constant(kNumberWidth, kNothing)));
+        } else if (style < 20) {
+            Issue(Constant(kNumberWidth, kRecordOne));
+            Issue(word);
+            Issue(Constant(kNumberWidth, kReplayOne));
+        } else {
+            Issue(word);
+        }
+    }
+
+    void LoadConstant(const unsigned constant) {
+        constexpr std::uint32_t kConfigureDefault{0x91000001};
+        constexpr std::array<std::uint32_t, 5> kLoads{0x71020000, 0x71020000, 0x71020001, 0x71000001, 0x710a0001};
+        if (random_.Chance(10)) {
+            Issue(Constant(kNumberWidth, kConfigureDefault | (constant << 4U)));
+            return;
+        }
+        Issue(Constant(kNumberWidth, random_.From(kLoads)));
+        const auto style{random_.Below(100)};
+        if (style < 8) {
+            Issue(Constant(kNumberWidth, SfpuWord()));
+        } else if (style < 30 && features_.unknown_calls) {
+            UnknownCall(kNumberWidth);
+        }
+        CopyFirstRegisterTo(constant);
+    }
+
+    void PassConstantBetweenOperations() {
+        constexpr std::uint32_t kMultiplyAdd{0x84009900};
+        const auto constant{AnyConstantRegister()};
+        for (unsigned step{3 + random_.Below(4)}; step > 0; --step) {
+            if (random_.Chance(8)) {
+                LoadConstant(constant);
+                continue;
+            }
+            const unsigned owner{1 + random_.Below(2)};
+            Mark(markers_.ForScope("OperationEnter", owner));
+            for (unsigned access{1 + random_.Below(2)}; access > 0; --access) {
+                random_.Chance(60) ? LoadConstant(constant)
+                                   : Issue(Constant(kNumberWidth, kMultiplyAdd | (constant << 16U)));
+            }
+            CloseScope(owner);
+        }
+    }
+
     struct SlotRange {
         unsigned first;
         unsigned length;
@@ -739,8 +791,10 @@ class Generator {
             return;
         }
         const auto style{random_.Below(100)};
-        if (style < 50) {
+        if (style < 38) {
             Issue(Constant(kNumberWidth, SfpuWord()));
+        } else if (style < 50) {
+            LoadConstant(AnyConstantRegister());
         } else if (style < 57) {
             const auto first{SfpuWord()};
             Issue(
@@ -1115,7 +1169,8 @@ class Generator {
                 return;
             }
             if (style < 55 && features_.registers) {
-                FunctionOfOperation(depth - 1);
+                !IsInOperation() && random_.Chance(30) ? PassConstantBetweenOperations()
+                                                       : FunctionOfOperation(depth - 1);
                 return;
             }
         }

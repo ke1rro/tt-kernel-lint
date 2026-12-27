@@ -1,4 +1,6 @@
 #include <algorithm>
+#include <cstdint>
+#include <optional>
 #include <string>
 
 #include "gtest/gtest.h"
@@ -18,6 +20,8 @@ bool Inspect(const std::string& body, const F& inspect) {
         @__instrn_buffer = external global [0 x i32]
         @cb_interface = external global i32
         declare void @llvm.assume(i1)
+        declare void @__builtin_rvtt_sfpxloadi(ptr sret(<32 x i32>), ptr, i32, i32, i32, i32)
+        declare void @__builtin_rvtt_sfpwriteconfig_v(ptr, i32, i32)
     )"};
     llvm::LLVMContext context;
     llvm::SMDiagnostic problem;
@@ -46,6 +50,42 @@ bool HasUntracedStore(const std::string& pointer) {
     return Inspect(
         values + "%pointer = " + pointer + "\nstore volatile i32 1, ptr %pointer\nret void",
         [](const ThreadAccesses& result) { return !result.untraced_stores.empty(); });
+}
+
+std::optional<std::uint32_t> LoadedConstant(const std::string& body) {
+    std::optional<std::uint32_t> loaded;
+    const std::string places{"%place = alloca <32 x i32>\n%copy = alloca <32 x i32>\n"};
+    Inspect(places + body + "ret void", [&](const ThreadAccesses& result) {
+        for (const auto& access : result.accesses) {
+            const bool is_load{
+                access.effect.space == StateSpace::kSfpuConfig && access.effect.access == AccessKind::kWrite};
+            loaded = is_load ? access.effect.value : loaded;
+        }
+        return true;
+    });
+    return loaded;
+}
+
+std::string LoadVector(const std::string& place, const std::string& immediate, const int width) {
+    return "call void @__builtin_rvtt_sfpxloadi(ptr sret(<32 x i32>) " + place + ", ptr @__instrn_buffer, i32 " +
+           immediate + ", i32 0, i32 0, i32 " + std::to_string(width) + ")\n";
+}
+
+TEST(StateAccessTest, VectorsKeepTheImmediateThatFillsThem) {
+    constexpr int kUnsignedWord{-32};
+    constexpr int kUnsignedHalf{-16};
+    const std::string copy{"%vector = load <32 x i32>, ptr %place\nstore <32 x i32> %vector, ptr %copy\n"};
+    const std::string configure{"call void @__builtin_rvtt_sfpwriteconfig_v(ptr %copy, i32 0, i32 12)\n"};
+    const auto load{LoadVector("%place", "1069066811", kUnsignedWord)};
+    EXPECT_EQ(LoadedConstant(load + copy + configure), 1069066811U);
+    EXPECT_EQ(LoadedConstant(load + load + copy + configure), std::nullopt);
+    EXPECT_EQ(LoadedConstant(LoadVector("%place", "7", kUnsignedHalf) + copy + configure), std::nullopt);
+    EXPECT_EQ(
+        LoadedConstant(
+            "%number = load volatile i32, ptr @cb_interface\n" + LoadVector("%place", "%number", kUnsignedWord) + copy +
+            configure),
+        std::nullopt);
+    EXPECT_EQ(LoadedConstant(load + copy + LoadVector("%copy", "8", kUnsignedWord) + configure), std::nullopt);
 }
 
 TEST(StateAccessTest, LoopBoundsLimitAnInstructionWord) {

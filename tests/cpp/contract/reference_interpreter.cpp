@@ -263,7 +263,7 @@ struct Program {
     std::vector<unsigned> argument_widths;
     std::vector<std::string> tables;
     std::vector<std::uint32_t> likely_values;
-    AddressModePlan address_modes;
+    LoadPlan loads;
     bool may_become_undefined{false};
 };
 
@@ -283,17 +283,18 @@ struct RunMemory {
     std::vector<std::uint32_t> arguments;
 
     RunMemory(const Program& program, const bool tracks_data_registers) :
-        state(program.vocabulary, program.likely_values), registers(tracks_data_registers, program.address_modes) {}
+        state(program.vocabulary, program.likely_values), registers(tracks_data_registers, program.loads) {}
 };
 
 namespace {
 
 struct OpenScope {
-    AddressModePlan::Operation operation;
+    LoadPlan::Operation operation;
     unsigned nested{0};
+    ConstantLoads constants;
 };
 
-void AddLoads(const Step& step, const Program& program, OpenScope& scope, AddressModePlan& plan) {
+void AddLoads(const Step& step, const Program& program, OpenScope& scope, LoadPlan& plan) {
     if (step.action == Action::kEvent) {
         const auto& event{program.events[step.detail]};
         if (event.kind == EventKind::kEnterOperation) {
@@ -303,15 +304,26 @@ void AddLoads(const Step& step, const Program& program, OpenScope& scope, Addres
         }
     } else if (step.action == Action::kUnknownCall) {
         plan.AddUnknownCall(scope.operation);
+        scope.constants.Forget();
+    } else if (step.action == Action::kCompiledCode) {
+        scope.constants.Forget();
+    } else if (step.action == Action::kStoreTemplate) {
+        const auto* const stored{llvm::cast<llvm::StoreInst>(step.source)->getValueOperand()};
+        const auto* const constant{llvm::dyn_cast<llvm::ConstantInt>(stored)};
+        constant == nullptr
+            ? plan.AddUnknownTemplate(scope.operation)
+            : ConstantLoads::StoreTemplate(static_cast<std::uint32_t>(constant->getZExtValue()), scope.operation, plan);
     } else if (step.action == Action::kIssueWord) {
         const auto* const store{llvm::dyn_cast<llvm::StoreInst>(step.source)};
         const auto* const issued{store != nullptr ? store->getValueOperand() : step.source->getOperand(0)};
         const auto* const constant{llvm::dyn_cast<llvm::ConstantInt>(issued)};
         if (constant == nullptr) {
             plan.AddUnknownWord(scope.operation);
+            scope.constants.Forget();
             return;
         }
         const auto word{static_cast<std::uint32_t>(constant->getZExtValue())};
+        scope.constants.Issue(word, scope.operation, plan);
         const auto [address, value]{SplitConfigurationWord(word)};
         if (const auto mode{AddressModeAt(address)}; mode && WritesThreadConfiguration(word)) {
             plan.Add(scope.operation, *mode, AddressModeContent(value));
@@ -319,8 +331,8 @@ void AddLoads(const Step& step, const Program& program, OpenScope& scope, Addres
     }
 }
 
-AddressModePlan PlanAddressModes(const Program& program) {
-    AddressModePlan plan;
+LoadPlan PlanLoads(const Program& program) {
+    LoadPlan plan;
     std::vector<std::optional<OpenScope>> entered(program.blocks.size());
     entered.front() = OpenScope{};
     std::vector<unsigned> open{0};
@@ -328,6 +340,7 @@ AddressModePlan PlanAddressModes(const Program& program) {
         const auto index{open.back()};
         open.pop_back();
         auto scope{*entered[index]};
+        scope.constants = {};
         for (const auto& step : program.blocks[index].steps) {
             AddLoads(step, program, scope, plan);
         }
@@ -719,7 +732,7 @@ public:
             return llvm::createStringError(failure_);
         }
         program_->likely_values.assign(likely_values_.begin(), likely_values_.end());
-        program_->address_modes = PlanAddressModes(*program_);
+        program_->loads = PlanLoads(*program_);
         return std::move(program_);
     }
 };

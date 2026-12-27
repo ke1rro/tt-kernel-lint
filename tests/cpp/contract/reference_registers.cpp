@@ -6,7 +6,6 @@
 namespace tt::lint::reference {
 namespace {
 
-constexpr unsigned kFirstConstant{11};
 constexpr unsigned kBackdoor{12};
 constexpr unsigned kSequences{4};
 constexpr unsigned kMacroOptions{8};
@@ -39,6 +38,38 @@ constexpr std::uint32_t Bits(const std::uint32_t word, const unsigned shift, con
 constexpr Opcode OpcodeOf(const std::uint32_t word) { return static_cast<Opcode>(Bits(word, 24, 8)); }
 
 constexpr bool IsNop(const std::uint32_t word) { return OpcodeOf(word) == Opcode::kNothing; }
+
+constexpr bool IsConstant(const unsigned index) {
+    return index >= kFirstConstant && index < kFirstConstant + kConstantCount;
+}
+
+std::optional<std::uint32_t> AfterLoadImmediate(const std::optional<std::uint32_t> held, const std::uint32_t word) {
+    constexpr unsigned kShortFloat{0};
+    constexpr unsigned kUnsignedHalf{2};
+    constexpr unsigned kUpperHalf{8};
+    constexpr unsigned kLowerHalf{10};
+    if (Bits(word, 20, 4) != 0) {
+        return held;
+    }
+    const std::uint32_t immediate{Bits(word, 0, 16)};
+    switch (Bits(word, 16, 4)) {
+        case kShortFloat: return immediate << 16U;
+        case kUnsignedHalf: return immediate;
+        case kUpperHalf: return held ? std::optional{(immediate << 16U) | (*held & 0xffffU)} : std::nullopt;
+        case kLowerHalf: return held ? std::optional{(*held & 0xffff0000U) | immediate} : std::nullopt;
+        default: return std::nullopt;
+    }
+}
+
+std::optional<std::uint32_t> ConfiguredConstant(
+    const std::uint32_t word, const std::optional<std::uint32_t> first_local) {
+    constexpr std::array<std::uint32_t, kConstantCount> kDefaults{0xbf800000, 0x3b000000, 0xbf2cc4c7, 0xbeb08ff9};
+    switch (Bits(word, 0, 4)) {
+        case 0: return first_local;
+        case kImmediateFlag: return kDefaults.at(Bits(word, 4, 4) - kFirstConstant);
+        default: return std::nullopt;
+    }
+}
 
 constexpr bool IsShared(const unsigned index) {
     return index < kLaneConfiguration ? index <= kMacroOptions || index >= kFirstConstant : index >= kSfpuRegisterCount;
@@ -123,29 +154,72 @@ std::uint32_t AddressModeContent(const std::uint32_t value) {
     return Bits(value, 0, kDstBits);
 }
 
-bool AddressModePlan::Loads(const Operation operation, const unsigned mode, const std::uint32_t content) const {
+bool LoadPlan::Loads(const Operation operation, const unsigned mode, const std::uint32_t content) const {
     const auto position{loads_.find(operation)};
     return position != loads_.end() && position->second.contents.at(mode).contains(content);
 }
 
-bool AddressModePlan::LoadsAny(const Operation operation, const unsigned mode) const {
+bool LoadPlan::LoadsAny(const Operation operation, const unsigned mode) const {
     const auto position{loads_.find(operation)};
     return position != loads_.end() && !position->second.contents.at(mode).empty();
 }
 
-void AddressModePlan::AddUnknownCall(const Operation operation) {
+void LoadPlan::AddUnknownCall(const Operation operation) {
     has_unknown_calls_ |= !operation;
     loads_[operation].has_unknown_calls = true;
 }
 
-bool AddressModePlan::HasUnknownWords(const Operation operation) const {
+bool LoadPlan::HasUnknownWords(const Operation operation) const {
     const auto position{loads_.find(operation)};
     return position != loads_.end() && position->second.has_unknown_words;
 }
 
-bool AddressModePlan::HasUnknownCalls(const Operation operation) const {
+bool LoadPlan::HasUnknownCalls(const Operation operation) const {
     const auto position{loads_.find(operation)};
     return has_unknown_calls_ || (position != loads_.end() && position->second.has_unknown_calls);
+}
+
+bool LoadPlan::MayLoadOnly(const Operation operation, const unsigned index, const std::uint32_t content) const {
+    const auto position{loads_.find(operation)};
+    if (position == loads_.end() || HasUnknownCalls(operation)) {
+        return false;
+    }
+    const auto& loads{position->second};
+    const auto& contents{loads.constants.at(index - kFirstConstant)};
+    const bool may_load_more{loads.has_unknown_words || loads.has_unknown_templates};
+    return contents.empty() ? may_load_more : contents.size() == 1 && *contents.begin() == content;
+}
+
+void ConstantLoads::Issue(const std::uint32_t word, const LoadPlan::Operation operation, LoadPlan& plan) {
+    constexpr std::uint32_t kFirstVectorOpcode{0x70};
+    constexpr std::uint32_t kLastVectorOpcode{0x99};
+    const auto opcode{OpcodeOf(word)};
+    const unsigned target{Bits(word, 4, 4)};
+    if (opcode == Opcode::kConfigure && IsConstant(target)) {
+        plan.AddConstant(
+            operation, target, left_to_record_ != 0 ? std::nullopt : ConfiguredConstant(word, first_local_));
+    }
+    if (left_to_record_ != 0) {
+        --left_to_record_;
+        return;
+    }
+    const auto number{static_cast<std::uint32_t>(opcode)};
+    const bool is_vector_word{number >= kFirstVectorOpcode && number <= kLastVectorOpcode};
+    if (opcode == Opcode::kLoadImmediate) {
+        first_local_ = AfterLoadImmediate(first_local_, word);
+    } else if (opcode == Opcode::kReplay || opcode == Opcode::kMacroOperation) {
+        Forget();
+        const ReplayWord replay{word};
+        left_to_record_ = opcode == Opcode::kReplay && replay.is_recording ? replay.length : 0;
+    } else if (is_vector_word && opcode != Opcode::kConfigure) {
+        Forget();
+    }
+}
+
+void ConstantLoads::StoreTemplate(const std::uint32_t word, const LoadPlan::Operation operation, LoadPlan& plan) {
+    if (OpcodeOf(word) == Opcode::kConfigure && IsConstant(Bits(word, 4, 4))) {
+        plan.AddConstant(operation, Bits(word, 4, 4), std::nullopt);
+    }
 }
 
 RegisterMachine::Loader RegisterMachine::LoaderOf(const Operation operation) {
@@ -160,16 +234,24 @@ void RegisterMachine::Read(const unsigned index, const Operation operation, Regi
     }
     const auto& loader{loaders_[index]};
     const bool has_reset_value{index == kFirstConstant && loader.origin == Origin::kReset};
-    if (!has_reset_value && loader != LoaderOf(operation)) {
-        found.violated.push_back({Rule::kOwner, 0, index});
+    if (has_reset_value || loader == LoaderOf(operation)) {
+        return;
     }
+    const auto content{IsConstant(index) ? constants_.at(index - kFirstConstant) : std::nullopt};
+    const bool may_be_right{content && plan_->MayLoadOnly(operation, index, *content)};
+    (may_be_right ? found.unjudged : found.violated).push_back({Rule::kOwner, 0, index});
 }
 
 bool RegisterMachine::IsForeign(const unsigned index, const Operation operation) const {
     return operation && loaders_[index] != LoaderOf(operation);
 }
 
-void RegisterMachine::Write(const unsigned index, const Operation operation) { loaders_[index] = LoaderOf(operation); }
+void RegisterMachine::Write(const unsigned index, const Operation operation) {
+    loaders_[index] = LoaderOf(operation);
+    if (IsConstant(index)) {
+        constants_.at(index - kFirstConstant).reset();
+    }
+}
 
 void RegisterMachine::ReadLocal(const unsigned local, const Operation operation, RegisterFindings& found) const {
     if (local < kDataRegisterCount) {
@@ -231,30 +313,13 @@ void RegisterMachine::WriteThreadConfiguration(const std::uint32_t address, cons
     }
 }
 
-void RegisterMachine::LoadImmediate(const std::uint32_t word) {
-    constexpr unsigned kUpperHalf{8};
-    constexpr unsigned kLowerHalf{10};
-    constexpr unsigned kUnsignedHalf{2};
-    if (Bits(word, 20, 4) != 0) {
-        return;
-    }
-    const std::uint32_t immediate{Bits(word, 0, 16)};
-    const unsigned mode{Bits(word, 16, 4)};
-    if (mode == kUnsignedHalf) {
-        first_local_ = immediate;
-    } else if (first_local_ && mode == kUpperHalf) {
-        first_local_ = (immediate << 16U) | (*first_local_ & 0xffffU);
-    } else if (first_local_ && mode == kLowerHalf) {
-        first_local_ = (*first_local_ & 0xffff0000U) | immediate;
-    } else {
-        first_local_.reset();
-    }
-}
-
 void RegisterMachine::Configure(const std::uint32_t word, const Operation operation) {
     const unsigned target{Bits(word, 4, 4)};
     const bool is_immediate{target >= kSequences && (word & kImmediateFlag) != 0};
     Write(target, operation);
+    if (IsConstant(target)) {
+        constants_.at(target - kFirstConstant) = ConfiguredConstant(word, first_local_);
+    }
     if (target >= kSequences && target < kMacroOptions) {
         sequences_.at(target - kSequences) = is_immediate ? std::optional{Bits(word, 8, 16)} : first_local_;
     }
@@ -325,7 +390,7 @@ bool RegisterMachine::ExecuteOnSfpu(const std::uint32_t word, const Operation op
                 return true;
             }
             if (is_immediate) {
-                LoadImmediate(word);
+                first_local_ = AfterLoadImmediate(first_local_, word);
             } else if (loaded == 0) {
                 first_local_.reset();
             }

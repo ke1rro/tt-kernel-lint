@@ -25,6 +25,9 @@ inline constexpr unsigned kRegisterCount{kFirstDataRegister + kDataRegisterCount
 inline constexpr unsigned kTemplateWordCount{9};
 
 inline constexpr unsigned kAddressModeCount{8};
+/** The programmable constants are LReg[11] to LReg[14]. */
+inline constexpr unsigned kFirstConstant{11};
+inline constexpr unsigned kConstantCount{4};
 
 /** Returns the address mode whose effect on Dst word `address` of the thread configuration describes, if any. */
 [[nodiscard]] std::optional<unsigned> AddressModeAt(std::uint32_t address);
@@ -42,8 +45,8 @@ struct RegisterFindings {
     void Clear() { *this = {}; }
 };
 
-/** Contents that each operation loads into address modes anywhere in the thread. */
-class AddressModePlan {
+/** Contents that each operation loads into address modes and programmable constants anywhere in the thread. */
+class LoadPlan {
 public:
     /** An operation with its template arguments, or nullopt for the code outside of every operation. */
     using Operation = std::optional<std::uint32_t>;
@@ -51,7 +54,9 @@ public:
 private:
     struct Loads {
         std::array<std::set<std::uint32_t>, kAddressModeCount> contents;
+        std::array<std::set<std::optional<std::uint32_t>>, kConstantCount> constants;
         bool has_unknown_words{false};
+        bool has_unknown_templates{false};
         bool has_unknown_calls{false};
     };
     std::map<Operation, Loads> loads_;
@@ -61,6 +66,12 @@ public:
     void Add(const Operation operation, const unsigned mode, const std::uint32_t content) {
         loads_[operation].contents.at(mode).insert(content);
     }
+    /** Records a load of LReg[`index`]. `content` is nullopt if the reference does not follow the loaded number. */
+    void AddConstant(const Operation operation, const unsigned index, const std::optional<std::uint32_t> content) {
+        loads_[operation].constants.at(index - kFirstConstant).insert(content);
+    }
+    /** Records that `operation` stores a template word whose value is not constant. */
+    void AddUnknownTemplate(const Operation operation) { loads_[operation].has_unknown_templates = true; }
     /** Records that `operation` issues a word whose value is not constant. The solver may know more about it. */
     void AddUnknownWord(const Operation operation) { loads_[operation].has_unknown_words = true; }
     /** Records that `operation` calls an unknown function. Outside of every operation it may run any of them. */
@@ -69,6 +80,25 @@ public:
     [[nodiscard]] bool LoadsAny(Operation operation, unsigned mode) const;
     [[nodiscard]] bool HasUnknownWords(Operation operation) const;
     [[nodiscard]] bool HasUnknownCalls(Operation operation) const;
+    /**
+     * Whether `content` may be the only number that `operation` loads into LReg[`index`]. Words that are not constant
+     * count as if they loaded what is needed.
+     */
+    [[nodiscard]] bool MayLoadOnly(Operation operation, unsigned index, std::uint32_t content) const;
+};
+
+/** Follows LReg[0] through the words of one block, to find what an operation loads into programmable constants. */
+class ConstantLoads {
+    std::optional<std::uint32_t> first_local_;
+    unsigned left_to_record_{0};
+
+public:
+    /** Forgets LReg[0], because code that is not a constant word may have loaded it. */
+    void Forget() { first_local_.reset(); }
+    /** Adds what `word` loads to `plan`, now or when it is replayed. */
+    void Issue(std::uint32_t word, LoadPlan::Operation operation, LoadPlan& plan);
+    /** Adds what `word` loads to `plan` when the macro-operation expander issues it. */
+    static void StoreTemplate(std::uint32_t word, LoadPlan::Operation operation, LoadPlan& plan);
 };
 
 /**
@@ -88,12 +118,15 @@ public:
  * as set, so that they use the modes 4 to 7. What counts is the content of the mode: it has to be something that the
  * same operation loads itself somewhere in the thread. Mode 7 may also hold zero or have no content.
  *
+ * An operation may rely on a programmable constant of another one if it holds the only number that the operation loads
+ * into it itself anywhere in the thread. The solver need not notice that, so the reference does not judge such a use.
+ *
  * Functions that issue words take the operation of the outermost scope, or nullopt outside of every scope. They return
  * false when the hardware or the contracts leave the behaviour open, so that a run says nothing about the solver.
  */
 class RegisterMachine {
 public:
-    using Operation = AddressModePlan::Operation;
+    using Operation = LoadPlan::Operation;
 
 private:
     enum class Origin : std::uint8_t { kReset, kUnreported, kOperation };
@@ -118,8 +151,9 @@ private:
     bool is_executing_{true};
     std::array<std::optional<std::uint32_t>, kAddressModeCount> address_modes_{};
     std::array<std::optional<Loader>, kAddressModeCount> unknown_loaders_{};
+    std::array<std::optional<std::uint32_t>, kConstantCount> constants_{};
     bool tracks_data_registers_{false};
-    const AddressModePlan* plan_{nullptr};
+    const LoadPlan* plan_{nullptr};
 
     [[nodiscard]] static Loader LoaderOf(Operation operation);
     void Read(unsigned index, Operation operation, RegisterFindings& found) const;
@@ -128,7 +162,6 @@ private:
     void ReadLocal(unsigned local, Operation operation, RegisterFindings& found) const;
     void WriteLocal(unsigned local, Operation operation);
     void UseAddressMode(unsigned mode, Operation operation, RegisterFindings& found) const;
-    void LoadImmediate(std::uint32_t word);
     void Configure(std::uint32_t word, Operation operation);
     [[nodiscard]] bool RunSequence(unsigned sequence, Operation operation, RegisterFindings& found);
     [[nodiscard]] bool ReplaySlots(std::uint32_t word, Operation operation, RegisterFindings& found);
@@ -138,7 +171,7 @@ private:
 
 public:
     /** `plan` must outlive the machine. */
-    RegisterMachine(const bool tracks_data_registers, const AddressModePlan& plan) :
+    RegisterMachine(const bool tracks_data_registers, const LoadPlan& plan) :
         tracks_data_registers_(tracks_data_registers), plan_(&plan) {}
     /** Forgets everything, as at the start of a thread. */
     void Reset();

@@ -49,7 +49,8 @@ std::string NameOf(const contract::Clause clause, const contract::Slot slot, con
         case contract::Bank::kWindow:
             return reference::NameWindowObligation(
                 rule, slot.field / contract::kWindowInstances, slot.field % contract::kWindowInstances);
-        case contract::Bank::kRegister: return reference::NameRegisterObligation(slot.field);
+        case contract::Bank::kRegister:
+        case contract::Bank::kRegisterContent: return reference::NameRegisterObligation(slot.field);
     }
     return slot.unit == contract::kThreadUnit ? reference::NameWholeWindow(slot.field)
                                               : reference::NameUnitObligation(rule, slot.unit);

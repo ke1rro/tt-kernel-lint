@@ -29,7 +29,7 @@ A thread uses only what it holds.
 
 ## shared-registers
 
-An SFPU operation finds the constants, replay slots, macro templates, data registers and address modes that its init loaded.
+An SFPU operation finds the constants, replay slots, macro templates, data registers and address modes that its init loaded. A constant may also come from another operation if it holds the only value that the operation itself loads into it anywhere in the thread.
 
 | ID                      | Rule                                                                                          | Example kernel                                  |
 | ----------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- |
