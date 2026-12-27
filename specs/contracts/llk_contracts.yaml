@@ -59,28 +59,31 @@ declarations:
             default: return false;
         }
     }
+    /** Whether this is an integer format that the FPU can add and multiply. It does so in a 32-bit destination register. */
+    constexpr bool has_8bit_integers(const std::uint32_t format) { return (format & 0xf) == 14; }
+    /** Whether the FPU only moves datums of this format: UInt16, and 32-bit formats, which do not fit into a source. */
+    constexpr bool has_no_arithmetic(const std::uint32_t format) {
+        switch (format) {
+            case 0: case 8: case 9: case 24: return true;
+            default: return false;
+        }
+    }
     /** Returns the format of a source that its unpacker clears on Blackhole instead of writing a tile to it. */
     constexpr std::uint32_t format_of_cleared_source(const std::uint32_t input_format, const std::uint32_t output_format) {
         return (input_format & 3) == 3 ? input_format : output_format;
     }
     /**
-     * Whether datums of this format in SrcB only arrive complete if the format of SrcA keeps their low mantissa.
+     * `Operation` decodes the exponents in both sources like those of this format.
      *
-     * With an exponent of five bits, the format of SrcA only cuts the datums of SrcA itself.
-     */
-    constexpr bool needs_low_mantissa_of_source_a(const std::uint32_t format) {
-        return has_low_mantissa(format) && !has_short_exponent(format);
-    }
-    /**
-     * `Operation` decodes the datums of both sources like datums of this format.
+     * The format of SrcA does not cut the mantissas in SrcB, although ELWADD.md says so (evidence/low-mantissa.json).
      *
-     * @tparam IsTileInSrcA Whether a tile of this format is in SrcA. Otherwise it is in SrcB.
+     * @tparam IsTileInSrcA Whether a tile of this format is in SrcA, whose datums must arrive complete.
      */
     template <class Operation, bool IsTileInSrcA>
     inline void decodes_sources_as([[maybe_unused]] const std::uint32_t format) {
     #ifndef ARCH_BLACKHOLE
         execute<Operation>(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(format)));
-        if (IsTileInSrcA ? has_low_mantissa(format) : needs_low_mantissa_of_source_a(format)) {
+        if (IsTileInSrcA && has_low_mantissa(format)) {
             execute<Operation>(StateVal<Operand<Exu::Fpu>::LowMantissa>(true));
         }
     #endif
@@ -102,6 +105,25 @@ declarations:
     #endif
     }
     /**
+     * `Operation` adds or multiplies datums of this format.
+     *
+     * No configuration helps if the FPU has no arithmetic for it (evidence/fpu-arithmetic.json).
+     */
+    template <class Operation>
+    inline void computes_with(const std::uint32_t format) {
+        if (has_no_arithmetic(format)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithUInt16Or32Bits>(true));
+        }
+        if (has_8bit_integers(format) && dest_width_is_of_build()) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::DestWidth32>(true));
+        }
+    }
+    /** Whether the FPU can decode a datum of one of these formats in SrcA and one of the other in SrcB at the same time. */
+    constexpr bool have_same_arithmetic(const std::uint32_t format_a, const std::uint32_t format_b) {
+        return has_8bit_integers(format_a) == has_8bit_integers(format_b) &&
+               has_short_exponent(format_a) == has_short_exponent(format_b);
+    }
+    /**
      * `Operation` reads tiles of these formats from SrcA and SrcB.
      *
      * A tile of Dst can take the place of one of them. Its datums need the exponent of the other tile. They may lose
@@ -110,12 +132,66 @@ declarations:
      */
     template <class Operation, bool IsSrcAFromDst = false, bool IsSrcBFromDst = false>
     inline void reads_sources(const std::uint32_t format_a, const std::uint32_t format_b) {
+        if (!IsSrcAFromDst) {
+            computes_with<Operation>(format_a);
+        }
+        if (!IsSrcBFromDst) {
+            computes_with<Operation>(format_b);
+        }
+        if (!IsSrcAFromDst && !IsSrcBFromDst && !have_same_arithmetic(format_a, format_b)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::DecodesSourcesSeparately>(true));
+        }
         execute<Operation>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
             is_int8_or_int32_format(format_a) || is_int8_or_int32_format(format_b)));
         decodes_sources_as<Operation, !IsSrcAFromDst>(IsSrcAFromDst ? format_b : format_a);
         reads_source_b<Operation, !IsSrcBFromDst>(IsSrcBFromDst ? format_a : format_b);
         if ((IsSrcAFromDst || IsSrcBFromDst) && has_short_exponent(format_a) && dest_width_is_of_build()) {
             execute<Operation>(StateVal<Operand<Exu::Fpu>::DestWidth32>(false));
+        }
+    }
+    /**
+     * The math thread reduces a tile of this format with a scaler of the other one.
+     *
+     * GMPOOL only reads the exponent of the scaler. Into a 32-bit destination register, it writes exponents of five bits
+     * with a wrong bias, and integers without their low three bits. A reduction to one datum, and a maximum of rows, also
+     * read the register again. For a maximum of rows, the wrong biases cancel out if the scaler is 1.0 and has an exponent
+     * of eight bits. See GMPOOL.md and evidence/fpu-arithmetic.json.
+     */
+    template <auto Pool, auto Dim>
+    inline void reduces_tile(const std::uint32_t format, const std::uint32_t scaler_format) {
+        constexpr bool kIsRow{Dim == decltype(Dim)::REDUCE_ROW};
+        constexpr bool kIsMaximum{Pool == decltype(Pool)::MAX};
+        using Fpu = Operand<Exu::Fpu>;
+        const bool may_cancel_out{kIsMaximum && kIsRow && has_short_exponent(format) && !has_8bit_integers(format) &&
+                                  !has_short_exponent(scaler_format)};
+        if constexpr (kIsMaximum) {
+            computes_with<OperationFpuReduce>(format);
+            computes_with<OperationFpuReduce>(scaler_format);
+            if (!have_same_arithmetic(format, scaler_format)) {
+                execute<OperationFpuReduce>(
+                    StateVal<Fpu::DecodesSourcesSeparately>(!may_cancel_out || any_number != 0));
+            }
+            execute<OperationFpuReduce>(StateVal<Fpu::IntegerMath>(
+                is_int8_or_int32_format(format) || is_int8_or_int32_format(scaler_format)));
+            decodes_sources_as<OperationFpuReduce, true>(format);
+            reads_source_b<OperationFpuReduce, false>(scaler_format);
+        } else if constexpr (kIsRow) {
+            reads_sources<OperationFpuReduce>(scaler_format, format);
+        } else {
+            reads_sources<OperationFpuReduce>(format, scaler_format);
+        }
+        if ((kIsMaximum || Dim == decltype(Dim)::REDUCE_SCALAR) && has_short_exponent(format) && dest_width_is_of_build()) {
+            execute<OperationFpuReduce>(StateVal<Fpu::DestWidth32>(may_cancel_out && any_number != 0));
+        }
+    }
+    /**
+     * The math thread moves datums of this format for a fast tilize, which switches to a 16-bit destination register.
+     *
+     * The library only uses it for Float32 and Float16_b. Integers arrive wrong (evidence/fast-tilize-formats.json).
+     */
+    inline void fast_tilizes(const std::uint32_t format) {
+        if (has_8bit_integers(format) || (has_no_arithmetic(format) && format != 0)) {
+            execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(true));
         }
     }
     /** The unpack thread gives the math thread a tile of this format in one source and clears the other one. */
@@ -131,9 +207,6 @@ declarations:
             }
         } else if (Reuse == decltype(Reuse)::DEST_TO_SRCA || adds_zero) {
             execute<OperationUnpackUnary>(StateVal<Unpack::ClearedShortExponentA>(has_short_exponent(format)));
-            if (needs_low_mantissa_of_source_a(format)) {
-                execute<OperationUnpackUnary>(StateVal<Unpack::ClearedLowMantissaA>(true));
-            }
         }
     }
 
@@ -169,6 +242,20 @@ declarations:
         return DST_ACCUM_MODE || format != static_cast<std::uint32_t>(Format::Int8);
     }
     /**
+     * A copy into a 16-bit destination register keeps the sign of -0.0, see _configure_copy_zero_flag_state_.
+     *
+     * A copy into a 32-bit register adds zero and loses the sign with each value of the flag, so it demands none. The two
+     * 8-bit floating-point formats, whose encodings share the low four bits, turn zeros into other numbers if the flag
+     * is set. See evidence/copy-zero-sign.json.
+     */
+    template <class Format>
+    inline void copies_zeros(const std::uint32_t format) {
+        const bool is_fp8{(format & 0xf) == static_cast<std::uint32_t>(Format::Lf8)};
+        if (is_fp8 || !DST_ACCUM_MODE) {
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(!is_fp8));
+        }
+    }
+    /**
      * The math thread copies tiles of this format from SrcA, or repeats a row, a column or one datum of them from SrcB.
      *
      * The flag for integers matters to an addition, and to a move into a 16-bit destination register. A move of UInt16
@@ -176,7 +263,8 @@ declarations:
      * a 32-bit register.
      *
      * A row broadcast of other tiles into a 32-bit register is a move, too. On Blackhole, it does not widen an exponent
-     * of five bits. On Wormhole, its behavior is undefined with the format that the library configures, see MOVB2D.md.
+     * of five bits. On Wormhole, its behavior is undefined unless the format of SrcA is Tf32, see MOVB2D.md. The library
+     * configures this only for buffers of Float32.
      */
     template <class Format, auto Type, auto Broadcast>
     inline void copies_tiles(const std::uint32_t format) {
@@ -184,6 +272,7 @@ declarations:
         using Fpu = Operand<Exu::Fpu>;
         constexpr bool kReadsSrcA{Type == decltype(Type)::A2D};
         const bool is_uint16{format == static_cast<std::uint32_t>(Format::UInt16)};
+        [[maybe_unused]] const bool is_tf32{format == static_cast<std::uint32_t>(Format::Tf32)};
         const auto instruction{copy_instruction<Format, DST_ACCUM_MODE, false>(format)};
         const bool adds_zero{
             kReadsSrcA ? instruction == CopyInstruction::kAdd : Broadcast != decltype(Broadcast)::ROW && !is_uint16};
@@ -196,6 +285,9 @@ declarations:
             }
             if (adds_zero || !DST_ACCUM_MODE) {
                 execute<Copy>(StateVal<Fpu::IntegerMath>(is_int8_or_int32_format(format)));
+            }
+            if (has_8bit_integers(format)) {
+                execute<Copy>(StateVal<Fpu::DestWidth32>(true));
             }
         }
         if (is_uint16 && (kReadsSrcA || (!DST_ACCUM_MODE && dest_width_is_of_build()))) {
@@ -218,7 +310,7 @@ declarations:
                 execute<Copy>(StateVal<Fpu::ShortExponent>(has_short_exponent(format)));
             }
             if (!adds_zero && DST_ACCUM_MODE && !is_uint16 && dest_width_is_of_build()) {
-                execute<Copy>(StateVal<Fpu::Format>(any_number));
+                execute<Copy>(StateVal<Fpu::Format>(is_tf32 ? format : any_number));
             }
     #else
             if (!adds_zero && !is_uint16 && has_short_exponent(format) && dest_width_is_of_build()) {
@@ -226,6 +318,22 @@ declarations:
             }
     #endif
         }
+    }
+    /**
+     * The math thread broadcasts a tile of 32-bit datums that the unpack thread wrote to the destination register.
+     *
+     * It moves each half of a datum through SrcB. On Wormhole, MOVB2D cuts a half according to the format of SrcB, and the
+     * first MOVD2B reads the register in the format that an older broadcast left for SrcA. See MOVB2D.md and MOVD2B.md.
+     */
+    template <auto Broadcast>
+    inline void broadcasts_in_dest() {
+    #ifndef ARCH_BLACKHOLE
+        if constexpr (Broadcast != decltype(Broadcast)::NONE) {
+            using Fpu = Operand<Exu::Fpu>;
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<Fpu::ShortExponentB>(false));
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<Fpu::OverridesWithTf32>(false));
+        }
+    #endif
     }
 
 # What the compute API does to the tiles of the destination register. The packer needs it to judge the edge masks of a
@@ -406,24 +514,19 @@ statements:
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
         requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt)))
-  # A copy keeps -0.0, except from the two 8-bit floating-point formats, whose encodings share the low four bits. See
-  # _configure_copy_zero_flag_state_. A copy that unpacks straight to the destination register does not use the flag.
+  # A copy that unpacks straight to the destination register does not use the flag for zeros.
   - header: api/compute/tile_move_copy.h
     function: copy_tile
     hooks:
       - >-
         MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
-        execute<OperationFpuEltwiseUnaryDatacopy>(
-        StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
-        (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+        copies_zeros<DataFormat>(unpack_dst_format[in_cb_id]))
   - header: api/compute/tile_move_copy.h
     function: copy_block
     hooks:
       - >-
         MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
-        execute<OperationFpuEltwiseUnaryDatacopy>(
-        StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
-        (unpack_dst_format[in_cb_id] & 0xf) != to_underlying(DataFormat::Lf8))))
+        copies_zeros<DataFormat>(unpack_dst_format[in_cb_id]))
   # The initialization selects the instruction from the format, the width of the destination register and a flag that the
   # copy does not know. A copy that unpacks straight to the destination register does not issue it.
   - header: llk_math_unary_datacopy_api.h
@@ -433,6 +536,10 @@ statements:
         if (!(unpack_to_dest && is_32bit_input(
         unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])))
         copies_tiles<DataFormat, type, src_b_bcast_type>(unpack_dst_format[get_operand_id(operand)])
+      - >-
+        if (unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)]))
+        broadcasts_in_dest<src_b_bcast_type>()
   - header: llk_math_unary_datacopy_api.h
     function: llk_math_eltwise_unary_datacopy_block
     hooks:
@@ -440,6 +547,10 @@ statements:
         if (!(unpack_to_dest && is_32bit_input(
         unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])))
         copies_tiles<DataFormat, type, src_b_bcast_type>(unpack_dst_format[get_operand_id(operand)])
+      - >-
+        if (unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)]))
+        broadcasts_in_dest<src_b_bcast_type>()
   # Unpacker B delivers half of the rows of two or three tiles.
   - header: llk_math_unary_datacopy_api.h
     function: llk_math_fast_tilize_block_
@@ -449,6 +560,8 @@ statements:
         execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(unpack_dst_format[get_operand_id(operand)])))
       - >-
+        fast_tilizes(unpack_dst_format[get_operand_id(operand)])
+      - >-
         if (unit_dim > 1)
         reads_source_b<OperationFpuFastTilizeWh>(unpack_dst_format[get_operand_id(operand)])
   # The published hooks do not state what the FPU needs to know about its sources. matmul reads its second operand from
@@ -457,9 +570,7 @@ statements:
     function: reduce_tile
     hooks:
       - >-
-        MATH(reads_sources<OperationFpuReduce>(
-        unpack_dst_format[reduce_dim == ReduceDim::REDUCE_ROW && reduce_type != PoolType::MAX ? icb_scaler : icb],
-        unpack_dst_format[reduce_dim == ReduceDim::REDUCE_ROW && reduce_type != PoolType::MAX ? icb : icb_scaler]))
+        MATH((reduces_tile<reduce_type, reduce_dim>(unpack_dst_format[icb], unpack_dst_format[icb_scaler])))
   - header: api/compute/matmul.h
     function: matmul_tiles
     hooks:
@@ -496,8 +607,7 @@ statements:
         keeps<Operand<Exu::Unpack>::FaceHeightA,
         Operand<Exu::Unpack>::NumFacesA,
         Operand<Exu::Unpack>::OutputFormatA,
-        Operand<Exu::Unpack>::ClearedShortExponentA,
-        Operand<Exu::Unpack>::ClearedLowMantissaA>()
+        Operand<Exu::Unpack>::ClearedShortExponentA>()
   - header: llk_pack_fast_tilize_api.h
     function: llk_pack_fast_tilize_init
     architectures: [wormhole]
@@ -531,8 +641,7 @@ statements:
         keeps<Operand<Exu::Unpack>::FaceHeightA,
         Operand<Exu::Unpack>::NumFacesA,
         Operand<Exu::Unpack>::OutputFormatA,
-        Operand<Exu::Unpack>::ClearedShortExponentA,
-        Operand<Exu::Unpack>::ClearedLowMantissaA>()
+        Operand<Exu::Unpack>::ClearedShortExponentA>()
   - header: llk_pack_fast_tilize_api.h
     function: llk_pack_fast_tilize_uninit
     architectures: [wormhole]
@@ -560,12 +669,29 @@ statements:
     hooks:
       - >-
         keeps<Operand<Exu::Fpu>::Format, Operand<Exu::Fpu>::ShortExponent, Operand<Exu::Fpu>::LowMantissa>()
+      - >-
+        if (src_b_bcast_type != BroadcastType::NONE && unpack_to_dest && is_32bit_input(src_format, dst_format))
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
+      - >-
+        if (src_b_bcast_type != BroadcastType::NONE && is_fp32_dest_acc_en &&
+        dst_format == static_cast<std::uint32_t>(DataFormat::UInt16))
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(true))
+  - header: llk_math_transpose_dest.h
+    function: _llk_math_transpose_dest_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
   # The flag for integers belongs to both sources, but each reconfiguration derives it from the formats that it gets.
   - header: llk_math_common.h
     function: _llk_math_hw_configure_
     hooks:
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::DestWidth32>(is_fp32_dest_acc_en))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithUInt16Or32Bits>(false),
+        StateVal<Operand<Exu::Fpu>::DecodesSourcesSeparately>(false),
+        StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(false))
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
         is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)))
@@ -591,6 +717,8 @@ statements:
     function: _llk_math_hw_configure_
     architectures: [wormhole]
     hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
       - >-
         reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
         StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
@@ -627,9 +755,7 @@ statements:
     hooks:
       - >-
         reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentA>(
-        has_short_exponent(format_of_cleared_source(unpA_src_format, unpA_dst_format))),
-        StateVal<Operand<Exu::Unpack>::ClearedLowMantissaA>(
-        keeps_low_mantissa(format_of_cleared_source(unpA_src_format, unpA_dst_format))))
+        has_short_exponent(format_of_cleared_source(unpA_src_format, unpA_dst_format))))
       - >-
         reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentB>(
         has_short_exponent(format_of_cleared_source(unpB_src_format, unpB_dst_format))))
@@ -639,9 +765,7 @@ statements:
     hooks:
       - >-
         reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentA>(
-        has_short_exponent(format_of_cleared_source(unpack_src_format, unpack_dst_format))),
-        StateVal<Operand<Exu::Unpack>::ClearedLowMantissaA>(
-        keeps_low_mantissa(format_of_cleared_source(unpack_src_format, unpack_dst_format))))
+        has_short_exponent(format_of_cleared_source(unpack_src_format, unpack_dst_format))))
   - header: llk_unpack_common.h
     function: _llk_unpack_reconfig_data_format_srcb_impl_
     architectures: [blackhole]
@@ -1083,6 +1207,8 @@ statements:
     architectures: [blackhole]
     hooks:
       - >-
+        fast_tilizes(unpack_dst_format[get_operand_id(operand)])
+      - >-
         window_use<DestSection>(0, dst_index)
   - header: experimental/llk_pack_fast_tilize_api.h
     function: llk_pack_fast_tilize_block
@@ -1194,10 +1320,6 @@ fields:
     registers:
       - {name: THCON_SEC0_REG0_TileDescriptor, word: 0, mask: 0xf}
       - {name: THCON_SEC0_REG2_Out_data_format}
-  - field: Unpack::ClearedLowMantissaA
-    registers:
-      - {name: THCON_SEC0_REG0_TileDescriptor, word: 0, mask: 0xf}
-      - {name: THCON_SEC0_REG2_Out_data_format}
   - field: Unpack::ClearedShortExponentB
     registers:
       - {name: THCON_SEC1_REG0_TileDescriptor, word: 0, mask: 0xf}
@@ -1233,6 +1355,16 @@ fields:
   # ALU_ACC_CTRL_Fp32_enabled restore it before they return, or in their uninitialization.
   - field: Fpu::DestWidth32
     registers: []
+  # What the FPU can never do. An operation that needs it has a tile that it cannot work with, whatever the configuration.
+  - field: Fpu::ComputesWithUInt16Or32Bits
+    registers: []
+  - field: Fpu::DecodesSourcesSeparately
+    registers: []
+  - field: Fpu::FastTilizesIntegers
+    registers: []
+  - field: Fpu::OverridesWithTf32
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
   - field: Fpu::IntegerMath
     registers:
       - {name: ALU_ACC_CTRL_INT8_math_enabled}
@@ -1730,10 +1862,6 @@ repairs:
           {
           };
 
-          struct ClearedLowMantissaA : Field<bool>
-          {
-          };
-
           struct ClearedShortExponentB : Field<bool>
           {
           };
@@ -1741,7 +1869,6 @@ repairs:
           using Struct = StateStruct<
               Operand<Exu::Unpack>,
               ClearedShortExponentA,
-              ClearedLowMantissaA,
               ClearedShortExponentB,
   - header: sanitizer/operation.h
     reason: >-
@@ -1790,6 +1917,22 @@ repairs:
           {
           };
 
+          struct ComputesWithUInt16Or32Bits : Field<bool>
+          {
+          };
+
+          struct DecodesSourcesSeparately : Field<bool>
+          {
+          };
+
+          struct FastTilizesIntegers : Field<bool>
+          {
+          };
+
+          struct OverridesWithTf32 : Field<bool>
+          {
+          };
+
           using Struct = StateStruct<
               Operand<Exu::Fpu>,
               /* Fields */
@@ -1800,7 +1943,11 @@ repairs:
               LowMantissa,
               ShortExponentB,
               LowMantissaB,
-              DestWidth32>;
+              DestWidth32,
+              ComputesWithUInt16Or32Bits,
+              DecodesSourcesSeparately,
+              FastTilizesIntegers,
+              OverridesWithTf32>;
   - header: sanitizer/operation.h
     reason: The published model has no fields for the datums that the packer replaces by zero and for the distance of faces.
     count: 1
