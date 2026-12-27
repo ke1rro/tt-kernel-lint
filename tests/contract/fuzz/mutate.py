@@ -203,7 +203,7 @@ SAME_TRACE = frozenset({"same code", "same trace"})
 Rule = collections.namedtuple("Rule", "mutants roles proof argument equivalent")
 MIXED = random.Random("arguments")
 RUNTIME_ARGUMENTS = [(value,) * 64 for value in (1, 2, 3)]
-RUNTIME_ARGUMENTS += [tuple(MIXED.choices((0, 1, 2), k=64)) for _ in range(4)]
+RUNTIME_ARGUMENTS += [tuple(MIXED.choices((0, 1, 2), k=64)) for _ in range(12)]
 COMPUTE = ("unpack", "math")
 RULES = {
     "delete init": Rule(delete(INIT), COMPUTE, "instructions", PROGRAMS, SAME_TRACE),

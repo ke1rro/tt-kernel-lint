@@ -94,6 +94,7 @@ The sections above are unchanged since their first commit. These points were cha
 - The evidence for mutants has more levels, see below. "The same Tensix instructions" was too weak, because no run may reach the changed statement, and the configuration may differ.
 - CTest uses the seeds 1 to 8 for kernels and seed 1 for relations.
 - A budget that runs out gives exit status 3. It gave 0 before.
+- Mutants are interpreted with 15 sets of runtime arguments instead of seven. With seven, a deleted `pack_reconfig_data_format` in `softmax.cpp` counted as equivalent, and the right report of the tool as a false positive. The packer keeps the format of the reduction only if `Wt` is 0 in a loop with two rows, and no set had these values.
 
 ### Generator
 
@@ -105,7 +106,7 @@ A broken kernel is a valid one with one change: a call is deleted, moved, duplic
 
 ### Mutation of real kernels
 
-`mutate.py` changes one statement of a kernel from the TTNN corpus. SFPI GCC compiles the original and the mutant, and both are interpreted with seven sets of runtime arguments: all 1, all 2, all 3, and four fixed random sets of the values 0, 1 and 2. The evidence for a thread is one of these:
+`mutate.py` changes one statement of a kernel from the TTNN corpus. SFPI GCC compiles the original and the mutant, and both are interpreted with 15 sets of runtime arguments: all 1, all 2, all 3, and twelve fixed random sets of the values 0, 1 and 2. The evidence for a thread is one of these:
 
 | Evidence        | Meaning                                                                                                                                   |
 | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
