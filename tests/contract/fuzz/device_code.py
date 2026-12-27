@@ -162,14 +162,19 @@ def without_marks(text):
 
 
 def set_formats(descriptors, formats):
-    """Give buffers a format. `formats` maps a buffer to (format, tile size)."""
+    """Give buffers a format. `formats` maps a buffer to (format, tile size).
+
+    A third number is the format in the registers, if it is another one than in memory.
+    """
     for match in reversed(list(ARRAY.finditer(descriptors))):
-        field_ = match["name"].split("_", 1)[1]
+        unit, field_ = match["name"].split("_", 1)
         if field_ not in ("src_format", "dst_format", "tile_size"):
             continue
+        is_in_memory = field_ == ("dst_format" if unit == "pack" else "src_format")
         values = match["values"].split(",")
-        for buffer, (data_format, size) in formats.items():
-            values[buffer] = str(size if field_ == "tile_size" else data_format)
+        for buffer, (data_format, size, *loaded) in formats.items():
+            number = data_format if is_in_memory or not loaded else loaded[0]
+            values[buffer] = str(size if field_ == "tile_size" else number)
         descriptors = (
             descriptors[: match.start("values")]
             + ",".join(value.strip() for value in values)

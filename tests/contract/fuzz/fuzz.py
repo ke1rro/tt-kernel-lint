@@ -11,7 +11,8 @@ defined in docs/development/production-readiness/FUZZING_AND_ADVERSARIAL_VALIDAT
 With --regressions, the kernels of regressions/cases.json are checked first. An entry
 with "open" is a known defect of the tool. One with "limit" is a wrong answer that the
 tool keeps for now, with "reason". It is still counted as wrong. "formats" gives buffers
-other formats, as [format, tile size]. "wide" selects 32-bit datums in the destination
+other formats, as [format, tile size] or [format in memory, tile size, format in the
+registers]. "wide" selects 32-bit datums in the destination
 register. "architectures" limits an entry to "wh" or "bh". "open" and "limit" describe
 the answers that they cause in generated kernels, by class and by a broken rule or a
 part of a finding, so that a new cause stands out. Remove "open" or "limit" when it is

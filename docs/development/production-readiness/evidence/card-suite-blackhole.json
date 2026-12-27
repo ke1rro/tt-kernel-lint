@@ -1,9 +1,10 @@
 {
- "question": "Do the labelled defects change the tiles on a physical card, and do kernels that the tool accepts since K5, K17 and K36 give the right ones?",
+ "question": "Do the labelled defects change the tiles on a physical card, and do kernels that the tool accepts since K5, K17, K36 and K41 to K45 give the right ones?",
  "command": "TT_METAL_HOME=/path/to/tt-metal $TT_METAL_HOME/python_env/bin/python tests/contract/run_card.py OUT.json --launches 5",
  "target": "Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal d80d9482a41 (the submodule is three days newer), core (0, 0)",
  "comparison": "Each variant is compared with the reference variant of its case. elements_that_differ counts the elements of each output tile, out of 1024. Of a tile, the first four elements and a hash are given.",
  "left_out": "two_sections_one_release. With three launches in a row, the case of two_sections and two_sections_one_release did not end within 90 s. The next program could not start, either, until the card was reset. Which launch hung was not determined. _llk_math_pack_sync_init_ waits until the packer has released every section, which explains it.",
+ "runs": "The case 'integer_flag_of_other_source, uint16, int32' was added after the others had run. It ran alone, with --only and the same options.",
  "results": {
   "stale edge masks of the packer": {
    "reduce_mask_cleared": {
@@ -1611,6 +1612,672 @@
     ],
     "elements_that_differ": [
      32
+    ],
+    "as_expected": true
+   }
+  },
+  "integer_flag_of_other_source, bfloat16, int32": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "integer_flag_of_other_source": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "integer_flag_of_other_source, bfloat16, uint8": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "integer_flag_of_other_source": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "integer_flag_of_other_source_in_transpose, bfloat16, int32": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       7.0,
+       13.0,
+       6.0
+      ],
+      "sha256": "cb7136f59e629a49"
+     }
+    ],
+    "as_expected": true
+   },
+   "integer_flag_of_other_source_in_transpose": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       0.0,
+       0.0,
+       0.0,
+       0.0
+      ],
+      "sha256": "9f1dcbc35c350d60"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "integer_flag_cleared_by_other_source, uint8, bfloat16": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "integer_flag_cleared_by_other_source": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       255.0,
+       255.0,
+       255.0,
+       255.0
+      ],
+      "sha256": "344fd6f241719e81"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "other_format_on_source_a, bfloat16, bfloat8_b": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "590c5d0c23b79128"
+     }
+    ],
+    "as_expected": true
+   },
+   "other_format_on_source_a": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "590c5d0c23b79128"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "other_format_on_source_a, bfloat16, uint8": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ],
+      "sha256": "590c5d0c23b79128"
+     }
+    ],
+    "as_expected": true
+   },
+   "other_format_on_source_a": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       5.192296858534828e+33,
+       5.192296858534828e+33,
+       5.192296858534828e+33,
+       5.192296858534828e+33
+      ],
+      "sha256": "dc1d1bc6d77f5ae4"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "other_format_on_source_a_of_reuse, bfloat16, uint8": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ],
+      "sha256": "cc610fd59876503e"
+     }
+    ],
+    "as_expected": true
+   },
+   "other_format_on_source_a_of_reuse": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       5.192296858534828e+33,
+       1.0384593717069655e+34,
+       1.5576890575604483e+34,
+       2.076918743413931e+34
+      ],
+      "sha256": "035a78d5f3c9505d"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "other_format_on_source_b_of_reuse, bfloat16, uint8": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ],
+      "sha256": "cc610fd59876503e"
+     }
+    ],
+    "as_expected": true
+   },
+   "other_format_on_source_b_of_reuse": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "format_changed_in_unpacker, 16 bits": {
+   "changed in both threads": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_changed_in_unpacker": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "format_changed_in_unpacker, 32 bits": {
+   "changed in both threads": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "as_expected": true
+   },
+   "format_changed_in_unpacker": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       -73.0,
+       -73.0,
+       -73.0,
+       -72.5
+      ],
+      "sha256": "72e023839fa79660"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "reuse_of_destination, bfloat16": {
+   "read twice from the buffer": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ],
+      "sha256": "cc610fd59876503e"
+     }
+    ],
+    "as_expected": true
+   },
+   "reuse_of_destination": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ],
+      "sha256": "cc610fd59876503e"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "row_broadcast, bfloat16": {
+   "added to zeros": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "28cdd4fe077d963d"
+     }
+    ],
+    "as_expected": true
+   },
+   "row_broadcast": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "28cdd4fe077d963d"
+     }
+    ],
+    "elements_that_differ": [
+     0
+    ],
+    "as_expected": true
+   }
+  },
+  "reuse_of_destination, uint8": {
+   "read twice from the buffer": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ],
+      "sha256": "cc610fd59876503e"
+     }
+    ],
+    "as_expected": true
+   },
+   "reuse_of_destination": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "row_broadcast, uint8": {
+   "added to zeros": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "28cdd4fe077d963d"
+     }
+    ],
+    "as_expected": true
+   },
+   "row_broadcast": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       255.0,
+       255.0,
+       255.0,
+       255.0
+      ],
+      "sha256": "344fd6f241719e81"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "reuse_of_destination, fp8_e4m3": {
+   "read twice from the buffer": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       2.0,
+       4.0,
+       6.0,
+       8.0
+      ],
+      "sha256": "2f79d1677094175a"
+     }
+    ],
+    "as_expected": true
+   },
+   "reuse_of_destination": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       65536.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "48fc4799b6f0969a"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "row_broadcast, fp8_e4m3": {
+   "added to zeros": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "ab743d57d9c2c1b2"
+     }
+    ],
+    "as_expected": true
+   },
+   "row_broadcast": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.925929944387236e-34,
+       3.851859888774472e-34,
+       5.7777898331617076e-34,
+       7.703719777548943e-34
+      ],
+      "sha256": "b2ce12b542982bc6"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "copy_init_of_other_width, fp8_e4m3, 32 bits": {
+   "initialized for the width": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "f6ef5863c6665c18"
+     }
+    ],
+    "as_expected": true
+   },
+   "copy_init_of_other_width": {
+    "expected": "differs",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.925929944387236e-34,
+       3.851859888774472e-34,
+       5.7777898331617076e-34,
+       7.703719777548943e-34
+      ],
+      "sha256": "488b7417f54f6739"
+     }
+    ],
+    "elements_that_differ": [
+     1024
+    ],
+    "as_expected": true
+   }
+  },
+  "integer_flag_of_other_source, uint16, int32": {
+   "configured for its tiles": {
+    "expected": "reference",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "as_expected": true
+   },
+   "integer_flag_of_other_source": {
+    "expected": "same",
+    "every_launch_equal": true,
+    "tiles": [
+     {
+      "first": [
+       1.0,
+       2.0,
+       3.0,
+       4.0
+      ],
+      "sha256": "85fb461fb4e2c639"
+     }
+    ],
+    "elements_that_differ": [
+     0
     ],
     "as_expected": true
    }

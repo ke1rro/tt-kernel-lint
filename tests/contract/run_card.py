@@ -336,6 +336,7 @@ def cases_of_sources():
     reuse_b = "startup(0, 2, 16)", everything
     for name, edit, tile, others in (
         ("integer_flag_of_other_source", reuse_b, "bfloat16", ("int32", "uint8")),
+        ("integer_flag_of_other_source", reuse_b, "uint16", ("int32",)),
         ("integer_flag_of_other_source_in_transpose", reuse_b, "bfloat16", ("int32",)),
         (
             "integer_flag_cleared_by_other_source",
@@ -353,7 +354,8 @@ def cases_of_sources():
         ("other_format_on_source_b_of_reuse", reuse_b, "bfloat16", ("uint8",)),
     ):
         for other in others:
-            wanted = "same" if other == "bfloat8_b" else "differs"
+            is_harmless = other == "bfloat8_b" or tile == "uint16"
+            wanted = "same" if is_harmless else "differs"
             result[f"{name}, {tile}, {other}"] = (
                 {
                     "configured for its tiles": (stored(name, edit), "reference"),

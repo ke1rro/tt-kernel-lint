@@ -163,7 +163,7 @@ operations:
 
 - **A hook that the tool adds:** edit its entry under `statements`.
 
-- **A hook or an assertion of the published header:** add an entry under `repairs`. It replaces exact text, and `count` is the number of places. If the text no longer occurs that often, the tool stops with an error, so an update of TT-Metal cannot silently disable a repair.
+- **A hook or an assertion of the published header:** add an entry under `repairs`. It replaces exact text, and `count` is the number of places. If the text no longer occurs that often, the tool stops with an error, so an update of TT-Metal cannot silently disable a repair. Do not use `//` comments in the new text: surplus lines are joined, so that the tool reports the line numbers of the published header.
 
   ```yaml
   repairs:

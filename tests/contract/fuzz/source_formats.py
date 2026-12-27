@@ -56,10 +56,10 @@ NAMES = {
 }
 MANTISSA_BITS = {1: 10, 2: 7, 4: 10, 5: 7, 9: 7, 10: 2, 30: 10}
 TILES = tuple(MANTISSA_BITS)
-TF32, UINT16, UINT8 = 4, 9, 30
+FLOAT32, TF32, UINT16, UINT8 = 0, 4, 9, 30
 SHORT_EXPONENT = (1, 2, 3, 10, 11, 14)
 INTEGER = (8, 14)
-TILE_SIZES = {1: 2048, 3: 576, 4: 4096, 5: 2048, 7: 576, 8: 4096, 9: 2048}
+TILE_SIZES = {1: 2048, 3: 576, 5: 2048, 7: 576, 8: 4096, 9: 2048}
 TILE_SIZES |= {11: 352, 15: 352}
 VERDICTS = ("satisfied", "undecided", "violation")
 SCENARIOS = ("math A", "math B", "math", "other", "other, own again")
@@ -160,6 +160,16 @@ class Unit:
     b: int
     integer: bool
     keeps_zeros: bool
+
+
+def buffer_of(data_format):
+    """Return the entry of a buffer in the formats for a Checker.
+
+    The unpacker turns Float32 into Tf32. No buffer holds Tf32 itself.
+    """
+    if data_format == TF32:
+        return FLOAT32, 4096, TF32
+    return data_format, TILE_SIZES.get(data_format, 1088)
 
 
 def is_short(data_format):
@@ -372,7 +382,7 @@ def main():
         def answer(job):
             arch, wide, name, scenario, tile, other = job
             formats = {
-                buffer: (number, TILE_SIZES.get(number, 1088))
+                buffer: buffer_of(number)
                 for buffer, number in ((0, tile), (1, tile), (2, other))
             }
             roles = ("math", "unpack") if scenario.startswith("other") else ("math",)

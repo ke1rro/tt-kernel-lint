@@ -36,7 +36,7 @@ from pathlib import Path
 import device_code
 import fuzz
 import oracle
-from source_formats import NAMES, TILE_SIZES, is_short
+from source_formats import NAMES, buffer_of, is_short
 
 INT8, UINT16, INT32 = 14, 9, 8
 FORMATS = [number for number in NAMES if number != INT32]
@@ -91,7 +91,7 @@ def kernel(name, is_initialized_again, marks=("", "")):
 def use(initialized, copied):
     """Return the formats of the buffers 2 and 0."""
     pairs = (2, initialized), (0, copied)
-    return {buffer: (number, TILE_SIZES.get(number, 1088)) for buffer, number in pairs}
+    return {buffer: buffer_of(number) for buffer, number in pairs}
 
 
 def trace(paths, job, is_initialized_again):
