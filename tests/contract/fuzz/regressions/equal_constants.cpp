@@ -1,6 +1,7 @@
 #include "api/compute/common.h"
 #include "api/compute/compute_kernel_api.h"
 #include "api/compute/eltwise_unary/trigonometry.h"
+#include "api/compute/tile_move_copy.h"
 
 void kernel_main() {
     compute_kernel_hw_startup(0, 1, 16);

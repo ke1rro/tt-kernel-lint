@@ -217,28 +217,40 @@ def summarize(records, cases):
     return counts
 
 
+def complaint(case, answer):
+    """Return what is wrong with the answer for a regression kernel, or "".
+
+    A kernel that cannot be analyzed is always wrong, because a known defect or limit
+    explains a verdict and not a missing one.
+    """
+    if answer.outcome == "failed":
+        return f"cannot be checked: {answer.error.splitlines()[0]}"
+    verdict = answer.result["properties"][case["property"]]
+    right = verdict in case["expected"]
+    if right == (cause_of(case) is None):
+        return ""
+    reason = "is fixed, change its entry" if right else "has a wrong verdict"
+    return f"{reason}: {verdict}"
+
+
 def check_regressions(checker, pool, cases, configurations):
-    """Print the kernels with an unexpected verdict and return their number."""
+    """Print the kernels with an unexpected answer and return their number."""
 
     def run(job):
         case, configuration = job
         text = (REGRESSIONS / f"{case['kernel']}.cpp").read_text()
         role = case["role"]
         formats = {int(buffer): use for buffer, use in case.get("formats", {}).items()}
-        answer = checker.answer(text, configuration, (role,), formats)[role]
-        if answer.outcome == "failed":
-            return answer.error.split("\n")[0]
-        return answer.result["properties"][case["property"]]
+        return complaint(
+            case, checker.answer(text, configuration, (role,), formats)[role]
+        )
 
     jobs = [(case, name) for case in cases for name in configurations]
     unexpected = 0
-    for (case, configuration), verdict in zip(jobs, pool.map(run, jobs)):
-        right = verdict in case["expected"]
-        if right == (cause_of(case) is None):
-            continue
-        unexpected += 1
-        reason = "is fixed, change its entry" if right else "has a wrong verdict"
-        print(f"{case['issue']} {case['kernel']} {configuration} {reason}: {verdict}")
+    for (case, configuration), problem in zip(jobs, pool.map(run, jobs)):
+        if problem:
+            unexpected += 1
+            print(f"{case['issue']} {case['kernel']} {configuration} {problem}")
     return unexpected
 
 
