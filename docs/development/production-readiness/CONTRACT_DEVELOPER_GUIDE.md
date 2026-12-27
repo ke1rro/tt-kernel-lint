@@ -263,6 +263,13 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 python3 tests/contract/fuzz/fuzz.py --help
 ```
 
+A rule about data formats has too many cases for examples: three reviews in a row found an error in one. Two programs check these rules for every pair of formats, on both architectures. Run them after each change to `reads_sources`, `copies_source_a`, `program_format` or `init_dependencies`. They need a few minutes and end with 1 if an answer is wrong:
+
+```bash
+python3 tests/contract/fuzz/source_formats.py --executable build/tt-contract-check --jobs 32
+python3 tests/contract/fuzz/copy_formats.py --executable build/tt-contract-check --jobs 32
+```
+
 ## 6. Check a real kernel
 
 1. Run the program once with `TT_METAL_LOG_KERNELS_COMPILE_COMMANDS=1` and an empty kernel cache, and keep its output. The tool needs the generated files in the cache, so do not delete it.
