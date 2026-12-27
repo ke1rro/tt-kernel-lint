@@ -2,6 +2,14 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, card and sanitizers
+
+- **Question.** Do the defects that the tool reports change numbers on real hardware, and are the kernels right that it accepts since K5 and K17?
+- **Result.** 15 cases with 36 kernels ran five times each on a Blackhole card. All ten defective kernels give wrong tiles, and all accepted ones give the right tiles ([evidence/card-suite-blackhole.json](evidence/card-suite-blackhole.json)).
+- **Mistakes on the way.** The first inputs hid two defects. Small integers read as floats are zero, so a wrong sum looked right. The UInt16 defect of `unary_bcast` shows only with bit patterns such as denormals, infinities or NaN.
+- **A hang.** A kernel that releases one of two sections stopped the card, and it needed a reset.
+- **Sanitizers.** The build with assertions found K34, a read past the operands of a call. It came with 5c8c0fc, after the last sanitizer run. The unit tests, 300 solver seeds and 162 real contexts pass now.
+
 ## 2026-12-27, known false violations
 
 - **Question.** Which definite violations does the tool still report for kernels that the hardware executes correctly?

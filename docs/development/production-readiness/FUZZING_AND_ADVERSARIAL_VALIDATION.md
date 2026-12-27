@@ -172,6 +172,16 @@ The first run found one soundness defect, K30, and errors in the oracle, E8. The
 
 The machine was lost during the preparation of this run. K5, K17, K32 and K33 were fixed before it started, and no seed of this table was used while they were fixed. The reader of contract files changed with K5, so the input readers run again, too, with 60 seconds each. `campaign.py` runs the parts in batches, except the input readers and the sanitizers, which need other builds.
 
+## Runs on the card
+
+`tests/contract/run_card.py` runs a fixed list of reviewed kernels on a Blackhole card and compares the tiles of each variant with those of a kernel that initializes everything. It never runs a generated kernel. Each case has a process of its own and a time limit, and after a timeout nothing else runs. A reference tile of zeros is an error.
+
+[evidence/card-suite-blackhole.json](evidence/card-suite-blackhole.json) holds the last run. All ten kernels with a defect give wrong tiles. Nine of them are: stale edge masks (three kernels), a lost value in `LReg[4]` to `LReg[7]`, overwritten replay slots, a foreign address mode, a missing `tilize` cleanup, a lost sign of zero, and the packer layout of another format. The tenth is the defect of `unary_bcast` that the tool missed before K5. It gives 288 wrong elements for UInt16. The kernels that the tool accepts since K5 and K17 give the same tiles as with a second init.
+
+One kernel must not run there. After `two_sections_one_release` the card started no program until it was reset with `tt-smi -r`. The packer never releases the second section, and the next kernel waits for that.
+
+This is evidence for Blackhole only. There is no Wormhole card, and the runtime of the card is three days older than the submodule.
+
 ## Solver campaign
 
 `ttkl_contract_fuzz` generates LLVM functions with the markers that hooks leave behind, runs the solver on them, and compares each answer with a reference interpreter. It needs no TT-Metal and no device.
@@ -186,6 +196,10 @@ The interpreter shares no code with the solver. It executes one path at a time w
 | possible violation, undecided, a gap | never. These answers are counted as "open"          |
 
 The generator covers nested and irregular loops, `phi` cycles, tables indexed with merged or chosen numbers, switches, calls that are not inlined, partition limits from 1 up, silent zones, all four windows, operation scopes with replay and macro-operations, and raw configuration writes. `soundness_reducer.cpp` shrinks a failing function. Each confirmed defect has a test in `soundness_test.cpp`.
+
+### Native sanitizers
+
+A build with `-fsanitize=address,undefined -fno-sanitize=vptr` and without `NDEBUG` runs the unit tests, solver seeds and real contexts. The assertions of LLVM are on in this build. It needs `ASAN_OPTIONS=detect_leaks=1:allow_user_poisoning=0:fast_unwind_on_malloc=0`, because the libraries of LLVM are not instrumented, and `LSAN_OPTIONS=suppressions=tests/lsan.supp` for one leak in Clang. A seed may take 30 times longer than in a release build, so give `ttkl_contract_fuzz` the option `--seconds-per-seed=300`.
 
 ### Input fuzzing
 

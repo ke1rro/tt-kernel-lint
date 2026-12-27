@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""Run reviewed kernels on a Tenstorrent card and compare the tiles that they pack.
+
+usage: run_card.py OUT.json [--only TEXT] [--launches N] [--timeout SECONDS]
+
+Run it with the Python of a built TT-Metal tree, and set TT_METAL_HOME to this tree. It
+needs neither the analyzer nor SFPI, because the runtime compiles the kernels itself.
+
+CASES names every kernel that may run. A case has variants of one kernel. The first one
+is the reference, which initializes and cleans up everything. "same" and "differs" say
+which tiles the other variants must give, compared with the reference. A reference tile
+of zeros is an error, because it proves nothing. Never add a generated kernel, and none
+that hangs on a simulator. two_sections_one_release is left out. The card hung when the
+kernels of two_sections were launched repeatedly, and only a reset ended that.
+
+Each case runs on core (0, 0) in a process of its own with a time limit. After a timeout
+nothing else runs, because the card may need a reset. The exit status is 1 if a case has
+another result than CASES says, 3 after a timeout, and 0 otherwise.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PAGES = 4
+SPECIAL_BITS = (0x0, 0x1, 0x2, 0x3F, 0x7F, 0x80, 0x81, 0xFF)
+SPECIAL_BITS += (0x100, 0x3F80, 0x3FFF, 0x4000, 0x7F7F, 0x7F80, 0x7F81, 0x7FFF)
+READER = """
+#include "api/dataflow/dataflow_api.h"
+constexpr auto kFirst = TensorAccessorArgs<0>();
+constexpr auto kSecond = TensorAccessorArgs<kFirst.next_compile_time_args_offset()>();
+constexpr auto kThird = TensorAccessorArgs<kSecond.next_compile_time_args_offset()>();
+template <class Accessor>
+void Send(const Accessor& tiles, uint32_t buffer, uint32_t count) {
+    for (uint32_t tile = 0; tile < count; ++tile) {
+        cb_reserve_back(buffer, 1);
+        noc_async_read_page(tile, tiles, get_write_ptr(buffer));
+        noc_async_read_barrier();
+        cb_push_back(buffer, 1);
+    }
+}
+void kernel_main() {
+    Send(TensorAccessor(kFirst, get_arg_val<uint32_t>(0)), 0, get_arg_val<uint32_t>(3));
+    Send(
+        TensorAccessor(kSecond, get_arg_val<uint32_t>(1)), 1, get_arg_val<uint32_t>(4));
+    Send(TensorAccessor(kThird, get_arg_val<uint32_t>(2)), 2, get_arg_val<uint32_t>(5));
+}
+"""
+WRITER = """
+#include "api/dataflow/dataflow_api.h"
+void kernel_main() {
+    constexpr auto args = TensorAccessorArgs<0>();
+    const auto tiles = TensorAccessor(args, get_arg_val<uint32_t>(0));
+    for (uint32_t tile = 0; tile < get_arg_val<uint32_t>(1); ++tile) {
+        cb_wait_front(16, 1);
+        noc_async_write_page(tile, tiles, get_read_ptr(16));
+        noc_async_write_barrier();
+        cb_pop_front(16, 1);
+    }
+}
+"""
+EPILOGUE = """
+    tile_regs_wait();
+    cb_reserve_back(16, 1);
+    pack_tile(0, 16);
+    cb_push_back(16, 1);
+    tile_regs_release();
+}
+"""
+
+
+def labelled(name):
+    """Return the text of a kernel of kernels/cases.json."""
+    case = json.loads((HERE / "kernels/cases.json").read_text())[name]
+    text = (HERE / "kernels" / case["file"]).read_text()
+    for old, new in case.get("edits", []):
+        assert text.count(old) == 1
+        text = text.replace(old, new)
+    return text
+
+
+def stored(name, *edits):
+    """Return a kernel of fuzz/regressions that packs its first tile at the end."""
+    text = (HERE / f"fuzz/regressions/{name}.cpp").read_text()
+    for old, new in edits:
+        assert text.count(old) == 1
+        text = text.replace(old, new)
+    body = text.rstrip()
+    assert body.endswith("}")
+    return '#include "api/compute/pack.h"\n' + body[:-1] + EPILOGUE
+
+
+def variants(good, same=(), differs=()):
+    names = {good: "reference", **dict.fromkeys(same, "same")}
+    names |= dict.fromkeys(differs, "differs")
+    return {name: (labelled(name), wanted) for name, wanted in names.items()}
+
+
+def cases():
+    """Return {name: (variants, inputs, outputs, options)}.
+
+    With a 16-bit destination register, the runtime packs Float32 from the source format
+    Float16_b, so pack_init programs the same layout for both.
+
+    `variants` maps a name to (kernel text, "reference", "same" or "differs"). `inputs`
+    lists (format, values, tiles) for the buffers 0 to 2, and "scaler" is a tile for
+    reductions. `outputs` is the number of tiles in buffer 16.
+    """
+    pair = [("bfloat16", "ramp", 1), ("bfloat16", "scaler", 1)]
+    second = ("    expm1_tile(0);", "    expm1_tile_init();\n    expm1_tile(0);")
+    again = "    reconfig_data_format(2, 2);\n"
+    broadcast = again, again + "    unary_bcast_init<BroadcastType::COL>(2);\n"
+    transpose = again, again + "    transpose_init(2);\n"
+    result = {
+        "stale edge masks of the packer": (
+            variants(
+                "reduce_mask_cleared",
+                ["reduce_mask_cleared_before_reconfiguration"],
+                ["reduce_mask_left", "reduce_mask_cleared_late"],
+            ),
+            pair,
+            2,
+            {},
+        ),
+        "edge masks on a second tile": (
+            variants("reduce_mask_two_tiles_cleared", [], ["reduce_mask_two_tiles"]),
+            pair,
+            2,
+            {},
+        ),
+        "SFPU data registers": (
+            variants("running_total_alone", [], ["running_total"]),
+            [("bfloat16", "unit", 3)],
+            3,
+            {},
+        ),
+        "replay slots of the compiler": (
+            variants(
+                "compiler_recording_inlined",
+                ["compiler_recording_restored"],
+                ["compiler_recording"],
+            ),
+            [("bfloat16", "ramp", 1), ("bfloat16", "ramp", 1)],
+            2,
+            {},
+        ),
+        "SFPU address mode": (
+            variants("address_modes", [], ["address_modes_moved"]),
+            [("bfloat16", "unit", 1)],
+            2,
+            {},
+        ),
+        "unpacker after tilize and reduce": (
+            variants("tilize_reduce", [], ["tilize_reduce_left"]),
+            [("bfloat16", "ramp", 2), ("bfloat16", "scaler", 1)],
+            4,
+            {},
+        ),
+        "sign of zero after a reconfiguration": (
+            variants("copy_zero_sign", [], ["copy_zero_sign_lost"]),
+            [("bfloat16", "negative zero", 1), ("bfloat8_b", "ramp", 0)],
+            1,
+            {},
+        ),
+        "equal SFPU constants": (
+            {
+                "initialized again": (stored("equal_constants", second), "reference"),
+                "equal_constants": (stored("equal_constants"), "same"),
+            },
+            [("bfloat16", "unit", 1)],
+            1,
+            {},
+        ),
+    }
+    for other in ("bfloat8_b", "bfloat4_b", "float32"):
+        same, differs = ["pack_other_format_reconfigured"], ["pack_other_format"]
+        if other == "float32":
+            same, differs = same + differs, []
+        result[f"packer layout of {other}"] = (
+            variants("pack_other_format_init_again", same, differs),
+            [("bfloat16", "ramp", 1)],
+            1,
+            {"other": other},
+        )
+    for data_format, wanted in (("bfloat8_b", "same"), ("uint16", "differs")):
+        output = "uint16" if data_format == "uint16" else "bfloat16"
+        for name, edit, expected in (
+            ("format_after_broadcast_init", broadcast, wanted),
+            ("format_after_transpose_init", transpose, "same"),
+        ):
+            result[f"{name}, {data_format}"] = (
+                {
+                    "initialized again": (stored(name, edit), "reference"),
+                    name: (stored(name), expected),
+                },
+                [
+                    ("bfloat16", "ramp", 0),
+                    ("bfloat16", "ramp", 0),
+                    (data_format, "bits" if output == "uint16" else "ramp", 1),
+                ],
+                1,
+                {"output": output},
+            )
+    return result
+
+
+def values(kind, tiles):
+    """Return the numbers of an input tensor."""
+    import torch
+
+    shape = max(tiles, 1), 1, 32, 32
+    if kind == "scaler":
+        result = torch.zeros(shape)
+        result[:, :, (0, 16), :] = 1.0
+        return result
+    if kind == "negative zero":
+        return torch.full(shape, -0.0)
+    ramp = torch.arange(1024 * shape[0]).reshape(shape)
+    if kind == "bits":
+        patterns = [sign | bits for sign in (0, 0x8000) for bits in SPECIAL_BITS]
+        return torch.tensor(patterns)[ramp // 32 % 32]
+    return ramp % 13 + 1.0 if kind == "ramp" else ramp % 8 / 8 + 0.125
+
+
+def launch(name, launches):
+    """Run the variants of a case and return a record for each of them."""
+    import torch
+    import ttnn
+
+    texts, inputs, outputs, options = cases()[name]
+    core = ttnn.CoreCoord(0, 0)
+    cores = ttnn.CoreRangeSet([ttnn.CoreRange(core, core)])
+    source = ttnn.KernelDescriptor.SourceType.SOURCE_CODE
+    inputs = inputs + [("bfloat16", "ramp", 0)] * (3 - len(inputs))
+    output_format = options.get("output", "bfloat16")
+    device = ttnn.open_device(device_id=0)
+    try:
+
+        def tensor(data_format, numbers):
+            kind = getattr(ttnn, data_format)
+            whole = "int" in data_format
+            return ttnn.from_torch(
+                numbers.to(torch.int32 if whole else torch.float32),
+                dtype=kind,
+                layout=ttnn.TILE_LAYOUT,
+                device=device,
+            )
+
+        def buffer(index, data_format, pages=PAGES):
+            kind = getattr(ttnn, data_format)
+            size = ttnn.Tile([32, 32]).get_tile_size(kind)
+            return ttnn.CBDescriptor(
+                total_size=pages * size,
+                core_ranges=cores,
+                format_descriptors=[
+                    ttnn.CBFormatDescriptor(
+                        buffer_index=index, data_format=kind, page_size=size
+                    )
+                ],
+            )
+
+        def kernel(text, config, accessors=(), arguments=()):
+            runtime = ttnn.RuntimeArgs()
+            runtime[0][0] = list(arguments)
+            compiled = [
+                argument
+                for entry in accessors
+                for argument in ttnn.TensorAccessorArgs(entry).get_compile_time_args()
+            ]
+            return ttnn.KernelDescriptor(
+                kernel_source=text,
+                source_type=source,
+                core_ranges=cores,
+                compile_time_args=compiled,
+                runtime_args=runtime,
+                config=config,
+            )
+
+        tensors = [tensor(kind, values(fill, count)) for kind, fill, count in inputs]
+        addresses = [entry.buffer_address() for entry in tensors]
+        counts = [count for _, _, count in inputs]
+        result = tensor(output_format, torch.zeros(outputs, 1, 32, 32))
+        buffers = [buffer(index, entry[0]) for index, entry in enumerate(inputs)]
+        buffers += [buffer(16, output_format)]
+        buffers += [buffer(17, options["other"])] if "other" in options else []
+        records = {}
+        for variant, (text, wanted) in texts.items():
+            compute = ttnn.ComputeConfigDescriptor(
+                math_fidelity=ttnn.MathFidelity.HiFi4,
+                fp32_dest_acc_en=options.get("wide", False),
+            )
+            program = ttnn.ProgramDescriptor(
+                kernels=[
+                    kernel(
+                        READER,
+                        ttnn.ReaderConfigDescriptor(),
+                        tensors,
+                        addresses + counts,
+                    ),
+                    kernel(text, compute),
+                    kernel(
+                        WRITER,
+                        ttnn.WriterConfigDescriptor(),
+                        [result],
+                        [result.buffer_address(), outputs],
+                    ),
+                ],
+                semaphores=[],
+                cbs=buffers,
+            )
+            runs = []
+            for _ in range(launches):
+                ttnn.generic_op([*tensors, result], program)
+                ttnn.synchronize_device(device)
+                runs.append(ttnn.to_torch(result).to(torch.float64))
+            records[variant] = describe(runs, wanted)
+            if wanted == "reference":
+                reference = runs[0]
+                proves = all(bool(tile.any()) for tile in reference)
+                records[variant]["as_expected"] = proves
+            else:
+                changed = [
+                    int((tile != old).sum()) for tile, old in zip(runs[0], reference)
+                ]
+                records[variant]["elements_that_differ"] = changed
+                records[variant]["as_expected"] = any(changed) == (wanted == "differs")
+        return records
+    finally:
+        ttnn.close_device(device)
+
+
+def describe(runs, wanted):
+    """Summarize the tiles of all launches of a kernel."""
+    tiles = [
+        {
+            "first": [float(value) for value in tile.flatten()[:4]],
+            "sha256": hashlib.sha256(tile.numpy().tobytes()).hexdigest()[:16],
+        }
+        for tile in runs[0]
+    ]
+    equal = all(bool((run == runs[0]).all()) for run in runs)
+    return {"expected": wanted, "every_launch_equal": equal, "tiles": tiles}
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("out", type=Path)
+    parser.add_argument("--only", default="")
+    parser.add_argument("--launches", type=int, default=3)
+    parser.add_argument("--timeout", type=float, default=90)
+    parser.add_argument("--case", help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.case:
+        args.out.write_text(json.dumps(launch(args.case, args.launches)))
+        return 0
+    if "TT_METAL_HOME" not in os.environ:
+        parser.error("set TT_METAL_HOME")
+    results = {}
+    status = 0
+    for name in cases():
+        if args.only not in name:
+            continue
+        part = args.out.with_suffix(".part")
+        part.unlink(missing_ok=True)
+        command = [sys.executable, __file__, part, "--case", name]
+        command += ["--launches", str(args.launches)]
+        try:
+            child = subprocess.run(
+                command,
+                timeout=args.timeout,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+            )
+        except subprocess.TimeoutExpired:
+            results[name] = {"error": f"no end after {args.timeout} s"}
+            print(f"{name}: timeout, check the card before the next run")
+            status = 3
+            break
+        if child.returncode or not part.exists():
+            results[name] = {"error": child.stdout[-2000:]}
+            print(f"{name}: failed\n{child.stdout[-1500:]}")
+            status = 1
+            continue
+        results[name] = json.loads(part.read_text())
+        part.unlink()
+        for variant, record in results[name].items():
+            wrong = not record.get("as_expected", True)
+            status = 1 if wrong else status
+            changed = record.get("elements_that_differ", "")
+            print(
+                f"{'WRONG' if wrong else 'ok':5} {name} | {variant} | "
+                f"{record['expected']} {changed} | "
+                f"stable {record['every_launch_equal']}"
+            )
+    args.out.write_text(json.dumps(results, indent=1) + "\n")
+    return status
+
+
+if __name__ == "__main__":
+    sys.exit(main())
