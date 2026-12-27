@@ -8,15 +8,15 @@ Examples with a family, such as `kernels/startup_missing`, are labelled kernels 
 
 An operation runs only on a unit that is programmed for it.
 
-| ID                            | Rule                                                                          | Example kernel                                         |
-| ----------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------ |
-| `missing-startup`             | an operation runs before `compute_kernel_hw_startup`                          | `reduce_without_startup`                               |
-| `operation-not-initialized`   | the unit is initialized for another operation, or for none                    | `lifecycle/omit`, `kernels/tilize_reduce_without_init` |
-| `operation-uninitialized`     | the operation runs after its `uninit`                                         | none, checked by the solver campaign                   |
-| `operation-parameter`         | init and execution disagree about a parameter, for example the block size     | `kernels/tilize_reduce_width`                          |
-| `operand-configuration`       | a unit is set to another data format, face geometry, mask or mode than needed | `pack_under_later_mask`, `zero_flag_*`                 |
-| `stale-operand-configuration` | an operand changed after the init that depends on its value                   | `format_after_tilize_init`                             |
-| `missing-uninit`              | an operation that changes a mode of the unit is not undone in time            | `kernels/tilize_reduce_left`                           |
+| ID                            | Rule                                                                                                                                                | Example kernel                                               |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `missing-startup`             | an operation runs before `compute_kernel_hw_startup`                                                                                                | `reduce_without_startup`                                     |
+| `operation-not-initialized`   | the unit is initialized for another operation, or for none                                                                                          | `lifecycle/omit`, `kernels/tilize_reduce_without_init`       |
+| `operation-uninitialized`     | the operation runs after its `uninit`                                                                                                               | none, checked by the solver campaign                         |
+| `operation-parameter`         | init and execution disagree about a parameter, for example the block size                                                                           | `kernels/tilize_reduce_width`                                |
+| `operand-configuration`       | a unit is set to another data format, face geometry, mask or mode than needed, or no setting lets the operation compute with the format of the tile | `pack_under_later_mask`, `zero_flag_*`, `sum_of_two_buffers` |
+| `stale-operand-configuration` | an operand changed after the init that depends on its value                                                                                         | `format_after_tilize_init`                                   |
+| `missing-uninit`              | an operation that changes a mode of the unit is not undone in time                                                                                  | `kernels/tilize_reduce_left`                                 |
 
 ## windows
 

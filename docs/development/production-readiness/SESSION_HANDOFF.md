@@ -4,13 +4,13 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 ## State
 
-| Item          | Value                                                                                                                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                |
-| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                     |
-| Engine        | K5, K17 and K32 to K54 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 and R6 are finished and their findings are fixed. The final campaign has not run on the fixed revision yet |
-| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                  |
-| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                                                              |
+| Item          | Value                                                                                                                                                                                                    |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                               |
+| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                    |
+| Engine        | K5, K17 and K32 to K56 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 to R7 are finished and their findings are fixed. The final campaign has not run on the fixed revision yet |
+| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                 |
+| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                                                             |
 
 ## The machine
 

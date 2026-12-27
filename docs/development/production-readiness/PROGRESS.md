@@ -2,6 +2,18 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-27, fifth and sixth review of the new rules
+
+- **Question.** Are the rules for formats right at 85bc4a3, and do they cover what the FPU cannot do at all?
+- **Finding.** No. Kernels were satisfied that compute with UInt16, Int32, UInt32 or Float32 tiles, reduce tiles with exponents of five bits into a 32-bit register, use fast tilize for integers, or broadcast 32-bit tiles on Wormhole beside another format. A copy into a 32-bit register after a harmless reconfiguration was a definite violation. The sixth review looked at the fixes. It found no wrong violation, but reductions outside `reduce_tile` were still satisfied.
+- **Cause.** The rules asked whether the configuration fits the tile, and not whether any configuration does. The oracle shared this view (E14).
+- **Method.** Each finding was measured on the Blackhole card before the rule changed, except for the ones that concern only Wormhole. The card also disproved one sentence of ELWADD.md, so an existing rule was wrong (K54). `simulate_formats.py` now compares the oracle with both simulated chips. Its first runs used the wrong tree of the library: TT-Metal ignores `TT_METAL_HOME`, so the LLK was three days older than the submodule. The recorded runs use the LLK of the submodule.
+- **Change.** K46 to K56, E14 and E15.
+- **Result on TTNN.** The new rules report `transpose`, `permute`, `untilize` and `clone` of uint8 tensors and `max` of uint32 tensors. On the card, the first four give zeros and the last one gives wrong numbers (`evidence/ttnn-integers-blackhole.json`). These are defects of TTNN and not of the tool. The kernels of the corpora do not contain these variants.
+- **Evidence.** All 4,056 answers of `copy_formats.py` are right, and all 17,882 of `source_formats.py` at 3bc0a7c, before K55. The oracle agrees with both simulated chips. The card suite has eight new cases with 16 kernels, and all 61 cases gave the expected tiles in five launches. No verdict changed in the 5,766 contexts of the corpora.
+- **Tests.** 83 regression entries are new. 51 defects planted into the rules for formats and copies are all found. Six of them needed new cases.
+- **Not confirmed.** K46, K47 and K56 rest on the documentation and the compiled code. The simulator refuses these broadcasts, and there is no Wormhole card.
+
 ## 2026-12-27, fourth review of the new rules
 
 - **Question.** Are the rules for formats and copies right at 5621a08, and do the two programs that check them prove it?
