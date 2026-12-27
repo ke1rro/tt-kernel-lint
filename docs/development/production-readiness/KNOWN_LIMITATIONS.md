@@ -72,7 +72,9 @@
 
 ## Limits of the solver test
 
-Seed 5072156 of the solver fuzzer gives a function where LLVM moves the debug location of an instruction into another scope. The tool then attributes the instruction to the wrong operation, but it also reports a gap, so the answer is not an unqualified `satisfied`. No kernel with this problem is known.
+The LLVM pass `reassociate` can move the debug location of an instruction into another scope: if `x + 0` in one operation is simplified to `x`, the instruction that computes `x` gets the location of the sum. The tool finds the operation of an instruction by its location, so it then takes the wrong one. Seeds 5072156 and 8373369 of the solver fuzzer give such functions. For seed 8373369, the tool misses that a call of an unknown function reads a constant of another operation. The answer is right if the original location is restored after the pass.
+
+Only instructions with a result can be affected. Those that matter for shared registers are calls and assembly that the tool cannot analyze, and it reports a gap for each of them. Such a gap makes every property of the thread it affects at least `incomplete`, so shared registers are never an unqualified `satisfied`. None of the 5,766 contexts of the corpora has such a call.
 
 ## Architectures
 
