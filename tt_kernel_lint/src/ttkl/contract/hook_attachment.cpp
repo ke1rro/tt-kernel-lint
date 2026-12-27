@@ -412,15 +412,16 @@ class Attacher {
         for (const auto* const member : members) {
             std::erase_if(shared, [&](const auto& name) { return !member->parameters.contains(name); });
         }
-        std::string scope{"LLK_OPERATION(" + std::to_string(operations_.size())};
+        std::string scope{
+            (is_compute_api ? "\n    LLK_MATH_OPERATION(" : "\n    LLK_OPERATION(") +
+            std::to_string(operations_.size())};
         for (const auto& parameter : shared) {
             scope += ", static_cast<std::uint32_t>(" + parameter + ")";
         }
         scope += ");";
         operations_.push_back(operation.str());
         for (const auto* const member : members) {
-            insertions[member->path].push_back(
-                {member->body, "\n    " + (is_compute_api ? "MATH(" + scope + ")" : scope)});
+            insertions[member->path].push_back({member->body, scope});
         }
     }
 

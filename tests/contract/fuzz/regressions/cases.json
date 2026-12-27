@@ -349,7 +349,35 @@
   "issue": "K35",
   "role": "pack",
   "property": "configuration",
-  "expected": ["violation"]
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "reduce_block_over_old_tile",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "untilize_over_old_tile",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "sum_over_old_tile",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["undecided"]
+ },
+ {
+  "kernel": "reduce_in_place",
+  "issue": "K35",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["satisfied"]
  },
  {
   "kernel": "reduce_into_empty_section",
@@ -389,7 +417,35 @@
   "role": "math",
   "property": "configuration",
   "expected": ["violation"],
-  "wide": true
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "copy_init_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true,
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "copy_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "wide": true,
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "copy_of_other_width",
+  "issue": "K36",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "wide": true,
+  "architectures": ["bh"]
  },
  {
   "kernel": "copy_init_of_other_width",
@@ -421,7 +477,25 @@
   "role": "math",
   "property": "configuration",
   "expected": ["violation"],
-  "formats": {"2": [1, 2048]}
+  "formats": {"2": [14, 1088]}
+ },
+ {
+  "kernel": "format_of_matmul_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["violation"],
+  "formats": {"2": [1, 2048]},
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "format_of_matmul_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [1, 2048]},
+  "architectures": ["bh"]
  },
  {
   "kernel": "format_of_matmul_in_math",
@@ -437,6 +511,23 @@
   "role": "math",
   "property": "configuration",
   "expected": ["violation"],
-  "formats": {"2": [1, 2048]}
+  "formats": {"2": [1, 2048]},
+  "architectures": ["wh"]
+ },
+ {
+  "kernel": "format_of_sum_in_math",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"],
+  "formats": {"2": [1, 2048]},
+  "architectures": ["bh"]
+ },
+ {
+  "kernel": "format_of_same_class",
+  "issue": "K37",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"]
  }
 ]

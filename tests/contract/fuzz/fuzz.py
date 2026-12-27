@@ -12,9 +12,10 @@ With --regressions, the kernels of regressions/cases.json are checked first. An 
 with "open" is a known defect of the tool. One with "limit" is a wrong answer that the
 tool keeps for now, with "reason". It is still counted as wrong. "formats" gives buffers
 other formats, as [format, tile size]. "wide" selects 32-bit datums in the destination
-register. "open" and "limit" describe the
-answers that they cause in generated kernels, by class and by a broken rule or a part of
-a finding, so that a new cause stands out. Remove "open" or "limit" when it is fixed.
+register. "architectures" limits an entry to "wh" or "bh". "open" and "limit" describe
+the answers that they cause in generated kernels, by class and by a broken rule or a
+part of a finding, so that a new cause stands out. Remove "open" or "limit" when it is
+fixed.
 
 The exit status is 1 if an answer is wrong and does not belong to such an issue, if a
 regression kernel has another verdict than its entry says, or if an issue is fixed. It
@@ -251,7 +252,12 @@ def check_regressions(checker, pool, cases, configurations):
             case, checker.answer(text, configuration, (role,), formats, wide)[role]
         )
 
-    jobs = [(case, name) for case in cases for name in configurations]
+    jobs = [
+        (case, name)
+        for case in cases
+        for name in configurations
+        if name.split("-")[0] in case.get("architectures", ("wh", "bh"))
+    ]
     unexpected = 0
     for (case, configuration), problem in zip(jobs, pool.map(run, jobs)):
         if problem:

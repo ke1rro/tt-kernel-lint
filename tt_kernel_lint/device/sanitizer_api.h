@@ -328,14 +328,29 @@ inline void dest_receives_tiles(const std::uint32_t first, const std::uint32_t c
     }
 }
 
-/** A reduction whose result needs the edge masks `mask` used `count` tiles from `first` for it. */
+/**
+ * A reduction in place turned `count` tiles from `first` into its result, which the edge masks `mask` keep.
+ *
+ * The function promises nothing about the other datums, and it does not ask for the masks.
+ */
+inline void dest_reduces_tiles(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
+    if (writes_section_of_packer()) {
+        dest_loses_tiles(first, count);
+        has_reduced_tile = true;
+        reduction_masks |= mask_bits(first, count, mask);
+    }
+}
+
+/**
+ * A reduction wrote its result, which the edge masks `mask` keep, into `count` tiles from `first`.
+ *
+ * It leaves the other datums as they were.
+ */
 inline void dest_receives_reduction(const std::uint32_t first, const std::uint32_t count, const std::uint32_t mask) {
     if (writes_section_of_packer()) {
         const std::uint32_t old_datums{
             has_ordinary_tile ? (ordinary_tiles | tiles_with_old_datums) & tile_bits(first, count) : 0};
-        dest_loses_tiles(first, count);
-        has_reduced_tile = true;
-        reduction_masks |= mask_bits(first, count, mask);
+        dest_reduces_tiles(first, count, mask);
         tiles_with_old_datums |= old_datums;
     }
 }
@@ -351,16 +366,19 @@ inline void dest_combines_tiles(const std::uint32_t to, const Tiles... from) {
         const bool is_ordinary{(((ordinary_tiles & tile_bits(from, 1)) != 0) && ...)};
         const std::uint32_t mask{(reduction_mask_of(from) | ...)};
         const bool is_reduced{((reduction_mask_of(from) == 0 || reduction_mask_of(from) == mask) && ...)};
+        const bool has_old_datums{
+            tiles_with_old_datums != 0 && (((tiles_with_old_datums & tile_bits(from, 1)) != 0) || ...)};
         dest_loses_tiles(to, 1);
         ordinary_tiles |= is_ordinary ? tile_bits(to, 1) : 0;
         reduction_masks |= is_reduced ? mask_bits(to, 1, mask) : 0;
+        tiles_with_old_datums |= has_old_datums ? tile_bits(to, 1) : 0;
     }
 }
 
 /**
- * Whether `code`, the argument of MATH(), is a single call of an LLK function that initializes or reconfigures.
+ * Whether `code`, the argument of MATH(), is a single call of an LLK function that initializes or reconfigures, or a hook.
  *
- * Such functions write no tile.
+ * Neither writes a tile.
  */
 constexpr bool only_configures(const char* code) {
     const auto matches{[](const char* text, const char* word) {
@@ -372,6 +390,9 @@ constexpr bool only_configures(const char* code) {
     }};
     while (*code == '(' || *code == ' ') {
         ++code;
+    }
+    if (matches(code, "llk::san::")) {
+        return true;
     }
     if (!matches(code, "llk_math_")) {
         return false;
@@ -476,8 +497,7 @@ inline bool packs_old_datums(const std::uint32_t first, const std::uint32_t coun
 /**
  * Whether the edge masks matter for `count` tiles from `first`.
  *
- * A reduction leaves the datums outside its result as they were. In an empty section they are zero, so its result may be
- * packed without the masks.
+ * In an empty section, the datums outside the result of a reduction are zero, so it may be packed without the masks.
  */
 inline bool needs_reduce_mask(const std::uint32_t first, const std::uint32_t count) {
     return packer_is_masked || packs_ordinary_tile(first, count) || packs_old_datums(first, count);
@@ -486,10 +506,18 @@ inline bool needs_reduce_mask(const std::uint32_t first, const std::uint32_t cou
 /** A number that the analyzer cannot know. */
 inline volatile std::uint32_t any_number{0};
 
-/** Returns the edge masks that the packer needs for `count` tiles from `first` if needs_reduce_mask() is true. */
+/**
+ * Returns the edge masks that the packer needs for `count` tiles from `first` if needs_reduce_mask() is true.
+ *
+ * Nothing shows whether the datums of an older tile are zero or whether the reader of the output uses them. The result is
+ * therefore unknown if they are packed without masks.
+ */
 inline std::uint32_t needed_reduce_mask(const std::uint32_t first, const std::uint32_t count) {
     if (packs_ordinary_tile(first, count)) {
         return 0;
+    }
+    if (!packer_is_masked) {
+        return any_number;
     }
     const std::uint32_t mask{reduction_mask_of(first)};
     if (knows_tiles_of_packer() && mask != 0 &&
@@ -557,6 +585,11 @@ public:
 
 #define LLK_OPERATION(...) \
     [[maybe_unused]] const llk::san::OperationScope<ttkl::marker::Owner<__VA_ARGS__>> _operation_scope_
+#ifdef TRISC_MATH
+#define LLK_MATH_OPERATION(...) LLK_OPERATION(__VA_ARGS__)
+#else
+#define LLK_MATH_OPERATION(...) ((void)0)
+#endif
 #define LLK_SAN_FUNCTION() ((void)0)
 #define LLK_DESCRIBED_MATH() [[maybe_unused]] const llk::san::DescribedMath _described_math_
 #define LLK_SAN_SILENT_ZONE() [[maybe_unused]] llk::san::SilentZone _silent_zone_
