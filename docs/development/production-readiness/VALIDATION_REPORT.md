@@ -14,7 +14,7 @@ This report describes how `tt-contract-check` was tested before the pull request
 | Card                 | Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal `d80d9482a41`, three days older than the submodule |
 | Simulator            | ttsim v1.20.0 (`b2bae786d7e`) for both architectures                                                    |
 
-All results in the section "Final campaign" belong to this revision. Results of other revisions are marked. Later commits change documents only.
+All results in the section "Final campaign" belong to this revision. Results of other revisions are marked. Later commits change documents, the oracle of the generated kernels (E16) and one regression test, but not the tool.
 
 ## Kinds of evidence
 
@@ -29,7 +29,72 @@ The four kinds are never mixed in one number.
 
 ## Final campaign
 
-**This part is still running.** It started on 2026-12-27 at 22:37 UTC on `2c3f8d5`. Its numbers follow here when it is finished. Until then, no statement on this page rests on it.
+The campaign ran on 2026-12-27 and 2026-12-28 in 2 hours and 35 minutes with 78 jobs. All 57 batches finished, without a timeout. Every generated kernel compiled. `tt-contract-check` had the SHA-256 `aca5d91f09633c57f92b044956b938527a8d6a55dfc428b4cc820cfeb2ea0a21`.
+
+| Part                 | Input                                                                                 | Result                                                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generated kernels    | seeds 4001 to 6000 in four configurations, 16,000 kernels, half of them with a defect | no confirmed wrong satisfied verdict, no definite violation for a right kernel, three possible violations for two right kernels and one variant |
+| Relations            | seeds 301 to 400, 16,800 comparisons of seven kinds                                   | all hold                                                                                                                                        |
+| Mutants, development | 1,592 changed TTNN kernels, 26 of them do not compile                                 | see below                                                                                                                                       |
+| Mutants, holdout     | 1,434 changed TTNN kernels, 29 of them do not compile                                 | see below                                                                                                                                       |
+| Source formats       | 17,882 kernels, every pair of formats                                                 | no wrong answer                                                                                                                                 |
+| Copies               | 4,056 kernels                                                                         | no wrong answer                                                                                                                                 |
+| Solver               | 100,000 functions from seed 8,600,000                                                 | one missed violation with a known cause, one function not supported                                                                             |
+| Corpora              | 5,766 contexts                                                                        | the verdicts of the table "Real kernels"                                                                                                        |
+| Sanitizers           | unit tests, 300 solver seeds, 162 contexts                                            | no report                                                                                                                                       |
+| Input readers        | three readers, 60 seconds and about 650,000 inputs each                               | no crash, leak or timeout                                                                                                                       |
+
+### Generated kernels
+
+Each property of each thread is judged on its own. The table has the labels of the run, except that seed 4887 is already moved to the last row.
+
+| Label                      | Answer                                           | Judgements |
+| -------------------------- | ------------------------------------------------ | ---------- |
+| holds                      | proved                                           | 125,854    |
+| holds                      | not decided, or unsupported and said so          | 3,007      |
+| holds                      | the report belongs to a defect in another thread | 28         |
+| holds                      | possible violation                               | 3          |
+| broken                     | found                                            | 10,455     |
+| broken                     | not decided                                      | 617        |
+| not settled by the sources | any                                              | 4,207      |
+
+- **One label was wrong.** The campaign first counted a false negative, seed 4887. The oracle took a tile that combines a reduced and a whole tile for a whole one (E16). The label is now unknown. The oracle was corrected after the run, in `ba20dee`, and all 16,000 kernels were labelled again: 15,999 are the same, and three labels changed to unknown. The three seeds ran again. The tool did not change. This correction followed an answer of the tool, so it is weaker evidence than a label that was right before.
+- **The three possible violations** are on paths that no input takes. The kernels test an argument, and later loop over it. The tool does not connect both. If the other value of the argument is excluded, the answers for both seeds, 5816 and 5931, are satisfied.
+
+### Mutants
+
+| Label      | Answer                                  | Development | Holdout |
+| ---------- | --------------------------------------- | ----------- | ------- |
+| invalid    | found                                   | 687         | 555     |
+| invalid    | not decided, or unsupported and said so | 71          | 100     |
+| invalid    | the original already has a violation    | 4           | 0       |
+| invalid    | **satisfied**                           | 2           | 0       |
+| equivalent | satisfied                               | 316         | 364     |
+| equivalent | not decided, or unsupported and said so | 51          | 56      |
+| equivalent | the original already has a violation    | 60          | 62      |
+| equivalent | **definite violation**                  | 1           | 0       |
+| unknown    | any                                     | 374         | 268     |
+
+- The two invalid mutants that were satisfied are K31. All buffers have the same format, and the missing reconfiguration only changes what a broadcast does to the sign of -0.0. The library does not say which behaviour is meant.
+- The definite violation for an equivalent mutant is K17. The mutant swaps two inits in `softmax.cpp`. `recip_tile` then reads constants that another variant of its init loaded with equal values.
+- The tool called 214 mutants satisfied whose label is unknown. They are listed in [evidence/mutant-survivors.json](evidence/mutant-survivors.json). 119 of them only repeat `tile_regs_acquire`.
+
+### Solver
+
+The missed violation is seed 8669498. LLVM moved the debug location of a call into another function, and the tool finds the operation of an instruction by its location. With the original location, the answer is right. This is described in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
+
+### Criteria
+
+They were written before the first campaign, in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md).
+
+| Criterion                                                             | Result                                                                                                              |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1. No confirmed false negative and no definite false positive is open | **not met.** K17 is open and occurred once in 3,026 mutants. K5, K9, K31 and the moved debug locations are open too |
+| 2. Every other false positive has a root cause                        | met                                                                                                                 |
+| 3. At least 99% of the kernels compile                                | met, 100%                                                                                                           |
+| 4. No timeout                                                         | met                                                                                                                 |
+| 5. Invalid survivors have a root cause, others are listed             | met                                                                                                                 |
+| 6. The stored regressions give the expected answers                   | met                                                                                                                 |
 
 ## Regression tests
 
@@ -112,7 +177,7 @@ Reviews R7 to R10 all found another way around the rules for formats. After R9, 
 
 ## Defects of the tests themselves
 
-A test can only find what its oracle knows. The oracles were wrong several times (E7 to E15 in [ISSUES.md](ISSUES.md)). Twice they repeated an error of the rule that they check, because the same author wrote both. The answers were corrected from the ISA documentation and measurements, not from the answers of the tool. This is why the campaign alone is not a proof.
+A test can only find what its oracle knows. The oracles were wrong several times (E7 to E16 in [ISSUES.md](ISSUES.md)). Twice they repeated an error of the rule that they check, because the same author wrote both. The answers were corrected from the ISA documentation and measurements, not from the answers of the tool. This is why the campaign alone is not a proof.
 
 ## What was not tested
 

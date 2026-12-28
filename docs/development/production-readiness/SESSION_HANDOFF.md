@@ -4,13 +4,13 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 ## State
 
-| Item          | Value                                                                                                                                                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                              |
-| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                                   |
-| Engine        | K5, K17 and K32 to K61 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 to R10 are finished and their findings are fixed. The final campaign has to start again on the fixed revision, see below |
-| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                                |
-| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                                                                            |
+| Item          | Value                                                                                                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                                                   |
+| Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                                                        |
+| Engine        | K5, K17 and K32 to K61 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 to R10 are finished and their findings are fixed. The final campaign on 2c3f8d5 is finished, see [VALIDATION_REPORT.md](VALIDATION_REPORT.md) |
+| Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                                                     |
+| Not committed | `PROMPT.md` and `tt-isa-documentation/` belong to the user. Leave them alone                                                                                                                                                                 |
 
 ## The machine
 
@@ -56,7 +56,7 @@ python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --buil
 
 ## Next
 
-1. Freeze the revision, run the final campaign, then the input readers and the sanitizers. Compare with the pass criteria in [FUZZING_AND_ADVERSARIAL_VALIDATION.md](FUZZING_AND_ADVERSARIAL_VALIDATION.md). Look at the compile failures first, not only at the exit status.
-2. Performance numbers on an idle machine, `BENCHMARK_RESULTS.md`.
-3. `VALIDATION_REPORT.md` and `PRODUCTION_READINESS_REPORT.md`.
-4. Pull request from `wip/register-uses` into `feat/unified-verification`. The user merges it.
+1. Pull request from `wip/register-uses` into `feat/unified-verification`. The user merges it.
+2. The definite violations for right kernels: K17 first, because it occurred in the campaign, then K5 and K9. They keep the first pass criterion from being met.
+3. A decision by the authors of the library about K31.
+4. A new campaign needs new seeds: kernels from 6001, relations from 401, solver from 8,700,000. A change of the tool after 2c3f8d5 needs one.

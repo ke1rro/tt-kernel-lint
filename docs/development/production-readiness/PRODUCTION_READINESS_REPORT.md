@@ -4,9 +4,9 @@ This page says what `tt-contract-check` can be used for, what a result means, an
 
 ## Assessment
 
-The tool can be used to find defects in compute kernels, if a developer reads each finding. It is not a proof that a kernel is right, and it should not block a merge on its own. The final campaign on `2c3f8d5` is still running, so this assessment is preliminary.
+The tool can be used to find defects in compute kernels, if a developer reads each finding. It is not a proof that a kernel is right, and it should not block a merge on its own. The final campaign on `2c3f8d5` found no new defect in the tool.
 
-One criterion that was set before the tests is not met: no definite violation for a right kernel may be open. Three rare cases are known and documented (K5, K9 and K17 in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)). None of them occurs in the 972 captured contexts of TTNN.
+One criterion that was set before the tests is not met: no definite violation for a right kernel may be open. Three rare cases are known and documented (K5, K9 and K17 in [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md)). None of them occurs in the 972 captured contexts of TTNN. K17 occurred once in 3,026 changed TTNN kernels, and none of them in 16,000 generated ones.
 
 | Use                                                                                | Assessment                                                                                  |
 | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

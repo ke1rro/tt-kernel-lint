@@ -2,6 +2,13 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-28, final campaign
+
+- **Question.** Does the tool at 2c3f8d5 give a wrong answer for inputs that no fix was made for?
+- **Result.** No new defect of the tool in 16,000 generated kernels, 3,026 mutants, 16,800 relations and 100,000 functions. One known limit gave a missed violation in the solver test, K31 explains two surviving mutants, and K17 gave one definite violation for a right kernel.
+- **Finding.** The oracle was wrong for a tile that combines a reduced and a whole tile (E16). It is corrected, and three labels of 16,000 kernels change.
+- **Open.** The first pass criterion is not met because of K17. The report says so.
+
 ## 2026-12-27, ninth review of the new rules
 
 - **Question.** Did K57 to K60 break right kernels, and is there still a way around them?

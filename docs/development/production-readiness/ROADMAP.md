@@ -22,9 +22,9 @@ Goal: turn the LLVM IR backend of the [research prototype](../../research/unifie
 | M2  | soundness: audit, reference interpreter, regression tests              | M1         | U1 to U12 and all new defects covered by tests; fuzzing finds no wrong satisfied verdict        | done, repeated with every campaign |
 | M3  | trustworthy coverage: complete instruction table, precise invalidation | M1         | no effect is dropped silently; strict handling is the default                                   | done                               |
 | M4  | contracts: PACK reduce mask, further families, both architectures      | M3         | each has evidence, positive and negative tests; at least one family added without engine change | done, open functions in V3         |
-| M5  | validation: corpora, mutations, simulators, card                       | M1 to M4   | confusion matrices on labelled sets, every difference explained                                 | active                             |
-| M6  | diagnostics, developer documentation, performance                      | M5         | acceptance gates of the assignment, section 22, except fuzzing                                  | active                             |
-| M7  | fuzzing and adversarial validation, then the release candidate         | M1 to M6   | gate below                                                                                      | active, F1 to F5 done              |
+| M5  | validation: corpora, mutations, simulators, card                       | M1 to M4   | confusion matrices on labelled sets, every difference explained                                 | done                               |
+| M6  | diagnostics, developer documentation, performance                      | M5         | acceptance gates of the assignment, section 22, except fuzzing                                  | done                               |
+| M7  | fuzzing and adversarial validation, then the release candidate         | M1 to M6   | gate below                                                                                      | done, first criterion open (K17)   |
 
 ## Fuzzing gate (M7)
 
