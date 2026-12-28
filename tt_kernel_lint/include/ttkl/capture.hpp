@@ -33,4 +33,10 @@ struct CaptureFilter {
  */
 [[nodiscard]] llvm::Expected<std::vector<Context>> ReadCaptureLog(llvm::StringRef path, const CaptureFilter& filter);
 
+/**
+ * Like ReadCaptureLog(), for a compile_commands.json with SFPI GCC commands, for example one captured with bear.
+ */
+[[nodiscard]] llvm::Expected<std::vector<Context>> ReadCompilationDatabase(
+    llvm::StringRef path, const CaptureFilter& filter);
+
 }  // namespace tt::lint

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare the answers of tt-contract-check with an oracle on generated kernels.
+"""Compare the answers of tt-kernel-lint with an oracle on generated kernels.
 
 usage: fuzz.py --executable PATH [--seeds FIRST-LAST] [--configuration ARCH-MACROS]...
                [--budget SECONDS] [--out OUT.json] [--jobs N] [--metal DIR] [--sfpi DIR]
@@ -40,7 +40,7 @@ import device_code
 import generate
 import oracle
 
-import backends  # isort: skip
+import analyzer  # isort: skip
 
 REGRESSIONS = Path(__file__).resolve().parent / "regressions"
 CONFIGURATIONS = ("wh-off", "bh-off", "wh-on", "bh-on")
@@ -68,13 +68,11 @@ CLASSES = {
 
 
 class Checker:
-    """Runs tt-contract-check on kernels of the generator."""
+    """Runs tt-kernel-lint on kernels of the generator."""
 
     def __init__(self, executable, metal, sfpi, work):
         self.metal, self.sfpi, self.work = Path(metal).resolve(), sfpi, work
-        self.backend = backends.Backend(
-            "contract", executable, self.metal, work, timeout=TIMEOUT
-        )
+        self.analyzer = analyzer.Analyzer(executable, timeout=TIMEOUT)
 
     def answer(self, text, configuration, roles=oracle.ROLES, formats=None, wide=False):
         """Return the Answer for each role. `formats` adds to the default ones.
@@ -94,7 +92,7 @@ class Checker:
                 oracle.FORMATS | (formats or {}),
                 wide,
             )
-            return {role: self.backend.check(arch, log, role) for role in roles}
+            return {role: self.analyzer.check(log, role) for role in roles}
         finally:
             shutil.rmtree(directory)
 
@@ -318,7 +316,6 @@ def main():
     first, last = map(int, args.seeds.split("-"))
     configurations = args.configuration or CONFIGURATIONS
     cases = json.loads((REGRESSIONS / "cases.json").read_text())
-    deadline = time.monotonic() + args.budget
     unexpected = 0
     with tempfile.TemporaryDirectory() as work:
         checker = Checker(args.executable, args.metal, args.sfpi, work)
@@ -330,6 +327,7 @@ def main():
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
             if args.regressions:
                 unexpected = check_regressions(checker, pool, cases, configurations)
+            deadline = time.monotonic() + args.budget
             parts = list(pool.map(lambda job: check(checker, *job, deadline), jobs))
         records = [record for part in parts if part for record in part]
         for record in records:

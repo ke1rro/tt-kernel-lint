@@ -1,0 +1,151 @@
+{
+ "question": "Does the LLVM IR engine cover every confirmed defect that tt-init-check found?",
+ "revision": "ec002ae",
+ "architecture": "wormhole, the only one that tt-init-check supports",
+ "suites": {
+  "ttnn": {
+   "contexts": 489,
+   "old_and_new": {
+    "failed / conditional": 9,
+    "failed / satisfied": 14,
+    "satisfied / conditional": 265,
+    "satisfied / incomplete": 2,
+    "satisfied / satisfied": 86,
+    "satisfied / undecided": 7,
+    "satisfied / violated": 4,
+    "undecided / incomplete": 1,
+    "undecided / violated": 1,
+    "violated / conditional": 50,
+    "violated / incomplete": 5,
+    "violated / satisfied": 34,
+    "violated / undecided": 3,
+    "violated / violated": 8
+   },
+   "reported_only_by_old": 92,
+   "reasons": [
+    {
+     "reason": "unary_bcast_uninit is empty in the math thread of Wormhole and has no effect in the unpack thread, because every init programs the counters again",
+     "contexts": 47,
+     "kernels": [
+      "eltwise_binary_col_bcast",
+      "eltwise_binary_row_bcast",
+      "eltwise_binary_row_col_bcast",
+      "eltwise_binary_scalar_bcast",
+      "eltwise_binary_sfpu_col_bcast",
+      "eltwise_binary_sfpu_row_bcast",
+      "eltwise_binary_sfpu_row_col_bcast",
+      "eltwise_binary_sfpu_scalar_bcast"
+     ]
+    },
+    {
+     "reason": "chain.inl calls the init of the LLK directly, which the old checker did not model",
+     "contexts": 21,
+     "kernels": [
+      "groupnorm",
+      "layernorm",
+      "moreh_layer_norm_small_kernel",
+      "moreh_softmax_h",
+      "moreh_softmax_w",
+      "softmax"
+     ]
+    },
+    {
+     "reason": "the new engine keeps the paths apart and finds the init on each of them. The old checker joined the paths",
+     "contexts": 15,
+     "kernels": [
+      "bmm_large_block_zm_fused_bias_activation_metal2",
+      "conv_bmm_tilize",
+      "moreh_dot",
+      "moreh_softmax_h",
+      "moreh_softmax_w",
+      "moreh_sum_h"
+     ]
+    },
+    {
+     "reason": "the new verdict is incomplete or undecided, so the place is not accepted either",
+     "contexts": 8,
+     "kernels": [
+      "accumulation_compute",
+      "reduce",
+      "sdpa"
+     ]
+    },
+    {
+     "reason": "compute_kernel_hw_startup and the next init restore every register that the cleanup restores",
+     "contexts": 4,
+     "kernels": [
+      "compute_pool_2d"
+     ]
+    },
+    {
+     "reason": "add_binary_tile_init programs only what every SFPU init programs",
+     "contexts": 2,
+     "kernels": [
+      "reduce"
+     ]
+    },
+    {
+     "reason": "the call writes only SFPU registers and needs no section",
+     "contexts": 1,
+     "kernels": [
+      "ema_compute"
+     ]
+    }
+   ]
+  },
+  "llk": {
+   "contexts": 1638,
+   "old_and_new": {
+    "failed / conditional": 6,
+    "failed / satisfied": 3,
+    "satisfied / conditional": 1042,
+    "satisfied / incomplete": 81,
+    "satisfied / satisfied": 413,
+    "satisfied / undecided": 3,
+    "satisfied / violated": 34,
+    "undecided / violated": 8,
+    "violated / conditional": 30,
+    "violated / satisfied": 16,
+    "violated / violated": 2
+   },
+   "reported_only_by_old": 46,
+   "reasons": [
+    {
+     "reason": "unary_bcast_uninit is empty in the math thread of Wormhole and has no effect in the unpack thread, because every init programs the counters again",
+     "contexts": 32,
+     "kernels": [
+      "unary_bcast"
+     ]
+    },
+    {
+     "reason": "sum_reduce_scalar_init sets the edge masks that mul_reduce_scalar_uninit clears",
+     "contexts": 8,
+     "kernels": [
+      "sum_reduce_scalar"
+     ]
+    },
+    {
+     "reason": "a local function of the kernel calls llk_unpack_tilizeA_B_init, which the old checker did not model",
+     "contexts": 6,
+     "kernels": [
+      "unpack_tilizeA_B"
+     ]
+    }
+   ]
+  }
+ },
+ "labelled_kernels": {
+  "threads": 456,
+  "with_defect": 84,
+  "new_found": 81,
+  "new_undecided": 3,
+  "new_missed": 0,
+  "old_found": 42,
+  "old_undecided": 1,
+  "old_missed": 41,
+  "without_defect": 372,
+  "new_reported": 2,
+  "old_reported": 55,
+  "found_only_by_old": 0
+ }
+}

@@ -1,4 +1,4 @@
-# Contracts that tt-contract-check attaches to LLK functions. The format is described in
+# Contracts that tt-kernel-lint attaches to LLK functions. The format is described in
 # docs/development/production-readiness/CONTRACT_DEVELOPER_GUIDE.md.
 #
 # Operations that the published headers do not declare.

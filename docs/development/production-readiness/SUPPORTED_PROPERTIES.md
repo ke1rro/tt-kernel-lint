@@ -1,6 +1,6 @@
 # Supported properties
 
-`tt-contract-check` checks four properties of each compute thread (unpack, math, pack) on Wormhole and Blackhole. Every rule needs a contract or a decoded instruction as its reason. The IDs are stable and are part of the JSON output.
+`tt-kernel-lint` checks four properties of each compute thread (unpack, math, pack) on Wormhole and Blackhole. Every rule needs a contract or a decoded instruction as its reason. The IDs are stable and are part of the JSON output.
 
 Examples with a family, such as `kernels/startup_missing`, are labelled kernels in `tests/contract/`. The others are in `tests/contract/fuzz/regressions/`.
 

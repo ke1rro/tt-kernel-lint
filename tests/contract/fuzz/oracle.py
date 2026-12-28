@@ -26,7 +26,7 @@ A kernel is a list of statements. A statement is a tuple that starts with its ki
 The rules follow the compute API and LLK sources of the pinned TT-Metal revision. The
 classes of equal programs in OPERATIONS and the entries of sfpu_effects.json come from
 the instructions that SFPI GCC generates. Nothing here comes from the contracts of
-tt-contract-check.
+tt-kernel-lint.
 """
 
 import collections

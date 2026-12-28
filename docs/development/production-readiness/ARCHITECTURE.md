@@ -1,6 +1,6 @@
-# Architecture of tt-contract-check
+# Architecture of tt-kernel-lint
 
-`tt-contract-check` proves or refutes properties of one TT-Metal compute thread for one JIT compilation. It is a static tool: it compiles the captured context to LLVM IR and follows an abstract hardware state along every path. This page describes the stages, their contracts, and the places to extend. [CONTRACT_DEVELOPER_GUIDE.md](CONTRACT_DEVELOPER_GUIDE.md) shows the daily work with contracts.
+`tt-kernel-lint` proves or refutes properties of one TT-Metal compute thread for one JIT compilation. It is a static tool: it compiles the captured context to LLVM IR and follows an abstract hardware state along every path. This page describes the stages, their contracts, and the places to extend. [CONTRACT_DEVELOPER_GUIDE.md](CONTRACT_DEVELOPER_GUIDE.md) shows the daily work with contracts.
 
 ## Overview
 
@@ -12,15 +12,15 @@ JIT log ──► context ──► LLVM IR with markers ──► hooks and har
         translation    llk_contracts.yaml     (Tensix words)
 ```
 
-| Stage | Source (`tt_kernel_lint/src/ttkl/contract/`)                        | Input                       | Result                                                |
-| ----- | ------------------------------------------------------------------- | --------------------------- | ----------------------------------------------------- |
-| 1     | `../capture.cpp`, `../translator.cpp` (shared with `tt-init-check`) | JIT log                     | one context per kernel, variant and thread            |
-| 2     | `contract_library.cpp`, `hook_attachment.cpp`, `register_map.cpp`   | contracts, TT-Metal headers | headers with hooks, in memory only                    |
-| 3     | `kernel_lowering.cpp`                                               | context, headers            | inlined and optimized IR of one thread                |
-| 4     | `hook.cpp`, `state_access.cpp`, `hardware_effect.cpp`               | IR                          | hooks, and what each instruction does to state        |
-| 5     | `register_scope.cpp`, `unreported_write.cpp`, `dest_reach.cpp`      | hooks, accesses             | effects that no hook states, attributed to operations |
-| 6     | `solver.cpp`, `property_state.cpp`, `rules.hpp`                     | function with hooks         | verdict of each hook, gaps                            |
-| 7     | `report_builder.cpp`, `report.cpp`                                  | solver result               | findings, verdicts, text or JSON                      |
+| Stage | Source (`tt_kernel_lint/src/ttkl/contract/`)                      | Input                       | Result                                                |
+| ----- | ----------------------------------------------------------------- | --------------------------- | ----------------------------------------------------- |
+| 1     | `../capture.cpp`, `../translator.cpp`                             | JIT log                     | one context per kernel, variant and thread            |
+| 2     | `contract_library.cpp`, `hook_attachment.cpp`, `register_map.cpp` | contracts, TT-Metal headers | headers with hooks, in memory only                    |
+| 3     | `kernel_lowering.cpp`                                             | context, headers            | inlined and optimized IR of one thread                |
+| 4     | `hook.cpp`, `state_access.cpp`, `hardware_effect.cpp`             | IR                          | hooks, and what each instruction does to state        |
+| 5     | `register_scope.cpp`, `unreported_write.cpp`, `dest_reach.cpp`    | hooks, accesses             | effects that no hook states, attributed to operations |
+| 6     | `solver.cpp`, `property_state.cpp`, `rules.hpp`                   | function with hooks         | verdict of each hook, gaps                            |
+| 7     | `report_builder.cpp`, `report.cpp`                                | solver result               | findings, verdicts, text or JSON                      |
 
 `checker.cpp` runs the stages for one context. It caches the attached headers, because all contexts of a log usually share a TT-Metal tree.
 
@@ -84,5 +84,5 @@ A finding has a stable ID, a property, a verdict, the expected and the actual va
 
 ## Relation to the other tools
 
-- `tt-init-check` is the older static checker on the Clang AST. It stays, and both share the first stage. The labelled kernels run against both.
-- The LLK Sanitizer of TT-Metal checks the same kind of rules on the device, for the paths that a run takes. The hooks of the published headers come from it. `tt-contract-check` uses these hooks where they are right, repairs them in memory where they are not, and needs no device.
+- The older checker on the Clang AST was removed, see [LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md).
+- The LLK Sanitizer of TT-Metal checks the same kind of rules on the device, for the paths that a run takes. The hooks of the published headers come from it. `tt-kernel-lint` uses these hooks where they are right, repairs them in memory where they are not, and needs no device.

@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include <string>
 #include <utility>
 #include <vector>
@@ -7,6 +8,7 @@
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/raw_ostream.h"
 
+#include "inspect.hpp"
 #include "ttkl/capture.hpp"
 #include "ttkl/contract/checker.hpp"
 
@@ -33,11 +35,17 @@ constexpr const char* kOverview{
 enum class OutputFormat : std::uint8_t { kText, kJson };
 
 struct CommandLine {
-    llvm::cl::OptionCategory category{"tt-contract-check options"};
+    llvm::cl::OptionCategory category{"tt-kernel-lint options"};
     llvm::cl::opt<std::string> input_log{
         "input-log",
         llvm::cl::desc("JIT log written with TT_METAL_LOG_KERNELS_COMPILE_COMMANDS=1"),
-        llvm::cl::Required,
+        llvm::cl::value_desc("file"),
+        llvm::cl::cat(category)};
+    llvm::cl::alias jit_log{"jit-log", llvm::cl::desc("Alias for --input-log"), llvm::cl::aliasopt(input_log)};
+    llvm::cl::opt<std::string> compile_commands{
+        "compile-commands",
+        llvm::cl::desc("compile_commands.json with the SFPI GCC commands, for example from bear"),
+        llvm::cl::value_desc("file"),
         llvm::cl::cat(category)};
     llvm::cl::opt<std::string> kernel{
         "kernel", llvm::cl::desc("Check only this kernel, as NAME or NAME/VARIANT"), llvm::cl::cat(category)};
@@ -62,7 +70,35 @@ struct CommandLine {
         "path-insensitive", llvm::cl::desc("Join all states at every block"), llvm::cl::cat(category)};
     llvm::cl::opt<bool> print_ir{
         "print-ir", llvm::cl::desc("Print the IR that would be analyzed and stop"), llvm::cl::cat(category)};
+    llvm::cl::opt<bool> parse_only{
+        "parse-only",
+        llvm::cl::desc("Translate the commands and parse the kernels with Clang, without checking them"),
+        llvm::cl::cat(category)};
+    llvm::cl::opt<bool> print_translation{
+        "print-translation",
+        llvm::cl::desc("With --parse-only: print each translated command and the reason for every change"),
+        llvm::cl::cat(category)};
+    llvm::cl::opt<std::string> ast_dump_filter{
+        "ast-dump-filter",
+        llvm::cl::desc("With --parse-only: dump the AST of declarations whose qualified name contains this string"),
+        llvm::cl::cat(category)};
+    llvm::cl::opt<bool> clang_warnings{
+        "clang-warnings",
+        llvm::cl::desc("With --parse-only: print the warnings of Clang, not only its errors"),
+        llvm::cl::cat(category)};
+
+    [[nodiscard]] bool Inspects() const {
+        return parse_only || print_translation || !ast_dump_filter.empty() || clang_warnings;
+    }
 };
+
+void WarnAboutLeakingEnvironment() {
+    for (const auto* const variable : {"CPATH", "C_INCLUDE_PATH", "CPLUS_INCLUDE_PATH"}) {
+        if (const char* const value{std::getenv(variable)}; value != nullptr && *value != '\0') {
+            llvm::errs() << "warning: " << variable << " is set, so Clang adds it to every include path\n";
+        }
+    }
+}
 
 int Fail(llvm::Error error) {
     llvm::errs() << "error: " << toString(std::move(error)) << '\n';
@@ -115,6 +151,12 @@ int CheckContext(ContractChecker& checker, const tt::lint::Context& context, con
         llvm::errs() << kernel.name << '/' << kernel.variant << ' ' << tt::lint::ThreadRoleName(kernel.role) << ": ";
         return Fail(std::move(error));
     }};
+    if (options.Inspects()) {
+        const tt::lint::InspectOptions inspected{
+            options.print_translation, options.ast_dump_filter, options.clang_warnings};
+        auto error{tt::lint::InspectContext(context, inspected, llvm::outs())};
+        return error ? describe(std::move(error)) : kSatisfiedStatus;
+    }
     if (options.print_ir) {
         auto lowered{checker.Lower(context)};
         if (!lowered) {
@@ -151,12 +193,19 @@ int main(int argc, char** argv) {
         llvm::errs() << "error: unknown role '" << options.role << "'; expected unpack, math or pack\n";
         return kFailureStatus;
     }
-    auto contexts{tt::lint::ReadCaptureLog(options.input_log, filter)};
+    if (options.input_log.empty() == options.compile_commands.empty()) {
+        llvm::errs() << "error: give exactly one of --input-log and --compile-commands\n";
+        return kFailureStatus;
+    }
+    WarnAboutLeakingEnvironment();
+    const bool has_log{!options.input_log.empty()};
+    const std::string& input{has_log ? options.input_log : options.compile_commands};
+    auto contexts{has_log ? tt::lint::ReadCaptureLog(input, filter) : tt::lint::ReadCompilationDatabase(input, filter)};
     if (!contexts) {
         return Fail(contexts.takeError());
     }
     if (contexts->empty()) {
-        llvm::errs() << "error: no matching compute kernel in '" << options.input_log << "'\n";
+        llvm::errs() << "error: no matching compute kernel in '" << input << "'\n";
         return kFailureStatus;
     }
     auto library{LoadContracts(options.contracts)};

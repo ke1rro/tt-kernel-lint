@@ -1,11 +1,10 @@
-# ttkl
+# tt-kernel-lint
 
-Clang-based static analyzer for TT-Metal compute kernels.
+Static analyzer for TT-Metal compute kernels, based on Clang and LLVM.
 
 The project combines TT-Metal's captured compiler commands with Clang to analyze
-kernel code without running it on a device. `tt-init-check` finds operations such
-as `add_tiles` that are missing their matching initializer. `tt-contract-check`
-checks more rules, on Wormhole and Blackhole: the configuration of the units, the
+kernel code without running it on a device. `tt-kernel-lint` compiles each kernel to
+LLVM IR and checks, on Wormhole and Blackhole, the configuration of the units, the
 tiles that a thread holds, shared SFPU registers, and assertions of the library.
 
 ## Clone
@@ -24,7 +23,7 @@ Build the analysis tools:
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++-20 -DCMAKE_PREFIX_PATH=/usr/lib/llvm-20
-cmake --build build --target tt-kernel-lint tt-init-check tt-contract-check -j4
+cmake --build build --target tt-kernel-lint -j4
 ```
 
 To also build the tile-add host executable, install TT-Metal's
@@ -79,13 +78,13 @@ Comment out `add_init(cb_in0, cb_in1);` and run the checker.
 ```bash
 source .env
 ./build/example_kernel
-./build/tt-init-check --input-log "$TTKL_INPUT_LOG" --role math
+./build/tt-kernel-lint --input-log "$TTKL_INPUT_LOG" --role math
 ```
 
 ## Check a kernel against the library contracts
 
-`tt-contract-check` compiles each kernel of a JIT log to LLVM IR and follows the
-hardware state on every path. It needs no device. To write a log, run any TT-Metal
+`tt-kernel-lint` follows the hardware state on every path of a kernel. It needs no
+device. To write a log, run any TT-Metal
 program with these variables. The second one compiles all kernels again, because
 kernels from the cache do not appear in the log. The checker reads generated files
 from the cache, so keep it:
@@ -94,7 +93,7 @@ from the cache, so keep it:
 export TT_METAL_LOG_KERNELS_COMPILE_COMMANDS=1
 export TT_METAL_FORCE_JIT_COMPILE=1
 ./your_program > jit.log 2>&1
-./build/tt-contract-check --input-log jit.log
+./build/tt-kernel-lint --input-log jit.log
 ```
 
 `--kernel=NAME` and `--role=unpack|math|pack` select a part of the log, and

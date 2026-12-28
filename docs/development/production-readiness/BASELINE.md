@@ -1,5 +1,7 @@
 # Baseline
 
+> Measured at `d591f0b` and earlier. The programs that this page names were replaced by `tt-kernel-lint`, see [LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md).
+
 State of both checkers before the port, measured on 2026-12-24 at commit `b503b63`. The production code at that commit equals `main` (`4316f5f`) except for the unused header `hardware_effect.hpp`. All numbers come from [`tests/baseline/baseline.json`](../../../tests/baseline/baseline.json), which [`record.py`](../../../tests/baseline/record.py) writes.
 
 **Versions.** TT-Metal `07fac6de536e`, SFPI 7.90.0 build 1068, LLVM and Clang 20.1.8, CMake 4.2.3, Ninja 1.10.1, GoogleTest 1.17.0, Python 3.10.19, Ubuntu 22.04.

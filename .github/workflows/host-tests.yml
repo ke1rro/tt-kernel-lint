@@ -74,22 +74,11 @@ jobs:
           if [ "$FULL_CORPUS" = true ]; then part=1/1; else part=1/10; fi
           python3 tests/corpus/unpack.py "$RUNNER_TEMP/corpus" --suite ttnn --part "$part"
 
-      - name: Compare tt-init-check with the baseline
+      - name: Compare the verdicts on the corpus with the baseline
         run: |
           python3 tests/contract/run_corpus.py "$RUNNER_TEMP/corpus/manifest.json" \
-            "$RUNNER_TEMP/init-check.jsonl" --backend init-check \
-            --executable build/tt-init-check --jobs "$(nproc)" --subset \
-            --expect tests/baseline/init-check-ttnn.jsonl.xz
-
-      - name: Run tt-contract-check on the corpus
-        run: |
-          if [ ! -x build/tt-contract-check ]; then
-            echo "::notice::tt-contract-check is not part of this build"
-            exit 0
-          fi
-          python3 tests/contract/run_corpus.py "$RUNNER_TEMP/corpus/manifest.json" \
-            "$RUNNER_TEMP/contract.jsonl" --backend contract \
-            --executable build/tt-contract-check --jobs "$(nproc)"
+            "$RUNNER_TEMP/corpus.jsonl" --executable build/tt-kernel-lint \
+            --jobs "$(nproc)" --subset --expect tests/baseline/ttnn.jsonl.xz
 
       - name: Keep the answers
         if: always()

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Change one statement in real kernels and compare the answers of tt-contract-check.
+"""Change one statement in real kernels and compare the answers of tt-kernel-lint.
 
 usage: mutate.py MANIFEST OUT.json --executable PATH [--split development|holdout]
                  [--seed N] [--limit N] [--jobs N] [--metal DIR] [--sfpi DIR]
@@ -42,7 +42,7 @@ from pathlib import Path
 
 import device_code
 
-import backends  # isort: skip
+import analyzer  # isort: skip
 
 COMMENT = re.compile(r"/\*.*?\*/|//[^\n]*", re.DOTALL)
 INCLUDE = re.compile(r'#include "([^"]+)"')
@@ -221,13 +221,13 @@ RULES = {
         move_into_loop, COMPUTE, "instructions", PROGRAMS, SAME_TRACE
     ),
     "delete reconfiguration": Rule(
-        delete(r"\w*reconfig\w*"), backends.ROLES, "configuration", FORMATS, SAME_TRACE
+        delete(r"\w*reconfig\w*"), analyzer.ROLES, "configuration", FORMATS, SAME_TRACE
     ),
     "delete uninit": Rule(
-        delete(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS, SAME_CODE
+        delete(r"\w*uninit\w*"), analyzer.ROLES, "configuration", FORMATS, SAME_CODE
     ),
     "duplicate uninit": Rule(
-        duplicate(r"\w*uninit\w*"), backends.ROLES, "configuration", FORMATS, SAME_TRACE
+        duplicate(r"\w*uninit\w*"), analyzer.ROLES, "configuration", FORMATS, SAME_TRACE
     ),
     "delete acquire": Rule(
         delete("tile_regs_acquire"), ("math",), "code", SECTION, SAME_CODE
@@ -288,7 +288,7 @@ class Observation:
     hashes are only comparable between processes that were forked from the same parent.
     """
 
-    answer: backends.Answer
+    answer: analyzer.Answer
     code: int | None = None
     trace: int | None = None
     inputs: int | None = None
@@ -301,9 +301,7 @@ class Campaign:
 
     def __init__(self, executable, metal, sfpi, work):
         self.metal, self.sfpi, self.work = Path(metal).resolve(), sfpi, work
-        self.backend = backends.Backend(
-            "contract", executable, self.metal, work, timeout=TIMEOUT
-        )
+        self.analyzer = analyzer.Analyzer(executable, timeout=TIMEOUT)
 
     def observe(self, context, text):
         """Return an Observation of a context with another kernel text."""
@@ -311,7 +309,7 @@ class Campaign:
         try:
             log = self.write(context, text, directory)
             role = context["role"]
-            answer = self.backend.check(context["arch"], log, role)
+            answer = self.analyzer.check(log, role)
             try:
                 linked = device_code.compile_role(log, role, self.sfpi)
             except device_code.CompileError:
@@ -477,7 +475,7 @@ def contexts_of(manifest, split):
             kernels[key][context["role"]] = context
     grouped = collections.defaultdict(list)
     for (arch, source, _), roles in sorted(kernels.items()):
-        if len(roles) == len(backends.ROLES):
+        if len(roles) == len(analyzer.ROLES):
             grouped[arch, source].append(roles)
     return grouped
 
@@ -532,7 +530,7 @@ def run(campaign, pool, args):
         return pool.map(campaign.observe, contexts, [job[-1] for job in jobs])
 
     texts = [(campaign.metal / source).read_text() for _, source, _ in used]
-    roles = backends.ROLES
+    roles = analyzer.ROLES
     first = [(*key, role, text) for key, text in zip(used, texts) for role in roles]
     second = [
         (arch, source, variant, role, text)

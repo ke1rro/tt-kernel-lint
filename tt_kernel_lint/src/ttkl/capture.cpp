@@ -2,15 +2,35 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
+#include "clang/Tooling/JSONCompilationDatabase.h"
 #include "llvm/Support/ErrorOr.h"
 #include "llvm/Support/MemoryBuffer.h"
 
 #include "ttkl/jit_capture.hpp"
 
 namespace tt::lint {
+namespace {
+
+llvm::Expected<std::vector<Context>> SelectComputeContexts(
+    std::vector<CompileCommand> commands, const CaptureFilter& filter) {
+    std::vector<Context> contexts;
+    for (CompileCommand& command : commands) {
+        llvm::Expected<std::optional<Context>> context{IdentifyComputeContext(std::move(command))};
+        if (!context) {
+            return context.takeError();
+        }
+        if (*context && MatchesCaptureFilter((*context)->kernel(), filter)) {
+            contexts.push_back(std::move(**context));
+        }
+    }
+    return contexts;
+}
+
+}  // namespace
 
 bool MatchesCaptureFilter(const KernelId& kernel, const CaptureFilter& filter) {
     if (filter.role && kernel.role != *filter.role) {
@@ -29,17 +49,23 @@ llvm::Expected<std::vector<Context>> ReadCaptureLog(const llvm::StringRef path, 
     if (!commands) {
         return commands.takeError();
     }
-    std::vector<Context> contexts;
-    for (CompileCommand& command : *commands) {
-        llvm::Expected<std::optional<Context>> context{IdentifyComputeContext(std::move(command))};
-        if (!context) {
-            return context.takeError();
-        }
-        if (*context && MatchesCaptureFilter((*context)->kernel(), filter)) {
-            contexts.push_back(std::move(**context));
-        }
+    return SelectComputeContexts(std::move(*commands), filter);
+}
+
+llvm::Expected<std::vector<Context>> ReadCompilationDatabase(const llvm::StringRef path, const CaptureFilter& filter) {
+    std::string message;
+    const std::unique_ptr<clang::tooling::JSONCompilationDatabase> database{
+        clang::tooling::JSONCompilationDatabase::loadFromFile(
+            path, message, clang::tooling::JSONCommandLineSyntax::AutoDetect)};
+    if (!database) {
+        return llvm::createStringError(llvm::inconvertibleErrorCode(), message);
     }
-    return contexts;
+    std::vector<CompileCommand> commands;
+    for (clang::tooling::CompileCommand& command : database->getAllCompileCommands()) {
+        commands.push_back(
+            CompileCommand{std::move(command.Directory), std::move(command.Filename), std::move(command.CommandLine)});
+    }
+    return SelectComputeContexts(std::move(commands), filter);
 }
 
 }  // namespace tt::lint

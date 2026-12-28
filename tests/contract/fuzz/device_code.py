@@ -3,7 +3,7 @@
 `run_kernel` interprets the RISC-V code of one role and expands MOP and REPLAY as the
 ISA documentation describes. Circular buffers always have tiles and free space,
 semaphores read as zero, and every runtime argument is taken from `arguments`. The
-result does not depend on any table or analysis of tt-contract-check.
+result does not depend on any table or analysis of tt-kernel-lint.
 
 The interpreter knows the firmware symbols in FIRMWARE. Others have the address zero.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import backends  # noqa: E402
+import analyzer  # noqa: E402
 import run_cases  # noqa: E402
 
 NO_MACROS = "-DDISABLE_SFPLOADMACRO"
@@ -214,7 +214,7 @@ def compile_role(log, role, sfpi, explicit_replay=False):
     have made-up addresses. With `explicit_replay`, the compiler does not record loops
     in replay slots by itself.
     """
-    trisc = f"-DCOMPILE_FOR_TRISC={backends.ROLES.index(role)}"
+    trisc = f"-DCOMPILE_FOR_TRISC={analyzer.ROLES.index(role)}"
     line = next(line for line in log.read_text().splitlines() if trisc in line)
     command = LOG_MARKER.sub("", line.split("g++ compile cmd: ")[1]).split()
     if explicit_replay:
