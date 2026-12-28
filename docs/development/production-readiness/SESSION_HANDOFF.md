@@ -56,7 +56,7 @@ python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --buil
 
 ## Next
 
-1. Pull request from `wip/register-uses` into `feat/unified-verification`. The user merges it.
+1. Pull request 20 from `wip/register-uses` into `feat/unified-verification` is open as a draft, because K17 is open. The user decides about it and merges it.
 2. The definite violations for right kernels: K17 first, because it occurred in the campaign, then K5 and K9. They keep the first pass criterion from being met.
 3. A decision by the authors of the library about K31.
 4. A new campaign needs new seeds: kernels from 6001, relations from 401, solver from 8,700,000. A change of the tool after 2c3f8d5 needs one.

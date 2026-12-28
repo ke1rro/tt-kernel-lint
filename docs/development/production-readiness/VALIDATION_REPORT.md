@@ -29,7 +29,7 @@ The four kinds are never mixed in one number.
 
 ## Final campaign
 
-The campaign ran on 2026-12-27 and 2026-12-28 in 2 hours and 35 minutes with 78 jobs. All 57 batches finished, without a timeout. Every generated kernel compiled. `tt-contract-check` had the SHA-256 `aca5d91f09633c57f92b044956b938527a8d6a55dfc428b4cc820cfeb2ea0a21`.
+The campaign ran on 2026-12-27 and 2026-12-28 in 2 hours and 35 minutes with 78 jobs. All 57 batches finished, without a timeout. [evidence/final-campaign.json](evidence/final-campaign.json) has the complete summary. Every generated kernel compiled. `tt-contract-check` had the SHA-256 `aca5d91f09633c57f92b044956b938527a8d6a55dfc428b4cc820cfeb2ea0a21`.
 
 | Part                 | Input                                                                                 | Result                                                                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
