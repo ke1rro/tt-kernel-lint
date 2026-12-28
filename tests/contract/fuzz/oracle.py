@@ -334,7 +334,10 @@ class Machine:
                 self.report("math", "shared-registers", "replay slot", reads)
                 break
         self.use_dst(dst)
-        self.reduced[self.math_section, dst] = operation.mask
+        is_mixed = "-" in operation.sources and self.reduced.get(
+            (self.math_section, dst)
+        )
+        self.reduced[self.math_section, dst] = MIXED if is_mixed else operation.mask
 
     def use_dst(self, dst):
         if not self.math_owns:

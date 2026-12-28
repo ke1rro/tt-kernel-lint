@@ -2438,5 +2438,26 @@
   "expected": ["undecided"],
   "wide": true,
   "architectures": ["bh"]
+ },
+ {
+  "kernel": "difference_with_reduced_tile",
+  "issue": "E16",
+  "role": "unpack",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "difference_with_reduced_tile",
+  "issue": "E16",
+  "role": "math",
+  "property": "configuration",
+  "expected": ["satisfied"]
+ },
+ {
+  "kernel": "difference_with_reduced_tile",
+  "issue": "E16",
+  "role": "pack",
+  "property": "configuration",
+  "expected": ["satisfied"]
  }
 ]
