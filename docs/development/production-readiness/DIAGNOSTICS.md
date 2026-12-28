@@ -41,6 +41,8 @@ Options of the command line have priority. An unknown key or a glob that matches
 
 The code comes from `feat/ttkl-cli`, together with the live capture (`capture`, `check` and `-- COMMAND`) and `ttkl-capture-shim`. The keys `MinConfidence`, `ShowClangWarnings` and `Jobs` of that branch are not supported: severities replace the first, `--parse-only --clang-warnings` the second, and the contract checker uses one thread. Changes to the code: the toolchain profile follows the architecture, so Blackhole works, a glob error names the file, failures give status 2, and a capture never deletes a `cache` directory that it did not make.
 
+The live capture was tried on 2026-12-28 with a TTNN program (`ttnn.add` and `ttnn.sqrt` on one tile) on ttsim for Wormhole and Blackhole, with the LLK of the submodule and SFPI 7.90.0. It captured all six threads on both, and the program computed the right value. Both math threads are satisfied, and the other four depend on circular buffers. The trial found that forced headers were searched in the working directory only, which is fixed. With another SFPI release every thread is refused, as intended. A run on a card was not tried.
+
 ## Several requirements at one place
 
 An operation can fail several requirements at once, or different ones on different paths. Before this change the report kept only the first of them, so a warning could have hidden an error. Now `SiteReport::failures` keeps every pair of expected and actual values with its number of states. The finding takes the highest severity, and describes a requirement that has it. JSON lists all of them under `failures`, and `everywhere` tells whether the requirement fails in every state.
@@ -60,7 +62,6 @@ Status 1 has priority over status 2, so in a log with an error and a thread that
 
 ## Not done
 
-- The live capture is tested with scripts that act like a host program and call the SFPI compiler, not with TT-Metal on a card.
 - The check registry, the reporter and the parallel runner of `feat/ttkl-cli` are not taken, because they belong to the removed checker.
 - K31: `unary_bcast` still gives no finding if the zero flag is wrong. A warning needs another verdict, and so a new campaign.
 - Notes about causes list the nearest events that can change the state. If there are several, the analysis does not know which one it was.

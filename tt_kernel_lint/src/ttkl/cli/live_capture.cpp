@@ -565,6 +565,7 @@ CaptureVerification VerifyCapture(
         ContextVerification ctx_result{kernel, cmd.directory, cmd.source_file, {}, {}, {}};
         std::set<std::string> missing;
         std::vector<std::string> include_dirs;
+        std::vector<std::string> forced_headers;
 
         if (!llvm::sys::fs::is_directory(cmd.directory)) {
             missing.insert(cmd.directory);
@@ -578,15 +579,9 @@ CaptureVerification VerifyCapture(
         for (std::size_t index{0}; index < cmd.arguments.size(); ++index) {
             const llvm::StringRef arg{cmd.arguments[index]};
             if (arg == "-include" && index + 1 < cmd.arguments.size()) {
-                const std::string header{ResolvePath(cmd.arguments[++index], cmd.directory)};
-                if (!IsNonEmptyRegularFile(header)) {
-                    missing.insert(header);
-                }
+                forced_headers.emplace_back(cmd.arguments[++index]);
             } else if (arg.starts_with("-include") && arg.size() > 8U) {
-                const std::string header{ResolvePath(arg.drop_front(8), cmd.directory)};
-                if (!IsNonEmptyRegularFile(header)) {
-                    missing.insert(header);
-                }
+                forced_headers.emplace_back(arg.drop_front(8));
             } else if ((arg == "-I" || arg == "-isystem" || arg == "-iquote") && index + 1 < cmd.arguments.size()) {
                 std::string inc_dir{ResolvePath(cmd.arguments[++index], cmd.directory)};
                 if (IsUnderDirectory(inc_dir, capture_dir) && !llvm::sys::fs::is_directory(inc_dir)) {
@@ -611,6 +606,12 @@ CaptureVerification VerifyCapture(
                     missing.insert(inc_dir);
                 }
                 include_dirs.push_back(std::move(inc_dir));
+            }
+        }
+
+        for (const auto& header : forced_headers) {
+            if (!ResolveIncludedFile(header, cmd.directory, cmd.directory, include_dirs)) {
+                missing.insert(ResolvePath(header, cmd.directory));
             }
         }
 

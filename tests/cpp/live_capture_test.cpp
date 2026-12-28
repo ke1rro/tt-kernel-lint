@@ -12,9 +12,11 @@
 #include <gtest/gtest.h>
 
 #include "llvm/ADT/SmallString.h"
+#include "llvm/ADT/StringExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Error.h"
 #include "llvm/Support/FileSystem.h"
+#include "llvm/Support/FormatVariadic.h"
 #include "llvm/Support/JSON.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/Path.h"
@@ -265,6 +267,41 @@ TEST(LiveCaptureTest, PreservesChildFailureExitCodeAndReportsEmptyCapture) {
     EXPECT_NE(ReadText(result.jit_log_path).find("boom"), std::string::npos);
     ASSERT_FALSE(result.verification.errors.empty());
     EXPECT_NE(result.verification.errors.front().find("no compute kernel"), std::string::npos);
+}
+
+TEST(LiveCaptureTest, FindsForcedHeadersInIncludeDirectories) {
+    const TempCaptureSpace space;
+    const std::string directory{space.Join("kernel/work")};
+    WritePlainFile(directory + "/kernel.cpp", "void kernel_main() {}\n");
+    for (const std::string name : {"generated.h", "defines_generated.h", "chlkc_descriptors.h"}) {
+        WritePlainFile(space.Join("kernel/" + name), "#pragma once\n");
+    }
+    WritePlainFile(space.Join("kernel/chlkc_math.cpp"), "void kernel_main();\n#include \"work/kernel.cpp\"\n");
+    const llvm::json::Value database = llvm::json::Array{llvm::json::Object{
+        {"directory", directory},
+        {"file", "kernel.cpp"},
+        {"arguments",
+         {"riscv-tt-elf-g++",
+          "-I..",
+          "-include",
+          "generated.h",
+          "-DKERNEL_BUILD",
+          "-DUCK_CHLKC_MATH",
+          "-DCOMPILE_FOR_TRISC=1",
+          "-DFULL_KERNEL_NAME=\"kernel/1\"",
+          "-c",
+          "kernel.cpp"}}}};
+    const std::string path{space.Join("compile_commands.json")};
+    WritePlainFile(path, llvm::formatv("{0}", database).str());
+
+    const auto found{VerifyCapture(space.Join("kernel"), path, {}, false)};
+    ASSERT_EQ(found.contexts.size(), 1U) << llvm::join(found.errors, "\n");
+    EXPECT_TRUE(found.contexts.front().ok());
+
+    ASSERT_FALSE(llvm::sys::fs::remove(space.Join("kernel/generated.h")));
+    const auto missing{VerifyCapture(space.Join("kernel"), path, {}, false)};
+    ASSERT_EQ(missing.contexts.size(), 1U);
+    EXPECT_EQ(missing.contexts.front().missing_files.size(), 1U);
 }
 
 TEST(LiveCaptureTest, KeepsACacheDirectoryOfAnotherProgram) {

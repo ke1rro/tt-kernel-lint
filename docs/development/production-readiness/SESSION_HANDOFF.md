@@ -57,7 +57,7 @@ python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --buil
 ## Next
 
 0. Pull request 20 is merged. The branch `wip/single-engine` removes the old checker ([LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md)) and separates verdicts from severities ([DIAGNOSTICS.md](DIAGNOSTICS.md)). The draft is pull request 21, and the diagnostics are reviewed. Next: look at the CI of the branch, then the points under "Not done" there.
-1. Try the live capture with a TT-Metal host program. It comes from `feat/ttkl-cli`, which can be closed after pull request 21 if nothing else in it is needed.
+1. The live capture comes from `feat/ttkl-cli`. That branch can be closed after pull request 21 if nothing else in it is needed.
 2. The definite violations for right kernels: K17 first, because it occurred in the campaign, then K5 and K9. They keep the first pass criterion from being met.
 3. A decision by the authors of the library about K31.
 4. A new campaign needs new seeds: kernels from 6001, relations from 401, solver from 8,700,000. A change of the tool after 2c3f8d5 needs one.

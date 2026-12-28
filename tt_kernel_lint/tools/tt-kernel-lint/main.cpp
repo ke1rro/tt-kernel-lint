@@ -416,15 +416,14 @@ void PrintCapture(const tt::lint::LiveCaptureResult& result) {
         llvm::errs() << "error: " << error << '\n';
     }
     for (const auto& context : verification.contexts) {
-        if (!context.ok()) {
-            llvm::errs() << "error: " << context.kernel.name << '/' << context.kernel.variant << ' '
-                         << tt::lint::ThreadRoleName(context.kernel.role) << ": " << context.translation_error;
-            llvm::interleave(
-                context.missing_files,
-                llvm::errs(),
-                [](const auto& file) { llvm::errs() << "missing " << file; },
-                ", ");
-            llvm::errs() << '\n';
+        const auto name{
+            context.kernel.name + "/" + context.kernel.variant + " " +
+            std::string{tt::lint::ThreadRoleName(context.kernel.role)}};
+        if (!context.translation_error.empty()) {
+            llvm::errs() << "error: " << name << ": " << context.translation_error << '\n';
+        }
+        for (const auto& file : context.missing_files) {
+            llvm::errs() << "error: " << name << ": the capture has no '" << file << "'\n";
         }
     }
     llvm::errs() << "captured " << verification.contexts.size() << " threads in " << result.capture_dir << '\n';
@@ -447,7 +446,8 @@ int Capture(const Invocation& invocation, const CommandLine& options, const Lint
         llvm::errs() << "error: the captured command exited with status " << result->child_exit_code << '\n';
         return kFailureStatus;
     }
-    return result->verification.ok() ? kSatisfiedStatus : kFailureStatus;
+    const bool continues{invocation.subcommand != Subcommand::kCapture && !result->verification.contexts.empty()};
+    return continues || result->verification.ok() ? kSatisfiedStatus : kFailureStatus;
 }
 
 bool IsSelected(const tt::lint::Context& context, const LintConfig& config, const llvm::StringRef directory) {
