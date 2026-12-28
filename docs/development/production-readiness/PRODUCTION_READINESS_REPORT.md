@@ -1,6 +1,6 @@
 # Production readiness
 
-This page says what `tt-contract-check` can be used for, what a result means, and what is still open. The evidence is in [VALIDATION_REPORT.md](VALIDATION_REPORT.md).
+This page says what `tt-contract-check` can be used for, what a result means, and what is still open. The evidence is in [VALIDATION_REPORT.md](VALIDATION_REPORT.md) and [BENCHMARK_RESULTS.md](BENCHMARK_RESULTS.md).
 
 ## Assessment
 

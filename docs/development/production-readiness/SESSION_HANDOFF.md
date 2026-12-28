@@ -44,7 +44,7 @@ build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 
 ## Final campaign
 
-The campaign of 2026-12-24 is lost, and the one on 0815dc7 was stopped because of review R3. The one on 5621a08 was stopped because of review R5, and none was started on 85bc4a3 because of review R6. The one on bc65b93 was stopped because of review R8. The next one starts on the revision with the fixes for K57 to K61. Review R10 looked at all of them except K61. It runs in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
+The campaign of 2026-12-24 is lost, and the one on 0815dc7 was stopped because of review R3. The one on 5621a08 was stopped because of review R5, and none was started on 85bc4a3 because of review R6. The one on bc65b93 was stopped because of review R8. The one on 2c3f8d5 has the fixes for K57 to K61 and is finished. Review R10 looked at all of them except K61. A campaign runs in the worktree `/home/user/ttkl-env/wt/final`, so that edits of the documents do not count as changes. `campaign.py` runs it in batches. After an interruption the same command continues with the missing batches, and it refuses to mix revisions:
 
 ```bash
 . /home/user/ttkl-env/env.sh
