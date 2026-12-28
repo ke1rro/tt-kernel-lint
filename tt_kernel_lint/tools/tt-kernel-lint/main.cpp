@@ -5,6 +5,7 @@
 
 #include "llvm/ADT/STLExtras.h"
 #include "llvm/Support/CommandLine.h"
+#include "llvm/Support/WithColor.h"
 #include "llvm/Support/InitLLVM.h"
 #include "llvm/Support/MemoryBuffer.h"
 #include "llvm/Support/raw_ostream.h"
@@ -258,6 +259,9 @@ int CheckContext(
             const auto choice{options.use_color.getValue()};
             const bool color{choice == llvm::cl::BOU_UNSET ? is_terminal : choice == llvm::cl::BOU_TRUE};
             llvm::outs().enable_colors(color);
+            if (color) {
+                llvm::WithColor::setAutoDetectFunction([](const llvm::raw_ostream&) { return true; });
+            }
             PrintText(*report, llvm::outs(), {policy, options.verbose, color});
             break;
         }

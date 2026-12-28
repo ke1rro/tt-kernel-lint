@@ -30,6 +30,14 @@ def other_variant():
     return re.sub(r"expm1_tile_init.*expm1_tile\(0\);", calls, text, flags=re.S)
 
 
+def error_beside_warning():
+    """A copy with a wrong zero flag everywhere and a wrong init on one path only."""
+    text = (REGRESSIONS / "zero_flag_same_format.cpp").read_text()
+    branch = "if (get_arg_val<uint32_t>(0) == 7) { add_init(0, 1); }\n    copy_tile("
+    text = text.replace("copy_tile(", branch)
+    return '#include "api/compute/eltwise_binary.h"\n' + text
+
+
 def kernels():
     cases = run_cases.load_cases("wh")
     return {
@@ -37,6 +45,7 @@ def kernels():
         "error": cases["lifecycle/omit"][0],
         "variant": other_variant(),
         "zero": (REGRESSIONS / "zero_flag_same_format.cpp").read_text(),
+        "mixed": error_beside_warning(),
         "broken": "#error broken\n",
     }
 
@@ -51,6 +60,19 @@ CHECKS = (
     ("variant", ("--warnings-as-errors=*",), 1, [",-warnings-as-errors]"], []),
     ("variant", ("--warnings-as-errors=window-*",), 3, ["warning: "], ["error: "]),
     ("zero", (), 3, ["warning: ", "only the sign of -0.0"], ["error: "]),
+    (
+        "mixed",
+        (),
+        1,
+        [
+            "error: ",
+            "found on the path where",
+            "also a warning here about KeepsZeroSign",
+        ],
+        ["may be harmless"],
+    ),
+    ("error", ("--use-color",), 1, ["\x1b["], []),
+    ("error", ("--format=sarif", "--checks=-*"), 3, ["findings are hidden"], []),
     ("broken", (), 2, [], ["satisfied"]),
     ("broken", ("--checks=-*",), 2, [], ["satisfied"]),
     ("broken", ("--format=sarif",), 2, ['"executionSuccessful":false'], []),
@@ -74,6 +96,20 @@ def check_reports(run):
     known = {rule["id"] for rule in log["tool"]["driver"]["rules"]}
     if "operation-not-initialized" not in found or not found <= known:
         yield f"sarif: rules {sorted(found)}"
+    place = log["results"][0]["locations"][0]["physicalLocation"]
+    if (
+        log["results"][0]["level"] != "error"
+        or "/a%23b/" not in place["artifactLocation"]["uri"]
+        or place["region"]["startLine"] < 1
+    ):
+        yield f"sarif: {place}"
+    site = json.loads(run("mixed", "--format=json").stdout)["sites"][0]
+    found = {(entry["severity"], entry["everywhere"]) for entry in site["failures"]}
+    if (
+        site["severity"] != "error"
+        or not {("warning", True), ("error", False)} <= found
+    ):
+        yield f"json: {site['severity']} {found}"
     if run("error").stdout != run("error").stdout:
         yield "text: two runs differ"
 
@@ -91,7 +127,11 @@ def main():
     with tempfile.TemporaryDirectory() as directory:
         logs = {
             name: run_cases.write_capture(
-                "wh", Path(directory) / name, text, args.metal.resolve(), args.sfpi
+                "wh",
+                Path(directory) / "a#b" / name,
+                text,
+                args.metal.resolve(),
+                args.sfpi,
             )
             for name, text in kernels().items()
         }

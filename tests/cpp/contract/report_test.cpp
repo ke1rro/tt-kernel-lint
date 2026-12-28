@@ -79,6 +79,19 @@ TEST(PrintText, ExplainsWhyAWarningMayBeHarmless) {
     EXPECT_NE(text.find("shared-registers: violation"), std::string::npos) << text;
 }
 
+TEST(PrintText, KeepsAPromotedWarningApartFromAnError) {
+    auto report{ReportWith(kWarning)};
+    auto error{kWarning};
+    error.severity = Severity::kError;
+    error.reason.clear();
+    report.findings.push_back(error);
+    TextOptions options;
+    options.policy.warnings_as_errors = RuleFilter::All();
+    const auto text{TextOf(report, options)};
+    EXPECT_NE(text.find("is foreign [shared-register-owner]"), std::string::npos) << text;
+    EXPECT_NE(text.find("is foreign [shared-register-owner,-warnings-as-errors]"), std::string::npos) << text;
+}
+
 TEST(PrintText, SaysThatTheFilterHidesFindings) {
     TextOptions options;
     options.policy.shown = llvm::cantFail(RuleFilter::Parse("-shared-*"));

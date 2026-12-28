@@ -125,11 +125,12 @@ bool IsSamePlace(const Finding& left, const Finding& right) {
 }
 
 std::vector<FindingGroup> GroupByCause(const std::vector<Finding>& findings, const DiagnosticPolicy& policy) {
-    using Cause = std::tuple<Severity, Verdict, llvm::StringRef, std::string, std::string>;
+    using Cause = std::tuple<Severity, Severity, Verdict, llvm::StringRef, std::string, std::string>;
     std::map<Cause, FindingGroup> groups;
     for (const auto& finding : findings) {
         const auto origin{finding.related.empty() ? "" : FormatPlace(finding.related.front())};
         groups[{policy.Apply(finding.id, finding.severity),
+                finding.severity,
                 finding.verdict,
                 finding.id,
                 ReplaceSlot(finding, ""),
@@ -218,6 +219,54 @@ class TextPrinter {
         }
     }
 
+    static bool FailsEverywhere(const Finding& finding) {
+        const auto is_everywhere{[&](const FailedRequirement& failure) {
+            return failure.is_everywhere && failure.severity == finding.severity;
+        }};
+        return finding.verdict == Verdict::kViolation &&
+               (finding.failures.empty() || llvm::any_of(finding.failures, is_everywhere));
+    }
+
+    void PrintOtherRequirements(const Finding& finding) {
+        std::set<llvm::StringRef> weaker;
+        for (const auto& failure : finding.failures) {
+            if (failure.severity < finding.severity) {
+                weaker.insert(llvm::StringRef{failure.name}.split(':').second);
+            }
+        }
+        if (!weaker.empty()) {
+            Emit(Kind::DK_Note, nullptr, "there is also a warning here about " + llvm::join(weaker, ", "), false);
+        }
+        if (!finding.unknown.empty()) {
+            Emit(Kind::DK_Note, nullptr, "not decided here: " + llvm::join(finding.unknown, ", "), false);
+        }
+    }
+
+    void PrintOtherPlaces(const FindingGroup& findings, const std::string& known_slot) {
+        FindingGroup places;
+        std::vector<std::set<std::string>> slots;
+        for (const auto* const finding : findings) {
+            const auto place{
+                llvm::find_if(places, [&](const Finding* other) { return IsSamePlace(*other, *finding); })};
+            const auto index{static_cast<std::size_t>(place - places.begin())};
+            if (place == places.end()) {
+                places.push_back(finding);
+                slots.emplace_back();
+            }
+            slots[index].insert(finding->slot);
+        }
+        const auto shown{std::min(places.size(), kMaxPlaces)};
+        for (std::size_t i{0}; i < shown; ++i) {
+            const bool is_same{slots[i] == std::set<std::string>{known_slot}};
+            const auto message{
+                is_same ? "the same applies here" : "the same applies to " + llvm::join(slots[i], ", ") + " here"};
+            Emit(Kind::DK_Note, FrameAt(places[i]->stack, places[i]->kernel_frame), message, false);
+        }
+        if (shown < places.size()) {
+            stream_ << "  and at " << places.size() - shown << " more places\n";
+        }
+    }
+
     void PrintCauses(const std::vector<RelatedEvent>& events) {
         const auto shown{options_.verbose ? events.size() : std::min(events.size(), kMaxCauses)};
         for (std::size_t i{0}; i < shown; ++i) {
@@ -249,11 +298,12 @@ public:
         Emit(KindOf(severity), place, message + " [" + first.id + origin + "]", true);
         PrintCalls(first.stack, first.kernel_frame);
         if (severity != Severity::kRemark) {
-            if (!first.path.empty() && (options_.verbose || first.verdict != Verdict::kViolation)) {
+            if (!first.path.empty() && (options_.verbose || !FailsEverywhere(first))) {
                 const auto path{llvm::join(first.path, " and ")};
                 Emit(Kind::DK_Note, nullptr, "found on the path where " + path, false);
             }
             PrintCauses(first.related);
+            PrintOtherRequirements(first);
             if (!first.reason.empty()) {
                 Emit(Kind::DK_Note, nullptr, "this may be harmless: " + first.reason, false);
             }
@@ -261,17 +311,7 @@ public:
                 Emit(Kind::DK_Note, nullptr, "suggestion: " + std::string{rule->advice}, false);
             }
         }
-        std::set<std::string> places;
-        for (const auto* const other : others) {
-            const auto* const frame{FrameAt(other->stack, other->kernel_frame)};
-            const bool is_new{places.insert(frame != nullptr ? Format(*frame) : "").second};
-            if (is_new && places.size() <= kMaxPlaces) {
-                Emit(Kind::DK_Note, frame, "the same applies here", false);
-            }
-        }
-        if (places.size() > kMaxPlaces) {
-            stream_ << "  and at " << places.size() - kMaxPlaces << " more places\n";
-        }
+        PrintOtherPlaces(others, first.slot);
     }
 
     void Print(const std::vector<UncoveredCode>& uncovered) {
