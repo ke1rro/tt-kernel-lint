@@ -1,28 +1,1249 @@
 # Contracts that tt-contract-check attaches to LLK functions. The format is described in
 # docs/development/production-readiness/CONTRACT_DEVELOPER_GUIDE.md.
 #
+# Operations that the published headers do not declare.
+declarations:
+  - |-
+    struct OperationUnpackTilizeAB : Operation<Exu::Unpack, Hoistable::No> {
+        template <typename T>
+        using Field = StateField<OperationUnpackTilizeAB, T>;
+        struct BlockCtDim : Field<std::uint32_t> {};
+        struct NarrowTile : Field<bool> {};
+        struct ZeroA : Field<bool> {};
+        using Struct = StateStruct<OperationUnpackTilizeAB, BlockCtDim, NarrowTile, ZeroA>;
+    };
+  # Returns one format for all formats that need the same program for a copy in the math thread. The initialization selects
+  # other instructions for UInt16 and UInt8, and transpose_init does so for every 8-bit integer and 32-bit format. The
+  # other formats share one program (evidence/init-formats.json). The instruction of a copy from SrcA also depends on other
+  # things and has a field of its own, see copy_instruction.
+  - |-
+    template <class Format, auto Type, auto Broadcast>
+    constexpr std::uint32_t program_format(const std::uint32_t format) {
+        constexpr auto kShared{static_cast<std::uint32_t>(Format::Float16_b)};
+        for (const auto wide : {Format::Float32, Format::Int32, Format::UInt32}) {
+            if (format == static_cast<std::uint32_t>(wide)) {
+                return static_cast<std::uint32_t>(Format::Float32);
+            }
+        }
+        if constexpr (Broadcast != decltype(Broadcast)::NONE) {
+            return Broadcast != decltype(Broadcast)::ROW && format == static_cast<std::uint32_t>(Format::UInt16)
+                       ? format
+                       : kShared;
+        }
+        return Type == decltype(Type)::A2D ? kShared : format;
+    }
+  # What the FPU does to a datum because of the formats of the sources. The format of SrcA selects how the FPU decodes the
+  # datums of both sources (SrcAStyle in ELWADD.md, MVMUL.md, MOVD2A.md and MOVD2B.md of the ISA documentation). Wormhole
+  # also cuts each source according to its own format (TruncateSrc in MatrixUnit.md). It takes the formats from registers
+  # of the math thread. On Blackhole each source has the format of its unpacker, even if this unpacker only clears it
+  # (UNPACR_NOP.md).
+  - |-
+    /** Whether the FPU reads five bits of the exponent. */
+    constexpr bool has_short_exponent(const std::uint32_t format) {
+        switch (format & 0xf) {
+            case 1: case 2: case 3: case 10: case 11: case 14: return true;
+            default: return false;
+        }
+    }
+    /** Whether the FPU keeps the low three bits of the mantissa. */
+    constexpr bool keeps_low_mantissa(const std::uint32_t format) {
+        switch (format & 0xf) {
+            case 1: case 2: case 4: case 10: case 14: return true;
+            default: return false;
+        }
+    }
+    /** Whether the unpacker writes other bits than zeros there. */
+    constexpr bool has_low_mantissa(const std::uint32_t format) {
+        switch (format & 0xf) {
+            case 1: case 4: case 14: return true;
+            default: return false;
+        }
+    }
+    /** Whether this is an integer format that the FPU can add and multiply. It does so in a 32-bit destination register. */
+    constexpr bool has_8bit_integers(const std::uint32_t format) { return (format & 0xf) == 14; }
+    /** Whether the FPU only moves datums of this format: UInt16, and 32-bit formats, which do not fit into a source. */
+    constexpr bool has_no_arithmetic(const std::uint32_t format) {
+        switch (format) {
+            case 0: case 8: case 9: case 24: return true;
+            default: return false;
+        }
+    }
+    /** Whether the FPU computes with this format whatever the operation and the width of the destination register. */
+    constexpr bool always_has_arithmetic(const std::uint32_t format) {
+        return !has_no_arithmetic(format) && !has_short_exponent(format);
+    }
+    /** Returns the format of a source that its unpacker clears on Blackhole instead of writing a tile to it. */
+    constexpr std::uint32_t format_of_cleared_source(const std::uint32_t input_format, const std::uint32_t output_format) {
+        return (input_format & 3) == 3 ? input_format : output_format;
+    }
+    /**
+     * `Operation` decodes the exponents in both sources like those of this format.
+     *
+     * The format of SrcA does not cut the mantissas in SrcB, although ELWADD.md says so (evidence/low-mantissa.json).
+     *
+     * @tparam IsTileInSrcA Whether a tile of this format is in SrcA, whose datums must arrive complete.
+     */
+    template <class Operation, bool IsTileInSrcA>
+    inline void decodes_sources_as([[maybe_unused]] const std::uint32_t format) {
+    #ifndef ARCH_BLACKHOLE
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(format)));
+        if (IsTileInSrcA && has_low_mantissa(format)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::LowMantissa>(true));
+        }
+    #endif
+    }
+    /**
+     * `Operation` reads datums from SrcB that have the exponent of this format.
+     *
+     * @tparam IsTile Whether they are a tile of this format, whose datums must arrive complete.
+     */
+    template <class Operation, bool IsTile = true>
+    inline void reads_source_b([[maybe_unused]] const std::uint32_t format) {
+    #ifndef ARCH_BLACKHOLE
+        if (!has_short_exponent(format)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::ShortExponentB>(false));
+        }
+        if (IsTile && has_low_mantissa(format)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::LowMantissaB>(true));
+        }
+    #endif
+    }
+    /** Whether the kernel called the function that switches the width of the destination register, which has no contract. */
+    inline bool has_switched_dest_width{false};
+    /** The kernel switches the width of the destination register. */
+    inline void switches_dest_width() { has_switched_dest_width = true; }
+    /** `Operation` uses the destination register with the width that the build selects. */
+    template <class Operation>
+    inline void uses_dest_of_build() {
+        if (!has_switched_dest_width) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::DestWidth32>(DST_ACCUM_MODE));
+        }
+    }
+    /**
+     * `Operation` adds or multiplies datums of this format.
+     *
+     * No configuration helps if the FPU has no arithmetic for it (evidence/fpu-arithmetic.json).
+     */
+    template <class Operation>
+    inline void computes_with(const std::uint32_t format) {
+        if (has_no_arithmetic(format)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithUInt16Or32Bits>(true));
+        }
+        if (has_8bit_integers(format) && dest_width_is_of_build()) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::DestWidth32>(true));
+        }
+    }
+    /** Whether the FPU can decode a datum of one of these formats in SrcA and one of the other in SrcB at the same time. */
+    constexpr bool have_same_arithmetic(const std::uint32_t format_a, const std::uint32_t format_b) {
+        return has_8bit_integers(format_a) == has_8bit_integers(format_b) &&
+               has_short_exponent(format_a) == has_short_exponent(format_b);
+    }
+    /**
+     * `Operation` reads tiles of these formats from SrcA and SrcB.
+     *
+     * A tile of Dst can take the place of one of them. Its datums need the exponent of the other tile. They may lose
+     * low bits of the mantissa, because nothing shows how many of them the kernel needs. MOVD2A and MOVD2B cannot give
+     * a datum of a 32-bit destination register an exponent of five bits, or read an integer from there.
+     */
+    template <class Operation, bool IsSrcAFromDst = false, bool IsSrcBFromDst = false>
+    inline void reads_sources(const std::uint32_t format_a, const std::uint32_t format_b) {
+        uses_dest_of_build<Operation>();
+        if (!IsSrcAFromDst) {
+            computes_with<Operation>(format_a);
+        }
+        if (!IsSrcBFromDst) {
+            computes_with<Operation>(format_b);
+        }
+        if (!IsSrcAFromDst && !IsSrcBFromDst && !have_same_arithmetic(format_a, format_b)) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::DecodesSourcesSeparately>(true));
+        }
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+            is_int8_or_int32_format(format_a) || is_int8_or_int32_format(format_b)));
+        decodes_sources_as<Operation, !IsSrcAFromDst>(IsSrcAFromDst ? format_b : format_a);
+        reads_source_b<Operation, !IsSrcBFromDst>(IsSrcBFromDst ? format_a : format_b);
+        if ((IsSrcAFromDst || IsSrcBFromDst) && has_short_exponent(format_a) && dest_width_is_of_build()) {
+            execute<Operation>(StateVal<Operand<Exu::Fpu>::DestWidth32>(false));
+        }
+    }
+    /**
+     * `Operation` reads tiles from SrcA and SrcB, but does not name their buffers.
+     *
+     * Only the configuration of the math thread shows their formats. If one of them has no arithmetic for some operation,
+     * the result is unknown.
+     */
+    template <class Operation>
+    inline void reads_configured_sources() {
+        uses_dest_of_build<Operation>();
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(true));
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(true));
+        execute<Operation>(StateVal<Operand<Exu::Fpu>::ComputesWithoutIntegers>(true));
+    }
+    /** Whether a function with a contract calls the next function that starts the FPU. */
+    inline bool fpu_has_contract{false};
+    /** A function with a contract is about to start the FPU. */
+    inline void describes_fpu() { fpu_has_contract = true; }
+    /** A function that states nothing leads to the FPU, so a kernel that calls it directly has a gap. */
+    inline void leads_to_fpu() {
+        if (!fpu_has_contract) {
+            unsupported();
+            window_unstated();
+        }
+    }
+    /** The FPU starts, in a function that states nothing. The next start needs a contract of its own. */
+    inline void starts_fpu() {
+        leads_to_fpu();
+        fpu_has_contract = false;
+    }
+    /** Whether the function that calls llk_math_matmul next has named the buffers. */
+    inline bool matmul_names_buffers{false};
+    /** The compute API multiplies tiles of these formats. The second operand of a product is in SrcA. */
+    inline void multiplies_tiles(const std::uint32_t format_in0, const std::uint32_t format_in1) {
+        reads_sources<OperationFpuMatmul>(format_in1, format_in0);
+        matmul_names_buffers = true;
+    }
+    /** llk_math_matmul runs. A kernel can call it without the compute API. */
+    inline void multiplies() {
+        if (!matmul_names_buffers) {
+            reads_configured_sources<OperationFpuMatmul>();
+        }
+        matmul_names_buffers = false;
+    }
+    /**
+     * The math thread reduces a tile of this format with a scaler of the other one.
+     *
+     * GMPOOL only reads the exponent of the scaler. Into a 32-bit destination register, it writes exponents of five bits
+     * with a wrong bias, and integers without their low three bits. A reduction to one datum, and a maximum of rows, also
+     * read the register again. For a maximum of rows, the wrong biases cancel out if the scaler is 1.0 and has an exponent
+     * of eight bits. See GMPOOL.md and evidence/fpu-arithmetic.json.
+     */
+    template <auto Pool, auto Dim>
+    inline void reduces_tile(const std::uint32_t format, const std::uint32_t scaler_format) {
+        constexpr bool kIsRow{Dim == decltype(Dim)::REDUCE_ROW};
+        constexpr bool kIsMaximum{Pool == decltype(Pool)::MAX};
+        using Fpu = Operand<Exu::Fpu>;
+        const bool may_cancel_out{kIsMaximum && kIsRow && has_short_exponent(format) && !has_8bit_integers(format) &&
+                                  !has_short_exponent(scaler_format)};
+        if constexpr (kIsMaximum) {
+            uses_dest_of_build<OperationFpuReduce>();
+            computes_with<OperationFpuReduce>(format);
+            computes_with<OperationFpuReduce>(scaler_format);
+            if (!have_same_arithmetic(format, scaler_format)) {
+                execute<OperationFpuReduce>(
+                    StateVal<Fpu::DecodesSourcesSeparately>(!may_cancel_out || any_number != 0));
+            }
+            execute<OperationFpuReduce>(StateVal<Fpu::IntegerMath>(
+                is_int8_or_int32_format(format) || is_int8_or_int32_format(scaler_format)));
+            decodes_sources_as<OperationFpuReduce, true>(format);
+            reads_source_b<OperationFpuReduce, false>(scaler_format);
+        } else if constexpr (kIsRow) {
+            reads_sources<OperationFpuReduce>(scaler_format, format);
+        } else {
+            reads_sources<OperationFpuReduce>(format, scaler_format);
+        }
+        if ((kIsMaximum || Dim == decltype(Dim)::REDUCE_SCALAR) && has_short_exponent(format) && dest_width_is_of_build()) {
+            execute<OperationFpuReduce>(StateVal<Fpu::DestWidth32>(may_cancel_out && any_number != 0));
+        }
+    }
+    /**
+     * The math thread moves datums of this format for a fast tilize, which switches to a 16-bit destination register.
+     *
+     * The library only uses it for Float32 and Float16_b. Integers do not all arrive: evidence/fast-tilize-formats.json.
+     */
+    inline void fast_tilizes(const std::uint32_t format) {
+        if (has_8bit_integers(format) || (has_no_arithmetic(format) && format != 0)) {
+            execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(true));
+        }
+    #ifdef ARCH_BLACKHOLE
+        if (!has_switched_dest_width) {
+            execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::DestWidth32>(false));
+        }
+    #endif
+    }
+    /** The unpack thread gives the math thread a tile of this format in one source and clears the other one. */
+    template <class Format, auto Broadcast, auto Reuse>
+    inline void clears_other_source(const std::uint32_t format) {
+        using Unpack = Operand<Exu::Unpack>;
+        constexpr bool kIsBroadcast{Broadcast == decltype(Broadcast)::COL || Broadcast == decltype(Broadcast)::SCALAR};
+        const bool adds_zero{
+            kIsBroadcast && format != static_cast<std::uint32_t>(Format::UInt16) && !is_int8_or_int32_format(format)};
+        if constexpr (Reuse == decltype(Reuse)::DEST_TO_SRCB) {
+            if (!has_short_exponent(format)) {
+                execute<OperationUnpackUnary>(StateVal<Unpack::ClearedShortExponentB>(false));
+            }
+        } else if (Reuse == decltype(Reuse)::DEST_TO_SRCA || adds_zero) {
+            execute<OperationUnpackUnary>(StateVal<Unpack::ClearedShortExponentA>(has_short_exponent(format)));
+        }
+    }
+
+  # Returns the instruction that eltwise_unary_configure_mop selects for a copy from SrcA. The instructions write different
+  # datums. Only on Blackhole, a move of a floating-point datum into a 32-bit destination register works as well as the
+  # addition of zero that the library selects there, unless the exponent has only five bits: it also keeps the sign of
+  # -0.0. See ELWADD.md and MOVA2D.md of the ISA documentation, evidence/card-suite-blackhole.json and
+  # evidence/copy-zero-sign.json.
+  - |-
+    enum class CopyInstruction : std::uint32_t { kAdd, kMove, kMoveToLowerHalf };
+    template <class Format, bool IsDestWide, bool UsesIntegerFpu>
+    constexpr CopyInstruction copy_instruction(const std::uint32_t format) {
+        const bool is_uint16{format == static_cast<std::uint32_t>(Format::UInt16)};
+        if (((IsDestWide || UsesIntegerFpu) && !is_uint16) || format == static_cast<std::uint32_t>(Format::UInt8)) {
+            return CopyInstruction::kAdd;
+        }
+        return is_uint16 && IsDestWide ? CopyInstruction::kMoveToLowerHalf : CopyInstruction::kMove;
+    }
+    /**
+     * Whether a copy of tiles of this format works with only one of the instructions.
+     *
+     * On Blackhole, a move into a 32-bit destination register does not widen an exponent of five bits (MOVA2D.md).
+     * Int8 works with none of them in a 16-bit destination register (evidence/integers-in-narrow-destination.json).
+     */
+    template <class Format>
+    constexpr bool needs_copy_instruction(const std::uint32_t format) {
+    #ifdef ARCH_BLACKHOLE
+        if (DST_ACCUM_MODE) {
+            return format == static_cast<std::uint32_t>(Format::UInt16) || is_int8_or_int32_format(format) ||
+                   has_short_exponent(format);
+        }
+    #endif
+        return DST_ACCUM_MODE || format != static_cast<std::uint32_t>(Format::Int8);
+    }
+    /**
+     * A copy into a 16-bit destination register keeps the sign of -0.0, see _configure_copy_zero_flag_state_.
+     *
+     * A copy into a 32-bit register adds zero and loses the sign with each value of the flag, so it demands none. If the
+     * flag is set, the added zero counts as the smallest number of the format (MatrixUnitArithmetic.md). The library
+     * avoids this only for the two 8-bit floating-point formats, whose encodings share the low four bits. See
+     * evidence/copy-zero-sign.json.
+     */
+    template <class Format>
+    inline void copies_zeros(const std::uint32_t format) {
+        const bool is_fp8{(format & 0xf) == static_cast<std::uint32_t>(Format::Lf8)};
+        if (is_fp8 || !DST_ACCUM_MODE) {
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(!is_fp8));
+        }
+    }
+    /**
+     * The math thread copies tiles of this format from SrcA, or repeats a row, a column or one datum of them from SrcB.
+     *
+     * The flag for integers matters to an addition, and to a move into a 16-bit destination register. A move of UInt16
+     * also needs the flag that keeps datums whose low byte is zero. The library sets it itself where it broadcasts into
+     * a 32-bit register.
+     *
+     * A row broadcast of other tiles into a 32-bit register is a move, too. On Blackhole, it does not widen an exponent
+     * of five bits. On Wormhole, its behavior is undefined unless the format of SrcA is Tf32, see MOVB2D.md. The library
+     * configures this only for buffers of Float32.
+     */
+    template <class Format, auto Type, auto Broadcast>
+    inline void copies_tiles(const std::uint32_t format) {
+        using Copy = OperationFpuEltwiseUnaryDatacopy;
+        using Fpu = Operand<Exu::Fpu>;
+        constexpr bool kReadsSrcA{Type == decltype(Type)::A2D};
+        const bool is_uint16{format == static_cast<std::uint32_t>(Format::UInt16)};
+        [[maybe_unused]] const bool is_tf32{format == static_cast<std::uint32_t>(Format::Tf32)};
+        const auto instruction{copy_instruction<Format, DST_ACCUM_MODE, false>(format)};
+        const bool adds_zero{
+            kReadsSrcA ? instruction == CopyInstruction::kAdd : Broadcast != decltype(Broadcast)::ROW && !is_uint16};
+        uses_dest_of_build<Copy>();
+        if (dest_width_is_of_build()) {
+            if (kReadsSrcA) {
+                execute<Copy>(StateVal<Copy::WritesLowerHalf>(instruction == CopyInstruction::kMoveToLowerHalf));
+            }
+            if (kReadsSrcA && needs_copy_instruction<Format>(format)) {
+                execute<Copy>(StateVal<Copy::CopyInstruction>(to_underlying(instruction)));
+            }
+            if (adds_zero || !DST_ACCUM_MODE) {
+                execute<Copy>(StateVal<Fpu::IntegerMath>(is_int8_or_int32_format(format)));
+            }
+            if (has_8bit_integers(format)) {
+                execute<Copy>(StateVal<Fpu::DestWidth32>(true));
+            }
+        }
+        if (is_uint16 && (kReadsSrcA || (!DST_ACCUM_MODE && dest_width_is_of_build()))) {
+            execute<Copy>(StateVal<Fpu::KeepsZeroSign>(true));
+        }
+        if constexpr (kReadsSrcA) {
+            decodes_sources_as<Copy, true>(format);
+    #ifndef ARCH_BLACKHOLE
+            if (is_uint16) {
+                execute<Copy>(StateVal<Fpu::LowMantissa>(false));
+            }
+    #endif
+        } else {
+            reads_source_b<Copy>(format);
+            if (adds_zero && !is_int8_or_int32_format(format)) {
+                decodes_sources_as<Copy, false>(format);
+            }
+    #ifndef ARCH_BLACKHOLE
+            if (!adds_zero && !DST_ACCUM_MODE && dest_width_is_of_build()) {
+                execute<Copy>(StateVal<Fpu::ShortExponent>(has_short_exponent(format)));
+            }
+            if (!adds_zero && DST_ACCUM_MODE && !is_uint16 && dest_width_is_of_build()) {
+                execute<Copy>(StateVal<Fpu::Format>(is_tf32 ? format : any_number));
+            }
+    #else
+            if (!adds_zero && !is_uint16 && has_short_exponent(format) && dest_width_is_of_build()) {
+                execute<Copy>(StateVal<Fpu::DestWidth32>(false));
+            }
+    #endif
+        }
+    }
+    /**
+     * The math thread broadcasts a tile of 32-bit datums that the unpack thread wrote to the destination register.
+     *
+     * It moves each half of a datum through SrcB. On Wormhole, MOVB2D cuts a half according to the format of SrcB, and the
+     * first MOVD2B reads the register in the format that an older broadcast left for SrcA. See MOVB2D.md and MOVD2B.md.
+     */
+    template <auto Broadcast>
+    inline void broadcasts_in_dest() {
+    #ifndef ARCH_BLACKHOLE
+        if constexpr (Broadcast != decltype(Broadcast)::NONE) {
+            using Fpu = Operand<Exu::Fpu>;
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<Fpu::ShortExponentB>(false));
+            execute<OperationFpuEltwiseUnaryDatacopy>(StateVal<Fpu::OverridesWithTf32>(false));
+        }
+    #endif
+    }
+
+# What the compute API does to the tiles of the destination register. The packer needs it to judge the edge masks of a
+# reduction. A function that is not listed may write any tile.
+dest_effects:
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(idst, 1)
+    functions: [
+      add_tiles, add_tiles_bcast_cols, add_tiles_bcast_rows, add_tiles_bcast_scalar, any_tiles_bcast, fill_tile,
+      fill_tile_bitcast, fill_tile_int, matmul_tiles, mul_tiles, mul_tiles_bcast_cols, mul_tiles_bcast_rows,
+      mul_tiles_bcast_scalar, rand_tile, sub_tiles, sub_tiles_bcast_cols, sub_tiles_bcast_rows,
+      sub_tiles_bcast_scalar, transpose_tile]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(dst_tile_index, 1)
+    functions: [
+      copy_tile, unary_bcast]
+  - reason: Computes each datum from the datums at the same place of the tile and of a tile that is complete.
+    hook: dest_combines_tiles(dst_tile_index, dst_tile_index)
+    functions: [
+      binary_reuse_dest_tiles]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(start_dst_tile_index, ntiles)
+    functions: [
+      copy_block]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(idst, ct_dim * rt_dim)
+    functions: [
+      matmul_block, matmul_block_math_dynamic_throttle]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(idst, ct_dim)
+    functions: [
+      sub_tiles_bcast_cols_custom, mul_tiles_bcast_cols_custom]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(0, 1)
+    functions: [
+      tilize_block]
+  - reason: Writes all datums of its result.
+    hook: dest_receives_tiles(0, block_ct_dim)
+    functions: [
+      pack_untilize_block]
+  - reason: Copies a tile.
+    hook: dest_combines_tiles(idst_out, idst_in)
+    functions: [
+      copy_dest_values]
+  - reason: Only the datums that the edge masks of this dimension keep are a result.
+    hook: dest_receives_reduction(idst, 1, 1 + to_underlying(reduce_dim))
+    functions: [
+      reduce_tile, reduce_tile_math]
+  - reason: Only the datums that the edge masks of this dimension keep are a result.
+    hook: dest_reduces_tiles(idst, ct_dim * rt_dim, 1 + to_underlying(reduce_dim))
+    functions: [
+      sfpu_reduce]
+  - reason: Reduces the tiles of the section into tile 0. A repair states the result where the reduction ends.
+    functions: [
+      mul_reduce_scalar_tile, mul_reduce_scalar_tile_fidelity, mul_reduce_scalar_tile_impl, sum_reduce_scalar_tile]
+  - reason: Only the datums that the edge masks of a row reduction keep are a result.
+    hook: dest_receives_reduction(idst, 1, 1 + to_underlying(ReduceDim::REDUCE_ROW))
+    functions: [
+      reduce_block_max_row, reduce_block_max_row_runtime]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_in)
+    functions: [
+      copy_dest_values]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_in0, idst_in1)
+    functions: [
+      logsigmoid_tile]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(idst_out, idst_x, idst_alpha, idst_beta)
+    functions: [
+      snake_beta_tile]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(odst, idst0, idst1)
+    functions: [
+      add_binary_tile, add_int_tile, atan2_binary_tile, binary_left_shift_tile, binary_logical_right_shift_tile,
+      binary_max_int32_tile, binary_max_tile, binary_max_uint32_tile, binary_min_int32_tile, binary_min_tile,
+      binary_min_uint32_tile, binary_right_shift_tile, bitwise_and_binary_tile, bitwise_or_binary_tile,
+      bitwise_xor_binary_tile, clamped_silu_glu_tile, dequant_int8_tile, dequant_tile, div_binary_tile,
+      div_int32_floor_tile, div_int32_tile, div_int32_trunc_tile, eq_binary_tile, eq_int_tile, fmod_binary_tile,
+      fmod_int32_tile, gcd_tile, ge_binary_tile, ge_int_tile, gt_binary_tile, gt_int_tile, isclose_binary_tile,
+      lcm_tile, le_binary_tile, le_int_tile, logaddexp2_binary_tile, logaddexp_binary_tile, lt_binary_tile,
+      lt_int_tile, mul_binary_tile, mul_int_tile, ne_binary_tile, ne_int_tile, nextafter_bf16_binary_tile,
+      nextafter_binary_tile, power_binary_tile, quant_int8_tile, quant_tile, remainder_binary_tile,
+      remainder_int32_tile, remainder_uint32_tile, requant_int8_in_int8_out_tile, requant_int8_in_tile,
+      requant_int8_tile, requant_tile, rsub_binary_tile, rsub_int_tile, situ_glu_tile, sub_binary_tile, sub_int_tile,
+      xlogy_binary_tile]
+  - reason: Computes each datum from the datums at the same place of its inputs.
+    hook: dest_combines_tiles(odst, idst0, idst1, idst2)
+    functions: [
+      addcdiv_tile, addcmul_tile, lerp_tile, mac_tile, where_tile]
+  - reason: Computes each datum in place, or combines it with a broadcast of another tile.
+    functions: [
+      abs_tile, abs_tile_int32, acos_tile, acosh_tile, add_unary_tile, add_unary_tile_int32, asin_tile, asinh_tile,
+      atan_tile, atanh_tile, bitwise_and_tile, bitwise_not_tile, bitwise_or_tile, bitwise_xor_tile, cbrt_tile,
+      ceil_tile, celu_tile, clamp_tile, clamp_tile_int32, cos_tile, cosh_tile, digamma_tile, div_unary_tile,
+      dropout_tile, elu_tile, eqz_tile, eqz_tile_int32, eqz_tile_uint16, eqz_tile_uint32, erf_tile, erfc_tile,
+      erfinv_tile, exp2_tile, exp_tile, expm1_tile, fill_tile, fill_tile_bitcast, fill_tile_int, floor_tile,
+      fmod_tile, frac_tile, gelu_derivative_tile, gelu_tanh_tile, gelu_tile, gez_tile, gez_tile_int32, gtz_tile,
+      gtz_tile_int32, hardmish_tile, hardshrink_tile, hardsigmoid_tile, hardtanh_tile, heaviside_tile, i0_tile,
+      i1_tile, identity_tile, identity_tile_uint32, isinf_tile, isnan_tile, isneginf_tile, isposinf_tile,
+      leaky_relu_tile, left_shift_tile, lez_tile, lez_tile_int32, lgamma_stirling_tile, log1p_tile, log_tile,
+      log_with_base_tile, logical_not_tile, ltz_tile, ltz_tile_int32, mask_posinf_tile, mask_tile, mish_tile,
+      mul_unary_tile, negative_tile, negative_tile_int32, nez_tile, nez_tile_int32, nez_tile_uint16, nez_tile_uint32,
+      polygamma_tile, power_iterative_tile, power_tile, prelu_tile, rand_tile, rdiv_tile, recip_tile,
+      reduce_tile_math, relu_max_tile, relu_max_tile_int32, relu_max_tile_uint16, relu_max_tile_uint32, relu_min_tile,
+      relu_min_tile_int32, relu_min_tile_uint16, relu_min_tile_uint32, relu_tile, relu_tile_int32, remainder_tile,
+      remainder_tile_uint32, right_shift_tile, round_tile, rpow_tile, rsqrt_tile, rsub_tile, rsub_unary_int32_tile,
+      rsub_unary_tile, selu_tile, sfpu_add_bcast_col, sfpu_add_bcast_row, sfpu_mul_bcast_col, sfpu_mul_bcast_row,
+      sfpu_normalize_bcast_col, sfpu_normalize_bcast_col_two_tiles, sfpu_normalize_bcast_scalar, sfpu_reduce,
+      sfpu_residual_normalize_bcast_col, sfpu_sub_bcast_col, sfpu_sub_bcast_row, sigmoid_tile, sign_tile,
+      signbit_tile, signbit_tile_int32, silu_tile, sin_tile, sinh_tile, softcap_tile, softplus_tile, softshrink_tile,
+      softsign_tile, sqrt_tile, square_tile, stochastic_round_tile, sub_unary_tile, sub_unary_tile_int32, tan_tile,
+      tanh_derivative_tile, tanh_tile, tanhshrink_tile, threshold_tile, trunc_tile, typecast_tile, unary_eq_tile,
+      unary_eq_tile_int32, unary_ge_tile, unary_ge_tile_int32, unary_gt_tile, unary_gt_tile_int32, unary_le_tile,
+      unary_le_tile_int32, unary_lt_tile, unary_lt_tile_int32, unary_max_int32_tile, unary_max_tile,
+      unary_max_uint32_tile, unary_min_int32_tile, unary_min_tile, unary_min_uint32_tile, unary_ne_tile,
+      unary_ne_tile_int32, xielu_tile]
+  - reason: Configures units, moves pointers or waits.
+    functions: [
+      "*init*", "*reconfig*", "compute_kernel_hw_*", "tile_regs_*", acquire_dst, release_dst, "cb_*",
+      get_tile_address, read_tile_value, "*fp32_dest_acc"]
+
 # The hooks of a statement run at the start of the named function and may use its parameters.
 statements:
+  # Everything else that depends on the width of the destination register uses the width that the build selects.
+  - header: llk_math_common_api.h
+    function: llk_math_set_fp32_dest_acc
+    hooks:
+      - >-
+        unsupported()
+      - >-
+        switches_dest_width()
+      - >-
+        dest_width_set(enable == DST_ACCUM_MODE)
+  - header: llk_pack_common_api.h
+    function: llk_pack_wait_fp32_dest_acc
+    hooks:
+      - >-
+        unsupported()
+      - >-
+        dest_width_set(enable == DST_ACCUM_MODE)
   - header: llk_math_common.h
     function: _llk_math_wait_for_dest_available_
     hooks:
       - >-
-        window_open<DestSection>(0, get_dest_max_tiles<Dst, DST_ACCUM_MODE, DstTileShape::Tile32x32>())
+        window_open<DestSection>(0, dest_width_is_of_build() ?
+        get_dest_max_tiles<Dst, DST_ACCUM_MODE, DstTileShape::Tile32x32>() :
+        get_dest_max_tiles<Dst, !DST_ACCUM_MODE, DstTileShape::Tile32x32>())
   - header: llk_math_common.h
     function: _llk_math_dest_section_done_
     hooks:
       - >-
         window_drop<DestSection>(0)
+      - >-
+        section_ends()
   - header: llk_pack_common.h
     function: _llk_packer_wait_for_math_done_
     hooks:
       - >-
-        window_open<DestSection>(0, get_dest_max_tiles<DST_SYNC_MODE, DST_ACCUM_MODE, DstTileShape::Tile32x32>())
+        window_open<DestSection>(0, dest_width_is_of_build() ?
+        get_dest_max_tiles<DST_SYNC_MODE, DST_ACCUM_MODE, DstTileShape::Tile32x32>() :
+        get_dest_max_tiles<DST_SYNC_MODE, !DST_ACCUM_MODE, DstTileShape::Tile32x32>())
   - header: llk_pack_common.h
     function: _llk_pack_dest_section_done_
     hooks:
       - >-
         window_drop<DestSection>(0)
+      - >-
+        dest_released()
+      - >-
+        section_ends()
+  - header: cmath_common.h
+    function: _configure_src_zero_flag_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(disable))
+  - header: cmath_common.h
+    function: _configure_default_zero_flag_state_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::KeepsZeroSign>(
+        requires_disabled_src_zero_flag(math::src_zero_flag_srca_fmt, math::src_zero_flag_srcb_fmt)))
+  # A copy that unpacks straight to the destination register does not use the flag for zeros.
+  - header: api/compute/tile_move_copy.h
+    function: copy_tile
+    hooks:
+      - >-
+        MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
+        copies_zeros<DataFormat>(unpack_dst_format[in_cb_id]))
+  - header: api/compute/tile_move_copy.h
+    function: copy_block
+    hooks:
+      - >-
+        MATH(if (!UnpackToDestEn || !is_32bit_input(unpack_src_format[in_cb_id], unpack_dst_format[in_cb_id]))
+        copies_zeros<DataFormat>(unpack_dst_format[in_cb_id]))
+  # The initialization selects the instruction from the format, the width of the destination register and a flag that the
+  # copy does not know. A copy that unpacks straight to the destination register does not issue it.
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_eltwise_unary_datacopy
+    hooks:
+      - >-
+        if (!(unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])))
+        copies_tiles<DataFormat, type, src_b_bcast_type>(unpack_dst_format[get_operand_id(operand)])
+      - >-
+        if (unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)]))
+        broadcasts_in_dest<src_b_bcast_type>()
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_eltwise_unary_datacopy_block
+    hooks:
+      - >-
+        if (!(unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)])))
+        copies_tiles<DataFormat, type, src_b_bcast_type>(unpack_dst_format[get_operand_id(operand)])
+      - >-
+        if (unpack_to_dest && is_32bit_input(
+        unpack_src_format[get_operand_id(operand)], unpack_dst_format[get_operand_id(operand)]))
+        broadcasts_in_dest<src_b_bcast_type>()
+  # Unpacker B delivers half of the rows of two or three tiles.
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_fast_tilize_block_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        execute<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(unpack_dst_format[get_operand_id(operand)])))
+      - >-
+        describes_fpu()
+      - >-
+        fast_tilizes(unpack_dst_format[get_operand_id(operand)])
+      - >-
+        if (unit_dim > 1)
+        reads_source_b<OperationFpuFastTilizeWh>(unpack_dst_format[get_operand_id(operand)])
+  # On Wormhole, these functions write the width into the second bank of the configuration, and every other operation
+  # uses the first one. On Blackhole, they switch the width for their own instructions.
+  - header: llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_init_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Fpu>::DestWidth32>()
+  - header: llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_uninit_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Fpu>::DestWidth32>()
+  - header: experimental/llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_init_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        if (is_fp32_dest_acc_en) reconfigure(StateVal<Operand<Exu::Fpu>::DestWidth32>(false))
+  - header: experimental/llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_uninit_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        if (is_fp32_dest_acc_en) reconfigure(StateVal<Operand<Exu::Fpu>::DestWidth32>(true))
+  - header: llk_math_eltwise_unary_datacopy.h
+    function: _llk_math_eltwise_unary_datacopy_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Fpu>::DestWidth32>()
+  - header: llk_math_transpose_dest.h
+    function: transpose_dest_32b
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Fpu>::DestWidth32>()
+  # The functions that start the FPU state nothing. Those that call them have a contract, but a kernel can go around it.
+  - header: llk_math_unary_datacopy_api.h
+    function: llk_math_eltwise_unary_datacopy
+    hooks:
+      - >-
+        describes_fpu()
+  - header: llk_math_eltwise_binary.h
+    function: _llk_math_eltwise_binary_
+    hooks:
+      - >-
+        leads_to_fpu()
+  - header: llk_math_eltwise_binary.h
+    function: _llk_math_eltwise_binary_standard_
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_eltwise_binary.h
+    function: _llk_math_eltwise_binary_with_dest_reuse_
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_block_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        starts_fpu()
+  - header: experimental/llk_math_fast_tilize.h
+    function: _llk_math_fast_tilize_block_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_matmul.h
+    function: _llk_math_matmul_
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_reduce.h
+    function: _llk_math_reduce_
+    hooks:
+      - >-
+        starts_fpu()
+  - header: llk_math_eltwise_unary_datacopy.h
+    function: _llk_math_eltwise_unary_datacopy_
+    hooks:
+      - >-
+        starts_fpu()
+  # No contract describes these operations. The library does not say so for all of them.
+  - header: experimental/llk_math_eltwise_binary_custom.h
+    function: _llk_math_sub_bcast_cols_reuse_custom_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_eltwise_binary_custom.h
+    function: _llk_math_sub_bcast_cols_compensated_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_generalized_moe_gate_eltwise_binary.h
+    function: _llk_math_generalized_moe_gate_eltwise_binary_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_matmul_custom_no_mop.h
+    function: _llk_math_matmul_no_mop_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_mul_reduce_scalar.h
+    function: _llk_math_mul_reduce_column_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_mul_reduce_scalar.h
+    function: _llk_math_mul_reduce_scalar_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_reduce_custom.h
+    function: _llk_math_reduce_block_max_row_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_reduce_runtime_custom.h
+    function: _llk_math_reduce_block_max_row_runtime_
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_compressed_custom_mm.h
+    function: _llk_math_compressed_custom_mm_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_custom_mm.h
+    function: _llk_math_custom_mm_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_custom_mm_reuse_dest_srcb.h
+    function: _llk_math_custom_mm_reuse_dest_srcb_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_deepseek_moe_gate_eltwise_binary.h
+    function: _llk_math_deepseek_moe_gate_eltwise_binary_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_eltwise_binary_custom.h
+    function: _llk_math_bcast_cols_reuse_custom_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_eltwise_mul_scalar_block.h
+    function: _llk_math_eltwise_mul_scalar_block_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_eltwise_unary_datacopy_topk_xl_copy.h
+    function: _llk_math_topk_xl_copy_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_face_compressed_mm.h
+    function: _llk_math_face_compressed_mm_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_fast_untilize.h
+    function: _llk_math_fast_untilize_block_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_hadamard.h
+    function: _llk_math_hadamard_h128_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_rmsnorm_bcast_scalar_dest_reuse.h
+    function: _llk_math_rmsnorm_bcast_scalar_dest_reuse_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_sdpa_bcast_col_srca_srcb_reuse.h
+    function: _llk_math_sdpa_bcast_col_srca_srcb_reuse_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_sdpa_bcast_col_srcb_reuse.h
+    function: _llk_math_sdpa_bcast_col_srcb_reuse_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_sdpa_custom_mm.h
+    function: _llk_math_sdpa_custom_mm_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_sdpa_custom_mm_reuse_dest_srcb.h
+    function: _llk_math_sdpa_custom_mm_reuse_dest_srcb_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  - header: experimental/llk_math_top32_rm.h
+    function: _llk_math_top32_rm_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        unsupported()
+  # The published hooks do not state what the FPU needs to know about its sources. Repairs do the same for the overloads of
+  # llk_math_eltwise_binary and llk_math_reduce.
+  - header: api/compute/matmul.h
+    function: matmul_tiles
+    hooks:
+      - >-
+        MATH(multiplies_tiles(unpack_dst_format[in0_cb_id], unpack_dst_format[in1_cb_id]))
+  - header: api/compute/matmul.h
+    function: matmul_block
+    hooks:
+      - >-
+        MATH(multiplies_tiles(unpack_dst_format[in0_cb_id], unpack_dst_format[in1_cb_id]))
+  - header: api/compute/matmul.h
+    function: matmul_block_math_dynamic_throttle
+    hooks:
+      - >-
+        MATH(multiplies_tiles(unpack_dst_format[in0_cb_id], unpack_dst_format[in1_cb_id]))
+  - header: llk_math_matmul_api.h
+    function: llk_math_matmul
+    hooks:
+      - >-
+        multiplies()
+      - >-
+        describes_fpu()
+  # Fast tilize saves these registers when it starts, reprograms them, and restores them when it ends.
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_fast_tilize_init
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA,
+        Operand<Exu::Unpack>::FaceHeightB,
+        Operand<Exu::Unpack>::NumFacesB,
+        Operand<Exu::Unpack>::InputFormatB,
+        Operand<Exu::Unpack>::OutputFormatB>()
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    function: llk_unpack_fast_tilize_init
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA,
+        Operand<Exu::Unpack>::ClearedShortExponentA>()
+  - header: llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_init
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::DestWidth32,
+        Operand<Exu::Pack>::InputFormat>()
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_init
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::DestWidth32>()
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_fast_tilize_uninit
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA,
+        Operand<Exu::Unpack>::FaceHeightB,
+        Operand<Exu::Unpack>::NumFacesB,
+        Operand<Exu::Unpack>::InputFormatB,
+        Operand<Exu::Unpack>::OutputFormatB>()
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    function: llk_unpack_fast_tilize_uninit
+    architectures: [blackhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA,
+        Operand<Exu::Unpack>::NumFacesA,
+        Operand<Exu::Unpack>::OutputFormatA,
+        Operand<Exu::Unpack>::ClearedShortExponentA>()
+  - header: llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_uninit
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Pack>::InputFormat>()
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::DestWidth32>(is_fp32_dest_acc_en))
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_uninit
+    architectures: [blackhole]
+    hooks:
+      - >-
+        if (is_fp32_dest_acc_en) keeps<Operand<Exu::Pack>::DestWidth32>()
+      - >-
+        if (is_fp32_dest_acc_en != DST_ACCUM_MODE)
+        reconfigure(StateVal<Operand<Exu::Pack>::DestWidth32>(llk::san::any_number != 0))
+  # The initialization shortens a face to one row for operand A, and the uninitialization restores it.
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_init
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Unpack>::FaceHeightA>()
+  - header: api/compute/experimental/sdpa_weighted_reduce.h
+    function: weighted_reduce_math_impl
+    architectures: [blackhole]
+    hooks:
+      - >-
+        MATH(unsupported())
+  # A copy of 32-bit data selects another format of source A for its own instructions and deselects it at the end.
+  - header: llk_math_eltwise_unary_datacopy.h
+    function: _llk_math_eltwise_unary_datacopy_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        keeps<Operand<Exu::Fpu>::Format, Operand<Exu::Fpu>::ShortExponent, Operand<Exu::Fpu>::LowMantissa>()
+      - >-
+        if (src_b_bcast_type != BroadcastType::NONE && unpack_to_dest && is_32bit_input(src_format, dst_format))
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
+      - >-
+        if (src_b_bcast_type != BroadcastType::NONE && is_fp32_dest_acc_en &&
+        dst_format == static_cast<std::uint32_t>(DataFormat::UInt16))
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(true))
+  - header: llk_math_transpose_dest.h
+    function: _llk_math_transpose_dest_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        if (is_32bit)
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
+  # The flag for integers belongs to both sources, but each reconfiguration derives it from the formats that it gets.
+  - header: llk_math_common.h
+    function: _llk_math_hw_configure_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::DestWidth32>(is_fp32_dest_acc_en))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithUInt16Or32Bits>(false),
+        StateVal<Operand<Exu::Fpu>::DecodesSourcesSeparately>(false),
+        StateVal<Operand<Exu::Fpu>::FastTilizesIntegers>(false))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)),
+        StateVal<Operand<Exu::Fpu>::ComputesWithoutIntegers>(
+        !(is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(
+        always_has_arithmetic(srca_data_format) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(
+        always_has_arithmetic(srcb_data_format) || llk::san::any_number != 0))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_
+    hooks:
+      - >-
+        if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)),
+        StateVal<Operand<Exu::Fpu>::ComputesWithoutIntegers>(
+        !(is_int8_or_int32_format(srca_data_format) || is_int8_or_int32_format(srcb_data_format)) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(
+        always_has_arithmetic(srca_data_format) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(
+        always_has_arithmetic(srcb_data_format) || llk::san::any_number != 0))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_srca_
+    hooks:
+      - >-
+        if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::ComputesWithoutIntegers>(
+        !is_int8_or_int32_format(srca_data_format) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceA>(
+        always_has_arithmetic(srca_data_format) || llk::san::any_number != 0))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_srcb_
+    hooks:
+      - >-
+        if (!skip_int8) reconfigure(StateVal<Operand<Exu::Fpu>::IntegerMath>(
+        is_int8_or_int32_format(srcb_data_format)),
+        StateVal<Operand<Exu::Fpu>::ComputesWithoutIntegers>(
+        !is_int8_or_int32_format(srcb_data_format) || llk::san::any_number != 0))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ComputesWithSourceB>(
+        always_has_arithmetic(srcb_data_format) || llk::san::any_number != 0))
+  - header: llk_math_common.h
+    function: _llk_math_hw_configure_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::OverridesWithTf32>(false))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponentB>(has_short_exponent(srcb_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissaB>(keeps_low_mantissa(srcb_data_format)))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponentB>(has_short_exponent(srcb_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissaB>(keeps_low_mantissa(srcb_data_format)))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_srca_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(srca_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(srca_data_format)))
+  - header: llk_math_common.h
+    function: _llk_math_reconfig_data_format_srcb_
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Fpu>::ShortExponentB>(has_short_exponent(srcb_data_format)),
+        StateVal<Operand<Exu::Fpu>::LowMantissaB>(keeps_low_mantissa(srcb_data_format)))
+  - header: llk_unpack_common.h
+    function: _llk_unpack_hw_configure_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentA>(
+        has_short_exponent(format_of_cleared_source(unpA_src_format, unpA_dst_format))))
+      - >-
+        reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentB>(
+        has_short_exponent(format_of_cleared_source(unpB_src_format, unpB_dst_format))))
+  - header: llk_unpack_common.h
+    function: _llk_unpack_reconfig_data_format_srca_impl_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentA>(
+        has_short_exponent(format_of_cleared_source(unpack_src_format, unpack_dst_format))))
+  - header: llk_unpack_common.h
+    function: _llk_unpack_reconfig_data_format_srcb_impl_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Unpack>::ClearedShortExponentB>(
+        has_short_exponent(format_of_cleared_source(unpack_src_format, unpack_dst_format))))
+  # The packer finds the faces of a tile through offsets on Wormhole and strides on Blackhole. pack_init also programs
+  # them, for the buffer that it gets.
+  - header: cpack_common.h
+    function: set_packer_l1_offset
+    architectures: [wormhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::FaceStride>(
+        IS_BFP_FORMAT(pack_dst_format) ? 1 : face_r_dim * datum_size_in_bytes(pack_dst_format)))
+  - header: cpack_common.h
+    function: set_packer_strides
+    architectures: [blackhole]
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::FaceStride>(datum_size_in_bytes(pack_src_format)))
+  - header: llk_pack_tile_api.h
+    function: llk_pack
+    architectures: [wormhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        IS_BFP_FORMAT(pack_dst_format[get_output_id(output)]) ? 1
+        : get_output_face_r_dim(get_output_id(output)) * datum_size_in_bytes(pack_dst_format[get_output_id(output)])))
+  - header: llk_pack_tile_api.h
+    function: llk_matmul_pack
+    architectures: [wormhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        IS_BFP_FORMAT(pack_dst_format[get_output_id(output)]) ? 1
+        : get_output_face_r_dim(get_output_id(output)) * datum_size_in_bytes(pack_dst_format[get_output_id(output)])))
+  - header: llk_pack_tile_api.h
+    function: llk_pack
+    architectures: [blackhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        datum_size_in_bytes(pack_src_format[get_output_id(output)])))
+  - header: llk_pack_tile_api.h
+    function: llk_matmul_pack
+    architectures: [blackhole]
+    hooks:
+      - >-
+        execute<OperationPack>(StateVal<Operand<Exu::Pack>::FaceStride>(
+        datum_size_in_bytes(pack_src_format[get_output_id(output)])))
+  - header: api/compute/cb_api.h
+    function: get_tile_address
+    hooks:
+      - >-
+        UNPACK(window_use<ReadableTiles>(cb_id, tile_index))
+  - header: api/compute/cb_api.h
+    function: read_tile_value
+    hooks:
+      - >-
+        UNPACK(window_use<ReadableTiles>(cb_id, tile_index))
+  - header: api/compute/reduce.h
+    function: reduce_init
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: api/compute/reduce_custom.h
+    function: reduce_block_max_row_init
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: api/compute/reduce_custom.h
+    function: reduce_block_max_row_reinit_short
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: api/compute/reduce_custom.h
+    function: reduce_block_max_row_reinit_minimal
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: api/compute/reduce_custom.h
+    function: reduce_block_max_row_init_runtime
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: api/compute/reduce_custom.h
+    function: reduce_block_max_row_reinit_short_runtime
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: api/compute/reduce_custom.h
+    function: reduce_block_max_row_reinit_minimal_runtime
+    hooks:
+      - >-
+        PACK(reduce_init_starts())
+  - header: experimental/llk_unpack_AB_sub_bcast_col_custom_api.h
+    function: llk_unpack_AB_sub_bcast_col_custom
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, tile_index_a + ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: experimental/llk_unpack_AB_reduce_custom_api.h
+    function: llk_unpack_AB_reduce_block_max_row
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, row_start_index + block_ct_dim)
+      - >-
+        window_use<ReadableTiles>(operandB, 0)
+  - header: llk_pack_common.h
+    function: _llk_pack_reduce_mask_config_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::ReduceMask>(1 + to_underlying(dim)))
+      - >-
+        pack_reads_set(face_r_dim)
+      - >-
+        reduce_mask_set(true)
+      - >-
+        dest_reduction_starts()
+  - header: llk_pack_common.h
+    function: _llk_pack_reduce_mask_clear_
+    hooks:
+      - >-
+        reconfigure(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+      - >-
+        pack_reads_set(1)
+      - >-
+        reduce_mask_set(false)
+  - header: llk_pack.h
+    function: _llk_pack_hw_configure_
+    hooks:
+      - >-
+        configure(StateVal<Operand<Exu::Pack>::ReduceMask>(0))
+      - >-
+        pack_reads_set(1)
+      - >-
+        reduce_mask_set(false)
+  - header: llk_pack_rows.h
+    function: _llk_pack_rows_init_
+    hooks:
+      - >-
+        pack_reads_set(1)
   - header: llk_math_binary_api.h
     function: llk_math_eltwise_binary
     hooks:
@@ -48,6 +1269,8 @@ statements:
     hooks:
       - >-
         window_use<DestSection>(0, dst_index)
+      - >-
+        window_base<DestSection>(0, dst_index)
   - header: llk_math_eltwise_binary_sfpu_params.h
     function: _llk_math_eltwise_binary_sfpu_params_
     hooks:
@@ -72,16 +1295,20 @@ statements:
     function: llk_pack
     hooks:
       - >-
+        if (needs_reduce_mask(tile_index, 1)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask(tile_index, 1)))
+      - >-
         window_use<DestSection>(0, tile_index)
       - >-
-        window_use<WritableTiles>(output, output_tile_index)
+        window_use<WritableTiles>(output, out_of_order_output ? output_tile_index : next_pack_position(output, 1))
   - header: llk_pack_tile_api.h
     function: llk_matmul_pack
     hooks:
       - >-
+        if (needs_reduce_mask(start_tile_index, ntiles)) execute<OperationPack>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask(start_tile_index, ntiles)))
+      - >-
         window_cover<DestSection>(0, start_tile_index + ntiles)
       - >-
-        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : ntiles)
+        window_cover<WritableTiles>(output, out_of_order_output ? output_tile_index + 1 : next_pack_position(output, ntiles) + ntiles)
   - header: llk_pack_rows_api.h
     function: llk_pack_rows
     hooks:
@@ -93,9 +1320,14 @@ statements:
     function: llk_pack_untilize
     hooks:
       - >-
+        if (needs_reduce_mask(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)) execute<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::ReduceMask>(needed_reduce_mask(tile_dst_rt_offset + tile_dst_ct_offset, block_rt_dim * block_ct_dim)))
+      - >-
         window_cover<DestSection>(0, tile_dst_rt_offset + tile_dst_ct_offset + block_rt_dim * block_ct_dim)
       - >-
         window_use<WritableTiles>(output, 0)
+      - >-
+        window_cover<WritableTiles>(output, row_major_pages(block_rt_dim * full_ct_dim, pack_tile_size[get_output_id(output)],
+        get_local_cb_interface(get_output_id(output)).fifo_page_size))
   - header: llk_io_unpack.h
     function: llk_wait_tiles
     hooks:
@@ -116,16 +1348,34 @@ statements:
     hooks:
       - >-
         window_close<WritableTiles>(operand, num_tiles)
+      - >-
+        pack_position_restarts(operand)
   - header: llk_unpack_A_api.h
     function: llk_unpack_A
     hooks:
       - >-
         window_use<ReadableTiles>(operand, tile_index)
   - header: llk_unpack_A_api.h
+    function: llk_unpack_A
+    architectures: [blackhole]
+    hooks:
+      - >-
+        if (!should_unpack_to_dest(unpack_to_dest, unpack_src_format[get_operand_id(operand)],
+        unpack_dst_format[get_operand_id(operand)]))
+        clears_other_source<DataFormat, BType, binary_reuse_dest>(unpack_dst_format[get_operand_id(operand)])
+  - header: llk_unpack_A_api.h
     function: llk_unpack_A_block
     hooks:
       - >-
         window_cover<ReadableTiles>(operand, start_tile_index + ntiles)
+  - header: llk_unpack_A_api.h
+    function: llk_unpack_A_block
+    architectures: [blackhole]
+    hooks:
+      - >-
+        if (!should_unpack_to_dest(unpack_to_dest, unpack_src_format[get_operand_id(operand)],
+        unpack_dst_format[get_operand_id(operand)]))
+        clears_other_source<DataFormat, BType, binary_reuse_dest>(unpack_dst_format[get_operand_id(operand)])
   - header: llk_unpack_AB_api.h
     function: llk_unpack_AB
     hooks:
@@ -152,29 +1402,122 @@ statements:
     hooks:
       - >-
         window_use<ReadableTiles>(operand, tile_index)
+  # Row-major data may have pages of any size, so the number of pages depends on what the host configures.
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilize_block
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operand, row_major_pages((input_tile_index / block_c_tiles + 1) * block_c_tiles, unpack_tile_size[get_operand_id(operand)],
+        get_local_cb_interface(get_operand_id(operand)).fifo_page_size))
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_tilize
     hooks:
       - >-
         window_use<ReadableTiles>(operand, 0)
   - header: llk_unpack_tilize_api.h
-    function: llk_unpack_tilizeA_B
+    function: llk_unpack_tilizeA_B_init
+    architectures: [wormhole]
+    replaces_unsupported: true
     hooks:
+      - >-
+        init<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(get_operand_narrow_tile(get_operand_id(operandA))),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(zero_srcA),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B
+    architectures: [wormhole]
+    replaces_unsupported: true
+    hooks:
+      - >-
+        execute<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(block_ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(get_operand_narrow_tile(get_operand_id(operandA))),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(zero_srcA),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
       - >-
         window_use<ReadableTiles>(operandA, 0)
       - >-
         window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_init
+    architectures: [blackhole]
+    replaces_unsupported: true
+    hooks:
+      - >-
+        init<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(false),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(false),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B
+    architectures: [blackhole]
+    replaces_unsupported: true
+    hooks:
+      - >-
+        execute<OperationUnpackTilizeAB>(
+        StateVal<OperationUnpackTilizeAB::BlockCtDim>(block_ct_dim),
+        StateVal<OperationUnpackTilizeAB::NarrowTile>(false),
+        StateVal<OperationUnpackTilizeAB::ZeroA>(false),
+        StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operandA)]),
+        StateVal<Operand<Exu::Unpack>::NumFacesA>(get_operand_num_faces(get_operand_id(operandA))),
+        StateVal<Operand<Exu::Unpack>::InputFormatB>(unpack_src_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::OutputFormatB>(unpack_dst_format[get_operand_id(operandB)]),
+        StateVal<Operand<Exu::Unpack>::FaceHeightB>(get_operand_face_r_dim(get_operand_id(operandB))),
+        StateVal<Operand<Exu::Unpack>::NumFacesB>(get_operand_num_faces(get_operand_id(operandB))))
+      - >-
+        window_use<ReadableTiles>(operandA, 0)
+      - >-
+        window_use<ReadableTiles>(operandB, tile_index_b)
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_block
+    replaces_unsupported: true
+    hooks:
+      - >-
+        window_cover<ReadableTiles>(operandA, row_major_pages(block_c_tiles_a, unpack_tile_size[get_operand_id(operandA)],
+        get_local_cb_interface(get_operand_id(operandA)).fifo_page_size))
+  - header: llk_unpack_tilize_api.h
+    function: llk_unpack_tilizeA_B_uninit
+    replaces_unsupported: true
+    hooks:
+      - >-
+        uninit<OperationUnpackTilizeAB>(
+        StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[get_operand_id(operand)]))
   - header: llk_unpack_untilize_api.h
     function: llk_unpack_untilize_pass
     hooks:
       - >-
-        window_use<ReadableTiles>(operand, 0)
+        window_cover<ReadableTiles>(operand, block_tile_cols)
   - header: llk_unpack_tilize_api.h
     function: llk_unpack_fast_tilize_block
     architectures: [wormhole]
     hooks:
       - >-
         window_use<ReadableTiles>(operand, 0)
+      - >-
+        window_cover<ReadableTiles>(operand, row_major_pages(full_dim, unpack_tile_size[get_operand_id(operand)],
+        get_local_cb_interface(get_operand_id(operand)).fifo_page_size))
   - header: llk_pack_fast_tilize_api.h
     function: llk_pack_fast_tilize_block
     architectures: [wormhole]
@@ -183,6 +1526,45 @@ statements:
         window_use<DestSection>(0, tile_index)
       - >-
         window_cover<WritableTiles>(output, output_tile_index + unit_dim * num_units)
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    function: llk_unpack_fast_tilize_block
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<ReadableTiles>(operand, 0)
+      - >-
+        window_cover<ReadableTiles>(operand, row_major_pages(tile_index + col_start + unit_dim, unpack_tile_size[get_operand_id(operand)],
+        get_local_cb_interface(get_operand_id(operand)).fifo_page_size))
+  - header: experimental/llk_math_fast_tilize_api.h
+    function: llk_math_fast_tilize_block_
+    architectures: [blackhole]
+    hooks:
+      - >-
+        describes_fpu()
+      - >-
+        fast_tilizes(unpack_dst_format[get_operand_id(operand)])
+      - >-
+        window_use<DestSection>(0, dst_index)
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_block
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<DestSection>(0, tile_index)
+      - >-
+        window_cover<WritableTiles>(output, output_tile_index + unit_dim)
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_row_begin
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<WritableTiles>(output, output_tile_index)
+  - header: experimental/llk_pack_fast_tilize_api.h
+    function: llk_pack_fast_tilize_row_chunk
+    architectures: [blackhole]
+    hooks:
+      - >-
+        window_use<DestSection>(0, tile_index)
 
 # Functions that load shared registers (programmable SFPU constants, replay slots) and rely on them later. Functions of
 # the compute API that come as a pair NAME and NAME_init need no entry.
@@ -190,6 +1572,10 @@ operations:
   - name: matmul
     header: llk_math_matmul.h
     functions: [_llk_math_matmul_init_, _llk_math_matmul_]
+  # A kernel may combine the init for blocks with products of single tiles, and the other way round.
+  - name: matmul_block
+    functions: [matmul_block_init, matmul_block, matmul_block_math_dynamic_throttle]
+    delegates: true
   - name: reduce
     header: llk_math_reduce.h
     functions: [_llk_math_reduce_init_, _llk_math_reduce_]
@@ -197,7 +1583,7 @@ operations:
     header: llk_math_transpose_dest.h
     functions: [_llk_math_transpose_dest_init_, _llk_math_transpose_dest_]
   - name: ema
-    functions: [ema_init, ema_tile]
+    functions: [ema_init, ema_clear_previous_output, ema_tile]
   - name: dropout
     functions: [dropout_kernel_init, dropout_tile]
   - name: topk
@@ -206,6 +1592,16 @@ operations:
     functions: [welford_*]
   - name: two_pass_stats
     functions: [two_pass_stats_*]
+  - name: binop_with_scalar
+    functions:
+      - binop_with_scalar_tile_init
+      - add_unary_tile
+      - sub_unary_tile
+      - mul_unary_tile
+      - div_unary_tile
+      - rsub_unary_tile
+      - add_unary_tile_int32
+      - sub_unary_tile_int32
   - name: sfpu_sum_int
     functions: [sfpu_sum_int_*, sfpu_add_int]
   - name: sfpu_bcast_col
@@ -259,6 +1655,14 @@ fields:
   - field: Unpack::NumFacesB
     registers:
       - {name: THCON_SEC1_REG0_TileDescriptor, word: 1, mask: 0xffff0000}
+  - field: Unpack::ClearedShortExponentA
+    registers:
+      - {name: THCON_SEC0_REG0_TileDescriptor, word: 0, mask: 0xf}
+      - {name: THCON_SEC0_REG2_Out_data_format}
+  - field: Unpack::ClearedShortExponentB
+    registers:
+      - {name: THCON_SEC1_REG0_TileDescriptor, word: 0, mask: 0xf}
+      - {name: THCON_SEC1_REG2_Out_data_format}
   - field: Unpack::DestWidth32
     registers: []
   - field: Fpu::Format
@@ -266,7 +1670,68 @@ fields:
       - {name: ALU_FORMAT_SPEC_REG0_SrcA}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
       - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  # Without this entry, the field would stand for every register that llk_math_hw_configure writes.
+  - field: Sfpu::Format
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG1_SrcB}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_override}
+  - field: Fpu::ShortExponent
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG0_SrcA}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  - field: Fpu::LowMantissa
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG0_SrcA}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  - field: Fpu::ShortExponentB
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG1_SrcB}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_override}
+  - field: Fpu::LowMantissaB
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG1_SrcB}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_override}
+  # The width of the datums for the FPU. The build selects it, and few functions switch it. No field describes the same bit
+  # for the SFPU, ALU_ACC_CTRL_SFPU_Fp32_enabled, so a kernel that writes it has a gap.
+  - field: Fpu::DestWidth32
+    registers:
+      - {name: ALU_ACC_CTRL_Fp32_enabled}
+  # What the FPU can never do. An operation that needs it has a tile that it cannot work with, whatever the configuration.
+  - field: Fpu::ComputesWithUInt16Or32Bits
+    registers: []
+  - field: Fpu::DecodesSourcesSeparately
+    registers: []
+  - field: Fpu::FastTilizesIntegers
+    registers: []
+  # What an operation asks for that does not name its buffers. The value is true or unknown, because other formats are right
+  # for some operations.
+  - field: Fpu::ComputesWithSourceA
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG0_SrcA}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_override}
+  - field: Fpu::ComputesWithSourceB
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG1_SrcB}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_val}
+      - {name: ALU_FORMAT_SPEC_REG_SrcB_override}
+  - field: Fpu::ComputesWithoutIntegers
+    registers:
       - {name: ALU_ACC_CTRL_INT8_math_enabled}
+  - field: Fpu::OverridesWithTf32
+    registers:
+      - {name: ALU_FORMAT_SPEC_REG_SrcA_val}
+  - field: Fpu::IntegerMath
+    registers:
+      - {name: ALU_ACC_CTRL_INT8_math_enabled}
+  - field: Fpu::KeepsZeroSign
+    registers:
+      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
   - field: Pack::InputFormat
     registers:
       - {name: THCON_SEC0_REG1_In_data_format}
@@ -280,6 +1745,9 @@ fields:
       - {name: ALU_FORMAT_SPEC_REG2_Dstacc}
       - {name: ALU_FORMAT_SPEC_REG_Dstacc_val}
       - {name: ALU_FORMAT_SPEC_REG_Dstacc_override}
+  - field: Pack::InputFormat
+    architectures: [wormhole]
+    registers:
       - {name: PCK0_ADDR_CTRL_XY_REG_0_Xstride}
       - {name: PCK0_ADDR_CTRL_XY_REG_0_Ystride}
       - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
@@ -303,32 +1771,27 @@ fields:
       - {name: THCON_SEC1_REG8_Exp_threshold_en}
       - {name: THCON_SEC1_REG8_Exp_threshold}
       - {name: PCK_DEST_RD_CTRL_Read_unsigned}
-  - field: Pack::OutputFormat
+  - field: Pack::FaceStride
     architectures: [wormhole]
     registers:
       - {name: THCON_SEC0_REG8_L1_Dest_addr}
       - {name: THCON_SEC1_REG1_L1_Dest_addr}
       - {name: THCON_SEC1_REG8_L1_Dest_addr}
+  - field: Pack::FaceStride
+    architectures: [blackhole]
+    registers:
+      - {name: PCK0_ADDR_CTRL_XY_REG_0_Xstride}
+      - {name: PCK0_ADDR_CTRL_XY_REG_0_Ystride}
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
+      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Wstride}
   - field: Pack::OutputFormat
     architectures: [blackhole]
     registers:
       - {name: THCON_SEC0_REG1_Pac_LF8_4b_exp}
   - field: Pack::FaceHeight
-    architectures: [wormhole]
-    registers:
-      - {name: THCON_SEC0_REG8_L1_Dest_addr}
-      - {name: THCON_SEC1_REG1_L1_Dest_addr}
-      - {name: THCON_SEC1_REG8_L1_Dest_addr}
-  - field: Pack::FaceHeight
-    architectures: [blackhole]
     registers: []
   - field: Pack::TileWidth
-    architectures: [wormhole]
     registers: []
-  - field: Pack::TileWidth
-    architectures: [blackhole]
-    registers:
-      - {name: PCK0_ADDR_CTRL_ZW_REG_0_Zstride}
   - field: Pack::NumFaces
     registers:
       - {name: THCON_SEC0_REG1_Exp_section_size}
@@ -357,23 +1820,75 @@ fields:
       - {name: THCON_SEC1_REG8_Exp_threshold}
   - field: Pack::NarrowTile
     registers: []
+  - field: Pack::ReduceMask
+    registers:
+      - {name: PCK_EDGE_OFFSET_SEC0_mask, mask: 0xffffffff}
+      - {name: PCK_EDGE_OFFSET_SEC1_mask, mask: 0xffffffff}
+      - {name: TILE_ROW_SET_MAPPING_0_row_set_mapping_0, mask: 0xffffffff}
+      - {name: TILE_ROW_SET_MAPPING_1_row_set_mapping_0, mask: 0xffffffff}
+
+# Operations that read LReg[0] to LReg[7] before they load them, although no result depends on what they read.
+stale_data_reads:
+  - operation: exp_tile
+    reason: >-
+      The first two SFPSHFT2 of the recorded sequence only keep the timing of SFPLOADMACRO. The next ones overwrite
+      their result. See the comment in exp_init.
+  - operation: recip_tile
+    architectures: [blackhole]
+    reason: A template of SFPLOADMACRO loads LReg[1] through the index in LReg[7] before it is read.
+
+# What initializations take from operand fields that their hooks state. Without an entry, the operation needs another
+# initialization after every change of the field. Add an entry only if a hook where the operation is used states the value
+# of the field that it needs. Without such a hook, nothing checks the field any more.
+init_dependencies:
+  - operations: [OperationUnpackBinary, OperationUnpackMatmul]
+    fields: [
+      Unpack::InputFormatA, Unpack::OutputFormatA, Unpack::InputFormatB, Unpack::OutputFormatB]
+    reason: >-
+      The initializations program loops, counters and the transpose from the shape of the tiles. They do not use the
+      formats, and issue the same instructions for all of them (evidence/init-formats.json).
+  - operations: [OperationUnpackUnary]
+    fields: [
+      Unpack::InputFormatA, Unpack::OutputFormatA, Unpack::InputFormatB, Unpack::OutputFormatB]
+    part: Unpacks32Bit
+    reason: >-
+      The initialization uses the formats only to decide whether the tiles go straight to the destination register,
+      see should_unpack_to_dest (evidence/init-formats.json).
+
+# Operations that a kernel may leave initialized when it ends. The library asks for the cleanup only before another
+# operation is initialized. OperationFpuFastTilizeWh needs it on Wormhole: it selects another configuration bank, and
+# nothing selects the first one again when the next kernel starts.
+restored_at_startup:
+  - operations:
+      - OperationUnpackTilize
+      - OperationUnpackTilizeAB
+      - OperationUnpackFastTilizeWh
+      - OperationPackUntilize
+      - OperationPackFastTilizeWh
+    reason: >-
+      After compute_kernel_hw_startup and the next init, all registers have the same content with and without the
+      cleanup.
+  - operations: [OperationFpuFastTilizeWh]
+    architectures: [blackhole]
+    reason: The initialization changes no register that the cleanup restores.
 
 # Registers that no contract has to describe, because no operation relies on a value that another one left there.
 independent:
   - reason: Every use sets the offset into the destination register before it reads it.
     registers:
       - {name: DEST_TARGET_REG_CFG_MATH_Offset, mask: 0xffffffff}
+  - reason: The library selects the section of the packer when it starts, and the next one when it ends a section.
+    only_in_library: true
+    registers:
       - {name: DEST_TARGET_REG_CFG_PACK_SEC0_Offset, mask: 0xffffffff}
       - {name: DEST_TARGET_REG_CFG_PACK_SEC1_Offset, mask: 0xffffffff}
       - {name: DEST_TARGET_REG_CFG_PACK_SEC2_Offset, mask: 0xffffffff}
       - {name: DEST_TARGET_REG_CFG_PACK_SEC3_Offset, mask: 0xffffffff}
   - reason: SFPU calls select the upper address modes at their start and the lower ones at their end.
+    only_in_library: true
     architectures: [wormhole]
     registers:
       - {name: ADDR_MOD_SET_Base, mask: 0xffffffff}
-  - reason: Each FPU operation sets the flag that it needs. See the comment on the flag in cmath_common.h.
-    registers:
-      - {name: ALU_ACC_CTRL_Zero_Flag_disabled_src}
   - reason: The kernel chooses these modes. No operation requires one of them.
     registers:
       - {name: STACC_RELU_ApplyRelu}
@@ -389,6 +1904,53 @@ independent:
 
 # Corrections of published headers, as exact text. A header that no longer contains the text is an error.
 repairs:
+  - header: llk_math_unary_datacopy_api.h
+    reason: The hooks of the function do not run for each tile.
+    count: 1
+    published: dst_index++) {
+    repaired: |-
+      dst_index++) {
+              SAN_HOOK(describes_fpu());
+  - header: api/compute/experimental/mul_reduce_scalar.h
+    reason: Only the first datum of tile 0 is a result. The tiles behind it are used up.
+    count: 1
+    published: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+    repaired: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+          PACK(SAN_HOOK(dest_receives_reduction(0, 1, 1 + to_underlying(ReduceDim::REDUCE_SCALAR))));
+  - header: api/compute/experimental/sum_reduce_scalar.h
+    reason: Only the first datum of tile 0 is a result. The tiles behind it are used up.
+    count: 1
+    published: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+    repaired: |-
+      MATH((llk_math_mul_reduce_scalar_clear_dvalid()));
+          PACK(SAN_HOOK(dest_receives_reduction(0, 1, 1 + to_underlying(ReduceDim::REDUCE_SCALAR))));
+  - header: api/compute/common_globals.h
+    reason: The pack thread has to know where the math thread runs code. The published macro drops it.
+    count: 1
+    published: |-
+      #else
+      #define MATH(...)
+      #endif
+    repaired: |-
+      #else
+      #include "sanitizer/api.h"
+      #define MATH(...) llk::san::math_runs<llk::san::only_configures(#__VA_ARGS__)>();
+      #endif
+  - header: api/compute/compute_kernel_api.h
+    reason: The pack thread has to know where the math thread runs code. The published macro drops it.
+    count: 1
+    published: |-
+      #else
+      #define MATH(...)
+      #endif
+    repaired: |-
+      #else
+      #include "sanitizer/api.h"
+      #define MATH(...) llk::san::math_runs<llk::san::only_configures(#__VA_ARGS__)>();
+      #endif
   - header: llk_unpack_common_api.h
     reason: The library programs the face geometry for FACE_ROW_MAJOR, but the published hook discards it.
     count: 1
@@ -426,6 +1988,38 @@ repairs:
                   StateVal<Operand<Exu::Unpack>::NumFacesB>(num_faces)));
           }
   - header: llk_unpack_A_api.h
+    reason: The published hook does not state whether the tiles go straight to the destination register.
+    count: 2
+    published: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[operand_id]),
+    repaired: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<OperationUnpackUnary::Unpacks32Bit>(should_unpack_to_dest(unpack_to_dest, unpack_src_format[operand_id], unpack_dst_format[operand_id])),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[operand_id]),
+  - header: llk_unpack_A_api.h
+    architectures: [wormhole]
+    reason: The published hook does not state whether the tiles go straight to the destination register.
+    count: 1
+    published: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(operand_unpack_src_format),
+    repaired: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<OperationUnpackUnary::Unpacks32Bit>(should_unpack_to_dest(unpack_to_dest, operand_unpack_src_format, operand_unpack_dst_format)),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(operand_unpack_src_format),
+  - header: llk_unpack_A_api.h
+    architectures: [blackhole]
+    reason: The published hook does not state whether the tiles go straight to the destination register.
+    count: 1
+    published: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(src_format),
+    repaired: |-
+      StateVal<OperationUnpackUnary::UnpackToDest>(unpack_to_dest),
+              StateVal<OperationUnpackUnary::Unpacks32Bit>(should_unpack_to_dest(unpack_to_dest, src_format, dst_format)),
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(src_format),
+  - header: llk_unpack_A_api.h
     reason: A broadcast without accumulation reads its operand through unpacker B, but the published hook names A.
     published: |-
       StateVal<Operand<Exu::Unpack>::InputFormatA>
@@ -462,20 +2056,85 @@ repairs:
               StateVal<OperationUnpackUnary::AccumulateToDest>(
                   acc_to_dest && (transpose_of_faces == 0 || within_face_16x16_transpose == 0))
   - header: llk_math_unary_datacopy_api.h
-    reason: A broadcast reads SrcB, so the format of SrcA does not matter.
+    reason: A copy works with several formats of SrcA. The contract copies_tiles states what it needs.
     published: |-
       Datacopy::NumFaces>(get_operand_num_faces(operand_id)),
               StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[operand_id])
     repaired: |-
       Datacopy::NumFaces>(get_operand_num_faces(operand_id)),
-              std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(unpack_dst_format[operand_id])
+              StateDiscard<std::uint32_t>(unpack_dst_format[operand_id]),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
+                  program_format<DataFormat, type, src_b_bcast_type>(unpack_dst_format[operand_id]))
   - header: llk_math_unary_datacopy_api.h
-    reason: A broadcast reads SrcB, so the format of SrcA does not matter.
+    reason: The initialization does not depend on the configured format.
     count: 1
     published: |-
       StateVal<Operand<Exu::Fpu>::Format>(dst_format)
     repaired: |-
-      std::conditional_t<src_b_bcast_type == BroadcastType::NONE, StateVal<Operand<Exu::Fpu>::Format>, StateDiscard<std::uint32_t>>(dst_format)
+      StateDiscard<std::uint32_t>(dst_format),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::ProgramFormat>(
+                  program_format<DataFormat, type, src_b_bcast_type>(dst_format)),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::CopyInstruction>(
+                  to_underlying(copy_instruction<DataFormat, is_fp32_dest_acc_en, is_int_fpu_en>(dst_format))),
+              StateVal<OperationFpuEltwiseUnaryDatacopy::WritesLowerHalf>(
+                  copy_instruction<DataFormat, is_fp32_dest_acc_en, is_int_fpu_en>(dst_format) == CopyInstruction::kMoveToLowerHalf)
+  - header: llk_math_unary_datacopy_api.h
+    architectures: [wormhole]
+    reason: The moves only need the width of the exponent, and Tf32 for data of this format. See MOVA2D.md.
+    count: 2
+    published: |-
+      StateVal<OperationFpuFastTilizeWh::AddrMod>(unit_dim == 1 ? 1 : 2),
+              StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[operand_id])
+    repaired: |-
+      StateVal<OperationFpuFastTilizeWh::AddrMod>(unit_dim == 1 ? 1 : 2),
+              StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(unpack_dst_format[operand_id])),
+              StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(unpack_dst_format[operand_id]))
+  - header: llk_math_unary_datacopy_api.h
+    architectures: [wormhole]
+    reason: The cleanup only depends on whether the format is Tf32.
+    count: 1
+    published: |-
+      uninit<OperationFpuFastTilizeWh>(StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[operand_id])
+    repaired: |-
+      uninit<OperationFpuFastTilizeWh>(
+              StateVal<Operand<Exu::Fpu>::ShortExponent>(has_short_exponent(unpack_dst_format[operand_id])),
+              StateVal<Operand<Exu::Fpu>::LowMantissa>(keeps_low_mantissa(unpack_dst_format[operand_id]))
+  - header: llk_math_matmul_api.h
+    reason: The initialization does not depend on the configured format.
+    count: 1
+    published: |-
+      StateVal<Operand<Exu::Fpu>::Format>(unpack_dst_format[in1_id])
+    repaired: |-
+      StateDiscard<std::uint32_t>(unpack_dst_format[in1_id])
+  - header: llk_math_binary_api.h
+    reason: >-
+      This overload does not name its buffers, so only the configuration of the math thread shows what the FPU computes
+      with.
+    count: 1
+    published: |-
+      StateVal<OperationFpuEltwiseBinary::ReuseDest>(to_underlying(binary_reuse_dest)),
+              StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+    repaired: |-
+      StateVal<OperationFpuEltwiseBinary::ReuseDest>(to_underlying(binary_reuse_dest)),
+              StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+          SAN_HOOK(reads_configured_sources<OperationFpuEltwiseBinary>());
+          SAN_HOOK(describes_fpu());
+  - header: llk_math_binary_api.h
+    reason: The published hook does not state what the FPU needs to know about its sources.
+    count: 1
+    published: |-
+      StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
+              StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+    repaired: |-
+      StateVal<OperationFpuEltwiseBinary::NumFacesCDim>(tensor_shape.num_faces_c_dim),
+              StateDiscard<std::uint32_t>(dst_index),
+              StateDiscard<bool>(clear_fp32_dst_acc)));
+          SAN_HOOK(reads_sources<OperationFpuEltwiseBinary, binary_reuse_dest == EltwiseBinaryReuseDestType::DEST_TO_SRCA, binary_reuse_dest == EltwiseBinaryReuseDestType::DEST_TO_SRCB>(
+              unpack_dst_format[operand_id], unpack_dst_format[get_operand_id(operand_B)]));
+          SAN_HOOK(describes_fpu());
   - header: llk_pack_common_api.h
     architectures: [blackhole]
     reason: The initialization programs the face height, but the published hook omits it.
@@ -502,3 +2161,639 @@ repairs:
       calculate_sfpu_lcm,
     repaired: |-
       calculate_sfpu_lcm<>,
+  - header: llk_pack_common_api.h
+    reason: The function only writes the activation of the packer, which no operation relies on.
+    count: 1
+    published: |-
+      llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_pack_relu_config(const ckernel::ReluConfig& relu_config) {
+  - header: sanitizer/operation.h
+    reason: The published model has no field for the program that the formats select.
+    count: 1
+    published: |-
+      struct UnpackToDest : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationUnpackUnary,
+              /* Fields */
+    repaired: |-
+      struct UnpackToDest : Field<std::uint32_t>
+          {
+          };
+
+          struct Unpacks32Bit : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationUnpackUnary,
+              /* Fields */
+              Unpacks32Bit,
+  - header: sanitizer/operation.h
+    reason: The published model has no field for the program that the format selects.
+    count: 1
+    published: |-
+      struct NumFaces : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationFpuEltwiseUnaryDatacopy,
+              /* Fields */
+    repaired: |-
+      struct NumFaces : Field<std::uint32_t>
+          {
+          };
+
+          struct ProgramFormat : Field<std::uint32_t>
+          {
+          };
+
+          struct WritesLowerHalf : Field<bool>
+          {
+          };
+
+          struct CopyInstruction : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              OperationFpuEltwiseUnaryDatacopy,
+              /* Fields */
+              ProgramFormat,
+              CopyInstruction,
+              WritesLowerHalf,
+  - header: sanitizer/operation.h
+    reason: The published model has no fields for the format of a source that an unpacker of Blackhole only clears.
+    count: 1
+    published: |-
+      struct DestWidth32 : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Unpack>,
+    repaired: |-
+      struct DestWidth32 : Field<bool>
+          {
+          };
+
+          struct ClearedShortExponentA : Field<bool>
+          {
+          };
+
+          struct ClearedShortExponentB : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Unpack>,
+              ClearedShortExponentA,
+              ClearedShortExponentB,
+  - header: sanitizer/operation.h
+    reason: >-
+      The published model has no fields for two flags of the math unit, and none for what the unit does to a datum
+      because of its format. One flag keeps -0.0, the other selects integers.
+    count: 1
+    published: |-
+      struct Format : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Fpu>,
+              /* Fields */
+              Format>;
+    repaired: |-
+      struct Format : Field<std::uint32_t>
+          {
+          };
+
+          struct KeepsZeroSign : Field<bool>
+          {
+          };
+
+          struct IntegerMath : Field<bool>
+          {
+          };
+
+          struct ShortExponent : Field<bool>
+          {
+          };
+
+          struct LowMantissa : Field<bool>
+          {
+          };
+
+          struct ShortExponentB : Field<bool>
+          {
+          };
+
+          struct LowMantissaB : Field<bool>
+          {
+          };
+
+          struct DestWidth32 : Field<bool>
+          {
+          };
+
+          struct ComputesWithUInt16Or32Bits : Field<bool>
+          {
+          };
+
+          struct DecodesSourcesSeparately : Field<bool>
+          {
+          };
+
+          struct FastTilizesIntegers : Field<bool>
+          {
+          };
+
+          struct ComputesWithSourceA : Field<bool>
+          {
+          };
+
+          struct ComputesWithSourceB : Field<bool>
+          {
+          };
+
+          struct ComputesWithoutIntegers : Field<bool>
+          {
+          };
+
+          struct OverridesWithTf32 : Field<bool>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Fpu>,
+              /* Fields */
+              Format,
+              KeepsZeroSign,
+              IntegerMath,
+              ShortExponent,
+              LowMantissa,
+              ShortExponentB,
+              LowMantissaB,
+              DestWidth32,
+              ComputesWithUInt16Or32Bits,
+              DecodesSourcesSeparately,
+              FastTilizesIntegers,
+              ComputesWithSourceA,
+              ComputesWithSourceB,
+              ComputesWithoutIntegers,
+              OverridesWithTf32>;
+  - header: sanitizer/operation.h
+    reason: The published model has no fields for the datums that the packer replaces by zero and for the distance of faces.
+    count: 1
+    published: |-
+      struct NarrowTile : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Pack>,
+              /* Fields */
+    repaired: |-
+      struct NarrowTile : Field<std::uint32_t>
+          {
+          };
+
+          struct ReduceMask : Field<std::uint32_t>
+          {
+          };
+
+          struct FaceStride : Field<std::uint32_t>
+          {
+          };
+
+          using Struct = StateStruct<
+              Operand<Exu::Pack>,
+              /* Fields */
+              ReduceMask,
+              FaceStride,
+  - header: llk_pack_untilize_api.h
+    architectures: [wormhole]
+    reason: The next repair needs to know whether the operation is active.
+    count: 1
+    published: |-
+      SAN_HOOK(init<OperationPackUntilize>(
+    repaired: |-
+      llk::san::pack_untilize_is_active = true;
+          SAN_HOOK(init<OperationPackUntilize>(
+  - header: llk_pack_untilize_api.h
+    architectures: [blackhole]
+    reason: The operation needs the strides that belong to its format, and the next repair needs to know whether it is active.
+    count: 1
+    published: |-
+      SAN_HOOK(init<OperationPackUntilize>(
+    repaired: |-
+      llk::san::pack_untilize_is_active = true;
+          SAN_HOOK(init<OperationPackUntilize>(
+              StateVal<Operand<Exu::Pack>::FaceStride>(datum_size_in_bytes(pack_src_format)),
+  - header: llk_pack_untilize_api.h
+    architectures: [wormhole]
+    reason: _llk_pack_untilize_uninit_ is empty, so a kernel may also call the function when the operation is not active.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationPackUntilize>());
+    repaired: |-
+      SAN_HOOK(if (pack_untilize_is_active) uninit<OperationPackUntilize>());
+          llk::san::pack_untilize_is_active = false;
+  - header: llk_pack_untilize_api.h
+    architectures: [blackhole]
+    reason: The function only programs a stride for the given format, so a kernel may also call it when the operation is not active.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::InputFormat>(pack_src_format)));
+    repaired: |-
+      SAN_HOOK(if (pack_untilize_is_active)
+                   uninit<OperationPackUntilize>(StateVal<Operand<Exu::Pack>::InputFormat>(pack_src_format)));
+          SAN_HOOK(reconfigure(StateVal<Operand<Exu::Pack>::FaceStride>(datum_size_in_bytes(pack_src_format))));
+          llk::san::pack_untilize_is_active = false;
+  - header: cpack_common.h
+    reason: The next repair uses the state of the hooks.
+    count: 1
+    published: |-
+      #include "llk_memory_checks.h"
+    repaired: |-
+      #include "llk_memory_checks.h"
+      #include "sanitizer/api.h"
+  - header: cpack_common.h
+    reason: The assertion reads the counter back from the device, but only the pack thread programs it.
+    count: 1
+    published: |-
+      is_pack_reads_per_xy_plane(1),
+    repaired: |-
+      llk::san::pack_reads_per_plane == 1,
+  - header: llk_math_reduce_api.h
+    reason: >-
+      The published hook does not state what the FPU needs to know about its sources.
+    count: 1
+    published: |-
+      get_operand_tensor_shape(operand_id);
+
+          SAN_HOOK(execute<OperationFpuReduce>(
+    repaired: |-
+      get_operand_tensor_shape(operand_id);
+
+          SAN_HOOK((reduces_tile<type, dim>(
+              unpack_dst_format[operand_id], unpack_dst_format[get_operand_id(operandB)])));
+          SAN_HOOK(describes_fpu());
+          SAN_HOOK(execute<OperationFpuReduce>(
+  - header: llk_math_reduce_api.h
+    reason: >-
+      This overload does not name its buffers, so only the configuration of the math thread shows what the FPU reduces.
+      reduce_tile_math and the reductions of experimental/2_0 use it.
+    count: 1
+    published: |-
+      inline void llk_math_reduce(const std::uint32_t dst_index, const ckernel::TensorShape tensor_shape) {
+    repaired: |-
+      inline void llk_math_reduce(const std::uint32_t dst_index, const ckernel::TensorShape tensor_shape) {
+          SAN_HOOK(reads_configured_sources<OperationFpuReduce>());
+          SAN_HOOK(describes_fpu());
+  - header: llk_math_reduce_api.h
+    reason: >-
+      _llk_math_reduce_uninit_ is empty on both architectures. The function may run in any order, and the reduction stays
+      initialized. The masks that reduce_uninit clears belong to the pack thread.
+    count: 1
+    published: |-
+      SAN_HOOK(uninit<OperationFpuReduce>());
+    repaired: ""
+  - header: api/compute/reg_api.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 2
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/reg_api.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 2
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/tilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 3
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/tilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 3
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/pack_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/pack_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/2_0/tilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/experimental/2_0/tilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/2_0/pack_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 1
+    published: |-
+      MATH((llk_math_dest_section_done<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((llk_math_dest_section_done<
+  - header: api/compute/experimental/2_0/pack_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((llk_pack_dest_section_done<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((llk_pack_dest_section_done<
+  - header: api/compute/experimental/reg_api.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 1
+    published: |-
+      PACK((_llk_pack_dest_section_done_<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((_llk_pack_dest_section_done_<
+  - header: api/compute/experimental/fast_untilize.h
+    reason: The pack thread does not see that the math thread ends a section.
+    count: 2
+    published: |-
+      MATH((_llk_math_dest_section_done_<
+    repaired: |-
+      PACK((llk::san::partner_ends_section()));
+      MATH((_llk_math_dest_section_done_<
+  - header: api/compute/experimental/fast_untilize.h
+    reason: The math thread does not see that the pack thread ends a section.
+    count: 2
+    published: |-
+      PACK((_llk_pack_dest_section_done_<
+    repaired: |-
+      MATH((llk::san::partner_ends_section()));
+      PACK((_llk_pack_dest_section_done_<
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          _llk_unpack_fast_tilize_init_(
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(init<OperationUnpackFastTilizeWh>(
+              StateVal<OperationUnpackFastTilizeWh::FullDim>(full_dim),
+              StateVal<Operand<Exu::Unpack>::OutputFormatA>(unpack_dst_format[operand_id])));
+          _llk_unpack_fast_tilize_init_(
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          _llk_unpack_fast_tilize_uninit_<
+    repaired: |-
+      SAN_HOOK(uninit<OperationUnpackFastTilizeWh>());
+          _llk_unpack_fast_tilize_uninit_<
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function only sets a counter that the next block uses.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          _llk_unpack_fast_tilize_reinit_xdim_(
+    repaired: |-
+      SAN_HOOK(reconfigure());
+          _llk_unpack_fast_tilize_reinit_xdim_(
+  - header: experimental/llk_unpack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          const std::uint32_t num_faces = get_operand_num_faces(operand_id);
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(execute<OperationUnpackFastTilizeWh>(
+              StateVal<Operand<Exu::Unpack>::InputFormatA>(unpack_src_format[operand_id])));
+          const std::uint32_t num_faces = get_operand_num_faces(operand_id);
+  - header: api/compute/tilize.h
+    architectures: [blackhole]
+    reason: The functions of the library do not receive the width of the row.
+    count: 1
+    published: |-
+      PACK((llk_pack_fast_tilize_row_begin(
+    repaired: |-
+      UNPACK((llk::san::execute<llk::san::OperationUnpackFastTilizeWh>(
+                  llk::san::StateVal<llk::san::OperationUnpackFastTilizeWh::FullDim>(block))));
+              PACK((llk::san::window_cover<llk::san::WritableTiles>(ocb, output_tile_index + block)));
+              PACK((llk_pack_fast_tilize_row_begin(
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      llk_math_fast_tilize_init(const std::uint32_t operand) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_math_fast_tilize_init(const std::uint32_t operand) {
+          SAN_HOOK(init<OperationFpuFastTilizeWh>(StateDiscard<std::uint32_t>(operand)));
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      llk_math_fast_tilize_init_skip_remap(const std::uint32_t operand) {
+          SAN_HOOK(unsupported());
+    repaired: |-
+      llk_math_fast_tilize_init_skip_remap(const std::uint32_t operand) {
+          SAN_HOOK(init<OperationFpuFastTilizeWh>(StateDiscard<std::uint32_t>(operand)));
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          _llk_math_fast_tilize_uninit_<
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(uninit<OperationFpuFastTilizeWh>());
+          _llk_math_fast_tilize_uninit_<
+  - header: experimental/llk_math_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t operand_id = get_operand_id(operand);
+          const std::uint32_t num_faces
+    repaired: |-
+      const std::uint32_t operand_id = get_operand_id(operand);
+          SAN_HOOK(execute<OperationFpuFastTilizeWh>(
+              StateVal<Operand<Exu::Fpu>::IntegerMath>(is_int8_or_int32_format(unpack_dst_format[operand_id]))));
+          const std::uint32_t num_faces
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint8_t output_id = get_output_id(pack_output);
+    repaired: |-
+      const std::uint8_t output_id = get_output_id(pack_output);
+          if constexpr (is_fp32_dest_acc_en) {
+              SAN_HOOK(reconfigure(
+                  StateVal<Operand<Exu::Pack>::InputFormat>(to_underlying(DataFormat::Float16_b)),
+                  StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id]),
+                  StateVal<Operand<Exu::Pack>::TileWidth>(TILE_C_DIM),
+                  StateVal<Operand<Exu::Pack>::NumFaces>(get_output_num_faces(output_id)),
+                  StateVal<Operand<Exu::Pack>::PartialFace>(false)));
+          }
+          SAN_HOOK(init<OperationPackFastTilizeWh>(
+              StateVal<Operand<Exu::Pack>::InputFormat>(
+                  is_fp32_dest_acc_en ? to_underlying(DataFormat::Float16_b) : pack_src_format[output_id]),
+              StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id])));
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t output_id = get_output_id(pack_output);
+          const std::uint32_t face_r_dim = get_output_face_r_dim(output_id);
+    repaired: |-
+      const std::uint32_t output_id = get_output_id(pack_output);
+          SAN_HOOK(uninit<OperationPackFastTilizeWh>());
+          if constexpr (is_fp32_dest_acc_en) {
+              SAN_HOOK(reconfigure(
+                  StateVal<Operand<Exu::Pack>::InputFormat>(pack_src_format[output_id]),
+                  StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id]),
+                  StateVal<Operand<Exu::Pack>::TileWidth>(TILE_C_DIM),
+                  StateVal<Operand<Exu::Pack>::NumFaces>(get_output_num_faces(output_id)),
+                  StateVal<Operand<Exu::Pack>::PartialFace>(false)));
+          }
+          SAN_HOOK(init<OperationPack>(
+              StateVal<Operand<Exu::Pack>::FaceHeight>(FACE_R_DIM),
+              StateVal<Operand<Exu::Pack>::TileWidth>(TILE_C_DIM),
+              StateVal<Operand<Exu::Pack>::NumFaces>(4),
+              StateVal<OperationPack::NumTiles>(1)));
+          const std::uint32_t face_r_dim = get_output_face_r_dim(output_id);
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function programs the number of tiles that the next chunk uses.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint32_t output_id = get_output_id(pack_output);
+          _llk_pack_fast_tilize_reinit_unit_dim_(
+    repaired: |-
+      SAN_HOOK(reconfigure());
+          const std::uint32_t output_id = get_output_id(pack_output);
+          _llk_pack_fast_tilize_reinit_unit_dim_(
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The published hooks do not describe the Blackhole implementation of the operation.
+    count: 2
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint8_t output_id = get_output_id(output);
+          const std::uint32_t num_faces
+    repaired: |-
+      const std::uint8_t output_id = get_output_id(output);
+          SAN_HOOK(execute<OperationPackFastTilizeWh>(
+              StateVal<Operand<Exu::Pack>::ReduceMask>(0),
+              StateVal<Operand<Exu::Pack>::OutputFormat>(pack_dst_format[output_id])));
+          const std::uint32_t num_faces
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function only sets the address and the counters of the next chunks.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          const std::uint8_t output_id = get_output_id(output);
+          const std::uint32_t pack_tile_addr
+    repaired: |-
+      SAN_HOOK(reconfigure());
+          const std::uint8_t output_id = get_output_id(output);
+          const std::uint32_t pack_tile_addr
+  - header: experimental/llk_pack_fast_tilize_api.h
+    architectures: [blackhole]
+    reason: The function is empty.
+    count: 1
+    published: |-
+      SAN_HOOK(unsupported());
+          _llk_pack_fast_tilize_row_end_()
+    repaired: |-
+      _llk_pack_fast_tilize_row_end_()
+  - header: llk_pack_fast_tilize_api.h
+    architectures: [wormhole]
+    reason: The published model has no field for the datums that the packer replaces by zero.
+    count: 1
+    published: |-
+      SAN_HOOK(execute<OperationPackFastTilizeWh>(
+    repaired: |-
+      SAN_HOOK(execute<OperationPackFastTilizeWh>(
+              StateVal<Operand<Exu::Pack>::ReduceMask>(0),
+  - header: ckernel_sfpu_polygamma.h
+    architectures: [blackhole]
+    reason: Clang accepts the attribute of a lambda only after its parameters. The SFPI compiler accepts both places.
+    count: 1
+    published: |-
+      [] __attribute__((always_inline)) (sfpi::vFloat x, int pwr, sfpi::vFloat val = 1.0f) {
+    repaired: |-
+      [](sfpi::vFloat x, int pwr, sfpi::vFloat val = 1.0f) __attribute__((always_inline)) {

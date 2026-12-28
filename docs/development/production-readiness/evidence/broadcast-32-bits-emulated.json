@@ -1,0 +1,32 @@
+{
+ "question": "What do the broadcasts of 32-bit tiles give on Wormhole if SrcB has another format, or after a broadcast of UInt16?",
+ "method": "An interpreter runs the compiled math thread (SFPI GCC 7.90.0) on a model of MOVD2B, MOVB2D and the source registers that follows MOVD2B.md, MOVB2D.md and SrcASrcB.md. Buffer 2 gives the format of SrcB in the first group, buffer 1 holds UInt16 in the second.",
+ "limits": "Documentation and compiled code only. ttsim refuses 32-bit broadcasts on Wormhole, and no Wormhole card was used. On Blackhole the card confirms that the plain broadcasts are right, see fpu-arithmetic.json.",
+ "columns": ["kernel", "arch", "formats", "registers", "wrong of 1024", "example"],
+ "results": [
+  "bcast32_COL | wh | {0:[8,4096],16:[8,4096]} | cfg0=0x0 SrcA=8 SrcB=8 fp32=1 int8=1 48 moves | 0 | ",
+  "bcast32_COL | bh | {0:[8,4096],16:[8,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 48 moves | 0 | ",
+  "bcast32_ROW | wh | {0:[8,4096],16:[8,4096]} | cfg0=0x0 SrcA=8 SrcB=8 fp32=1 int8=1 20 moves | 0 | ",
+  "bcast32_ROW | bh | {0:[8,4096],16:[8,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 20 moves | 0 | ",
+  "bcast32_SCALAR | wh | {0:[8,4096],16:[8,4096]} | cfg0=0x0 SrcA=8 SrcB=8 fp32=1 int8=1 18 moves | 0 | ",
+  "bcast32_SCALAR | bh | {0:[8,4096],16:[8,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 18 moves | 0 | ",
+  "bcast32_COL | wh | {0:[0,4096],16:[0,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=0 48 moves | 0 | ",
+  "bcast32_COL | bh | {0:[0,4096],16:[0,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=0 48 moves | 0 | ",
+  "bcast32_srcb_COL | wh | {0:[8,4096],2:[30,1088],16:[8,4096]} | cfg0=0x0 SrcA=8 SrcB=14 fp32=1 int8=1 48 moves | 896 | wanted 1000 got 776 at (0, 0)",
+  "bcast32_srcb_COL | bh | {0:[8,4096],2:[30,1088],16:[8,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 48 moves | 0 | ",
+  "bcast32_srcb_ROW | wh | {0:[8,4096],2:[30,1088],16:[8,4096]} | cfg0=0x0 SrcA=8 SrcB=14 fp32=1 int8=1 20 moves | 832 | wanted 1000 got 776 at (0, 0)",
+  "bcast32_srcb_ROW | bh | {0:[8,4096],2:[30,1088],16:[8,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 20 moves | 0 | ",
+  "bcast32_srcb_SCALAR | wh | {0:[8,4096],2:[30,1088],16:[8,4096]} | cfg0=0x0 SrcA=8 SrcB=14 fp32=1 int8=1 18 moves | 1024 | wanted 1000 got 776 at (0, 0)",
+  "bcast32_srcb_SCALAR | bh | {0:[8,4096],2:[30,1088],16:[8,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 18 moves | 0 | ",
+  "bcast32_srcb_ROW | wh | {0:[0,4096],2:[30,1088],16:[0,4096]} | cfg0=0x0 SrcA=0 SrcB=14 fp32=1 int8=1 20 moves | 1024 | wanted 751.0 got 2.2069906436688448e-36 at (0, 0)",
+  "bcast32_srcb_ROW | bh | {0:[0,4096],2:[30,1088],16:[0,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=1 20 moves | 0 | ",
+  "bcast32_srcb_ROW | wh | {0:[0,4096],2:[1,2048],16:[0,4096]} | cfg0=0x0 SrcA=0 SrcB=1 fp32=1 int8=0 20 moves | 1024 | wanted 751.0 got 2.2069906436688448e-36 at (0, 0)",
+  "bcast32_srcb_ROW | bh | {0:[0,4096],2:[1,2048],16:[0,4096]} | cfg0=0x0 SrcA=0 SrcB=0 fp32=1 int8=0 20 moves | 0 | ",
+  "bcast16_then_32_COL | wh | {0:[8,4096],1:[9,2048],16:[8,4096]} | cfg0=0x4 SrcA=8 SrcB=8 fp32=1 int8=1 48 moves | 512 | wanted 1000 got 232 at (0, 0)",
+  "bcast16_then_32_COL | bh | {0:[8,4096],1:[9,2048],16:[8,4096]} | cfg0=0x0 SrcA=4 SrcB=0 fp32=1 int8=1 48 moves | 0 | ",
+  "bcast16_then_32_ROW | wh | {0:[8,4096],1:[9,2048],16:[8,4096]} | cfg0=0x4 SrcA=8 SrcB=8 fp32=1 int8=1 20 moves | 512 | wanted 1000 got 232 at (0, 0)",
+  "bcast16_then_32_ROW | bh | {0:[8,4096],1:[9,2048],16:[8,4096]} | cfg0=0x0 SrcA=4 SrcB=0 fp32=1 int8=1 20 moves | 0 | ",
+  "bcast16_then_32_SCALAR | wh | {0:[8,4096],1:[9,2048],16:[8,4096]} | cfg0=0x4 SrcA=8 SrcB=8 fp32=1 int8=1 18 moves | 1024 | wanted 1000 got 232 at (0, 0)",
+  "bcast16_then_32_SCALAR | bh | {0:[8,4096],1:[9,2048],16:[8,4096]} | cfg0=0x0 SrcA=4 SrcB=0 fp32=1 int8=1 18 moves | 0 | "
+ ]
+}

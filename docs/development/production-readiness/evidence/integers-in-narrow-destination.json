@@ -1,0 +1,200 @@
+{
+ "question": "Does a copy of 8-bit integers work with a 16-bit destination register if the kernel initializes everything?",
+ "answer": "No. uint8 gives zeros, and int8 loses the lowest three bits. With a 32-bit destination register, both are exact, and uint16 is exact in both cases. The kernel is the same, only the option fp32_dest_acc_en of the host differs. tt-contract-check does not report this.",
+ "target": "Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal d80d9482a41 (the submodule is three days newer), core (0, 0), two launches with equal results",
+ "kernel": "tests/contract/fuzz/regressions/copy_init_of_other_width.cpp with copy_init(0), then pack_tile(0, 16) to a buffer of the same format",
+ "source": "MOVA2D.md of the ISA documentation: the instruction is undefined if integer math is on and the destination register has 16 bits",
+ "comparison": "elements_that_differ counts the elements that differ from the input, out of 1024. examples lists pairs of input and output, elements 100 to 107.",
+ "results": {
+  "uint8, 16 bits": {
+   "elements_that_differ": 1024,
+   "every_launch_equal": true,
+   "examples": [
+    [
+     10.0,
+     0.0
+    ],
+    [
+     11.0,
+     0.0
+    ],
+    [
+     12.0,
+     0.0
+    ],
+    [
+     13.0,
+     0.0
+    ],
+    [
+     1.0,
+     0.0
+    ],
+    [
+     2.0,
+     0.0
+    ],
+    [
+     3.0,
+     0.0
+    ],
+    [
+     4.0,
+     0.0
+    ]
+   ]
+  },
+  "uint8, 32 bits": {
+   "elements_that_differ": 0,
+   "every_launch_equal": true,
+   "examples": [
+    [
+     10.0,
+     10.0
+    ],
+    [
+     11.0,
+     11.0
+    ],
+    [
+     12.0,
+     12.0
+    ],
+    [
+     13.0,
+     13.0
+    ],
+    [
+     1.0,
+     1.0
+    ],
+    [
+     2.0,
+     2.0
+    ],
+    [
+     3.0,
+     3.0
+    ],
+    [
+     4.0,
+     4.0
+    ]
+   ]
+  },
+  "uint16, 16 bits": {
+   "elements_that_differ": 0,
+   "every_launch_equal": true,
+   "examples": [
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ],
+    [
+     63.0,
+     63.0
+    ]
+   ]
+  },
+  "int8, 16 bits": {
+   "elements_that_differ": 956,
+   "every_launch_equal": true,
+   "examples": [
+    [
+     -27.0,
+     -32.0
+    ],
+    [
+     -26.0,
+     -32.0
+    ],
+    [
+     -25.0,
+     -32.0
+    ],
+    [
+     -24.0,
+     -24.0
+    ],
+    [
+     -23.0,
+     -24.0
+    ],
+    [
+     -22.0,
+     -24.0
+    ],
+    [
+     -21.0,
+     -24.0
+    ],
+    [
+     -20.0,
+     -24.0
+    ]
+   ]
+  },
+  "int8, 32 bits": {
+   "elements_that_differ": 0,
+   "every_launch_equal": true,
+   "examples": [
+    [
+     -27.0,
+     -27.0
+    ],
+    [
+     -26.0,
+     -26.0
+    ],
+    [
+     -25.0,
+     -25.0
+    ],
+    [
+     -24.0,
+     -24.0
+    ],
+    [
+     -23.0,
+     -23.0
+    ],
+    [
+     -22.0,
+     -22.0
+    ],
+    [
+     -21.0,
+     -21.0
+    ],
+    [
+     -20.0,
+     -20.0
+    ]
+   ]
+  }
+ }
+}

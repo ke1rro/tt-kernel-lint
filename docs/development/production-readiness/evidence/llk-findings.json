@@ -1,0 +1,99 @@
+{
+ "corpus": "all 4,794 captured contexts of the LLK tests. 132 of them have a definite or possible violation, and every one is listed here. 21 cannot be compiled",
+ "tt_metal": "07fac6de536e",
+ "kernels": [
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/reconfig.cpp",
+   "line": 100,
+   "role": "pack",
+   "class": "defect",
+   "finding": "operand-configuration: the packer still has the format and face stride of buffer 17, which line 104 or 107 sets in the previous block",
+   "reported": {
+    "tt-contract-check": {
+     "wormhole": "32 of 32",
+     "blackhole": "32 of 32"
+    },
+    "tt-init-check": {
+     "wormhole": "0 of 32"
+    }
+   },
+   "evidence": [
+    "reconfig-loop.json",
+    "docs/research/unified-verification/results/C-reconfig-repro.jsonl"
+   ],
+   "effect": "With two blocks, the second tile of buffer 16 is wrong on both simulators and on a Blackhole card. test_reconfig.cpp runs one block (num_tiles = 1), so the test passes."
+  },
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/compute_kernel_sentinel.cpp",
+   "lines": [
+    100,
+    103,
+    107
+   ],
+   "role": "unpack, math, pack",
+   "class": "api-rule",
+   "finding": "missing-uninit, operand-configuration and stale-operand-configuration in a row of inits",
+   "effect": "None. The kernel tests the bookkeeping of the compute API and never computes a tile.",
+   "reported": {
+    "tt-contract-check": {
+     "wormhole": "2",
+     "blackhole": "2"
+    }
+   }
+  },
+  {
+   "source": "sum_reduce_scalar.cpp, mul_reduce_scalar.cpp and norm_fidelity_mul_reduce.cpp in tests/tt_metal/tt_metal/test_kernels/compute",
+   "role": "math",
+   "class": "defect",
+   "finding": "address-mode: sum_reduce_scalar_tile and mul_reduce_scalar_tile fill a tile with the SFPU, but nothing in the kernel programs address mode 7",
+   "library": [
+    "tt_metal/hw/inc/api/compute/experimental/sum_reduce_scalar.h:93",
+    "tt_metal/hw/inc/api/compute/experimental/mul_reduce_scalar.h:89"
+   ],
+   "reported": {
+    "tt-contract-check": {
+     "wormhole": "10 of 10",
+     "blackhole": "48 of 48"
+    },
+    "not reported": "one Blackhole context that calls add_rsqrt_tile_init first, which is right"
+   },
+   "evidence": [
+    "address-mode-at-start.json"
+   ],
+   "effect": "The result depends on the previous program of the core. After fast exp, the sum of 1024 ones is 1032 on a Blackhole card. The tests run alone and pass. The only model kernel that uses these functions, rmsnorm.hpp, initializes an SFPU operation before."
+  },
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/sdpa_chunk_compile_limits.cpp",
+   "line": 16,
+   "role": "pack",
+   "class": "defect without effect",
+   "finding": "address-mode: compute_sdpa_chunk reduces with the SFPU of the pack thread, but the kernel does not call llk_math_sfpu_sdpa_reduce_row_init there, which programs address modes 5 and 7",
+   "reported": {
+    "tt-contract-check": {
+     "blackhole": "5 of the 5 contexts that compile"
+    },
+    "not reported": "sdpa_merged_kv, whose fixture sdpa_chunk_test_helpers.hpp calls this init"
+   },
+   "effect": "None. TT-Metal compiles this kernel to test static assertions and never runs it. The kernels of the models call the init."
+  },
+  {
+   "source": "tests/tt_metal/tt_metal/test_kernels/compute/reconfig_srca_2_0.cpp",
+   "line": 40,
+   "role": "math",
+   "class": "no effect on the output",
+   "finding": "operand-configuration: reconfig_data_format_srca clears the zero flag that copy_init set, so the copy into a 16-bit destination register loses the sign of -0.0 (K9)",
+   "reported": {
+    "tt-contract-check": {
+     "blackhole": "1 of 1"
+    }
+   },
+   "evidence": [
+    "copy-zero-sign.json"
+   ],
+   "effect": "None in this kernel. The sign is lost in the destination register, but only the packer reads the tile, and it writes every zero without a sign. An SFPU operation such as signbit_tile would see the difference."
+  }
+ ],
+ "failed": {
+  "sdpa_chunk_compile_limits": "A static_assert of the library fails. TT-Metal uses this kernel to test that it does not compile."
+ }
+}

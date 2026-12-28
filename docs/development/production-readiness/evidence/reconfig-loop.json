@@ -1,0 +1,46 @@
+{
+ "program": "tests/tt_metal/tt_metal/test_kernels/compute/reconfig.cpp, loop of the packer reconfiguration",
+ "input": "two blocks; the format of buffer 16 is restored at the start of a block or not",
+ "results": {
+  "wormhole_simulator": {
+   "not_restored": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "2155905152+924308677"
+    ],
+    "every_launch_equal": true
+   },
+   "restored": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "not_restored": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "2155905152+924308677"
+    ],
+    "every_launch_equal": true
+   },
+   "restored": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

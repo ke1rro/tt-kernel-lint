@@ -1,0 +1,61 @@
+{
+ "question": "Does the oracle of source_formats.py agree with the simulated chips?",
+ "program": "tests/contract/fuzz/simulate_formats.py",
+ "meaning": "Each kernel is compared with a reference that is configured for its own tiles. 'refused' means that the simulator reports undefined or unsupported behavior. The scenario 'second tile' is left out. This is evidence from a simulator and not from a Wormhole card.",
+ "target": "ttsim v1.20.0 (b2bae786d7e), host of TT-Metal d80d9482a41. The LLK, the ckernels and the compute API are those of the submodule (07fac6de536)",
+ "wormhole": {
+  "kernels": 2159,
+  "contradictions": 0,
+  "oracle, simulator": {
+   "satisfied, no reference": 357,
+   "satisfied, refused": 91,
+   "satisfied, same": 452,
+   "undecided, no reference": 40,
+   "violation, differs": 79,
+   "violation, no reference": 759,
+   "violation, refused": 381
+  }
+ },
+ "blackhole": {
+  "kernels": 2159,
+  "contradictions": 0,
+  "oracle, simulator": {
+   "satisfied, no reference": 274,
+   "satisfied, refused": 83,
+   "satisfied, same": 726,
+   "violation, differs": 12,
+   "violation, no reference": 730,
+   "violation, refused": 334
+  }
+ },
+ "refusals": {
+  "wormhole": {
+   "UnsupportedFunctionality tensix_matmul_op: bf src_a_fmt src_b_fmt": 250,
+   "UnsupportedFunctionality tensix_elw_op: int src_a_fmt src_b_fmt": 166,
+   "UnsupportedFunctionality tensix_elw_op: bf src_a_fmt src_b_fmt": 156,
+   "UnsupportedFunctionality tensix_gmpool: src_a_fmt src_b_fmt": 117,
+   "UnsupportedFunctionality tensix_movda: src_a_fmt": 103,
+   "UnsupportedFunctionality tensix_movdb: src_a_fmt": 99,
+   "UnsupportedFunctionality tensix_gmpool: src_b_valxd must be.f": 78,
+   "UnsupportedFunctionality tensix_unpacr: zero_write": 69,
+   "UnsupportedFunctionality tensix_matmul_op: int src_a_fmt src_b_fmt": 68,
+   "UndefinedBehavior tensix_movbd: Dest width: use_dstb dest_b_lo": 53,
+   "UnsupportedFunctionality tensix_gmpool: src_b_valxf must be.f": 42,
+   "UnsupportedFunctionality tensix_gmpool: ALU_ACC_CTRL_INT_math_enabled": 42
+  },
+  "blackhole": {
+   "UnsupportedFunctionality tensix_matmul_op: bf src_a_fmt src_b_fmt": 235,
+   "UnsupportedFunctionality tensix_elw_op: bf src_a_fmt src_b_fmt": 166,
+   "UnsupportedFunctionality tensix_elw_op: int src_a_fmt src_b_fmt": 158,
+   "UnsupportedFunctionality tensix_gmpool: src_a_fmt src_b_fmt": 117,
+   "UnsupportedFunctionality tensix_movdb: src_a_fmt": 102,
+   "UnsupportedFunctionality tensix_movda: src_a_fmt": 94,
+   "UnsupportedFunctionality tensix_gmpool: src_b_valxd must be.f": 78,
+   "UnsupportedFunctionality tensix_matmul_op: int src_a_fmt src_b_fmt": 60,
+   "UndefinedBehavior tensix_movad: Dest width: use_dstb dest_b_lo": 42,
+   "UnsupportedFunctionality tensix_gmpool: src_b_valxf must be.f": 42,
+   "UnsupportedFunctionality tensix_gmpool: ALU_ACC_CTRL_INT_math_enabled": 42,
+   "UnsupportedFunctionality tensix_matmul_op: ALU_ACC_CTRL_Zero_Flag_disabled_src (keep SrcB ": 30
+  }
+ }
+}

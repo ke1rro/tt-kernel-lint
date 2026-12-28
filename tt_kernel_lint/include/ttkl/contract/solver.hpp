@@ -38,8 +38,10 @@ struct SiteReport {
     std::set<std::pair<Clause, Slot>> failed;
     /** Every requirement that is undecided in some reaching state. */
     std::set<std::pair<Clause, Slot>> unknown;
-    /** For assertions: the condition depends on a register or on memory that other cores write. */
-    bool reads_device{false};
+    /** For windows: whether every undecided state knows which numbers it compares, although not their order. */
+    bool compares_known_numbers{true};
+    /** For windows: run-time values that some undecided state compares. */
+    std::set<const llvm::Value*> compared_values;
     /** Branch outcomes assumed by the state that produced the witness. */
     std::vector<std::string> path;
 };
@@ -49,7 +51,7 @@ struct CoverageGap {
     enum class Kind : std::uint8_t {
         /** A call that could not be inlined. Everything is unknown after it. */
         kOpaqueCall,
-        /** A function of the library that reports to have no contract. */
+        /** A function of the library that reports to have no contract. What was unset before is unknown after it. */
         kNoContract,
         /** A function that addresses a buffer without a contract on its tiles. */
         kUnstatedBufferUse,
@@ -65,6 +67,8 @@ struct CoverageGap {
         kUntracedStore,
         /** Silent zones that are not balanced, or nested too deeply. */
         kUnbalancedSilentZone,
+        /** No path reaches the end of the kernel, where open operations and sections are checked. */
+        kEndlessKernel,
     };
     Kind kind{};
     const llvm::Instruction* site{nullptr};

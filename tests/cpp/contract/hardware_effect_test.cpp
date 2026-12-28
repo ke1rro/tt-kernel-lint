@@ -52,6 +52,8 @@ llvm::StringRef SpaceName(const StateSpace space) {
         case StateSpace::kMacroOperation: return "macro";
         case StateSpace::kReplay: return "replay";
         case StateSpace::kSfpuConfig: return "sfpu";
+        case StateSpace::kSfpuData: return "data";
+        case StateSpace::kAddressMode: return "mode";
         case StateSpace::kUnresolved: return "anywhere";
     }
     return "invalid";
@@ -80,7 +82,24 @@ std::string Decode(const std::string_view macro, const Architecture architecture
     Effects effects;
     const InstructionWord word{.known = ~unknown, .bits = Encode(macro, architecture) & ~unknown};
     EXPECT_TRUE(AppendInstructionEffects(word, architecture, effects)) << macro;
+    llvm::erase_if(effects, [](const HardwareEffect& effect) { return effect.space == StateSpace::kSfpuData; });
     return Describe(effects);
+}
+
+std::string DataRegistersOf(const std::string_view macro, const Architecture architecture) {
+    Effects effects;
+    EXPECT_TRUE(
+        AppendInstructionEffects({.known = kAllBits, .bits = Encode(macro, architecture)}, architecture, effects))
+        << macro;
+    std::string reads{"read"};
+    std::string writes{"write"};
+    for (const auto& effect : effects) {
+        if (effect.space == StateSpace::kSfpuData) {
+            (effect.access == AccessKind::kRead ? reads : writes) +=
+                effect.address ? ' ' + llvm::utostr(*effect.address) : " any";
+        }
+    }
+    return reads + ", " + writes;
 }
 
 bool Covers(const HardwareEffect& wide, const HardwareEffect& exact) {
@@ -100,7 +119,7 @@ struct MacroCase {
 constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SETC16(2, 5)", "write thread[2]&0000ffff=5"},
     {"TT_OP_SETC16(0, 1)", "write thread[0]&0000ffff=1; write config[*]&ffffffff=?"},
-    {"TT_OP_SETC16(128, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?"},
+    {"TT_OP_SETC16(128, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?; write mode[*]&00001fff=1"},
     {"TT_OP_WRCFG(4, 0, 70)", "write config[70]&ffffffff=?"},
     {"TT_OP_WRCFG(4, 1, 70)",
      "write config[68]&ffffffff=?; write config[69]&ffffffff=?; "
@@ -113,7 +132,7 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_REG2FLOP(1, 1, 0, 0, 20, 3)", kAnywhere},
     {"TT_OP_XMOV(0, 1)", "write config[*]&ffffffff=?"},
     {"TT_OP_MOP_CFG(0x1234)", "write macro[9]&0000ffff=1234"},
-    {"TT_OP_MOP(1, 0, 0)", "read macro[*]"},
+    {"TT_OP_MOP(1, 0, 0)", "read macro[*]=1"},
     {"TT_OP_REPLAY(16, 4, 0, 1)", "write replay[16]&ffffffff=4"},
     {"TT_OP_REPLAY(16, 4, 0, 0)", "read replay[16]=4"},
     {"TT_OP_REPLAY(20, 16, 0, 0)", "read replay[*]"},
@@ -139,7 +158,6 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SFPCONFIG(0x100, 15, 7)", "write sfpu[15]&00000100=?"},
     {"TT_OP_SFPLOADI(13, 2, 5)", "write sfpu[1]&ffffffff=71d20005"},
     {"TT_OP_SFPLOADI(3, 2, 5)", ""},
-    {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]"},
     {"TT_OP_SFPMAD(11, 12, 14, 2, 0)", "read sfpu[11]; read sfpu[12]; read sfpu[14]"},
     {"TT_OP_SFPMAD(0, 1, 2, 13, 0)", "write sfpu[1]&ffffffff=840012d0"},
     {"TT_OP_SFPMAD(0, 1, 2, 3, 4)", "read sfpu[*]"},
@@ -151,11 +169,16 @@ constexpr auto kSharedCases = std::to_array<MacroCase>({
     {"TT_OP_SFPSHFT2(12, 0, 1, 3)", ""},
     {"TT_OP_SFP_STOCH_RND(0, 0, 12, 1, 2, 4)", "read sfpu[12]"},
     {"TT_OP_SFP_STOCH_RND(0, 0, 12, 1, 2, 12)", ""},
-    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]"},
 });
 
 constexpr auto kWormholeCases = std::to_array<MacroCase>({
-    {"TT_OP_SETC16(57, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?"},
+    {"TT_OP_SETC16(57, 1)", "write thread[*]&0000ffff=1; write config[*]&ffffffff=?; write mode[*]&00001fff=1"},
+    {"TT_OP_SETC16(29, 0x2004)", "write thread[29]&0000ffff=2004; write mode[6]&00001fff=4"},
+    {"TT_OP_SETC16(31, 4)", "write thread[31]&0000ffff=4"},
+    {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]; read mode[7]"},
+    {"TT_OP_SFPLOAD(1, 0, 2, 0)", "read mode[6]"},
+    {"TT_OP_SFPLOAD(12, 0, 2, 0)", "write sfpu[0]&ffffffff=70c08000; read mode[6]"},
+    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]; read mode[7]"},
     {"TT_OP_WRCFG(4, 0, 200)", "write config[*]&ffffffff=?"},
     {"TT_OP_REG2FLOP(1, 0, 0, 0, 20, 3)", "write config[72]&ffffffff=?"},
     {"TT_OP_REG2FLOP(0, 0, 0, 0, 21, 3)",
@@ -169,6 +192,11 @@ constexpr auto kWormholeCases = std::to_array<MacroCase>({
 });
 
 constexpr auto kBlackholeCases = std::to_array<MacroCase>({
+    {"TT_OP_SETC16(34, 0x2004)", "write thread[34]&0000ffff=2004; write mode[6]&00001fff=4"},
+    {"TT_OP_SETC16(23, 4)", "write thread[23]&0000ffff=4"},
+    {"TT_OP_SFPSTORE(11, 0, 3, 0)", "read sfpu[11]; read mode[3]"},
+    {"TT_OP_SFPLOAD(1, 0, 6, 0)", "read mode[6]"},
+    {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read sfpu[5]; read mode[3]"},
     {"TT_OP_SETC16(57, 1)", "write thread[57]&0000ffff=1"},
     {"TT_OP_WRCFG(4, 0, 200)", "write config[200]&ffffffff=?"},
     {"TT_OP_REG2FLOP(1, 0, 0, 0, 20, 3)", "write config[84]&ffffffff=?"},
@@ -221,13 +249,52 @@ TEST(HardwareEffectTest, DecodesWordsOfTheTtMetalMacros) {
     ExpectEffects(kBlackholeCases, Architecture::kBlackhole);
 }
 
+TEST(HardwareEffectTest, SfpuInstructionsUseTheDataRegistersOfTheirMode) {
+    constexpr auto kShared = std::to_array<MacroCase>({
+        {"TT_OP_SFPLOAD(2, 0, 3, 0)", "read, write 2"},
+        {"TT_OP_SFPSTORE(2, 0, 3, 0)", "read 2, write"},
+        {"TT_OP_SFPIADD(0, 1, 2, 4)", "read 1 2, write 2"},
+        {"TT_OP_SFPIADD(5, 1, 2, 5)", "read 1, write 2"},
+        {"TT_OP_SFPSHFT(0, 1, 2, 0)", "read 1 2, write 2"},
+        {"TT_OP_SFPSHFT(3, 0, 2, 1)", "read 2, write 2"},
+        {"TT_OP_SFPMAD(0, 1, 2, 3, 0)", "read 0 1 2, write 3"},
+        {"TT_OP_SFPMAD(0, 1, 2, 3, 4)", "read any 1 2, write 3"},
+        {"TT_OP_SFPMAD(0, 1, 2, 3, 8)", "read 0 1 2, write any"},
+        {"TT_OP_SFPMULI(0x3f80, 2, 0)", "read 2, write 2"},
+        {"TT_OP_SFPSWAP(0, 1, 2, 1)", "read 1 2, write 2 1"},
+        {"TT_OP_SFPSWAP(0, 2, 12, 1)", "read, write"},
+        {"TT_OP_SFPSETCC(0, 1, 0, 0)", "read 1, write"},
+        {"TT_OP_SFPSETCC(1, 2, 0, 1)", "read, write"},
+        {"TT_OP_SFPCONFIG(0, 12, 0)", "read 0, write"},
+        {"TT_OP_SFPCONFIG(0x310, 4, 1)", "read, write"},
+        {"TT_OP_SFPLOADMACRO(4, 0, 3, 0)", "read, write 0"},
+        {"TT_OP_SFPLOADMACRO(7, 0, 3, 1)", "read, write 7"},
+        {"TT_OP_SFPLUTFP32(3, 2)", "read 0 1 2 3 4 5 6, write 3"},
+        {"TT_OP_SFPSHFT2(11, 0, 1, 6)", "read, write 1"},
+        {"TT_OP_SFPSHFT2(0, 0, 0, 0)", "read 0 1 2 3, write any"},
+        {"TT_OP_SFPMOV(0, 3, 1, 0)", "read 3, write 1"},
+        {"TT_OP_SFPMOV(0, 9, 4, 0)", "read, write 4"},
+        {"TT_OP_SFPMOV(0, 9, 1, 8)", "read, write 1"},
+        {"TT_OP_SFPTRANSP(0, 0, 0, 0)", "read, write"},
+    });
+    for (const auto architecture : kArchitectures) {
+        for (const auto& [macro, registers] : kShared) {
+            EXPECT_EQ(DataRegistersOf(macro, architecture), registers) << macro;
+        }
+    }
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPAND(12, 1, 2, 1)", Architecture::kWormhole), "read 1 2, write 2");
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPAND(12, 1, 2, 1)", Architecture::kBlackhole), "read 1, write 2");
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPGT(0, 1, 2, 1)", Architecture::kBlackhole), "read 1 2, write");
+    EXPECT_EQ(DataRegistersOf("TT_OP_SFPGT(0, 1, 2, 8)", Architecture::kBlackhole), "read 1 2, write 2");
+}
+
 TEST(HardwareEffectTest, ReportsBothMeaningsOfADestinationThatMayBeATemplate) {
     EXPECT_EQ(
         Decode("TT_OP_SFPSTORE(12, 0, 3, 0)", Architecture::kWormhole),
-        "write sfpu[0]&ffffffff=72c0c000; read sfpu[12]");
+        "write sfpu[0]&ffffffff=72c0c000; read sfpu[12]; read mode[7]");
     EXPECT_EQ(
         Decode("TT_OP_SFPSTORE(12, 0, 3, 0)", Architecture::kBlackhole),
-        "write sfpu[0]&ffffffff=72c06000; read sfpu[12]");
+        "write sfpu[0]&ffffffff=72c06000; read sfpu[12]; read mode[3]");
 }
 
 TEST(HardwareEffectTest, KeepsWhatAPartiallyKnownWordDetermines) {
@@ -238,7 +305,11 @@ TEST(HardwareEffectTest, KeepsWhatAPartiallyKnownWordDetermines) {
     };
     constexpr auto kCases = std::to_array<PartialCase>({
         {"TT_OP_SETC16(2, 5)", 0x1, "write thread[2]&0000ffff=?"},
-        {"TT_OP_SETC16(2, 5)", 0x10000, "write thread[*]&0000ffff=5; write config[*]&ffffffff=?"},
+        {"TT_OP_SETC16(2, 5)",
+         0x10000,
+         "write thread[*]&0000ffff=5; write config[*]&ffffffff=?; write mode[*]&00001fff=5"},
+        {"TT_OP_SETC16(29, 5)", 0x1, "write thread[29]&0000ffff=?; write mode[6]&00001fff=?"},
+        {"TT_OP_SFPLOAD(1, 0, 2, 0)", 0x4000, "read mode[*]"},
         {"TT_OP_WRCFG(4, 0, 70)", 0x3f0000, "write config[70]&ffffffff=?"},
         {"TT_OP_WRCFG(4, 0, 70)",
          0x8000,
@@ -266,7 +337,7 @@ TEST(HardwareEffectTest, SequencesUseTemplatesAndOptions) {
     static_assert(RegistersUsedBySequence(0x03000000) == 0x100);
 }
 
-TEST(HardwareEffectTest, UnknownBitsNeverDropAnEffect) {
+TEST(HardwareEffectTest, UnknownBitsNeitherDropNorPromiseAnEffect) {
     constexpr auto kPayloads =
         std::to_array<std::uint32_t>({0x000000, 0xffffff, 0xcccccc, 0xbbbbbb, 0x04c0c5, 0x208041});
     for (const auto architecture : kArchitectures) {
@@ -297,6 +368,19 @@ TEST(HardwareEffectTest, UnknownBitsNeverDropAnEffect) {
                                     wide, [&](const HardwareEffect& candidate) { return Covers(candidate, effect); });
                             }))
                         << std::hex << word << " known " << known << ": " << Describe(wide) << " misses "
+                        << Describe(exact);
+                    ASSERT_TRUE(
+                        std::ranges::all_of(
+                            wide,
+                            [&](const HardwareEffect& effect) {
+                                return !effect.is_certain ||
+                                       std::ranges::any_of(exact, [&](const HardwareEffect& candidate) {
+                                           return candidate.is_certain && candidate.space == effect.space &&
+                                                  candidate.access == effect.access &&
+                                                  candidate.address == effect.address;
+                                       });
+                            }))
+                        << std::hex << word << " known " << known << ": " << Describe(wide) << " promises more than "
                         << Describe(exact);
                 }
             }

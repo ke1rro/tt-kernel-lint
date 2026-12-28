@@ -16,12 +16,22 @@ namespace tt::lint::contract {
 struct StateAccess {
     const llvm::Instruction* site{nullptr};
     HardwareEffect effect;
-    /** Whether the access happens at `effect.address` whenever the site runs. */
+    /** Whether the access happens at `effect.address` whenever the instruction runs. */
     bool is_certain{false};
-    /** Replay slot of the instruction, when it is only recorded here and runs when the slot is replayed. */
+    /**
+     * Replay slot of the instruction, when it is recorded here and runs when the slot is replayed. An instruction that
+     * is recorded and runs at once has two accesses.
+     */
     std::optional<std::uint32_t> recorded_slot;
     /** The stored word, when the access writes a template of the macro-operation expander. */
     std::optional<InstructionWord> template_word;
+};
+
+/** An SFPU load or store of the destination register whose address lies beyond the first tile. */
+struct FarDestAccess {
+    llvm::Instruction* site{nullptr};
+    /** Number of whole tiles in the address. */
+    std::uint32_t tiles{0};
 };
 
 /** Everything that the inlined code of a thread does to persistent state, as far as it could be decoded. */
@@ -31,6 +41,10 @@ struct ThreadAccesses {
     std::vector<const llvm::CallBase*> unknown_assembly;
     /** Volatile stores whose address could not be traced to a memory region. */
     std::vector<const llvm::Instruction*> untraced_stores;
+    /** Instructions that BelongsToSfpuCode() rejects. */
+    std::vector<const llvm::Instruction*> beyond_sfpu;
+    /** Without the ones that are only recorded, and the ones whose address is not known. */
+    std::vector<FarDestAccess> far_dest_accesses;
 };
 
 /**

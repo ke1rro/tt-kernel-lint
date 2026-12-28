@@ -121,6 +121,7 @@ add_library(
   "${CMAKE_CURRENT_BINARY_DIR}/embedded_files.cpp"
   tt_kernel_lint/src/ttkl/contract/checker.cpp
   tt_kernel_lint/src/ttkl/contract/contract_library.cpp
+  tt_kernel_lint/src/ttkl/contract/dest_reach.cpp
   tt_kernel_lint/src/ttkl/contract/hardware_effect.cpp
   tt_kernel_lint/src/ttkl/contract/hook.cpp
   tt_kernel_lint/src/ttkl/contract/hook_attachment.cpp

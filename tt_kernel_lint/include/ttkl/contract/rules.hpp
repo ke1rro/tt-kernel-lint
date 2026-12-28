@@ -44,7 +44,9 @@ enum class Clause : std::uint8_t {
     kWindow = 6,
     kBalance = 7,
     kAssertion = 8,
-    kOwner = 9
+    kOwner = 9,
+    kAddressMode = 10,
+    kStartup = 11
 };
 
 /**
@@ -60,7 +62,7 @@ enum class Clause : std::uint8_t {
  *    be stored either way.
  *  - `Require(clause, slot, truth, expected)` records the verdict of one requirement on `slot`.
  *
- * An `Operation` names the slots of the execution unit it runs on: `Seat()`, `Live()`, `Teardown()`,
+ * An `Operation` names the slots of the execution unit it runs on: `Startup()`, `Seat()`, `Live()`, `Teardown()`,
  * `ForEachRecord(f)`, `ForEachSnapshot(f)` (snapshot slot, operand slot) and `Recorded(slot)`, which maps an operand
  * slot to its snapshot slot and a record slot to itself. `Id()` identifies the operation and `NeedsTeardown()` tells
  * whether it must be uninitialized before another one is seated.
@@ -73,6 +75,12 @@ enum class Clause : std::uint8_t {
 template <class Machine, class Arguments>
 constexpr void Configure(Machine& machine, const Arguments& arguments) {
     arguments.ForEach([&](const auto slot, const auto value) { machine.Assign(slot, value); });
+}
+
+/** Records that the kernel has programmed the execution unit from scratch. */
+template <class Machine, class Unit>
+constexpr void Start(Machine& machine, const Unit& unit) {
+    machine.Assign(unit.Startup(), machine.Constant(1));
 }
 
 /** Seats `operation`, forgets what the previous one recorded and takes a snapshot of the stated operands. */
@@ -117,6 +125,8 @@ constexpr void RequireSeated(Machine& machine, const Operation& operation, const
 
 template <class Machine, class Operation, class Arguments>
 constexpr void Execute(Machine& machine, const Operation& operation, const Arguments& arguments) {
+    const auto started{machine.Load(operation.Startup())};
+    machine.Require(Clause::kStartup, operation.Startup(), Not(machine.IsUnset(started)), machine.Constant(1));
     RequireSeated(machine, operation, arguments);
     machine.Assign(operation.Live(), machine.Constant(static_cast<std::uint32_t>(Status::kExecuted)));
 }
@@ -128,11 +138,15 @@ constexpr void Uninit(Machine& machine, const Operation& operation, const Argume
     machine.Reset(operation.Teardown());
 }
 
-/** Obligations at the end of a kernel. */
-template <class Machine, class Unit>
-constexpr void Exit(Machine& machine, const Unit& unit) {
+/** Obligations at the end of a kernel. The operations in `may_stay_open` need no teardown there. */
+template <class Machine, class Unit, class Operations>
+constexpr void Exit(Machine& machine, const Unit& unit, const Operations& may_stay_open) {
     const auto pending{machine.Load(unit.Teardown())};
-    machine.Require(Clause::kTeardown, unit.Teardown(), machine.IsUnset(pending), pending);
+    auto holds{machine.IsUnset(pending)};
+    for (const auto operation : may_stay_open) {
+        holds = Or(holds, machine.Equal(pending, machine.Constant(operation)));
+    }
+    machine.Require(Clause::kTeardown, unit.Teardown(), holds, pending);
 }
 
 /**
@@ -164,6 +178,12 @@ constexpr void Close(Machine& machine, const Slot slot, const Value count) {
     const auto held{machine.Load(slot)};
     machine.Require(Clause::kBalance, slot, Not(machine.Less(held, count)), count);
     machine.Assign(slot, machine.Subtract(held, count));
+}
+
+/** Replaces the window by one of `count` items. */
+template <class Machine, class Slot, class Value>
+constexpr void Set(Machine& machine, const Slot slot, const Value count) {
+    machine.Assign(slot, count);
 }
 
 /** Gives the whole window back. There must be one. */

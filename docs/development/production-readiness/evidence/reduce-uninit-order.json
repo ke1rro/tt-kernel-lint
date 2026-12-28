@@ -1,0 +1,42 @@
+{
+ "question": "Does reduce_tile need a reduce_init after reduce_uninit in the math thread?",
+ "program": "reduce_init, reduce_tile and pack_tile of one tile, PoolType::SUM and ReduceDim::REDUCE_ROW, HiFi4, Float16_b. right: reduce_uninit after pack_tile. cleared: reduce_uninit between reduce_init and reduce_tile. left: no reduce_uninit.",
+ "input": "element i of the tile is i % 13 + 1, the scaler is 1.0",
+ "target": "Blackhole card p150b, TT-Metal d80d9482a41. llk_math_reduce.h and reduce.h are identical to the submodule.",
+ "all_variants_give_the_same_tile": true,
+ "blackhole_card": {
+  "right": {
+   "launches": 5,
+   "every_launch_equal": true,
+   "first_column": [
+    203.0,
+    239.0,
+    210.0,
+    233.0
+   ],
+   "nonzero_outside_first_column": 0
+  },
+  "cleared": {
+   "launches": 5,
+   "every_launch_equal": true,
+   "first_column": [
+    203.0,
+    239.0,
+    210.0,
+    233.0
+   ],
+   "nonzero_outside_first_column": 0
+  },
+  "left": {
+   "launches": 5,
+   "every_launch_equal": true,
+   "first_column": [
+    203.0,
+    239.0,
+    210.0,
+    233.0
+   ],
+   "nonzero_outside_first_column": 0
+  }
+ }
+}

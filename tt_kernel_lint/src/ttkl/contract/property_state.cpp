@@ -12,6 +12,7 @@ struct UnitSlots {
     const UnitFields& unit;
     const std::vector<std::uint32_t>& records;
 
+    [[nodiscard]] Slot Startup() const { return {unit.unit, Bank::kOperand, kStartupField}; }
     [[nodiscard]] Slot Seat() const { return {unit.unit, Bank::kControl, kSeatField}; }
     [[nodiscard]] Slot Live() const { return {unit.unit, Bank::kControl, kStatusField}; }
     [[nodiscard]] Slot Teardown() const { return {unit.unit, Bank::kControl, kTeardownField}; }
@@ -62,21 +63,36 @@ struct StatedArguments {
 
 }  // namespace
 
-AbstractValue PropertyState::Rest() const {
-    return is_rest_unknown ? AbstractValue::Unknown() : AbstractValue::Unset();
+AbstractValue PropertyState::Rest(const SlotGroup group) const {
+    const bool is_unknown{((unknown_groups >> static_cast<unsigned>(group)) & 1U) != 0};
+    return is_unknown ? AbstractValue::Unknown() : AbstractValue::Unset();
 }
 
 AbstractValue PropertyState::Get(const Slot slot) const {
     const auto position{slots.find(slot)};
-    return position != slots.end() ? position->second : Rest();
+    return position != slots.end() ? position->second : Rest(GroupOf(slot));
 }
 
 void PropertyState::Set(const Slot slot, const AbstractValue value) {
-    if (value == Rest()) {
+    if (value == Rest(GroupOf(slot))) {
         slots.erase(slot);
     } else {
         slots[slot] = value;
     }
+}
+
+void PropertyState::Forget(const SlotGroup group) {
+    std::erase_if(slots, [&](const auto& entry) { return GroupOf(entry.first) == group; });
+    unknown_groups |= 1U << static_cast<unsigned>(group);
+}
+
+void PropertyState::ForgetUnset(const SlotGroup group) {
+    using Kind = AbstractValue::Kind;
+    std::erase_if(slots, [&](const auto& entry) {
+        const auto kind{entry.second.kind};
+        return GroupOf(entry.first) == group && (kind == Kind::kUnset || kind == Kind::kUnknown);
+    });
+    unknown_groups |= 1U << static_cast<unsigned>(group);
 }
 
 void PropertyState::Substitute(const llvm::Value* const symbol, const AbstractValue replacement) {
@@ -95,7 +111,7 @@ void PropertyState::Join(const PropertyState& other) {
     assert(silent == other.silent);
     PropertyState result;
     result.silent = silent;
-    result.is_rest_unknown = is_rest_unknown || other.is_rest_unknown;
+    result.unknown_groups = unknown_groups | other.unknown_groups;
     const auto add{[&](const Slot slot) {
         const auto left{Get(slot)};
         const auto right{other.Get(slot)};
@@ -122,7 +138,7 @@ void PropertyState::Widen() {
             value = AbstractValue::Unknown();
         }
     }
-    std::erase_if(slots, [&](const auto& entry) { return entry.second == Rest(); });
+    std::erase_if(slots, [&](const auto& entry) { return entry.second == Rest(GroupOf(entry.first)); });
 }
 
 Truth StaticMachine::Equal(const AbstractValue left, const AbstractValue right) {
@@ -230,6 +246,8 @@ void ApplyWindow(const Hook& hook, const std::vector<AbstractValue>& values, Sta
         Open(machine, slot, amount);
     } else if (hook.kind == HookKind::kWindowClose) {
         Close(machine, slot, amount);
+    } else if (hook.kind == HookKind::kWindowSet) {
+        Set(machine, slot, amount);
     } else if (hook.kind == HookKind::kWindowCover) {
         Cover(machine, slot, amount);
     } else {
@@ -246,54 +264,130 @@ void ForEachRegister(const RegisterSet registers, const F& f) {
     }
 }
 
-void EnterOperation(const Hook& hook, StaticMachine& machine) {
-    const auto owner{AbstractValue::Constant(hook.owner)};
-    ForEachRegister(hook.registers | hook.maybe_registers, [&](const Slot slot, const std::uint32_t bit) {
-        const auto held{machine.Load(slot)};
-        const auto has_reset_value{bit == kFirstProgrammableConstant ? StaticMachine::IsUnset(held) : Truth::kFalse};
-        const auto holds{Or(has_reset_value, StaticMachine::Equal(held, owner))};
-        const bool is_certain{((hook.registers >> bit) & 1U) != 0};
-        machine.Require(Clause::kOwner, slot, is_certain || holds == Truth::kTrue ? holds : Truth::kUnknown, owner);
+AbstractValue ContentOf(const RegisterContent& loaded) {
+    return loaded.content ? AbstractValue::Constant(*loaded.content) : AbstractValue::Unknown();
+}
+
+constexpr Slot ContentSlot(const std::uint32_t bit) { return {kThreadUnit, Bank::kRegisterContent, bit}; }
+
+constexpr bool IsProgrammableConstant(const std::uint32_t bit) { return ((kProgrammableConstants >> bit) & 1U) != 0; }
+
+void ReadAddressMode(const RegisterUse& use, const Slot slot, const bool is_certain, StaticMachine& machine) {
+    const auto held{machine.Load(slot)};
+    const bool is_resting{slot.field == kFirstAddressMode + kRestingAddressMode};
+    auto expected{is_resting ? AbstractValue::Constant(0) : AbstractValue::Unknown()};
+    auto holds{is_resting ? StaticMachine::Equal(held, expected) : Not(StaticMachine::IsUnset(held))};
+    bool has_expectation{is_resting};
+    for (const auto& loaded : use.expected_contents) {
+        if (loaded.index == slot.field) {
+            const auto content{ContentOf(loaded)};
+            const auto is_equal{StaticMachine::Equal(held, content)};
+            holds = has_expectation ? Or(holds, is_equal) : is_equal;
+            expected = has_expectation ? expected : content;
+            has_expectation = true;
+        }
+    }
+    const bool is_decided{has_expectation ? is_certain || holds == Truth::kTrue : is_certain && holds == Truth::kFalse};
+    machine.Require(Clause::kAddressMode, slot, is_decided ? holds : Truth::kUnknown, expected);
+}
+
+bool HoldsTheOnlyOwnContent(const RegisterUse& use, const std::uint32_t bit, const StaticMachine& machine) {
+    const auto is_loaded{[&](const RegisterContent& entry) { return entry.index == bit; }};
+    const auto loaded{llvm::find_if(use.expected_contents, is_loaded)};
+    return llvm::count_if(use.expected_contents, is_loaded) == 1 &&
+           StaticMachine::Equal(machine.Load(ContentSlot(bit)), ContentOf(*loaded)) == Truth::kTrue;
+}
+
+AbstractValue LoadedContent(const RegisterUse& use, const std::uint32_t bit) {
+    const auto loaded{
+        llvm::find_if(use.loaded_contents, [&](const RegisterContent& entry) { return entry.index == bit; })};
+    return loaded != use.loaded_contents.end() ? ContentOf(*loaded) : AbstractValue::Unknown();
+}
+
+template <class F>
+void ForEachLoadedValue(const RegisterUse& use, const RegisterSet registers, const F& f) {
+    ForEachRegister(registers, [&](const Slot slot, const std::uint32_t bit) {
+        f(slot, bit < kFirstAddressMode ? AbstractValue::Constant(use.owner) : LoadedContent(use, bit));
+        if (IsProgrammableConstant(bit)) {
+            f(ContentSlot(bit), LoadedContent(use, bit));
+        }
     });
 }
 
-void LeaveOperation(const Hook& hook, StaticMachine& machine) {
-    ForEachRegister(hook.registers, [&](const Slot slot, std::uint32_t) {
-        machine.Assign(slot, AbstractValue::Constant(hook.owner));
+bool IsRegister(const Slot slot) { return slot.bank == Bank::kRegister || slot.bank == Bank::kRegisterContent; }
+
+void UseRegisters(const RegisterUse& use, StaticMachine& machine) {
+    const auto owner{AbstractValue::Constant(use.owner)};
+    bool runs_own_content{true};
+    ForEachRegister(use.content, [&](const Slot slot, std::uint32_t) {
+        runs_own_content &= StaticMachine::Equal(machine.Load(slot), owner) == Truth::kTrue;
     });
-    ForEachRegister(hook.maybe_registers, [&](const Slot slot, std::uint32_t) {
-        if (machine.Load(slot) != AbstractValue::Constant(hook.owner)) {
+    const auto certain_reads{use.read | (runs_own_content ? use.read_by_content : 0)};
+    const auto certain_loads{use.loaded | (runs_own_content ? use.loaded_by_content : 0)};
+    ForEachRegister(use.Reads(), [&](const Slot slot, const std::uint32_t bit) {
+        if (bit >= kFirstAddressMode) {
+            ReadAddressMode(use, slot, ((certain_reads >> bit) & 1U) != 0, machine);
+            return;
+        }
+        const auto held{machine.Load(slot)};
+        const auto has_reset_value{bit == kFirstProgrammableConstant ? StaticMachine::IsUnset(held) : Truth::kFalse};
+        const auto holds{
+            HoldsTheOnlyOwnContent(use, bit, machine) ? Truth::kTrue
+                                                      : Or(has_reset_value, StaticMachine::Equal(held, owner))};
+        const bool is_certain{((certain_reads >> bit) & 1U) != 0};
+        machine.Require(Clause::kOwner, slot, is_certain || holds == Truth::kTrue ? holds : Truth::kUnknown, owner);
+    });
+    ForEachLoadedValue(
+        use, certain_loads, [&](const Slot slot, const AbstractValue loaded) { machine.Assign(slot, loaded); });
+    ForEachLoadedValue(use, use.Loads() & ~certain_loads, [&](const Slot slot, const AbstractValue loaded) {
+        if (machine.Load(slot) != loaded) {
             machine.Forget(slot);
         }
     });
 }
 
-void ForgetOperation(StaticMachine& machine, const std::uint8_t unit) {
-    machine.Forget({unit, Bank::kControl, kSeatField});
-    machine.Forget({unit, Bank::kControl, kStatusField});
+Slot SeatOf(const std::uint8_t unit) { return {unit, Bank::kControl, kSeatField}; }
+
+void ForgetOperation(PropertyState& state, const std::uint8_t unit) {
     const Slot teardown{unit, Bank::kControl, kTeardownField};
-    if (StaticMachine::IsUnset(machine.Load(teardown)) != Truth::kTrue) {
-        machine.Forget(teardown);
+    const bool is_pending{state.Get(teardown) != AbstractValue::Unset()};
+    state.Forget(OperationOf(unit));
+    if (!is_pending) {
+        state.Set(teardown, AbstractValue::Unset());
     }
 }
 
-void ApplyWrite(const Hook& hook, StaticMachine& machine) {
+void ApplyWrite(const Hook& hook, PropertyState& state) {
     const auto& clobber{hook.clobber};
     for (const auto slot : clobber.operands) {
-        machine.Forget(slot);
+        state.Set(slot, AbstractValue::Unknown());
     }
     for (const auto& [unit, operation] : clobber.operations) {
-        if (machine.Load({unit, Bank::kControl, kSeatField}) == AbstractValue::Constant(operation)) {
-            ForgetOperation(machine, unit);
+        if (StaticMachine::Equal(state.Get(SeatOf(unit)), AbstractValue::Constant(operation)) != Truth::kFalse) {
+            ForgetOperation(state, unit);
         }
     }
     for (const auto& unit : hook.units) {
-        const auto seat{machine.Load({unit.unit, Bank::kControl, kSeatField})};
-        if (clobber.is_unresolved || (clobber.may_seat && seat.kind == AbstractValue::Kind::kUnset)) {
-            ForgetOperation(machine, unit.unit);
+        const bool may_be_free{StaticMachine::IsUnset(state.Get(SeatOf(unit.unit))) != Truth::kFalse};
+        if (clobber.is_unresolved || (clobber.may_seat && may_be_free)) {
+            ForgetOperation(state, unit.unit);
         }
     }
-    ForEachRegister(clobber.registers, [&](const Slot slot, std::uint32_t) { machine.Forget(slot); });
+    ForEachRegister(clobber.registers, [&](const Slot slot, const std::uint32_t bit) {
+        state.Set(slot, AbstractValue::Unknown());
+        if (IsProgrammableConstant(bit)) {
+            state.Set(ContentSlot(bit), AbstractValue::Unknown());
+        }
+    });
+}
+
+void ApplyUndescribedFunction(const Hook& hook, PropertyState& state) {
+    for (const auto& unit : hook.units) {
+        state.ForgetUnset(OperandsOf(unit.unit));
+        if (StaticMachine::IsUnset(state.Get(SeatOf(unit.unit))) != Truth::kFalse) {
+            ForgetOperation(state, unit.unit);
+        }
+    }
 }
 
 }  // namespace
@@ -308,6 +402,10 @@ void ApplyHook(
     const StatedArguments arguments{hook, values};
     switch (hook.kind) {
         case HookKind::kConfigure:
+            for (const auto& unit : hook.units) {
+                Start(machine, UnitSlots{unit, hook.records});
+            }
+            [[fallthrough]];
         case HookKind::kReconfigure: Configure(machine, arguments); return;
         case HookKind::kInit:
         case HookKind::kExecute:
@@ -322,22 +420,26 @@ void ApplyHook(
             }
             return;
         }
-        case HookKind::kUnsupported:
-        case HookKind::kWindowUnstated: return;
-        case HookKind::kWrite: ApplyWrite(hook, machine); return;
+        case HookKind::kKeep:
+        case HookKind::kWindowUnstated:
+        case HookKind::kWindowBase: return;
+        case HookKind::kUnsupported: ApplyUndescribedFunction(hook, state); return;
+        case HookKind::kWrite: ApplyWrite(hook, state); return;
         case HookKind::kOpaque:
             state.slots.clear();
-            state.is_rest_unknown = true;
+            state.unknown_groups = kAllSlotGroups;
             return;
         case HookKind::kThreadInit: state = {}; return;
         case HookKind::kSilentPush: state.silent += state.silent < kMaxSilentDepth ? 1 : 0; return;
         case HookKind::kSilentPop: state.silent -= state.silent > 0 ? 1 : 0; return;
-        case HookKind::kOperationEnter: EnterOperation(hook, machine); return;
-        case HookKind::kOperationLeave: LeaveOperation(hook, machine); return;
+        case HookKind::kOperationEnter:
+        case HookKind::kOperationLeave: return;
+        case HookKind::kRegisterUse: UseRegisters(hook.registers, machine); return;
         case HookKind::kWindowOpen:
         case HookKind::kWindowUse:
         case HookKind::kWindowCover:
         case HookKind::kWindowClose:
+        case HookKind::kWindowSet:
         case HookKind::kWindowDrop: ApplyWindow(hook, values, machine); return;
         case HookKind::kAssertion: {
             const auto holds{StaticMachine::Equal(values[0], AbstractValue::Constant(1))};
@@ -345,9 +447,11 @@ void ApplyHook(
             return;
         }
         case HookKind::kExit:
-            RequireClosed(machine, Slot{kThreadUnit, Bank::kWindow, WindowField(Window::kDestSection, 0)});
+            for (const auto window : {Window::kDestSection, Window::kUnmatchedSection}) {
+                RequireClosed(machine, Slot{kThreadUnit, Bank::kWindow, WindowField(window, 0)});
+            }
             for (const auto& unit : hook.units) {
-                Exit(machine, UnitSlots{unit, hook.records});
+                Exit(machine, UnitSlots{unit, hook.records}, hook.open_operations);
             }
             return;
     }
@@ -358,6 +462,10 @@ bool MayChange(const Hook& hook, const Slot slot) {
     switch (hook.kind) {
         case HookKind::kConfigure:
         case HookKind::kReconfigure:
+            if (slot.bank == Bank::kOperand && slot.field == kStartupField) {
+                return hook.kind == HookKind::kConfigure &&
+                       llvm::any_of(hook.units, [&](const UnitFields& unit) { return unit.unit == slot.unit; });
+            }
             return llvm::any_of(hook.arguments, [&](const HookArgument& argument) { return argument.slot == slot; });
         case HookKind::kInit: return slot.unit == hook.units.front().unit && slot.bank != Bank::kOperand;
         case HookKind::kExecute: return slot == Slot{hook.units.front().unit, Bank::kControl, kStatusField};
@@ -365,15 +473,16 @@ bool MayChange(const Hook& hook, const Slot slot) {
             return slot.unit == hook.units.front().unit && slot.bank == Bank::kControl && slot.field != kSeatField;
         case HookKind::kThreadInit:
         case HookKind::kOpaque: return true;
+        case HookKind::kUnsupported: return !is_thread_slot;
         case HookKind::kWindowOpen:
         case HookKind::kWindowClose:
+        case HookKind::kWindowSet:
         case HookKind::kWindowDrop:
             return slot.bank == Bank::kWindow &&
                    slot.field / kWindowInstances == static_cast<std::uint32_t>(hook.window);
-        case HookKind::kOperationLeave:
-            return slot.bank == Bank::kRegister && (((hook.registers | hook.maybe_registers) >> slot.field) & 1U) != 0;
+        case HookKind::kRegisterUse: return IsRegister(slot) && ((hook.registers.Loads() >> slot.field) & 1U) != 0;
         case HookKind::kWrite:
-            if (slot.bank == Bank::kRegister) {
+            if (IsRegister(slot)) {
                 return ((hook.clobber.registers >> slot.field) & 1U) != 0;
             }
             if (slot.bank == Bank::kOperand) {

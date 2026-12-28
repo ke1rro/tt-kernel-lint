@@ -1,0 +1,40 @@
+{
+ "program": "The unpack thread stores a masked loop with NOP as A0 and SkipA0 and 0 in the other words, runs it once, and then copies a tile. disabled: flags 0, enabled: flags 1, so the B word 0 runs",
+ "input": "tile 2.0, Float16_b",
+ "results": {
+  "wormhole_simulator": {
+   "disabled": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "enabled": {
+    "launches": 1,
+    "done": false,
+    "abort": "ERROR: UndefinedBehavior: tensix_execute_inst: opcode=0x0",
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "disabled": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "0x40004000",
+     "0xc2c8c2c8"
+    ],
+    "every_launch_equal": true
+   },
+   "enabled": {
+    "launches": 1,
+    "done": false,
+    "abort": "ERROR: UndefinedBehavior: tensix_execute_inst: opcode=0x0",
+    "every_launch_equal": true
+   }
+  }
+ }
+}

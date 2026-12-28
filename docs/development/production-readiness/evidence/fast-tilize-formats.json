@@ -1,0 +1,129 @@
+{
+ "question": "Which tile formats does fast_tilize_block convert like tilize_block?",
+ "answer": "Float16_b, and Float32 without its low mantissa bits. Integers arrive wrong.",
+ "blackhole_card": {
+  "target": "Blackhole p150b, firmware bundle 19.17.1.0, TT-Metal d80d9482a41, core (0, 0)",
+  "launches": 2,
+  "results": {
+   "bfloat16, 32 bits": {
+    "plain": {
+     "first": [
+      [1.0, 2.0, 3.0, 4.0],
+      [13.0, 1.0, 2.0, 3.0]
+     ],
+     "sha256": ["1def95d67a0b2d1a", "e743b6a1fa793166"]
+    },
+    "fast": {
+     "first": [
+      [1.0, 2.0, 3.0, 4.0],
+      [13.0, 1.0, 2.0, 3.0]
+     ],
+     "sha256": ["1def95d67a0b2d1a", "e743b6a1fa793166"],
+     "elements_that_differ": [0, 0]
+    }
+   },
+   "bfloat16, 16 bits": {
+    "plain": {
+     "first": [
+      [1.0, 2.0, 3.0, 4.0],
+      [13.0, 1.0, 2.0, 3.0]
+     ],
+     "sha256": ["1def95d67a0b2d1a", "e743b6a1fa793166"]
+    },
+    "fast": {
+     "first": [
+      [1.0, 2.0, 3.0, 4.0],
+      [13.0, 1.0, 2.0, 3.0]
+     ],
+     "sha256": ["1def95d67a0b2d1a", "e743b6a1fa793166"],
+     "elements_that_differ": [0, 0]
+    }
+   },
+   "float32, 32 bits": {
+    "plain": {
+     "first": [
+      [1.0009765625, 1.037109375, 1.0732421875, 1.109375],
+      [1.3134765625, 1.349609375, 1.3857421875, 1.421875]
+     ],
+     "sha256": ["f542b2cdf48c6398", "c9eb28b7aecea5c9"]
+    },
+    "fast": {
+     "first": [
+      [1.0, 1.03125, 1.0703125, 1.109375],
+      [1.3125, 1.34375, 1.3828125, 1.421875]
+     ],
+     "sha256": ["259758082b26eb0f", "3f563711bd896f46"],
+     "elements_that_differ": [896, 896]
+    }
+   },
+   "uint16, 32 bits": {
+    "plain": {
+     "first": [
+      [0.0, 0.0, 0.0, 0.0],
+      [2.0, 2.0, 2.0, 2.0]
+     ],
+     "sha256": ["b45b43fa3bf61e98", "022889d70aa5b21f"]
+    },
+    "fast": {
+     "first": [
+      [0.0, 0.0, 0.0, 0.0],
+      [0.0, 0.0, 0.0, 0.0]
+     ],
+     "sha256": ["eda599f84f261ad8", "57463be08f206dfb"],
+     "elements_that_differ": [976, 544]
+    }
+   },
+   "uint16, 16 bits": {
+    "plain": {
+     "first": [
+      [0.0, 0.0, 0.0, 0.0],
+      [2.0, 2.0, 2.0, 2.0]
+     ],
+     "sha256": ["b45b43fa3bf61e98", "022889d70aa5b21f"]
+    },
+    "fast": {
+     "first": [
+      [0.0, 0.0, 0.0, 0.0],
+      [49152.0, 49152.0, 49152.0, 49152.0]
+     ],
+     "sha256": ["66b18b6a82d1e50a", "c44d52b0103f04f2"],
+     "elements_that_differ": [480, 544]
+    }
+   },
+   "uint8, 32 bits": {
+    "plain": {
+     "first": [
+      [1.0, 2.0, 3.0, 4.0],
+      [13.0, 1.0, 2.0, 3.0]
+     ],
+     "sha256": ["1def95d67a0b2d1a", "e743b6a1fa793166"]
+    },
+    "fast": {
+     "first": [
+      [0.0, 0.0, 0.0, 0.0],
+      [0.0, 0.0, 0.0, 0.0]
+     ],
+     "sha256": ["02181060f9695fec", "b039475fc4e15d79"],
+     "elements_that_differ": [512, 512]
+    }
+   },
+   "int32, 32 bits": {
+    "plain": {
+     "first": [
+      [1.0, 2.0, 3.0, 4.0],
+      [13.0, 1.0, 2.0, 3.0]
+     ],
+     "sha256": ["1def95d67a0b2d1a", "e743b6a1fa793166"]
+    },
+    "fast": {
+     "first": [
+      [8388608.0, 0.0, 16777216.0, 0.0],
+      [109051904.0, 0.0, 8388608.0, 0.0]
+     ],
+     "sha256": ["fad2690b34ad7b89", "db35fe7161d58442"],
+     "elements_that_differ": [1024, 1024]
+    }
+   }
+  }
+ }
+}

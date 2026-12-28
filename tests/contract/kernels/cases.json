@@ -2,12 +2,566 @@
  "reduce_mask_left": {
   "file": "reduce_mask_left.cpp",
   "labels": {"pack": "violated"},
-  "evidence": "reduce.h: the packer keeps the edge masks of the reduction until reduce_uninit, and copy_init has no PACK part. Read in the source, not run on a device. Issue V1."
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile keeps only its first column. copy_init has no PACK part, so the edge masks of the reduction stay until reduce_uninit. Issue V1."
  },
  "reduce_mask_cleared": {
   "file": "reduce_mask_left.cpp",
-  "edits": [["    copy_init(0);", "    reduce_uninit(0);\n    copy_init(0);"]],
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    copy_init(0);"]
+  ],
   "labels": {},
-  "evidence": "The same kernel with the cleanup that reduce.h asks for."
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile is complete after the cleanup that reduce.h asks for."
+ },
+ "reduce_mask_cleared_late": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    cb_pop_front(0, 1);",
+    "    PACK((llk_pack_reduce_mask_clear()));\n    cb_pop_front(0, 1);"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile keeps only its first column, because the cleanup follows its pack."
+ },
+ "reduce_mask_reconfigured": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    pack_reconfig_data_format(16);\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "reconfig_packer_data_format asserts that the reduction was cleaned up. ttsim, Wormhole and Blackhole: the assertion stops the kernel in a build with TT_METAL_LLK_ASSERTS. Without assertions the output is right."
+ },
+ "reduce_mask_cleared_before_reconfiguration": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    pack_reconfig_data_format(16);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the assertion holds and the copied tile is complete."
+ },
+ "reduce_mask_replaced": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_init<PoolType::SUM, ReduceDim::REDUCE_COL>(0, 1, 16);"],
+   ["    copy_tile(0, 0, 0);",
+    "    reduce_tile<PoolType::SUM, ReduceDim::REDUCE_COL>(0, 1, 0, 0, 0);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: another reduction programs all masks again, so its output is the same with and without a cleanup in between."
+ },
+ "reduce_mask_reload": {
+  "file": "reduce_mask_reload.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: a tile that a reduction accumulates into may be copied while the masks are set. reduce_helpers_compute.inl does the same."
+ },
+ "reduce_mask_reload_left": {
+  "file": "reduce_mask_reload.cpp",
+  "edits": [
+   ["    reduce_uninit(kInput);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the same kernel without the cleanup. The copied tile keeps only its first column."
+ },
+ "reduce_mask_untilize_left": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["#include \"api/compute/reduce.h\"\n",
+    "#include \"api/compute/pack_untilize.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    copy_init(0);",
+    "    copy_init(0);\n    pack_untilize_dest_init<1>(16);"],
+   ["    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_tile(0, 16);",
+    "    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_untilize_dest<1>(16);"],
+   ["    cb_pop_front(0, 1);",
+    "    pack_untilize_uninit(16);\n    cb_pop_front(0, 1);"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: pack_untilize_dest obeys the same masks, so the copied tile keeps only its first column."
+ },
+ "reduce_mask_untilize_cleared": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["#include \"api/compute/reduce.h\"\n",
+    "#include \"api/compute/pack_untilize.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    copy_init(0);\n    pack_untilize_dest_init<1>(16);"],
+   ["    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_tile(0, 16);",
+    "    copy_tile(0, 0, 0);\n    tile_regs_commit();\n    tile_regs_wait();\n    cb_reserve_back(16, 1);\n    pack_untilize_dest<1>(16);"],
+   ["    cb_pop_front(0, 1);",
+    "    pack_untilize_uninit(16);\n    cb_pop_front(0, 1);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the copied tile is complete."
+ },
+ "fast_tilize": {
+  "file": "fast_tilize.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, with and without a 32-bit destination register: both outputs are right."
+ },
+ "fast_tilize_left": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["    fast_tilize_uninit(kInput, kOutput, kWidth);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim: without fast_tilize_uninit the next pack mixes rows of two tiles on Blackhole and stops the Wormhole simulator with an empty template. Only the PACK part has an effect with a 16-bit destination register. With a 32-bit one the MATH part is needed too."
+ },
+ "fast_tilize_width": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["    fast_tilize_init(kInput, kWidth, kOutput);",
+    "    fast_tilize_init(kInput, 2 * kWidth, kOutput);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the unpacker steps over rows of the initialized width, so the tiles contain data of other rows."
+ },
+ "fast_tilize_masked": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["#include \"api/compute/pack.h\"\n",
+    "#include \"api/compute/pack.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    cb_wait_front(kInput, kWidth);",
+    "    cb_wait_front(kInput, kWidth);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(kInput, kInput, kOutput);"],
+   ["    fast_tilize_uninit(kInput, kOutput, kWidth);\n",
+    "    fast_tilize_uninit(kInput, kOutput, kWidth);\n    PACK((llk_pack_reduce_mask_clear()));\n"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole: the edge masks of a reduction leave only the first column of the tiles."
+ },
+ "fast_tilize_mask_cleared": {
+  "file": "fast_tilize.cpp",
+  "edits": [
+   ["#include \"api/compute/pack.h\"\n",
+    "#include \"api/compute/pack.h\"\n#include \"api/compute/reduce.h\"\n"],
+   ["    cb_wait_front(kInput, kWidth);",
+    "    cb_wait_front(kInput, kWidth);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(kInput, kInput, kOutput);\n    reduce_uninit(kInput);"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole: the output is right after the cleanup of the reduction."
+ },
+ "running_total": {
+  "file": "running_total.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: the second and third tile are wrong. cumsum_tile keeps its sum in LReg[4] to LReg[7], and mul_int_tile loads them."
+ },
+ "running_total_alone": {
+  "file": "running_total.cpp",
+  "edits": [
+   ["        mul_int_tile_init<DataFormat::Int32>();\n        mul_int_tile<DataFormat::Int32>(2, 2, 2);\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: all tiles are right."
+ },
+ "running_average": {
+  "file": "running_total.cpp",
+  "edits": [
+   ["    for (std::uint32_t tile{0}",
+    "    ema_init(0x3f000000, 0x3f000000);\n    ema_clear_previous_output();\n    for (std::uint32_t tile{0}"],
+   ["        cumsum_tile_init();\n        cumsum_tile(0, tile == 0);\n",
+    "        ema_tile(0);\n"],
+   ["pack_tile(0, kOutput)",
+    "pack_tile(1, kOutput)"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: the second and third tile are wrong. ema_tile keeps its previous output in LReg[4]."
+ },
+ "running_average_alone": {
+  "file": "running_total.cpp",
+  "edits": [
+   ["    for (std::uint32_t tile{0}",
+    "    ema_init(0x3f000000, 0x3f000000);\n    ema_clear_previous_output();\n    for (std::uint32_t tile{0}"],
+   ["        cumsum_tile_init();\n        cumsum_tile(0, tile == 0);\n",
+    "        ema_tile(0);\n"],
+   ["pack_tile(0, kOutput)",
+    "pack_tile(1, kOutput)"],
+   ["        mul_int_tile_init<DataFormat::Int32>();\n        mul_int_tile<DataFormat::Int32>(2, 2, 2);\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/sfpu-data-registers-*-simulator.json: all tiles are right."
+ },
+ "compiler_recording": {
+  "file": "compiler_recording.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: the second product is wrong on Wormhole, and the simulator stops at an invalid instruction on Blackhole. The SFPI compiler records the loop of sqrt_tile in the replay slots of matmul_init, because it only avoids slots that the same function records."
+ },
+ "compiler_recording_inlined": {
+  "file": "compiler_recording.cpp",
+  "edits": [
+   ["[[gnu::noinline]] void Setup()",
+    "ALWI void Setup()"],
+   ["void Multiply()",
+    "ALWI void Multiply()"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
+ },
+ "compiler_recording_restored": {
+  "file": "compiler_recording.cpp",
+  "edits": [
+   ["    tile_regs_release();\n    Multiply();\n",
+    "    tile_regs_release();\n    Setup();\n    Multiply();\n"]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, evidence/compiler-recording-*-simulator.json: both products are right."
+ },
+ "polygamma": {
+  "file": "polygamma.cpp",
+  "labels": {},
+  "evidence": "Clang rejects the published header on Blackhole. The kernel checks the header repair in specs/contracts/llk_contracts.yaml."
+ },
+ "pack_in_order": {
+  "file": "pack_in_order.cpp",
+  "labels": {},
+  "evidence": "get_output_tile_address in llk_pack_common_api.h: two tiles go to the two reserved places. llk_push_tiles starts at the front again."
+ },
+ "pack_in_order_over_reserved": {
+  "file": "pack_in_order.cpp",
+  "edits": [
+   ["constexpr std::uint32_t kReserved{2};",
+    "constexpr std::uint32_t kReserved{1};"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "get_output_tile_address in llk_pack_common_api.h: the second pack_tile writes one page behind the reserved tile."
+ },
+ "pack_in_order_pushed_late": {
+  "file": "pack_in_order.cpp",
+  "edits": [
+   ["constexpr std::uint32_t kReserved{2};",
+    "constexpr std::uint32_t kReserved{1};"],
+   ["            pack_tile(tile, kOutput);",
+    "            pack_tile(tile, kOutput);\n            cb_push_back(kOutput, kReserved);\n            cb_reserve_back(kOutput, kReserved);"]
+  ],
+  "labels": {},
+  "evidence": "llk_push_tiles sets fifo_wr_tile_ptr to 0, so each tile goes to the place that was reserved last."
+ },
+ "tilize_reduce": {
+  "file": "tilize_reduce.cpp",
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is right."
+ },
+ "tilize_reduce_left": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["    unpack_tilizeA_B_uninit(kInput);\n",
+    ""]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the copied tiles are wrong on Wormhole, and the simulator stops on Blackhole."
+ },
+ "tilize_reduce_width": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["tilizeA_B_reduce_init<true>(kInput, kScaler, kWidth);",
+    "tilizeA_B_reduce_init<true>(kInput, kScaler, 2 * kWidth);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is wrong."
+ },
+ "tilize_reduce_without_init": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["    tilizeA_B_reduce_init<true>(kInput, kScaler, kWidth);\n",
+    ""]
+  ],
+  "labels": {"unpack": "violated", "math": "violated"},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the simulator stops."
+ },
+ "tilize_reduce_open_at_end": {
+  "file": "tilize_reduce.cpp",
+  "edits": [
+   ["    copy_init(kInput);\n    tile_regs_acquire();\n    for (std::uint32_t tile{0}; tile < kWidth; ++tile) {\n        copy_tile(kInput, tile, tile);\n    }\n    Pack();\n",
+    ""],
+   ["    unpack_tilizeA_B_uninit(kInput);\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "ttsim, Wormhole and Blackhole, three launches each, evidence/tilize-reduce-simulator.json: the output is right in every launch. compute_kernel_hw_startup restores the registers for the next kernel."
+ },
+ "address_modes": {
+  "file": "address_modes.cpp",
+  "labels": {},
+  "evidence": "evidence/address-modes.json: both simulators and the Blackhole card give the right sums."
+ },
+ "address_modes_moved": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    add_binary_tile_init();\n",
+    ""],
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n",
+    "    add_binary_tile_init();\n    exp_tile_init<true, kUnitScale, InputClamping::None>();\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/address-modes.json: the sums are wrong on the Blackhole card. exp_tile leaves an increment in ADDR_MOD_7. The simulators run without SFPLOADMACRO, where exp_tile does not change the mode, and give the right sums."
+ },
+ "address_modes_missing": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n    exp_tile<true, false, InputClamping::None>(0);\n    add_binary_tile_init();\n    add_binary_tile(1, 1, 1);\n",
+    "    le_binary_tile(1, 1, 1);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/address-modes.json: the comparison is wrong on both simulators and on the Blackhole card."
+ },
+ "address_modes_of_square": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n    exp_tile<true, false, InputClamping::None>(0);\n    add_binary_tile_init();\n    add_binary_tile(1, 1, 1);\n",
+    "    le_binary_tile_init();\n    square_tile_init();\n    le_binary_tile(1, 1, 1);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/address-modes.json: the comparison is wrong on both simulators and on the Blackhole card."
+ },
+ "address_modes_of_equal": {
+  "file": "address_modes.cpp",
+  "edits": [
+   ["    exp_tile_init<true, kUnitScale, InputClamping::None>();\n    exp_tile<true, false, InputClamping::None>(0);\n    add_binary_tile_init();\n    add_binary_tile(1, 1, 1);\n",
+    "    le_binary_tile_init();\n    eq_binary_tile_init();\n    le_binary_tile(1, 1, 1);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/address-modes.json: the comparison is right on both simulators and on the Blackhole card. Both initializations program the same increment."
+ },
+ "startup": {
+  "file": "startup.cpp",
+  "labels": {},
+  "evidence": "reduce.h and compute_kernel_hw_startup.h: the kernel makes every call that they ask for."
+ },
+ "startup_missing": {
+  "file": "startup.cpp",
+  "edits": [
+   ["    compute_kernel_hw_startup(kInput, kScaler, kOutput);\n",
+    ""]
+  ],
+  "labels": {"unpack": "violated", "math": "violated", "pack": "violated"},
+  "evidence": "compute_kernel_hw_startup.h: it must be called exactly once, before any other call of the compute API. Nothing else in the kernel programs the tile descriptors of the unpacker and the relative addresses of the packer."
+ },
+ "copy_zero_sign": {
+  "file": "copy_zero_sign.cpp",
+  "labels": {},
+  "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 1.0 in every launch."
+ },
+ "copy_zero_sign_lost": {
+  "file": "copy_zero_sign.cpp",
+  "edits": [
+   ["    reconfig_data_format_srca(kInput);\n    copy_init(kInput);\n",
+    "    copy_init(kInput);\n    reconfig_data_format_srca(kInput);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 0.0 in every launch, because the reconfiguration clears the flag that copy_init sets. See the comment on the flag in cmath_common.h."
+ },
+ "copy_zero_sign_kept": {
+  "file": "copy_zero_sign.cpp",
+  "edits": [
+   ["    reconfig_data_format_srca(kInput);\n    copy_init(kInput);\n",
+    "    copy_init(kInput);\n    reconfig_data_format_srca(kSameFormat, kInput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/copy-zero-sign.json: on both simulators signbit of -0.0 is 1.0 in every launch. The formats are equal, so nothing is reconfigured."
+ },
+ "two_sections": {
+  "file": "two_sections.cpp",
+  "labels": {},
+  "evidence": "evidence/two-sections.json: both simulators give both tiles in every launch."
+ },
+ "two_sections_one_release": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    tile_regs_release();\n\n    tile_regs_acquire();\n",
+    "\n    tile_regs_acquire();\n"]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/two-sections.json: on both simulators the second output tile repeats the first."
+ },
+ "two_sections_one_commit": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    copy_tile(kFirst, 0, 0);\n    tile_regs_commit();\n",
+    "    copy_tile(kFirst, 0, 0);\n"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "evidence/two-sections.json: the kernel hangs on both simulators, because the packer waits for a second section."
+ },
+ "two_sections_packed_twice": {
+  "file": "two_sections.cpp",
+  "edits": [
+   ["    tile_regs_release();\n\n    tile_regs_acquire();\n    copy_tile(kSecond, 0, 0);\n    tile_regs_commit();\n",
+    ""]
+  ],
+  "labels": {},
+  "evidence": "evidence/two-sections.json: both simulators give the first tile twice, as the kernel asks for. The second wait changes nothing while the section is held."
+ },
+ "reduce_cleared_twice": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    copy_init(0);",
+    "    reduce_uninit(0);\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty. The pack thread writes the default masks twice."
+ },
+ "reduce_cleared_without_reduction": {
+  "file": "reduce_mask_left.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);",
+    "    const std::uint32_t reductions{get_arg_val<std::uint32_t>(0)};"],
+   ["    cb_wait_front(1, 1);\n    tile_regs_acquire();",
+    "    cb_wait_front(1, 1);\n    for (std::uint32_t i{0}; i < reductions; ++i) {\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_ROW>(0, 1, 16);\n    tile_regs_acquire();"],
+   ["    copy_init(0);",
+    "    }\n    reduce_uninit(0);\n    copy_init(0);"]
+  ],
+  "labels": {},
+  "evidence": "llk_math_reduce.h: _llk_math_reduce_uninit_ is empty, so calling reduce_uninit after a loop without iterations changes nothing."
+ },
+ "reduce_mask_early": {
+  "file": "reduce_mask_early.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-early.json: on both simulators the packed tile is incomplete in every launch. reduce.h: every tile that is packed while the state of reduce_init is in effect loses the data outside the result."
+ },
+ "reduce_mask_after_pack": {
+  "file": "reduce_mask_early.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::MAX, ReduceDim::REDUCE_COL>(kInput, kScaler, kOutput);\n    pack_result();\n",
+    "    pack_result();\n    reduce_init<PoolType::MAX, ReduceDim::REDUCE_COL>(kInput, kScaler, kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/reduce-mask-early.json: both simulators give the complete tile."
+ },
+ "pack_other_format": {
+  "file": "pack_other_format.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/pack-other-format.json: with another format in buffer 17, the tile is wrong on the Wormhole simulator, and the Blackhole simulator stops at the pack instruction. pack_init programs the distance of the faces for the format of its buffer, but not the format."
+ },
+ "pack_other_format_init_again": {
+  "file": "pack_other_format.cpp",
+  "edits": [
+   ["    pack_init(kOtherFormat);\n",
+    "    pack_init(kOtherFormat);\n    pack_init(kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/pack-other-format.json: both simulators give the right tile."
+ },
+ "pack_other_format_reconfigured": {
+  "file": "pack_other_format.cpp",
+  "edits": [
+   ["    pack_init(kOtherFormat);\n",
+    "    pack_init(kOtherFormat);\n    pack_reconfig_data_format(kOutput);\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/pack-other-format.json: both simulators give the right tile."
+ },
+ "pack_untilize_uninit_twice": {
+  "file": "pack_untilize_uninit_twice.cpp",
+  "labels": {},
+  "evidence": "evidence/block-functions.json: both simulators give the same tiles with one and with two calls."
+ },
+ "reduce_mask_tilize": {
+  "file": "reduce_mask_tilize.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/block-functions.json: on both simulators the tile of tilize_block is incomplete."
+ },
+ "reduce_mask_tilize_cleared": {
+  "file": "reduce_mask_tilize.cpp",
+  "edits": [
+   ["    tilize_init(0, 1, 16);",
+    "    reduce_uninit();\n    tilize_init(0, 1, 16);"]
+  ],
+  "labels": {},
+  "evidence": "evidence/block-functions.json: both simulators give the complete tile."
+ },
+ "reduce_mask_two_tiles": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-two-tiles.json: on both simulators the second tile is incomplete."
+ },
+ "reduce_mask_two_tiles_cleared": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "edits": [
+   ["    pack_tile(1, 16);\n    tile_regs_release();\n    reduce_uninit();\n",
+    "    reduce_uninit();\n    pack_tile(1, 16);\n    tile_regs_release();\n"]
+  ],
+  "labels": {},
+  "evidence": "evidence/reduce-mask-two-tiles.json: both simulators give the complete second tile."
+ },
+ "reduce_mask_copy_first": {
+  "file": "reduce_mask_two_tiles.cpp",
+  "edits": [
+   ["    reduce_init<PoolType::SUM, ReduceDim::REDUCE_SCALAR>(0, 1, 16);\n    tile_regs_acquire();\n",
+    "    copy_init(0);\n    tile_regs_acquire();\n    copy_tile(0, 0, 1);\n    reduce_init<PoolType::SUM, ReduceDim::REDUCE_SCALAR>(0, 1, 16);\n"],
+   ["    fill_tile_init();\n    fill_tile(1, 2.0f);\n",
+    ""]
+  ],
+  "labels": {"pack": "violated"},
+  "evidence": "evidence/reduce-mask-two-tiles.json: on both simulators the second tile is incomplete."
+ },
+ "unary_max": {
+  "file": "unary_max.cpp",
+  "labels": {},
+  "evidence": "Device code of both architectures: unary_max_tile reads no data register before it loads it. The copies of a register to itself come from in_use() of SFPI and produce no instruction."
+ },
+ "unmentioned_write": {
+  "file": "unmentioned_write.cpp",
+  "labels": {"math": "violated"},
+  "evidence": "evidence/unmentioned-write.json: both simulators stop at add_tiles, because integer math needs integer formats. With 0 instead of 1 the sum is right."
+ },
+ "block_operations": {
+  "file": "block_operations.cpp",
+  "labels": {},
+  "evidence": "Issue U11. Every operation stays inside the tiles that the kernel waits for, reserves and acquires."
+ },
+ "block_matmul_short_wait": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["    cb_wait_front(kFactor, kTiles);",
+    "    cb_wait_front(kFactor, 1);"],
+   ["    cb_pop_front(kFactor, kTiles);",
+    "    cb_pop_front(kFactor, 1);"]
+  ],
+  "labels": {"unpack": "violated"},
+  "evidence": "Issue U11. _llk_unpack_AB_matmul_ in llk_unpack_AB_matmul.h advances by kt_dim tiles for each step, so it reads all four."
+ },
+ "block_matmul_past_section": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["matmul_block(kInput, kFactor, 0, 0, 0, 0,",
+    "matmul_block(kInput, kFactor, 0, 0, 6, 0,"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "Issue U11. The block writes the tiles 6 to 9 of a section of 8, see _llk_math_matmul_ in llk_math_matmul.h."
+ },
+ "block_sfpu_operand_past_section": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["add_binary_tile(0, 1, 0)",
+    "add_binary_tile(0, 9, 0)"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "Issue U11. The operation reads tile 9 of a section of 8, see llk_math_eltwise_binary_sfpu_params.h."
+ },
+ "block_sfpu_output_past_section": {
+  "file": "block_operations.cpp",
+  "edits": [
+   ["add_binary_tile(0, 1, 0)",
+    "add_binary_tile(0, 1, 9)"]
+  ],
+  "labels": {"math": "violated"},
+  "evidence": "Issue U11. The operation writes tile 9 of a section of 8, see llk_math_eltwise_binary_sfpu_params.h."
+ },
+ "library_assertion": {
+  "file": "library_assertion.cpp",
+  "labels": {},
+  "evidence": "Issue U12. The asserted conditions hold."
+ },
+ "library_assertion_fails": {
+  "file": "library_assertion.cpp",
+  "edits": [
+   ["kFaces{4}",
+    "kFaces{2}"]
+  ],
+  "labels": {"unpack": "violated", "math": "violated", "pack": "violated"},
+  "evidence": "Issue U12. The asserted conditions are false on each thread. The header of tensor_shape.h must not replace the assertions of a thread by nothing."
  }
 }

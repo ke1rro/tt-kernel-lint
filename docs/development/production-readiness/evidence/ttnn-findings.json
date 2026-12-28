@@ -1,0 +1,325 @@
+{
+ "corpus": {
+  "wormhole": {
+   "contexts": 489,
+   "with_violations": 13
+  },
+  "blackhole": {
+   "contexts": 483,
+   "with_violations": 12
+  }
+ },
+ "places": {
+  "wormhole": {
+   "api-rule": 15,
+   "empty-variant": 3,
+   "zero-iterations": 2
+  },
+  "blackhole": {
+   "api-rule": 15,
+   "empty-variant": 2,
+   "zero-iterations": 2
+  }
+ },
+ "findings": [
+  {
+   "kernel": "bilinear",
+   "place": "bilinear.cpp:109",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel uses the scalar tile without a wait. It is safe only because the reader pushes the scalar before the input (reader_bilinear_multi_core_sharded.cpp, lines 406 and 410), which the analysis of one thread cannot see."
+  },
+  {
+   "kernel": "bilinear",
+   "place": "bilinear.cpp:56",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel packs without a reserve and moves the write pointer with its own function (llk_push_pages_bilinear)."
+  },
+  {
+   "kernel": "bilinear",
+   "place": "tilize.h:218",
+   "id": "window-exceeded",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel uses the scalar tile without a wait. It is safe only because the reader pushes the scalar before the input (reader_bilinear_multi_core_sharded.cpp, lines 406 and 410), which the analysis of one thread cannot see."
+  },
+  {
+   "kernel": "groupnorm",
+   "place": "compute_kernel_hw_startup.h:73",
+   "id": "library-assertion",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "empty-variant",
+   "reason": "The variant was compiled without any buffer format. The other captured variant of the kernel has formats and no finding."
+  },
+  {
+   "kernel": "groupnorm",
+   "place": "compute_kernel_hw_startup.h:78",
+   "id": "library-assertion",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1
+   },
+   "class": "empty-variant",
+   "reason": "The variant was compiled without any buffer format. The other captured variant of the kernel has formats and no finding."
+  },
+  {
+   "kernel": "groupnorm",
+   "place": "groupnorm.cpp:1041",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "empty-variant",
+   "reason": "The variant was compiled without any buffer format. The other captured variant of the kernel has formats and no finding."
+  },
+  {
+   "kernel": "layernorm",
+   "place": "layernorm.cpp:417",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 4,
+    "blackhole": 4
+   },
+   "class": "api-rule",
+   "reason": "The kernel pops more tiles than it waited for. A comment in the source says that the reader pushes the padded number."
+  },
+  {
+   "kernel": "layernorm",
+   "place": "layernorm.cpp:437",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 4,
+    "blackhole": 4
+   },
+   "class": "zero-iterations",
+   "reason": "Only if a loop runs zero times. The number of iterations is a runtime argument that the host sets."
+  },
+  {
+   "kernel": "layernorm",
+   "place": "layernorm.cpp:451",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel pops more tiles than it waited for. A comment in the source says that the reader pushes the padded number."
+  },
+  {
+   "kernel": "layernorm",
+   "place": "layernorm.cpp:454",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel pops more tiles than it waited for. A comment in the source says that the reader pushes the padded number."
+  },
+  {
+   "kernel": "moreh_dot",
+   "place": "moreh_dot.cpp:62",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "zero-iterations",
+   "reason": "Only if a loop runs zero times. The number of iterations is a runtime argument that the host sets."
+  },
+  {
+   "kernel": "sdpa",
+   "place": "compute_common.hpp:1200",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The function updates tiles of its buffer in place, so it packs or pops without the matching call."
+  },
+  {
+   "kernel": "sdpa",
+   "place": "compute_common.hpp:1203",
+   "id": "window-balance",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The function updates tiles of its buffer in place, so it packs or pops without the matching call."
+  },
+  {
+   "kernel": "sdpa",
+   "place": "compute_common.hpp:334",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The function updates tiles of its buffer in place, so it packs or pops without the matching call."
+  },
+  {
+   "kernel": "sdpa",
+   "place": "compute_common.hpp:535",
+   "id": "window-balance",
+   "role": "unpack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The function updates tiles of its buffer in place, so it packs or pops without the matching call."
+  },
+  {
+   "kernel": "sdpa",
+   "place": "compute_streaming.hpp:157",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-some-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The function updates tiles of its buffer in place, so it packs or pops without the matching call."
+  },
+  {
+   "kernel": "sort_single_row_single_core",
+   "place": "sort_single_row_single_core.cpp:276",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel writes the sorted tiles back to their places in the transposed buffers, without a reserve."
+  },
+  {
+   "kernel": "sort_single_row_single_core",
+   "place": "sort_single_row_single_core.cpp:277",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel writes the sorted tiles back to their places in the transposed buffers, without a reserve."
+  },
+  {
+   "kernel": "sort_single_row_single_core",
+   "place": "sort_single_row_single_core.cpp:280",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel writes the sorted tiles back to their places in the transposed buffers, without a reserve."
+  },
+  {
+   "kernel": "sort_single_row_single_core",
+   "place": "sort_single_row_single_core.cpp:281",
+   "id": "window-exceeded",
+   "role": "pack",
+   "verdicts": [
+    "violated-on-all-states"
+   ],
+   "variants": {
+    "wormhole": 1,
+    "blackhole": 1
+   },
+   "class": "api-rule",
+   "reason": "The kernel writes the sorted tiles back to their places in the transposed buffers, without a reserve."
+  }
+ ]
+}

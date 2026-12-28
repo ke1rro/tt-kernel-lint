@@ -31,6 +31,7 @@ constexpr const char* kFunctionMessage{
     "{0}: no definition of '{1}' found; the contracts do not fit this TT-Metal tree"};
 constexpr const char* kParameterMessage{"{0}: '{1}' has no parameter '{2}' that its contract uses"};
 constexpr const char* kRepairMessage{"{0}: the text to repair occurs {1} times instead of {2}: {3}"};
+constexpr const char* kSupportedMessage{"{0}: '{1}' does not say that it has no contract"};
 constexpr const char* kArchitectureMessage{
     "no contracts for the architecture of this command; it needs -mcpu=tt-wh-tensix "
     "or -mcpu=tt-bh-tensix"};
@@ -40,8 +41,26 @@ constexpr llvm::StringLiteral kAssertHeader{"llk_assert.h"};
 constexpr llvm::StringLiteral kUnpackApiHeader{"llk_unpack_common_api.h"};
 constexpr llvm::StringLiteral kRegisterHeader{"cfg_defines.h"};
 constexpr llvm::StringLiteral kInitSuffix{"_init"};
-constexpr llvm::StringLiteral kIncludeHooks{"#pragma once\n#include \"sanitizer/api.h\"\n"};
+constexpr llvm::StringLiteral kIncludeHooks{"#pragma once\n#include \"sanitizer/api.h\""};
 constexpr llvm::StringLiteral kPragmaOnce{"#pragma once\n"};
+constexpr llvm::StringLiteral kUnsupportedHook{"SAN_HOOK(unsupported());"};
+
+std::string NumberNextLine(const std::size_t number) { return "\n#line " + std::to_string(number); }
+
+bool ContainsDirective(const StringRef text) { return text.starts_with("#") || text.contains("\n#"); }
+
+std::string WithLineBreaks(const StringRef text, const std::size_t count) {
+    std::string result;
+    result.reserve(text.size() + count);
+    std::size_t kept{0};
+    for (const char character : text) {
+        const bool is_break{character == '\n'};
+        result += is_break && kept == count ? ' ' : character;
+        kept += is_break && kept < count ? 1 : 0;
+    }
+    result.append(count - kept, '\n');
+    return result;
+}
 
 bool IsIdentifier(const char character) { return llvm::isAlnum(character) || character == '_'; }
 
@@ -89,6 +108,7 @@ std::size_t FindClosing(const StringRef text, const std::size_t open) {
 
 struct Definition {
     StringRef name;
+    bool returns_number;
     StringRef specifiers;
     StringRef parameters;
     std::size_t body;
@@ -96,11 +116,17 @@ struct Definition {
 
 std::vector<Definition> FindDefinitions(const StringRef text) {
     constexpr llvm::StringLiteral kVoid{"void "};
+    constexpr llvm::StringLiteral kNumber{"uint32_t "};
     std::vector<Definition> result;
-    for (auto position{text.find(kVoid)}; position != StringRef::npos; position = text.find(kVoid, position + 1)) {
-        const auto after{text.substr(position + kVoid.size())};
-        const auto name{after.take_while(IsIdentifier)};
-        const auto open{position + kVoid.size() + name.size()};
+    for (std::size_t position{0}; position < text.size(); ++position) {
+        const auto rest{text.substr(position)};
+        const bool returns_number{rest.starts_with(kNumber)};
+        if (!returns_number && !rest.starts_with(kVoid)) {
+            continue;
+        }
+        const auto start_of_name{position + (returns_number ? kNumber : kVoid).size()};
+        const auto name{text.substr(start_of_name).take_while(IsIdentifier)};
+        const auto open{start_of_name + name.size()};
         if (name.empty() || open >= text.size() || text[open] != '(') {
             continue;
         }
@@ -110,7 +136,11 @@ std::vector<Definition> FindDefinitions(const StringRef text) {
         if (body != StringRef::npos && text[body] == '{') {
             const auto start{before.find_last_of(";{}")};
             result.push_back(
-                {name, before.substr(start == StringRef::npos ? 0 : start + 1), text.slice(open + 1, close), body + 1});
+                {name,
+                 returns_number,
+                 before.substr(start == StringRef::npos ? 0 : start + 1),
+                 text.slice(open + 1, close),
+                 body + 1});
         }
     }
     return result;
@@ -138,13 +168,21 @@ std::set<std::string> TemplateValues(const Definition& definition) {
     return result;
 }
 
+bool IsInline(const Definition& definition) {
+    return ContainsWord(definition.specifiers, "inline") || ContainsWord(definition.specifiers, "ALWI");
+}
+
 std::optional<StringRef> FindUnboundName(const StringRef hook, const Definition& definition) {
     const auto parameters{Identifiers(definition.parameters)};
     const auto values{TemplateValues(definition)};
     for (const auto name : Identifiers(hook)) {
-        const auto rest{hook.substr(static_cast<std::size_t>(name.end() - hook.begin())).ltrim()};
-        const bool is_called{rest.starts_with("(") || rest.starts_with("<") || rest.starts_with("::")};
-        const bool is_variable{llvm::isLower(name.front()) && !is_called && name != "true" && name != "false"};
+        const auto start{static_cast<std::size_t>(name.begin() - hook.begin())};
+        const auto rest{hook.substr(start + name.size()).ltrim()};
+        const auto before{hook.take_front(start)};
+        const bool is_global{
+            before.ends_with("::") || before.ends_with(").") || rest.starts_with("(") || rest.starts_with("<") ||
+            rest.starts_with("::") || rest.starts_with("[")};
+        const bool is_variable{llvm::isLower(name.front()) && !is_global && name != "true" && name != "false"};
         if (is_variable && !llvm::is_contained(parameters, name) && !values.contains(name.str())) {
             return name;
         }
@@ -241,7 +279,7 @@ public:
         std::size_t start{0};
         for (const auto& [position, inserted] : insertions) {
             result += text.slice(start, position);
-            result += inserted;
+            result += WithLineBreaks(inserted, 0);
             start = position;
         }
         result += text.substr(start);
@@ -257,13 +295,29 @@ public:
             const auto pragma{text.find(kPragmaOnce)};
             const bool includes_hooks{StringRef{text}.contains("\"sanitizer/api.h\"")};
             if (hooked_.contains(path) && !includes_hooks && pragma != std::string::npos) {
-                text.replace(pragma, kPragmaOnce.size(), kIncludeHooks);
+                const auto line{static_cast<std::size_t>(std::count(text.begin(), text.begin() + pragma, '\n')) + 1};
+                text.replace(pragma, kPragmaOnce.size(), kIncludeHooks.str() + NumberNextLine(line + 1) + "\n");
             }
             result.push_back({path, std::move(text)});
         }
         return result;
     }
 };
+
+std::string SpecializeInitDependency(const InitDependency& entry) {
+    std::string result;
+    for (const auto& operation : entry.operations) {
+        const auto type{"llk::san::" + operation};
+        const auto part{entry.part.empty() ? "void" : type + "::" + entry.part};
+        for (const auto& field : entry.fields) {
+            const auto [unit, name]{StringRef{field}.split("::")};
+            result += "\ntemplate <>\nstruct ttkl::marker::InitDependency<" + type +
+                      ", llk::san::Operand<llk::san::Exu::" + unit.str() + ">::" + name.str() +
+                      "> {\n    using Part = " + part + ";\n};\n";
+        }
+    }
+    return result;
+}
 
 class Attacher {
     HeaderSet headers_;
@@ -285,12 +339,18 @@ class Attacher {
             const auto expected{repair.count ? std::to_string(*repair.count) : std::string{"at least 1"}};
             return MakeError(kRepairMessage, repair.header, found, expected, repair.published);
         }
+        const bool needs_own_lines{ContainsDirective(repair.repaired)};
+        const auto breaks{StringRef{repair.published}.count('\n')};
+        const auto repaired{needs_own_lines ? repair.repaired : WithLineBreaks(repair.repaired, breaks)};
         std::string result;
         StringRef rest{*text};
+        std::size_t line{1};
         for (auto position{rest.find(repair.published)}; position != StringRef::npos;
              position = rest.find(repair.published)) {
+            line += rest.take_front(position).count('\n') + breaks;
             result += rest.take_front(position);
-            result += repair.repaired;
+            result += repaired;
+            result += needs_own_lines ? NumberNextLine(line + 1) : "";
             rest = rest.substr(position + repair.published.size());
         }
         result += rest;
@@ -308,21 +368,36 @@ class Attacher {
             return text.takeError();
         }
         std::vector<Insertion> insertions;
+        std::vector<std::size_t> replaced;
         for (const auto& definition : FindDefinitions(*text)) {
-            if (definition.name != statement.function || !ContainsWord(definition.specifiers, "inline")) {
+            if (definition.name != statement.function || !IsInline(definition)) {
                 continue;
+            }
+            if (statement.replaces_unsupported) {
+                const auto hook{text->find(kUnsupportedHook, definition.body)};
+                if (hook == StringRef::npos || hook > FindClosing(*text, definition.body - 1)) {
+                    return MakeError(kSupportedMessage, statement.header, statement.function);
+                }
+                replaced.push_back(hook);
             }
             std::string hooks;
             for (const auto& hook : statement.hooks) {
                 if (const auto name{FindUnboundName(hook, definition)}) {
                     return MakeError(kParameterMessage, statement.header, statement.function, *name);
                 }
-                hooks += "\n    SAN_HOOK(" + hook + ");";
+                hooks += " SAN_HOOK(" + hook + ");";
             }
             insertions.push_back({definition.body, std::move(hooks)});
         }
         if (insertions.empty()) {
             return MakeError(kFunctionMessage, statement.header, statement.function);
+        }
+        if (!replaced.empty()) {
+            auto changed{text->str()};
+            for (const auto position : replaced) {
+                changed.replace(position, kUnsupportedHook.size(), kUnsupportedHook.size(), ' ');
+            }
+            headers_.Replace(*path, std::move(changed));
         }
         headers_.Insert(*path, std::move(insertions));
         return llvm::Error::success();
@@ -361,15 +436,15 @@ class Attacher {
         for (const auto* const member : members) {
             std::erase_if(shared, [&](const auto& name) { return !member->parameters.contains(name); });
         }
-        std::string scope{"LLK_OPERATION(" + std::to_string(operations_.size())};
+        std::string scope{
+            (is_compute_api ? " LLK_MATH_OPERATION(" : " LLK_OPERATION(") + std::to_string(operations_.size())};
         for (const auto& parameter : shared) {
             scope += ", static_cast<std::uint32_t>(" + parameter + ")";
         }
         scope += ");";
         operations_.push_back(operation.str());
         for (const auto* const member : members) {
-            insertions[member->path].push_back(
-                {member->body, "\n    " + (is_compute_api ? "MATH(" + scope + ")" : scope)});
+            insertions[member->path].push_back({member->body, scope});
         }
     }
 
@@ -401,7 +476,7 @@ class Attacher {
                     return MakeError(kFunctionMessage, is_compute_api ? kComputeApi : header, pattern);
                 }
             }
-            if (!members.empty()) {
+            if (!members.empty() && !group.delegates) {
                 AttachScope(group.name, members, is_compute_api, insertions);
             }
         }
@@ -450,7 +525,56 @@ class Attacher {
         if (!paths) {
             return paths.takeError();
         }
-        return AttachGroups("", *paths, true);
+        if (auto error{AttachGroups("", *paths, true)}) {
+            return error;
+        }
+        return DescribeDestination(*paths);
+    }
+
+    [[nodiscard]] llvm::Error DescribeDestination(const std::vector<std::string>& paths) {
+        std::vector<std::pair<StringRef, std::vector<Definition>>> definitions;
+        definitions.reserve(paths.size());
+        for (const auto& path : paths) {
+            auto text{headers_.Read(path)};
+            if (!text) {
+                return text.takeError();
+            }
+            definitions.emplace_back(path, FindDefinitions(*text));
+        }
+        std::map<std::string, std::vector<Insertion>> insertions;
+        std::set<std::pair<StringRef, std::size_t>> described;
+        for (const auto& effect : library_.dest_effects) {
+            for (const auto& pattern : effect.functions) {
+                auto glob{llvm::GlobPattern::create(pattern)};
+                if (!glob) {
+                    return glob.takeError();
+                }
+                bool is_found{false};
+                for (const auto& [path, functions] : definitions) {
+                    for (const auto& definition : functions) {
+                        if (!glob->match(definition.name) || !IsInline(definition)) {
+                            continue;
+                        }
+                        is_found = true;
+                        if (!described.emplace(path, definition.body).second) {
+                            continue;
+                        }
+                        if (const auto name{FindUnboundName(effect.hook, definition)}) {
+                            return MakeError(kParameterMessage, path, definition.name, *name);
+                        }
+                        const auto hook{effect.hook.empty() ? "" : " PACK(SAN_HOOK(" + effect.hook + "));"};
+                        insertions[path.str()].push_back({definition.body, " LLK_DESCRIBED_MATH();" + hook});
+                    }
+                }
+                if (!is_found) {
+                    return MakeError(kFunctionMessage, kComputeApi, pattern);
+                }
+            }
+        }
+        for (auto& [path, hooks] : insertions) {
+            headers_.Insert(path, std::move(hooks));
+        }
+        return llvm::Error::success();
     }
 
     [[nodiscard]] llvm::Error ReplaceHeader(const StringRef header, const StringRef contents) {
@@ -483,8 +607,8 @@ class Attacher {
                 const auto body{text->slice(definition.body, FindClosing(*text, definition.body - 1))};
                 const bool addresses_buffer{
                     llvm::any_of(kBufferAddresses, [&](const StringRef name) { return body.contains(name); })};
-                if (addresses_buffer && !body.contains("SAN_HOOK(window_")) {
-                    insertions.push_back({definition.body, "\n    SAN_HOOK(window_unstated());"});
+                if (addresses_buffer && !definition.returns_number && !body.contains("SAN_HOOK(window_")) {
+                    insertions.push_back({definition.body, " SAN_HOOK(window_unstated());"});
                 }
             }
             headers_.Insert(path, std::move(insertions));
@@ -521,7 +645,24 @@ public:
         if (auto error{AttachOperations()}) {
             return error;
         }
-        if (auto error{ReplaceHeader(kSanitizerHeader, kSanitizerApiHeader)}) {
+        auto hooks{kSanitizerApiHeader.str()};
+        for (const auto& declaration : library_.declarations) {
+            hooks += "\nnamespace llk::san {\n" + declaration + "\n}\n";
+        }
+        for (const auto& entry : library_.init_dependencies) {
+            if (AppliesTo(entry.architectures, architecture_)) {
+                hooks += SpecializeInitDependency(entry);
+            }
+        }
+        for (const auto& entry : library_.restored_at_startup) {
+            if (AppliesTo(entry.architectures, architecture_)) {
+                for (const auto& operation : entry.operations) {
+                    hooks += "\ntemplate <>\ninline constexpr bool ttkl::marker::kMayStayOpen<llk::san::" + operation +
+                             ">{true};\n";
+                }
+            }
+        }
+        if (auto error{ReplaceHeader(kSanitizerHeader, hooks)}) {
             return error;
         }
         return ReplaceHeader(kAssertHeader, kLlkAssertHeader);
@@ -536,7 +677,18 @@ public:
         if (!text) {
             return text.takeError();
         }
-        return RegisterMap::Resolve(library_, architecture_, *text);
+        auto registers{RegisterMap::Resolve(library_, architecture_, *text)};
+        if (!registers) {
+            return registers.takeError();
+        }
+        for (std::uint32_t number{0}; number < operations_.size(); ++number) {
+            if (llvm::any_of(library_.stale_data_reads, [&](const StaleDataReads& entry) {
+                    return entry.operation == operations_[number] && AppliesTo(entry.architectures, architecture_);
+                })) {
+                registers->ignores_stale_data.insert(number);
+            }
+        }
+        return registers;
     }
 
     [[nodiscard]] std::vector<FileOverlay> TakeOverlays() { return headers_.TakeChanged(); }

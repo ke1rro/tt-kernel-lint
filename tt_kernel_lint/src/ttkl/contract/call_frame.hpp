@@ -1,9 +1,11 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <utility>
 
 #include "llvm/ADT/DenseMapInfo.h"
+#include "llvm/ADT/STLExtras.h"
 #include "llvm/ADT/StringRef.h"
 #include "llvm/IR/DebugInfoMetadata.h"
 #include "llvm/IR/Instruction.h"
@@ -15,6 +17,13 @@ using CallFrame = std::pair<const llvm::DISubprogram*, const llvm::DILocation*>;
 
 [[nodiscard]] inline CallFrame FrameOf(const llvm::DILocation& location) {
     return {location.getScope()->getSubprogram(), location.getInlinedAt()};
+}
+
+/** Whether `path` belongs to TT-Metal or SFPI rather than to a kernel. */
+[[nodiscard]] inline bool IsLibraryFile(const llvm::StringRef path) {
+    constexpr std::array<llvm::StringLiteral, 6> kLibraryDirectories{
+        "/tt_metal/hw/", "/tt_metal/tt-llk/", "/tt_metal/api/", "/tt_metal/third_party/", "/sfpi/", "/built/"};
+    return llvm::any_of(kLibraryDirectories, [&](const llvm::StringRef directory) { return path.contains(directory); });
 }
 
 /** Calls `visit` with every inlined call around `site`, innermost first, until it returns false. */

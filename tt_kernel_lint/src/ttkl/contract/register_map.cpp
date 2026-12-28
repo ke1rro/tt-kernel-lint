@@ -74,7 +74,8 @@ llvm::Expected<RegisterMap> RegisterMap::Resolve(
     }
     for (const auto& entry : library.independent) {
         if (AppliesTo(entry.architectures, architecture)) {
-            if (auto error{append(entry.registers, result.independent)}) {
+            auto& target{entry.only_in_library ? result.restored_by_library : result.independent};
+            if (auto error{append(entry.registers, target)}) {
                 return std::move(error);
             }
         }

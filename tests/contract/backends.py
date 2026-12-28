@@ -114,13 +114,17 @@ class Backend:
     """A checker executable. Safe to use from several threads after construction.
 
     The prototype needs copies of LLK headers with contracts. They are written to
-    `work`, which must exist, from the TT-Metal tree `metal`.
+    `work`, which must exist, from the TT-Metal tree `metal`. A check that takes longer
+    than `timeout` seconds fails, except if `measure` is set.
     """
 
     architectures = tuple(ARCHITECTURES)
 
-    def __init__(self, name, executable, metal, work, measure=None, extra=()):
+    def __init__(
+        self, name, executable, metal, work, measure=None, extra=(), timeout=None
+    ):
         self.name = name
+        self.timeout = timeout
         self.executable = Path(executable).resolve()
         self.measure = measure
         self.extra = list(extra)
@@ -147,9 +151,15 @@ class Backend:
         command += [f"--kernel={kernel}"] if kernel else []
         command += [*self.arguments[arch], *self.extra]
         if self.measure is None:
-            child = subprocess.run(
-                command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
-            )
+            try:
+                child = subprocess.run(
+                    command,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.STDOUT,
+                    timeout=self.timeout,
+                )
+            except subprocess.TimeoutExpired:
+                return Answer("failed", error=f"timeout after {self.timeout} s")
             return self.parse(decode(child.stdout), child.returncode, kernel)
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory, "output")

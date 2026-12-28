@@ -1,7 +1,6 @@
 [
  {
   "backends": [
-   "contract",
    "prototype"
   ],
   "archs": [
@@ -16,26 +15,6 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack"
-  ]
- },
- {
-  "backends": [
-   "contract",
-   "prototype"
-  ],
-  "archs": [
-   "wh",
-   "bh"
-  ],
-  "role": "pack",
-  "outcomes": [
-   "undecided",
-   "incomplete",
-   "satisfied"
-  ],
-  "reason": "issue V1: no hook covers the packer edge masks of a reduction",
-  "cases": [
-   "kernels/reduce_mask_left"
   ]
  },
  {
@@ -239,7 +218,8 @@
   ],
   "reason": "requires a held Dst, but the call only writes SFPU registers",
   "cases": [
-   "lifecycle/ema_clear_previous_output"
+   "lifecycle/ema_clear_previous_output",
+   "kernels/running_average_alone"
   ]
  },
  {
@@ -257,7 +237,14 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack",
-   "kernels/reduce_mask_left"
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_replaced",
+   "kernels/reduce_mask_reload",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left",
+   "kernels/fast_tilize_masked",
+   "kernels/reduce_mask_tilize"
   ]
  },
  {
@@ -275,7 +262,69 @@
   "cases": [
    "lifecycle/callbackmath",
    "lifecycle/callbackunpack",
-   "kernels/reduce_mask_left"
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_replaced",
+   "kernels/reduce_mask_reload",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left",
+   "kernels/fast_tilize_masked",
+   "kernels/reduce_mask_tilize"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to call reduce_uninit. A kernel may end with the masks of a reduction, because the next kernel configures the packer",
+  "cases": [
+   "kernels/reduce_mask_replaced"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not know the assertion of the packer reconfiguration",
+  "cases": [
+   "kernels/reduce_mask_reconfigured"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided",
+   "incomplete",
+   "satisfied"
+  ],
+  "reason": "issue V1: its contracts do not cover the packer edge masks of a reduction",
+  "cases": [
+   "kernels/reduce_mask_left",
+   "kernels/reduce_mask_cleared_late",
+   "kernels/reduce_mask_reconfigured",
+   "kernels/reduce_mask_reload_left",
+   "kernels/reduce_mask_untilize_left"
   ]
  },
  {
@@ -384,7 +433,9 @@
   "reason": "has no rule for shared SFPU constants and replay slots",
   "cases": [
    "registers/add_exp_exp_fast_init_once",
-   "registers/matmul_exp_once"
+   "registers/matmul_exp_once",
+   "kernels/running_total",
+   "kernels/compiler_recording"
   ]
  },
  {
@@ -403,6 +454,501 @@
   "reason": "does not model the templates and sequences of SFPLOADMACRO",
   "cases": [
    "registers/add_max_exp_fast_once"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "The rules do not compare the width of fast_tilize_block with the initialized one",
+  "cases": [
+   "kernels/fast_tilize_width"
+  ]
+ },
+ {
+  "backends": [
+   "contract",
+   "init-check"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "contract",
+   "init-check"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "API policy: fast_tilize_init must be followed by fast_tilize_uninit. With a 16-bit destination register this part of the cleanup has no effect on the kernel",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The contracts of the prototype have no field for the masks of a reduction",
+  "cases": [
+   "kernels/fast_tilize_masked"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "bh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The contracts of the prototype do not describe fast tilize on Blackhole",
+  "cases": [
+   "kernels/fast_tilize_left"
+  ]
+ },
+ {
+  "backends": [
+   "prototype"
+  ],
+  "archs": [
+   "bh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The contracts of the prototype do not describe fast tilize on Blackhole",
+  "cases": [
+   "kernels/fast_tilize_width"
+  ]
+ },
+ {
+  "backends": [
+   "contract"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The SFPI compiler or a macro-operation chooses the registers that mul_int_tile loads, so the tool names the operation but does not claim that the sum is lost",
+  "cases": [
+   "kernels/running_total"
+  ]
+ },
+ {
+  "backends": [
+   "contract"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "Which replay slots the SFPI compiler takes depends on what it inlines, so the tool only says that they may be overwritten",
+  "cases": [
+   "kernels/compiler_recording"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "kernels/pack_in_order_over_reserved"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "The rules do not compare the width of the block with the initialized one",
+  "cases": [
+   "kernels/tilize_reduce_width"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "enforces the API rule to uninitialize tilizeA_B. A kernel may end without it, because the next kernel configures the unpacker",
+  "cases": [
+   "kernels/tilize_reduce_open_at_end"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one initialized SFPU operation, but these program the same address mode",
+  "cases": [
+   "kernels/address_modes_of_equal"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the flag that keeps the sign of zero",
+  "cases": [
+   "kernels/copy_zero_sign_lost"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "applies the rule for tile_regs_acquire to every thread, although the unpacker takes no part in it",
+  "cases": [
+   "kernels/two_sections_one_commit"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows one tile_regs_wait in a section, although a second one changes nothing",
+  "cases": [
+   "kernels/two_sections_packed_twice"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows reduce_uninit only after reduce_init, although it has no effect without a reduction",
+  "cases": [
+   "kernels/reduce_cleared_twice",
+   "kernels/reduce_cleared_without_reduction"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the tiles that a reduction mask truncates",
+  "cases": [
+   "kernels/reduce_mask_early",
+   "kernels/reduce_mask_two_tiles",
+   "kernels/reduce_mask_copy_first"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for the distance of the faces, which pack_init programs for the format of its buffer",
+  "cases": [
+   "kernels/pack_other_format"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "violated"
+  ],
+  "reason": "allows pack_untilize_uninit only after pack_untilize_init, although a second call has no effect",
+  "cases": [
+   "kernels/pack_untilize_uninit_twice"
+  ]
+ },
+ {
+  "backends": [
+   "contract"
+  ],
+  "archs": [
+   "wh",
+   "bh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "undecided"
+  ],
+  "reason": "The hook of the function does not mention a register that the function programs. The value counts as unknown, so the kernel is never satisfied",
+  "cases": [
+   "kernels/unmentioned_write"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for registers that a kernel programs itself",
+  "cases": [
+   "kernels/unmentioned_write"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "kernels/block_matmul_short_wait"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "has no rule for circular buffer windows or Dst indices",
+  "cases": [
+   "kernels/block_matmul_past_section",
+   "kernels/block_sfpu_operand_past_section",
+   "kernels/block_sfpu_output_past_section"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "unpack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not check the assertions of the library",
+  "cases": [
+   "kernels/library_assertion_fails"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "math",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not check the assertions of the library",
+  "cases": [
+   "kernels/library_assertion_fails"
+  ]
+ },
+ {
+  "backends": [
+   "init-check"
+  ],
+  "archs": [
+   "wh"
+  ],
+  "role": "pack",
+  "outcomes": [
+   "satisfied"
+  ],
+  "reason": "does not check the assertions of the library",
+  "cases": [
+   "kernels/library_assertion_fails"
   ]
  }
 ]

@@ -72,6 +72,8 @@ llvm::json::Object Describe(const Finding& finding) {
     if (finding.property == Property::kAssertions) {
         result["condition"] = finding.condition;
         result["explanation"] = finding.explanation;
+    }
+    if (finding.property == Property::kAssertions || !finding.inputs.empty()) {
         result["inputs"] = llvm::json::Array(finding.inputs);
     }
     return result;
@@ -90,15 +92,27 @@ void PrintLocation(const std::vector<SourceFrame>& stack, const std::size_t kern
     }
 }
 
+std::string FormatPlace(const RelatedEvent& event) {
+    if (event.stack.empty()) {
+        return "";
+    }
+    return Format(event.kernel_frame < event.stack.size() ? event.stack[event.kernel_frame] : event.stack.back());
+}
+
 using FindingGroup = std::vector<const Finding*>;
+
+bool IsOpenAssertion(const Finding& finding) {
+    return finding.property == Property::kAssertions && finding.verdict == Verdict::kConditional;
+}
 
 std::vector<FindingGroup> GroupByCause(const std::vector<Finding>& findings) {
     using Cause = std::tuple<Verdict, llvm::StringRef, llvm::StringRef, std::string>;
     std::map<Cause, FindingGroup> groups;
     for (const auto& finding : findings) {
-        const bool has_origin{!finding.related.empty() && !finding.related.front().stack.empty()};
-        const auto origin{
-            has_origin ? Format(finding.related.front().stack[finding.related.front().kernel_frame]) : ""};
+        if (IsOpenAssertion(finding)) {
+            continue;
+        }
+        const auto origin{finding.related.empty() ? "" : FormatPlace(finding.related.front())};
         groups[{finding.verdict, finding.id, finding.message, origin}].push_back(&finding);
     }
     std::vector<FindingGroup> result;
@@ -137,6 +151,24 @@ void PrintGroup(const FindingGroup& group, llvm::raw_ostream& stream) {
     }
     if (listed < group.size()) {
         stream << "  and at " << group.size() - listed << " more places\n";
+    }
+}
+
+void PrintOpenAssertions(const ThreadReport& report, llvm::raw_ostream& stream) {
+    std::size_t count{0};
+    std::set<llvm::StringRef> inputs;
+    for (const auto& finding : report.findings) {
+        if (IsOpenAssertion(finding)) {
+            ++count;
+            inputs.insert(finding.inputs.begin(), finding.inputs.end());
+        }
+    }
+    if (count != 0) {
+        stream << report.kernel.name << '/' << report.kernel.variant << ' ' << ThreadRoleName(report.kernel.role)
+               << ": note: " << count
+               << (count == 1 ? " assertion of the library depends on " : " assertions of the library depend on ");
+        llvm::interleaveComma(inputs, stream);
+        stream << "; --format=json lists them\n";
     }
 }
 
@@ -187,6 +219,7 @@ void PrintText(const ThreadReport& report, llvm::raw_ostream& stream) {
         PrintGroup(group, stream);
     }
     PrintUncovered(report.uncovered, stream);
+    PrintOpenAssertions(report, stream);
     stream << report.kernel.name << '/' << report.kernel.variant << ' ' << ThreadRoleName(report.kernel.role) << ' '
            << ArchitectureName(report.architecture) << ": " << VerdictName(report.Overall()) << " (";
     for (const auto property : kAllProperties) {

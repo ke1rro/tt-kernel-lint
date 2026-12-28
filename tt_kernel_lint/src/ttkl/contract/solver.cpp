@@ -31,6 +31,7 @@
 #include "ttkl/contract/register_scope.hpp"
 #include "ttkl/contract/state_access.hpp"
 #include "ttkl/contract/unreported_write.hpp"
+#include "ttkl/contract/dest_reach.hpp"
 
 namespace tt::lint::contract {
 namespace {
@@ -58,19 +59,6 @@ struct PathFacts {
             return std::get<1>(entry.first) == value || std::get<2>(entry.first) == value;
         });
     }
-
-    bool Intersect(const PathFacts& other) {
-        const auto before{values.size() + conditions.size()};
-        std::erase_if(values, [&](const auto& entry) {
-            const auto position{other.values.find(entry.first)};
-            return position == other.values.end() || position->second != entry.second;
-        });
-        std::erase_if(conditions, [&](const auto& entry) {
-            const auto position{other.conditions.find(entry.first)};
-            return position == other.conditions.end() || position->second != entry.second;
-        });
-        return values.size() + conditions.size() != before;
-    }
 };
 
 struct Partition {
@@ -95,28 +83,6 @@ std::string Describe(const llvm::DebugLoc& location) {
     }
     const auto path{location->getFilename()};
     return (path.substr(path.rfind('/') + 1) + ":" + llvm::Twine(location.getLine())).str();
-}
-
-bool ReadsDevice(const Value& value) {
-    llvm::SmallPtrSet<const Value*, 32> seen;
-    llvm::SmallVector<const Value*, 32> open{&value};
-    while (!open.empty()) {
-        const auto* const next{llvm::dyn_cast<Instruction>(open.pop_back_val())};
-        if (next == nullptr || !seen.insert(next).second) {
-            continue;
-        }
-        const auto* const call{llvm::dyn_cast<llvm::CallBase>(next)};
-        if (next->isVolatile() || (call != nullptr && call->isInlineAsm())) {
-            return true;
-        }
-        open.append(next->value_op_begin(), next->value_op_end());
-        if (const auto* const choice{llvm::dyn_cast<llvm::PHINode>(next)}) {
-            for (const auto* const source : choice->blocks()) {
-                open.push_back(source->getTerminator());
-            }
-        }
-    }
-    return false;
 }
 
 class LoopNumbers {
@@ -178,6 +144,7 @@ public:
     [[nodiscard]] bool ReachesInLastIteration(
         const AbstractValue left,
         const AbstractValue right,
+        const CmpInst::Predicate relation,
         const Instruction& at,
         const Predicate& changes_window) const {
         if (!IsCurrentAt(left, at) || !IsCurrentAt(right, at)) {
@@ -201,8 +168,7 @@ public:
             return false;
         }
         const unsigned common{std::max(last->getType()->getIntegerBitWidth(), bound->getType()->getIntegerBitWidth())};
-        return evolution_.isKnownPredicateAt(
-            CmpInst::ICMP_UGE, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
+        return evolution_.isKnownPredicateAt(relation, WidenUnsigned(last, common), WidenUnsigned(bound, common), &at);
     }
 };
 
@@ -216,13 +182,14 @@ bool IsTrustedExternal(const llvm::Function* const callee) {
 class SiteOracle final : public ComparisonOracle {
     const LoopNumbers& numbers_;
     const std::vector<Hook>& hooks_;
-    const Instruction& site_;
+    const Hook& hook_;
 
     [[nodiscard]] bool ChangesWindow(const llvm::Loop& loop) const {
         return llvm::any_of(hooks_, [&](const Hook& hook) {
             switch (hook.kind) {
                 case HookKind::kWindowOpen:
                 case HookKind::kWindowClose:
+                case HookKind::kWindowSet:
                 case HookKind::kWindowDrop:
                 case HookKind::kOpaque:
                 case HookKind::kThreadInit: return loop.contains(hook.site);
@@ -232,22 +199,60 @@ class SiteOracle final : public ComparisonOracle {
     }
 
 public:
-    SiteOracle(const LoopNumbers& numbers, const std::vector<Hook>& hooks, const Instruction& site) :
-        numbers_(numbers), hooks_(hooks), site_(site) {}
+    SiteOracle(const LoopNumbers& numbers, const std::vector<Hook>& hooks, const Hook& hook) :
+        numbers_(numbers), hooks_(hooks), hook_(hook) {}
     [[nodiscard]] Truth Less(const AbstractValue left, const AbstractValue right) const override {
-        return numbers_.Less(left, right, site_);
+        return numbers_.Less(left, right, *hook_.site);
     }
-    [[nodiscard]] bool ReachesInLastIteration(const AbstractValue left, const AbstractValue right) const override {
+    [[nodiscard]] bool LeavesWindowInLastIteration(
+        const AbstractValue number, const AbstractValue held) const override {
+        const auto relation{hook_.kind == HookKind::kWindowCover ? CmpInst::ICMP_UGT : CmpInst::ICMP_UGE};
         return numbers_.ReachesInLastIteration(
-            left, right, site_, [&](const llvm::Loop& loop) { return ChangesWindow(loop); });
+            number, held, relation, *hook_.site, [&](const llvm::Loop& loop) { return ChangesWindow(loop); });
     }
 };
 
 struct TableLoad {
     const Value* index{nullptr};
     std::vector<std::uint32_t> values;
-    bool is_uniform{false};
 };
+
+std::vector<std::uint32_t> PossibleNumbers(const Value& number) {
+    constexpr std::size_t kMaxSources{32};
+    llvm::SmallSetVector<const Value*, 8> sources;
+    sources.insert(&number);
+    llvm::SmallSetVector<std::uint32_t, 8> result;
+    for (std::size_t next{0}; next < sources.size(); ++next) {
+        const auto* const source{sources[next]};
+        if (const auto* const constant{llvm::dyn_cast<llvm::ConstantInt>(source)};
+            constant != nullptr && constant->getValue().getActiveBits() <= kNumberBits) {
+            result.insert(static_cast<std::uint32_t>(constant->getZExtValue()));
+        } else if (llvm::isa<llvm::PHINode, llvm::ZExtInst>(source)) {
+            const auto operands{llvm::cast<Instruction>(source)->operand_values()};
+            sources.insert(operands.begin(), operands.end());
+        } else if (const auto* const select{llvm::dyn_cast<llvm::SelectInst>(source)}) {
+            sources.insert(select->getTrueValue());
+            sources.insert(select->getFalseValue());
+        } else {
+            return {};
+        }
+        if (sources.size() > kMaxSources) {
+            return {};
+        }
+    }
+    return {result.begin(), result.end()};
+}
+
+std::vector<std::uint32_t> PossibleNumbers(const TableLoad& load) {
+    std::vector<std::uint32_t> result;
+    for (const auto index : PossibleNumbers(*load.index)) {
+        if (index >= load.values.size()) {
+            return load.values;
+        }
+        result.push_back(load.values[index]);
+    }
+    return result.empty() ? load.values : result;
+}
 
 std::optional<TableLoad> DescribeTableLoad(const llvm::LoadInst& load) {
     const auto* const place{llvm::dyn_cast<llvm::GEPOperator>(load.getPointerOperand())};
@@ -263,12 +268,11 @@ std::optional<TableLoad> DescribeTableLoad(const llvm::LoadInst& load) {
         !llvm::cast<llvm::ConstantInt>(place->idx_begin()->get())->isZero()) {
         return std::nullopt;
     }
-    TableLoad result{std::next(place->idx_begin())->get(), {}, false};
+    TableLoad result{std::next(place->idx_begin())->get(), {}};
     result.values.reserve(data->getNumElements());
     for (unsigned element{0}; element < data->getNumElements(); ++element) {
         result.values.push_back(static_cast<std::uint32_t>(data->getElementAsInteger(element)));
     }
-    result.is_uniform = llvm::all_equal(result.values);
     return result;
 }
 
@@ -287,6 +291,8 @@ class Solver {
     std::map<const Hook*, SiteReport> reports_;
     std::set<CoverageGap> gap_index_;
     llvm::DenseMap<const Value*, TableLoad> tables_;
+    llvm::DenseMap<const Value*, std::vector<std::uint32_t>> possible_numbers_;
+    llvm::DenseSet<const Instruction*> scoped_undescribed_;
     bool recording_{false};
 
     [[nodiscard]] bool IsRepeated(const BasicBlock* const block) const { return cycle_.contains(block); }
@@ -329,8 +335,11 @@ class Solver {
             return operand(*extension, 0);
         }
         if (const auto table{tables_.find(value)}; table != tables_.end()) {
-            const auto& [index, values, is_uniform]{table->second};
-            const auto position{is_uniform ? AbstractValue::Constant(0) : Evaluate(index, facts, depth + 1)};
+            const auto& [index, values]{table->second};
+            if (const auto& possible{possible_numbers_.find(value)->second}; llvm::all_equal(possible)) {
+                return AbstractValue::Constant(possible.front());
+            }
+            const auto position{Evaluate(index, facts, depth + 1)};
             return position.kind == Kind::kConstant && position.bits < values.size()
                        ? AbstractValue::Constant(values[position.bits])
                        : AbstractValue::Symbol(value);
@@ -356,12 +365,26 @@ class Solver {
         return AbstractValue::Symbol(value);
     }
 
-    [[nodiscard]] bool Excludes(const AbstractValue& loaded, const AbstractValue& constant) const {
-        if (loaded.kind != Kind::kSymbol || constant.kind != Kind::kConstant) {
-            return false;
+    [[nodiscard]] std::optional<bool> OutcomeForEveryNumber(
+        const CmpInst::Predicate predicate,
+        const AbstractValue& number,
+        const AbstractValue& constant,
+        const unsigned width) const {
+        if (number.kind != Kind::kSymbol || constant.kind != Kind::kConstant) {
+            return std::nullopt;
         }
-        const auto table{tables_.find(loaded.symbol)};
-        return table != tables_.end() && !llvm::is_contained(table->second.values, constant.bits);
+        const auto possible{possible_numbers_.find(number.symbol)};
+        if (possible == possible_numbers_.end()) {
+            return std::nullopt;
+        }
+        const llvm::APInt bound{width, constant.bits, false, true};
+        const auto outcome{[&](const std::uint32_t bits) {
+            return llvm::ICmpInst::compare(llvm::APInt(width, bits, false, true), bound, predicate);
+        }};
+        const bool first{outcome(possible->second.front())};
+        return llvm::all_of(possible->second, [&](const std::uint32_t bits) { return outcome(bits) == first; })
+                   ? std::optional{first}
+                   : std::nullopt;
     }
 
     static std::pair<ConditionKey, bool> Normalize(const llvm::ICmpInst& compare) {
@@ -400,8 +423,8 @@ class Solver {
             }
             const auto left{Evaluate(compare->getOperand(0), facts, depth + 1)};
             const auto right{Evaluate(compare->getOperand(1), facts, depth + 1)};
+            const unsigned width{type->getIntegerBitWidth()};
             if (left.kind == Kind::kConstant && right.kind == Kind::kConstant) {
-                const unsigned width{type->getIntegerBitWidth()};
                 return llvm::ICmpInst::compare(
                     llvm::APInt(width, left.bits, false, true),
                     llvm::APInt(width, right.bits, false, true),
@@ -410,10 +433,8 @@ class Solver {
             if (left.kind == Kind::kSymbol && left == right) {
                 return CmpInst::isTrueWhenEqual(compare->getPredicate());
             }
-            if (compare->isEquality() && (Excludes(left, right) || Excludes(right, left))) {
-                return compare->getPredicate() == CmpInst::ICMP_NE;
-            }
-            return std::nullopt;
+            const auto outcome{OutcomeForEveryNumber(compare->getPredicate(), left, right, width)};
+            return outcome ? outcome : OutcomeForEveryNumber(compare->getSwappedPredicate(), right, left, width);
         }
         const auto* const logic{llvm::dyn_cast<llvm::BinaryOperator>(condition)};
         if (logic != nullptr && logic->getType()->isIntegerTy(1)) {
@@ -456,13 +477,21 @@ class Solver {
         }
     }
 
+    static void Remember(const llvm::ICmpInst& compare, const bool outcome, PathFacts& facts) {
+        const auto [key, polarity]{Normalize(compare)};
+        facts.conditions[key] = outcome == polarity;
+    }
+
     bool Assume(const Value* const condition, const bool outcome, Partition& partition) const {
+        const auto* const compare{llvm::dyn_cast<llvm::ICmpInst>(condition)};
         if (const auto known{Decide(condition, partition.facts)}) {
+            if (compare != nullptr && *known == outcome) {
+                Remember(*compare, outcome, partition.facts);
+            }
             return *known == outcome;
         }
-        if (const auto* const compare{llvm::dyn_cast<llvm::ICmpInst>(condition)}) {
-            const auto [key, polarity]{Normalize(*compare)};
-            partition.facts.conditions[key] = outcome == polarity;
+        if (compare != nullptr) {
+            Remember(*compare, outcome, partition.facts);
             const bool equal{
                 (compare->getPredicate() == CmpInst::ICMP_EQ && outcome) ||
                 (compare->getPredicate() == CmpInst::ICMP_NE && !outcome)};
@@ -559,29 +588,57 @@ class Solver {
         }
     }
 
+    [[nodiscard]] std::optional<bool> OutcomeOf(
+        const ConditionKey& key, const PathFacts& facts, const Instruction& at) const {
+        const auto& [predicate, left, right]{key};
+        const auto* const type{left->getType()};
+        if (!type->isIntegerTy() || type->getIntegerBitWidth() > kNumberBits || !numbers_.IsCurrentAt(left, at) ||
+            !numbers_.IsCurrentAt(right, at)) {
+            return std::nullopt;
+        }
+        const auto left_value{Evaluate(left, facts)};
+        const auto right_value{Evaluate(right, facts)};
+        if (left_value.kind != Kind::kConstant || right_value.kind != Kind::kConstant) {
+            return std::nullopt;
+        }
+        const unsigned width{type->getIntegerBitWidth()};
+        return llvm::ICmpInst::compare(
+            llvm::APInt(width, left_value.bits, false, true),
+            llvm::APInt(width, right_value.bits, false, true),
+            predicate);
+    }
+
     [[nodiscard]] bool IsFeasible(const PathFacts& facts, const Instruction& at) const {
         return llvm::all_of(facts.conditions, [&](const auto& entry) {
-            const auto& [key, outcome]{entry};
-            const auto& [predicate, left, right]{key};
-            const auto* const type{left->getType()};
-            if (!type->isIntegerTy() || type->getIntegerBitWidth() > kNumberBits || !numbers_.IsCurrentAt(left, at) ||
-                !numbers_.IsCurrentAt(right, at)) {
-                return true;
-            }
-            const auto left_value{Evaluate(left, facts)};
-            const auto right_value{Evaluate(right, facts)};
-            if (left_value.kind != Kind::kConstant || right_value.kind != Kind::kConstant) {
-                return true;
-            }
-            const unsigned width{type->getIntegerBitWidth()};
-            return llvm::ICmpInst::compare(
-                       llvm::APInt(width, left_value.bits, false, true),
-                       llvm::APInt(width, right_value.bits, false, true),
-                       predicate) == outcome;
+            return OutcomeOf(entry.first, facts, at).value_or(entry.second) == entry.second;
         });
     }
 
-    static const Value* UndecidedSelect(const Value* value) {
+    [[nodiscard]] bool Implies(
+        const PathFacts& facts, const std::pair<const ConditionKey, bool>& condition, const Instruction& at) const {
+        const auto known{facts.conditions.find(condition.first)};
+        return known != facts.conditions.end() ? known->second == condition.second
+                                               : OutcomeOf(condition.first, facts, at) == condition.second;
+    }
+
+    bool KeepCommonFacts(PathFacts& facts, const PathFacts& other, const Instruction& at) const {
+        std::map<ConditionKey, bool> implied;
+        for (const auto& condition : other.conditions) {
+            if (!facts.conditions.contains(condition.first) && Implies(facts, condition, at)) {
+                implied.insert(condition);
+            }
+        }
+        const auto lost_conditions{
+            std::erase_if(facts.conditions, [&](const auto& condition) { return !Implies(other, condition, at); })};
+        const auto lost_values{std::erase_if(facts.values, [&](const auto& entry) {
+            const auto position{other.values.find(entry.first)};
+            return position == other.values.end() || position->second != entry.second;
+        })};
+        facts.conditions.merge(implied);
+        return lost_conditions + lost_values != 0;
+    }
+
+    static const llvm::SelectInst* SelectBehind(const Value* value) {
         for (unsigned depth{0}; depth < kMaxExpressionDepth; ++depth) {
             if (const auto* const select{llvm::dyn_cast<llvm::SelectInst>(value)}) {
                 return select;
@@ -608,10 +665,13 @@ class Solver {
             return {std::move(partition)};
         }
         for (const auto* const operand : Operands(hook)) {
+            if (const auto* const choice{SelectBehind(operand)}) {
+                if (const auto known{Decide(choice->getCondition(), partition.facts)}) {
+                    Assume(choice->getCondition(), *known, partition);
+                }
+            }
             const auto value{Evaluate(operand, partition.facts)};
-            const auto* const select{
-                value.kind == Kind::kSymbol ? llvm::dyn_cast_or_null<llvm::SelectInst>(UndecidedSelect(value.symbol))
-                                            : nullptr};
+            const auto* const select{value.kind == Kind::kSymbol ? SelectBehind(value.symbol) : nullptr};
             if (select == nullptr || Decide(select->getCondition(), partition.facts)) {
                 continue;
             }
@@ -631,8 +691,17 @@ class Solver {
 
     [[nodiscard]] std::vector<std::string> DescribePath(const PathFacts& facts) const {
         std::vector<std::string> result;
+        const auto is_number{[&](const Value* const value) {
+            const auto position{facts.values.find(value)};
+            return llvm::isa<llvm::Constant>(value) ||
+                   (position != facts.values.end() && position->second.kind == Kind::kConstant);
+        }};
         for (const auto& [key, outcome] : facts.conditions) {
             const auto& [predicate, left, right]{key};
+            const auto shown{outcome ? predicate : CmpInst::getInversePredicate(predicate)};
+            if (shown != CmpInst::ICMP_EQ && is_number(left) && is_number(right)) {
+                continue;
+            }
             const auto name{[](const Value* const value) -> std::string {
                 if (const auto* const number{llvm::dyn_cast<llvm::ConstantInt>(value)}) {
                     return std::to_string(number->getSExtValue());
@@ -640,7 +709,6 @@ class Solver {
                 const auto* const instruction{llvm::dyn_cast<Instruction>(value)};
                 return instruction != nullptr ? "value@" + Describe(instruction->getDebugLoc()) : "value";
             }};
-            const auto shown{outcome ? predicate : CmpInst::getInversePredicate(predicate)};
             const auto describe{[&](const Value* const first, const auto relation, const Value* const second) {
                 return name(first) + " " + CmpInst::getPredicateName(relation).str() + " " + name(second);
             }};
@@ -672,8 +740,8 @@ class Solver {
         }
     }
 
-    static bool HasConfiguration(const PropertyState& property) {
-        return property.is_rest_unknown ||
+    static bool MayHaveConfiguration(const PropertyState& property) {
+        return property.unknown_groups != 0 ||
                llvm::any_of(property.slots, [](const auto& entry) { return entry.first.unit < kExecutionUnits; });
     }
 
@@ -682,11 +750,16 @@ class Solver {
         switch (hook.kind) {
             case HookKind::kOpaque: AddGap(GapKind::kOpaqueCall, *hook.site); return;
             case HookKind::kWindowUnstated: AddGap(GapKind::kUnstatedBufferUse, *hook.site); return;
-            case HookKind::kUnsupported: AddGap(GapKind::kNoContract, *hook.site); return;
+            case HookKind::kUnsupported:
+                if (!scoped_undescribed_.contains(hook.site)) {
+                    AddGap(GapKind::kNoContract, *hook.site);
+                }
+                return;
             case HookKind::kWrite:
                 if (hook.clobber.is_unresolved) {
                     AddGap(GapKind::kUndecodedWrite, *hook.site);
-                } else if (hook.clobber.is_uncovered && HasConfiguration(before)) {
+                } else if (
+                    hook.clobber.is_uncovered && (hook.clobber.is_outside_startup || MayHaveConfiguration(before))) {
                     AddGap(GapKind::kUncoveredWrite, *hook.site);
                 }
                 return;
@@ -714,9 +787,6 @@ class Solver {
             ++report.silenced;
             return;
         }
-        if (hook.kind == HookKind::kAssertion) {
-            report.reads_device = ReadsDevice(*llvm::cast<llvm::CallBase>(hook.site)->getArgOperand(0));
-        }
         const Requirement* failed{nullptr};
         const Requirement* open{nullptr};
         for (const auto& requirement : requirements) {
@@ -732,6 +802,12 @@ class Solver {
             const bool is_first{report.violated++ == 0};
             OfferWitness(report, *failed, before.facts, is_first);
         } else if (open != nullptr) {
+            for (const auto& number : {open->expected, open->actual}) {
+                if (number.kind == Kind::kSymbol) {
+                    report.compared_values.insert(number.symbol);
+                }
+                report.compares_known_numbers &= number.kind != Kind::kUnknown && number.kind != Kind::kAtLeast;
+            }
             const bool is_first{report.undecided++ == 0};
             if (report.violated == 0) {
                 OfferWitness(report, *open, before.facts, is_first);
@@ -753,7 +829,7 @@ class Solver {
         }
         std::vector<Requirement> requirements;
         const auto before{recording_ ? std::optional{partition} : std::nullopt};
-        const SiteOracle oracle{numbers_, result_.hooks, *hook.site};
+        const SiteOracle oracle{numbers_, result_.hooks, hook};
         ApplyHook(hook, values, oracle, partition.property, recording_ ? &requirements : nullptr);
         if (recording_) {
             Record(hook, *before, requirements);
@@ -780,12 +856,12 @@ class Solver {
                     }
                 }
             }
-            current = Compact(std::move(next));
+            current = Compact(std::move(next), *step.hook->site);
         }
         return current;
     }
 
-    std::vector<Partition> Compact(std::vector<Partition> partitions) {
+    std::vector<Partition> Compact(std::vector<Partition> partitions, const Instruction& at) {
         if (partitions.size() < 2) {
             return partitions;
         }
@@ -793,12 +869,12 @@ class Solver {
         for (auto& partition : partitions) {
             const auto [position, inserted]{merged.try_emplace(std::move(partition.property), partition.facts)};
             if (!inserted) {
-                position->second.Intersect(partition.facts);
+                KeepCommonFacts(position->second, partition.facts, at);
             }
         }
         if (merged.size() > options_.partition_limit) {
             ++result_.joined_blocks;
-            merged = JoinBySilentDepth(merged);
+            merged = JoinBySilentDepth(merged, at);
         }
         std::vector<Partition> result;
         result.reserve(merged.size());
@@ -828,13 +904,14 @@ class Solver {
         Insert(to, partition);
     }
 
-    static std::map<PropertyState, PathFacts> JoinBySilentDepth(const std::map<PropertyState, PathFacts>& partitions) {
+    [[nodiscard]] std::map<PropertyState, PathFacts> JoinBySilentDepth(
+        const std::map<PropertyState, PathFacts>& partitions, const Instruction& at) const {
         std::map<std::uint8_t, Partition> joined;
         for (const auto& [property, facts] : partitions) {
             const auto [position, inserted]{joined.try_emplace(property.silent, property, facts)};
             if (!inserted) {
                 position->second.property.Join(property);
-                position->second.facts.Intersect(facts);
+                KeepCommonFacts(position->second.facts, facts, at);
             }
         }
         std::map<PropertyState, PathFacts> result;
@@ -860,7 +937,7 @@ class Solver {
             property.Widen();
         }
         node.key() = std::move(property);
-        const bool weaker{node.mapped().Intersect(partition.facts)};
+        const bool weaker{KeepCommonFacts(node.mapped(), partition.facts, *block.getFirstNonPHIIt())};
         const auto position{states.partitions.insert(std::move(node)).position};
         if (changed || weaker) {
             Schedule(block, position->first);
@@ -877,13 +954,14 @@ class Solver {
             return;
         }
         const auto [position, inserted]{states.partitions.try_emplace(partition.property, partition.facts)};
-        if (inserted || position->second.Intersect(partition.facts)) {
+        const auto& start{*block.getFirstNonPHIIt()};
+        if (inserted || KeepCommonFacts(position->second, partition.facts, start)) {
             Schedule(block, position->first);
         }
         if (states.partitions.size() > options_.partition_limit) {
             states.joined = true;
             ++result_.joined_blocks;
-            states.partitions = JoinBySilentDepth(states.partitions);
+            states.partitions = JoinBySilentDepth(states.partitions, start);
             for (const auto& [property, facts] : states.partitions) {
                 Schedule(block, property);
             }
@@ -933,6 +1011,27 @@ class Solver {
         }
     }
 
+    [[nodiscard]] const BasicBlock* FindEndlessBlock() const {
+        llvm::DenseSet<const BasicBlock*> ending;
+        llvm::SmallVector<const BasicBlock*> work;
+        bool returns{false};
+        for (const auto& block : function_) {
+            if (llvm::succ_empty(&block)) {
+                work.push_back(&block);
+                returns |= llvm::isa<llvm::ReturnInst>(block.getTerminator()) && states_.contains(&block);
+            }
+        }
+        while (returns && !work.empty()) {
+            const auto* const block{work.pop_back_val()};
+            if (ending.insert(block).second) {
+                llvm::append_range(work, llvm::predecessors(block));
+            }
+        }
+        const auto endless{llvm::find_if(
+            function_, [&](const BasicBlock& block) { return states_.contains(&block) && !ending.contains(&block); })};
+        return endless == function_.end() ? nullptr : &*endless;
+    }
+
     void FindCycles() {
         unsigned id{0};
         for (auto component{llvm::scc_begin(&function_)}; !component.isAtEnd(); ++component) {
@@ -945,14 +1044,29 @@ class Solver {
         }
     }
 
+    void RecordPossibleNumbers(const Instruction& number) {
+        if (!number.getType()->isIntegerTy() || number.getType()->getIntegerBitWidth() > kNumberBits) {
+            return;
+        }
+        if (auto possible{PossibleNumbers(number)}; !possible.empty()) {
+            possible_numbers_.try_emplace(&number, std::move(possible));
+        }
+    }
+
     void BuildSteps(Names& names) {
         std::vector<UnitFields> native_units;
+        std::vector<std::uint32_t> open_operations;
         for (auto& block : function_) {
             for (auto& instruction : block) {
                 if (const auto* const load{llvm::dyn_cast<llvm::LoadInst>(&instruction)}) {
                     if (auto table{DescribeTableLoad(*load)}) {
+                        possible_numbers_.try_emplace(load, PossibleNumbers(*table));
                         tables_.try_emplace(load, std::move(*table));
                     }
+                    continue;
+                }
+                if (llvm::isa<llvm::PHINode, llvm::SelectInst>(instruction)) {
+                    RecordPossibleNumbers(instruction);
                     continue;
                 }
                 const auto* const call{llvm::dyn_cast<llvm::CallBase>(&instruction)};
@@ -962,6 +1076,9 @@ class Solver {
                 if (auto hook{DecodeHook(*call, names)}) {
                     if (hook->kind == HookKind::kThreadInit) {
                         native_units = hook->units;
+                    }
+                    if (hook->may_stay_open && !llvm::is_contained(open_operations, hook->operation)) {
+                        open_operations.push_back(hook->operation);
                     }
                     result_.hooks.push_back(std::move(*hook));
                 } else if (const auto* const callee{call->getCalledFunction()};
@@ -985,19 +1102,24 @@ class Solver {
             }
         }
         AddHardwareEffects(names);
-        llvm::DenseMap<const Instruction*, const Hook*> hooks;
+        llvm::DenseMap<const Instruction*, llvm::SmallVector<const Hook*, 1>> hooks;
         for (auto& hook : result_.hooks) {
             if (hook.units.empty()) {
                 hook.units = native_units;
             }
-            hooks[hook.site] = &hook;
+            if (hook.kind == HookKind::kExit) {
+                hook.open_operations = open_operations;
+            }
+            hooks[hook.site].push_back(&hook);
         }
         const auto relevant{RelevantValues()};
         for (const auto& block : function_) {
             auto& steps{steps_[&block]};
             for (const auto& instruction : block) {
                 if (const auto position{hooks.find(&instruction)}; position != hooks.end()) {
-                    steps.push_back({nullptr, position->second});
+                    for (const auto* const hook : position->second) {
+                        steps.push_back({nullptr, hook});
+                    }
                 }
                 if (IsRepeated(&block) && !llvm::isa<llvm::PHINode>(instruction) && relevant.contains(&instruction)) {
                     steps.push_back({&instruction, nullptr});
@@ -1008,10 +1130,17 @@ class Solver {
 
     void AddHardwareEffects(const Names& names) {
         const auto accesses{CollectAccesses(function_, options_.architecture)};
-        const auto scopes{ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture)};
+        AddReachedTiles(function_, accesses, result_.hooks);
+        const auto ignores_stale_data{[&](const std::uint32_t owner) {
+            const auto operation{OperationOfOwner(names.Get(owner))};
+            return operation && registers_.ignores_stale_data.contains(*operation);
+        }};
+        auto scopes{
+            ResolveOperationScopes(function_, result_.hooks, accesses, options_.architecture, ignores_stale_data)};
         AddUnreportedWrites(accesses, scopes, registers_, names, result_.hooks);
+        scoped_undescribed_ = std::move(scopes.scoped_undescribed);
         for (const auto* const read : scopes.unscoped_reads) {
-            AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read->site);
+            AddGap(CoverageGap::Kind::kUnscopedRegisterRead, *read);
         }
         for (const auto* const assembly : accesses.unknown_assembly) {
             AddGap(CoverageGap::Kind::kUnknownAssembly, *assembly);
@@ -1099,6 +1228,9 @@ public:
             if (const auto found{reports_.find(&hook)}; found != reports_.end()) {
                 result_.sites.push_back(found->second);
             }
+        }
+        if (const auto* const end{FindEndlessBlock()}) {
+            AddGap(CoverageGap::Kind::kEndlessKernel, *end->getTerminator());
         }
         return std::move(result_);
     }

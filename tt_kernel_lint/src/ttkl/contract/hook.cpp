@@ -80,6 +80,7 @@ std::optional<HookKind> KindOf(StringRef name) {
         {"Init", HookKind::kInit},
         {"Execute", HookKind::kExecute},
         {"Uninit", HookKind::kUninit},
+        {"Keep", HookKind::kKeep},
         {"Unsupported", HookKind::kUnsupported},
         {"ThreadInit", HookKind::kThreadInit},
         {"SilentPush", HookKind::kSilentPush},
@@ -88,8 +89,10 @@ std::optional<HookKind> KindOf(StringRef name) {
         {"WindowUse", HookKind::kWindowUse},
         {"WindowCover", HookKind::kWindowCover},
         {"WindowClose", HookKind::kWindowClose},
+        {"WindowSet", HookKind::kWindowSet},
         {"WindowDrop", HookKind::kWindowDrop},
         {"WindowUnstated", HookKind::kWindowUnstated},
+        {"WindowBase", HookKind::kWindowBase},
         {"OperationEnter", HookKind::kOperationEnter},
         {"OperationLeave", HookKind::kOperationLeave},
     })};
@@ -102,16 +105,20 @@ std::optional<Window> WindowOf(StringRef name) {
         {"DestSection", Window::kDestSection},
         {"ReadableTiles", Window::kReadableTiles},
         {"WritableTiles", Window::kWritableTiles},
+        {"UnmatchedSection", Window::kUnmatchedSection},
     })};
     name.consume_front(kLibraryScope);
     return Find(kWindows, name);
 }
+
+constexpr bool NamesWindow(const HookKind kind) { return IsWindow(kind) || kind == HookKind::kWindowBase; }
 
 bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
     if (subject.consume_front("ttkl::marker::Operation<")) {
         const auto parts{SplitTemplateArguments(subject)};
         hook.operation = names.Intern(parts[0].str());
         hook.needs_teardown = parts[2] == "true";
+        hook.may_stay_open = parts.size() > 5 && parts[5] == "true";
         hook.records = StructFields(parts[3], names);
         hook.units.push_back(DescribeUnit(parts[4], names));
         return true;
@@ -123,10 +130,10 @@ bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
         return true;
     }
     if (hook.kind == HookKind::kOperationEnter || hook.kind == HookKind::kOperationLeave) {
-        hook.owner = names.Intern(subject.str());
+        hook.registers.owner = names.Intern(subject.str());
         return true;
     }
-    if (IsWindow(hook.kind)) {
+    if (NamesWindow(hook.kind)) {
         const auto window{WindowOf(subject)};
         hook.window = window.value_or(Window::kDestSection);
         return window.has_value();
@@ -135,6 +142,12 @@ bool DecodeSubject(StringRef subject, Hook& hook, Names& names) {
 }
 
 }  // namespace
+
+std::optional<std::uint32_t> OperationOfOwner(llvm::StringRef owner) {
+    std::uint32_t operation{0};
+    const bool is_owner{owner.consume_front("ttkl::marker::Owner<") && !owner.consumeInteger(10, operation)};
+    return is_owner ? std::optional{operation} : std::nullopt;
+}
 
 std::uint32_t Names::Intern(const std::string& name) {
     const auto [position, inserted]{ids_.try_emplace(name, static_cast<std::uint32_t>(names_.size()))};
@@ -175,7 +188,7 @@ std::optional<Hook> DecodeHook(const llvm::CallBase& call, Names& names) {
     if (!DecodeSubject(arguments[1], hook, names)) {
         return std::nullopt;
     }
-    if (IsWindow(hook.kind)) {
+    if (NamesWindow(hook.kind)) {
         for (const auto& argument : call.args()) {
             hook.numbers.push_back(argument.get());
         }

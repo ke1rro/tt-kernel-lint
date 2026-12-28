@@ -1,0 +1,82 @@
+{
+ "program": "tests/contract/kernels/reduce_mask_two_tiles.cpp and variants with copy_tile before reduce_init; right: reduce_uninit before the second pack_tile",
+ "input": "tiles 4.0 and 1.0, Float16_b. A tile whose words differ is given as first word and checksum.",
+ "results": {
+  "wormhole_simulator": {
+   "fill_after_reduce": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "16384+527910341"
+    ],
+    "every_launch_equal": true
+   },
+   "fill_after_reduce_right": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_before_reduce": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "16512+3218294085"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_before_reduce_right": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   }
+  },
+  "blackhole_simulator": {
+   "fill_after_reduce": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "16384+1299645893"
+    ],
+    "every_launch_equal": true
+   },
+   "fill_after_reduce_right": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "0x40004000"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_before_reduce": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "16512+2074412485"
+    ],
+    "every_launch_equal": true
+   },
+   "copy_before_reduce_right": {
+    "launches": 5,
+    "done": true,
+    "tiles": [
+     "17792+57360453",
+     "0x40804080"
+    ],
+    "every_launch_equal": true
+   }
+  }
+ }
+}

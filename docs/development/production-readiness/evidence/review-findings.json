@@ -1,0 +1,242 @@
+{
+ "program": "kernels of the independent review. Names with raw_ or a matching name are in tests/contract/fuzz/regressions/",
+ "input": "ascending values, Float16_b, one core, simulators only",
+ "results": {
+  "right": {
+   "meaning": "reference: copy_tile then pack_tile",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x42f442f4": 8,
+     "0x42f642f6": 8,
+     "0x42f842f8": 8,
+     "0x42fa42fa": 8,
+     "other": 480
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x42f442f4": 8,
+     "0x42f642f6": 8,
+     "0x42f842f8": 8,
+     "0x42fa42fa": 8,
+     "other": 480
+    }
+   }
+  },
+  "packhalf": {
+   "meaning": "raw_section_of_packer",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 512
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 512
+    }
+   }
+  },
+  "base": {
+   "meaning": "raw_address_mode_base",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 448,
+     "0x432a432a": 8,
+     "0x432b432b": 8,
+     "0x432c432c": 8,
+     "other": 40
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x42f442f4": 8,
+     "0x42f642f6": 8,
+     "0x42f842f8": 8,
+     "0x42fa42fa": 8,
+     "other": 480
+    }
+   }
+  },
+  "mask_binary": {
+   "meaning": "mask_binary",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 511,
+     "0x00004480": 1
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 511,
+     "0x00004480": 1
+    }
+   }
+  },
+  "mask_binary_dst2": {
+   "meaning": "mask_binary_dst2",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 480,
+     "0x00004200": 32
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 480,
+     "0x00004200": 32
+    }
+   }
+  },
+  "mask_custom_sub": {
+   "meaning": "mask_custom_sub",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 480,
+     "0x0000430a": 1,
+     "0x0000430b": 1,
+     "0x0000430c": 1,
+     "other": 29
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 480,
+     "0x0000430a": 1,
+     "0x0000430b": 1,
+     "0x0000430c": 1,
+     "other": 29
+    }
+   }
+  },
+  "mask_custom_sub_right": {
+   "meaning": "reference for mask_custom_sub",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 480,
+     "0x0000430a": 1,
+     "0x0000430b": 1,
+     "0x0000430c": 1,
+     "other": 29
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 480,
+     "0x0000430a": 1,
+     "0x0000430b": 1,
+     "0x0000430c": 1,
+     "other": 29
+    }
+   }
+  },
+  "mask_other_dim": {
+   "meaning": "mask_other_dim",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 510,
+     "0x00003f80": 2
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 510,
+     "0x00003f80": 2
+    }
+   }
+  },
+  "dst_mask": {
+   "meaning": "dst_mask",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 512
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x00000000": 512
+    }
+   }
+  },
+  "dst_mask_right": {
+   "meaning": "reference for dst_mask",
+   "wormhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x42f442f4": 8,
+     "0x42f642f6": 8,
+     "0x42f842f8": 8,
+     "0x42fa42fa": 8,
+     "other": 480
+    }
+   },
+   "blackhole_simulator": {
+    "launches": 2,
+    "every_launch_equal": true,
+    "done": true,
+    "words_of_first_tile": {
+     "0x42f442f4": 8,
+     "0x42f642f6": 8,
+     "0x42f842f8": 8,
+     "0x42fa42fa": 8,
+     "other": 480
+    }
+   }
+  }
+ }
+}
