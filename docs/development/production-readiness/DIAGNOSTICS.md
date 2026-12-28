@@ -28,6 +28,19 @@ There are two sources of warnings:
 
 These cases are not fixed. The verdict is still a violation, and [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md) still lists them.
 
+## Configuration file
+
+`.tt-kernel-lint.yaml` in the current directory, or in the nearest parent that has one, sets the policy of a project:
+
+```yaml
+Checks: '*,-window-balance'
+WarningsAsErrors: 'shared-register-owner'
+```
+
+Options of the command line have priority. An unknown key or a glob that matches no rule is an error with status 2. `Format` (`text`, `json` or `sarif`) and `Quiet` are supported as well.
+
+The code comes from `feat/ttkl-cli`, together with the live capture (`capture`, `check` and `-- COMMAND`) and `ttkl-capture-shim`. The keys `MinConfidence`, `ShowClangWarnings` and `Jobs` of that branch are not supported: severities replace the first, `--parse-only --clang-warnings` the second, and the contract checker uses one thread. Changes to the code: the toolchain profile follows the architecture, so Blackhole works, a glob error names the file, failures give status 2, and a capture never deletes a `cache` directory that it did not make.
+
 ## Several requirements at one place
 
 An operation can fail several requirements at once, or different ones on different paths. Before this change the report kept only the first of them, so a warning could have hidden an error. Now `SiteReport::failures` keeps every pair of expected and actual values with its number of states. The finding takes the highest severity, and describes a requirement that has it. JSON lists all of them under `failures`, and `everywhere` tells whether the requirement fails in every state.
@@ -43,10 +56,11 @@ An operation can fail several requirements at once, or different ones on differe
 
 An independent review of `c267ac1` found no way to a false exit status 0. It found that SARIF did not mention hidden findings and code that is not covered, that paths in SARIF were not encoded, that a promoted warning could be merged with an error, and that the text left out the path of an error that occurs beside a warning. These points are fixed and tested.
 
-One point is open: status 1 has priority over status 2, so in a log with an error and a thread that was not analyzed, only stderr, the last line of the text and `executionSuccessful` in SARIF show the failure. JSON has no record for that thread.
+Status 1 has priority over status 2, so in a log with an error and a thread that was not analyzed, look for the threads that were not analyzed. JSON has an object with the verdict `not-analyzed` and the field `error` for each of them, the last line of the text counts them, and SARIF has `executionSuccessful: false`.
 
 ## Not done
 
-- A configuration file for each project. The branch `feat/ttkl-cli` has one, together with a live capture of JIT commands, on top of the removed checker. Both can be moved to this program.
+- The live capture is tested with scripts that act like a host program and call the SFPI compiler, not with TT-Metal on a card.
+- The check registry, the reporter and the parallel runner of `feat/ttkl-cli` are not taken, because they belong to the removed checker.
 - K31: `unary_bcast` still gives no finding if the zero flag is wrong. A warning needs another verdict, and so a new campaign.
 - Notes about causes list the nearest events that can change the state. If there are several, the analysis does not know which one it was.

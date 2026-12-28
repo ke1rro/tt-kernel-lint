@@ -97,7 +97,7 @@ TEST(PrintText, SaysThatTheFilterHidesFindings) {
     options.policy.shown = llvm::cantFail(RuleFilter::Parse("-shared-*"));
     const auto text{TextOf(ReportWith(kWarning), options)};
     EXPECT_EQ(text.find("the constant is foreign"), std::string::npos) << text;
-    EXPECT_NE(text.find("--checks hides 1 errors and warnings"), std::string::npos) << text;
+    EXPECT_NE(text.find("the list of checks hides 1 errors and warnings"), std::string::npos) << text;
     EXPECT_NE(text.find("violation"), std::string::npos) << text;
 }
 

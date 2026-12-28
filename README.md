@@ -125,14 +125,27 @@ of the library depend on circular buffers that the host sets up. If a log has se
 threads, the status is the first of 1, 2, 3 and 0 that occurs, and the last line
 counts the threads that were not analyzed.
 
-| Option                          | Use                                                                         |
-| ------------------------------- | --------------------------------------------------------------------------- |
-| `--warnings-as-errors=GLOBS`    | give status 1 for warnings of these rules, for example `'*'` in strict CI   |
-| `--checks=GLOBS`                | print only these rules, for example `'-window-*'`. Never gives status 0     |
-| `--list-checks`, `--explain=ID` | list the rules, or explain one                                              |
-| `--format=json`                 | one JSON object for each thread, with every finding, verdict and severity   |
-| `--format=sarif`                | one SARIF 2.1.0 log for editors and code scanning                           |
-| `--parse-only`                  | only translate and parse, with `--print-translation` or `--ast-dump-filter` |
+The program can also run the host program itself. It then captures the JIT commands
+and the generated files, and needs neither the variable nor a log:
+
+```bash
+./build/tt-kernel-lint -- ./host_program                 # capture and check
+./build/tt-kernel-lint capture -o my-capture -- ./host_program
+./build/tt-kernel-lint check -o my-capture add_compute.cpp
+```
+
+The default directory is `.ttkl-capture`. A capture replaces the earlier one there.
+`check` accepts source files of kernels as a filter.
+
+| Option                                          | Use                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--warnings-as-errors=GLOBS`                    | give status 1 for warnings of these rules, for example `'*'` in strict CI                   |
+| `--checks=GLOBS`                                | print only these rules, for example `'-window-*'`. Never gives status 0                     |
+| `--list-checks`, `--explain=ID`                 | list the rules, or explain one                                                              |
+| `--config-file`, `--no-config`, `--dump-config` | choose, ignore or print the settings. By default the nearest `.tt-kernel-lint.yaml` is read |
+| `--format=json`                                 | one JSON object for each thread, with every finding, verdict and severity                   |
+| `--format=sarif`                                | one SARIF 2.1.0 log for editors and code scanning                                           |
+| `--parse-only`                                  | only translate and parse, with `--print-translation` or `--ast-dump-filter`                 |
 
 - [Diagnostics](docs/development/production-readiness/DIAGNOSTICS.md)
 - [Supported properties](docs/development/production-readiness/SUPPORTED_PROPERTIES.md)

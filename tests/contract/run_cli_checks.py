@@ -54,7 +54,13 @@ def kernels():
 CHECKS = (
     ("right", (), 0, ["satisfied"], ["error:", "warning:"]),
     ("error", (), 1, ["error: ", "[operation-not-initialized]", "^"], ["warning:"]),
-    ("error", ("--checks=-*",), 3, ["--checks hides", ": violation ("], ["error: "]),
+    (
+        "error",
+        ("--checks=-*",),
+        3,
+        ["the list of checks hides", ": violation ("],
+        ["error: "],
+    ),
     ("error", ("--verbose",), 1, ["  in add_tiles ("], []),
     ("variant", (), 3, ["warning: ", "LReg[12], LReg[13], LReg[14]"], ["error: "]),
     ("variant", ("--warnings-as-errors=*",), 1, [",-warnings-as-errors]"], []),
@@ -74,6 +80,7 @@ CHECKS = (
     ("error", ("--use-color",), 1, ["\x1b["], []),
     ("error", ("--format=sarif", "--checks=-*"), 3, ["findings are hidden"], []),
     ("broken", (), 2, [], ["satisfied"]),
+    ("broken", ("--format=json",), 2, ['"verdict":"not-analyzed"', '"error":"'], []),
     ("broken", ("--checks=-*",), 2, [], ["satisfied"]),
     ("broken", ("--format=sarif",), 2, ['"executionSuccessful":false'], []),
     ("right", ("--parse-only", "--print-translation"), 0, ["parsed: 0 errors"], []),
@@ -114,6 +121,36 @@ def check_reports(run):
         yield "text: two runs differ"
 
 
+# Configuration file, options and exit status for a thread that has only warnings.
+CONFIGURATIONS = (
+    ("WarningsAsErrors: '*'", (), 1),
+    ("WarningsAsErrors: '*'", ("--warnings-as-errors=",), 3),
+    ("WarningsAsErrors: '*'", ("--no-config",), 3),
+    ("WarningsAsErrors: 'window-*'", (), 3),
+    ("Checks: '-*'\nWarningsAsErrors: '*'", (), 3),
+    ("Checks: 'typo'", (), 2),
+    ("Check: '*'", (), 2),
+)
+
+
+def check_configurations(run, directory):
+    """Yield what is wrong when a parent directory has a configuration file."""
+    nested = directory / "project" / "nested"
+    nested.mkdir(parents=True)
+    for text, options, status in CONFIGURATIONS:
+        path = nested.parent / ".tt-kernel-lint.yaml"
+        path.write_text(text + "\n")
+        child = run("variant", *options, cwd=nested)
+        is_named = status != 2 or path.name in child.stderr
+        if child.returncode != status or not is_named:
+            yield f"{text} {options}: status {child.returncode} {child.stderr[-200:]}"
+    path.write_text("Checks: '-window-*'\n")
+    dump = run("variant", "--dump-config", "--warnings-as-errors=*", cwd=nested).stdout
+    path.write_text(dump)
+    if "-window-*" not in dump or run("variant", cwd=nested).returncode != 1:
+        yield f"--dump-config: {dump}"
+
+
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
@@ -136,9 +173,16 @@ def main():
             for name, text in kernels().items()
         }
 
-        def run(name, *options):
-            command = [args.executable, "--input-log", logs[name], "--role=math"]
-            return subprocess.run([*command, *options], capture_output=True, text=True)
+        def run(name, *options, cwd=None):
+            command = [
+                args.executable.resolve(),
+                "--input-log",
+                logs[name],
+                "--role=math",
+            ]
+            return subprocess.run(
+                [*command, *options], capture_output=True, text=True, cwd=cwd
+            )
 
         for name, options, status, present, absent in CHECKS:
             child = run(name, *options)
@@ -148,6 +192,7 @@ def main():
                 call = " ".join((name, *options))
                 problems.append(f"{call}: status {child.returncode}, expected {wrong}")
         problems += check_reports(run)
+        problems += check_configurations(run, Path(directory))
     print(*problems, f"{len(problems)} problems", sep="\n")
     return 1 if problems else 0
 

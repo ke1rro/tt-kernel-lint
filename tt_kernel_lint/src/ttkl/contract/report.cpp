@@ -341,7 +341,7 @@ void PrintHidden(const ThreadReport& report, const TextOptions& options, llvm::r
         }
     }
     if (filtered != 0) {
-        stream << "note: --checks hides " << filtered << " errors and warnings\n";
+        stream << "note: the list of checks hides " << filtered << " errors and warnings\n";
     }
     if (open != 0) {
         stream << "note: " << open << " checks are not decided";

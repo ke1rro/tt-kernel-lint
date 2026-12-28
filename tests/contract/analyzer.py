@@ -60,10 +60,12 @@ def describe(site):
 def parse(text, code, kernel):
     """Interpret the JSON object that the tool prints for a context."""
     results = [json.loads(line) for line in text.splitlines() if line.startswith("{")]
+    results = [result for result in results if result["verdict"] != "not-analyzed"]
     if kernel:
         results = [r for r in results if f"{r['kernel']}/{r['variant']}" == kernel]
     if len(results) != 1:
-        return Answer("failed", error=summarize_error(text, code))
+        messages = [line for line in text.splitlines() if not line.startswith("{")]
+        return Answer("failed", error=summarize_error("\n".join(messages), code))
     sites = results[0]["sites"]
     violated = [s for s in sites if s["verdict"].startswith("violated")]
     undecided = [s for s in sites if s["verdict"] in ("undecided", "depends-on-input")]

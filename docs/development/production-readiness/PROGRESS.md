@@ -8,6 +8,7 @@ Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 W
 - **Finding.** No defect was found only by the old checker. The report kept one failed requirement for each place, so a warning could have hidden an error.
 - **Change.** `tt-kernel-lint` is the only program. Findings have a severity and a category, and the policy decides about the exit status.
 - **Evidence.** All 5,766 contexts of the corpora have the same verdicts and findings as in the final campaign.
+- **Capture.** The configuration file and the live capture are taken from `feat/ttkl-cli`. JSON has an object with the verdict `not-analyzed` for each thread that fails.
 - **Review.** The diagnostics were reviewed once, see [DIAGNOSTICS.md](DIAGNOSTICS.md). The removal of the old checker was not.
 - **Open.** No new campaign, because no verdict changed.
 

@@ -32,6 +32,16 @@ target_compile_definitions(
   PRIVATE TTKL_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
           TTKL_TT_METAL_ROOT="${TTKL_TT_METAL_ROOT}")
 
+ttkl_add_cpp_test(
+  tt_kernel_lint_cli_tests tt_kernel_lint_cli cpp/capture_shim_test.cpp
+  cpp/config_test.cpp cpp/live_capture_test.cpp)
+target_compile_definitions(
+  tt_kernel_lint_cli_tests
+  PRIVATE TTKL_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+          TTKL_CAPTURE_SHIM_PATH="$<TARGET_FILE:ttkl-capture-shim>"
+          TTKL_BIN_PATH="$<TARGET_FILE:tt-kernel-lint>")
+add_dependencies(tt_kernel_lint_cli_tests tt-kernel-lint ttkl-capture-shim)
+
 file(GLOB contract_tests CONFIGURE_DEPENDS cpp/contract/*_test.cpp)
 file(GLOB contract_support CONFIGURE_DEPENDS cpp/contract/*.cpp)
 set(contract_fuzz_main

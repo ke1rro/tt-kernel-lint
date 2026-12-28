@@ -87,7 +87,7 @@ Array DescribeOmissions(const std::span<const ThreadReport> reports, const Diagn
         }
         const auto text{
             report.kernel.name + "/" + report.kernel.variant + " " + std::string{ThreadRoleName(report.kernel.role)} +
-            ": " + std::to_string(hidden) + " findings are hidden by --checks, " +
+            ": " + std::to_string(hidden) + " findings are hidden by the list of checks, " +
             std::to_string(report.uncovered.size()) + " places are not covered by the analysis"};
         notifications.push_back(Object{{"level", "warning"}, {"message", Object{{"text", text}}}});
     }

@@ -94,9 +94,19 @@ target_include_directories(tt_kernel_lint_contract
 target_link_libraries(tt_kernel_lint_contract PUBLIC tt_kernel_lint_frontend
                                                      clangCodeGen)
 
+add_library(
+  tt_kernel_lint_cli STATIC tt_kernel_lint/src/ttkl/cli/config.cpp
+                            tt_kernel_lint/src/ttkl/cli/live_capture.cpp)
+target_include_directories(tt_kernel_lint_cli PRIVATE tt_kernel_lint/src/ttkl)
+target_link_libraries(tt_kernel_lint_cli PUBLIC tt_kernel_lint_contract)
+
+add_executable(ttkl-capture-shim
+               tt_kernel_lint/tools/ttkl-capture-shim/main.cpp)
+
 add_executable(tt-kernel-lint tt_kernel_lint/tools/tt-kernel-lint/inspect.cpp
                               tt_kernel_lint/tools/tt-kernel-lint/main.cpp)
-target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_contract)
+target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_cli)
+add_dependencies(tt-kernel-lint ttkl-capture-shim)
 
 option(TTKL_BUILD_TESTS "Build the tt-kernel-lint GoogleTest suite" OFF)
 
