@@ -52,12 +52,12 @@ An SFPU operation finds the constants, replay slots, macro templates, data regis
 | `undecided`                  | everything is described, but the analysis cannot decide                      |
 | `depends-on-input`           | it depends on runtime arguments, circular buffers or registers that are read |
 
-| Verdict of a thread                      | Exit status |
-| ---------------------------------------- | ----------- |
-| `satisfied`                              | 0           |
-| `violation`, `possible-violation`        | 1           |
-| the context cannot be analyzed           | 2           |
-| `conditional`, `incomplete`, `undecided` | 3           |
+| Verdict of a thread                      | Exit status                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------- |
+| `satisfied`                              | 0                                                                         |
+| `violation`, `possible-violation`        | 1, or 3 if all of them are warnings, see [DIAGNOSTICS.md](DIAGNOSTICS.md) |
+| the context cannot be analyzed           | 2                                                                         |
+| `conditional`, `incomplete`, `undecided` | 3                                                                         |
 
 "On every path" means every path of the control flow graph that the tracked branch facts allow. The tool does not prove that a path is taken by real data.
 

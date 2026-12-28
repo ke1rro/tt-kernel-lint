@@ -482,6 +482,105 @@ void DescribeWindow(const SiteReport& site, const OriginTracer& tracer, Finding&
     finding.detail = "depends-on-input";
 }
 
+struct Assessment {
+    Severity severity{Severity::kError};
+    Category category{Category::kProtocol};
+    std::string reason;
+};
+
+bool IsOtherVariant(const StringRef left, const StringRef right) {
+    return left != right && left.split('<').first == right.split('<').first;
+}
+
+Assessment AssessRegister(const Hook& hook, const Requirement& requirement, const Describer& describer) {
+    const auto index{requirement.slot.field};
+    const bool is_constant{index >= kFirstProgrammableConstant && index <= kLastProgrammableConstant};
+    const bool has_known_content{llvm::any_of(hook.registers.expected_contents, [&](const RegisterContent& entry) {
+        return entry.index == index && entry.content.has_value();
+    })};
+    const auto expected{describer.Value(requirement.slot, requirement.expected)};
+    const auto actual{describer.Value(requirement.slot, requirement.actual)};
+    if (!is_constant || has_known_content || !IsOtherVariant(expected, actual)) {
+        return {};
+    }
+    return {
+        Severity::kWarning,
+        Category::kUnverifiedValue,
+        "the init function of " + actual + " may load the same constants, but this thread never loads those of " +
+            expected + ", so the analysis cannot compare them"};
+}
+
+Assessment Assess(
+    const Hook& hook,
+    const Requirement& requirement,
+    const Describer& describer,
+    const std::span<const UncertainConsequence> consequences) {
+    if (requirement.clause == Clause::kAssertion) {
+        return {Severity::kError, Category::kApiContract, ""};
+    }
+    if (requirement.clause == Clause::kOwner) {
+        return AssessRegister(hook, requirement, describer);
+    }
+    if (requirement.clause != Clause::kField) {
+        return {};
+    }
+    const auto name{describer.State(requirement.clause, requirement.slot)};
+    const auto applies{[&](const UncertainConsequence& entry) {
+        const auto is_listed{[&](const AbstractValue& value) {
+            return entry.values.empty() ||
+                   (value.kind == ValueKind::kConstant && llvm::is_contained(entry.values, value.bits));
+        }};
+        return entry.field == name && requirement.actual.kind != ValueKind::kUnset && is_listed(requirement.expected) &&
+               is_listed(requirement.actual);
+    }};
+    const auto entry{llvm::find_if(consequences, applies)};
+    return entry != consequences.end() ? Assessment{Severity::kWarning, entry->category, entry->reason} : Assessment{};
+}
+
+Assessment AssessOpen(const Verdict verdict) {
+    const bool depends_on_input{verdict == Verdict::kConditional};
+    return {Severity::kRemark, depends_on_input ? Category::kInputDependent : Category::kAnalysisLimit, ""};
+}
+
+struct Primary {
+    Requirement requirement;
+    std::vector<std::string> path;
+    Assessment assessment;
+};
+
+std::uint32_t StatesOf(const SiteReport& site, const Requirement& requirement) {
+    std::uint32_t states{0};
+    for (const auto& failure : site.failures) {
+        const auto& other{failure.requirement};
+        states += other.clause == requirement.clause && other.slot == requirement.slot ? failure.states : 0;
+    }
+    return states;
+}
+
+Primary SelectPrimary(
+    const SiteReport& site,
+    const Describer& describer,
+    const std::span<const UncertainConsequence> consequences,
+    std::vector<FailedRequirement>& failures) {
+    const auto reaching{site.satisfied + site.violated + site.undecided + site.silenced};
+    Primary primary{site.witness, site.path, Assess(*site.hook, site.witness, describer, consequences)};
+    for (const auto& failure : site.failures) {
+        const auto& requirement{failure.requirement};
+        auto assessment{Assess(*site.hook, requirement, describer, consequences)};
+        failures.push_back(
+            {(ClauseName(requirement.clause) + ":" + describer.State(requirement.clause, requirement.slot)).str(),
+             describer.Value(requirement.slot, requirement.expected),
+             describer.Value(requirement.slot, requirement.actual),
+             assessment.severity,
+             assessment.category,
+             StatesOf(site, requirement) == reaching});
+        if (assessment.severity > primary.assessment.severity) {
+            primary = {requirement, failure.path, std::move(assessment)};
+        }
+    }
+    return primary;
+}
+
 void Raise(ThreadReport& report, const Property property, const Verdict verdict) {
     auto& current{report.properties.at(static_cast<std::size_t>(property))};
     current = std::max(current, verdict);
@@ -494,6 +593,7 @@ void DescribeResult(
     const SolverResult& result,
     const Names& names,
     const std::span<const std::string> operations,
+    const std::span<const UncertainConsequence> consequences,
     ThreadReport& report) {
     const Describer describer{names, operations};
     const OriginTracer tracer{function};
@@ -523,7 +623,14 @@ void DescribeResult(
                 is_assertion || verdict == Verdict::kConditional || (is_witness && site.violated == 0)};
             Raise(report, PropertyOf(requirement.first), has_verdict ? verdict : Verdict::kUndecided);
         }
-        const auto& witness{site.witness};
+        auto [witness, path, assessment]{SelectPrimary(site, describer, consequences, finding.failures)};
+        if (site.violated == 0 || verdict == Verdict::kConditional) {
+            const bool is_certain{verdict > Verdict::kUndecided};
+            assessment = is_certain ? std::move(assessment) : AssessOpen(verdict);
+        }
+        finding.severity = assessment.severity;
+        finding.category = assessment.category;
+        finding.reason = std::move(assessment.reason);
         finding.id = DiagnosticId(witness.clause, witness.slot);
         finding.property = PropertyOf(witness.clause);
         finding.event = EventName(site.hook->kind);
@@ -541,7 +648,7 @@ void DescribeResult(
             finding.kernel_frame = finding.related.front().kernel_frame;
             finding.related.erase(finding.related.begin());
         }
-        finding.path = site.path;
+        finding.path = std::move(path);
         finding.failed = describer.List(site.failed);
         finding.unknown = describer.List(site.unknown);
         report.findings.push_back(std::move(finding));

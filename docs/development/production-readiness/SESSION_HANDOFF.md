@@ -6,7 +6,7 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 | Item          | Value                                                                                                                                                                                                                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                                                   |
+| Branch        | `wip/single-engine`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                                                   |
 | Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                                                        |
 | Engine        | K5, K17 and K32 to K61 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 to R10 are finished and their findings are fixed. The final campaign on 2c3f8d5 is finished, see [VALIDATION_REPORT.md](VALIDATION_REPORT.md) |
 | Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                                                     |
@@ -56,7 +56,8 @@ python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --buil
 
 ## Next
 
-1. Pull request 20 from `wip/register-uses` into `feat/unified-verification` is open as a draft, because K17 is open. The user decides about it and merges it.
+0. Pull request 20 is merged. The branch `wip/single-engine` removes the old checker ([LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md)) and separates verdicts from severities ([DIAGNOSTICS.md](DIAGNOSTICS.md)). Next: an independent review of both, then the points under "Not done" there.
+1. Decide about the branch `feat/ttkl-cli`, which builds on the removed checker.
 2. The definite violations for right kernels: K17 first, because it occurred in the campaign, then K5 and K9. They keep the first pass criterion from being met.
 3. A decision by the authors of the library about K31.
 4. A new campaign needs new seeds: kernels from 6001, relations from 401, solver from 8,700,000. A change of the tool after 2c3f8d5 needs one.

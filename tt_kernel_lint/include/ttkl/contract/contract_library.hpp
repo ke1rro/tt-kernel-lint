@@ -8,6 +8,7 @@
 #include "llvm/ADT/StringRef.h"
 #include "llvm/Support/Error.h"
 
+#include "ttkl/contract/diagnostics.hpp"
 #include "ttkl/contract/hardware_effect.hpp"
 
 namespace tt::lint::contract {
@@ -134,6 +135,20 @@ struct DestinationEffect {
     std::vector<std::string> functions;
 };
 
+/**
+ * A field whose mismatch breaks the contract, although the kernel may still compute the right result. The verdict stays
+ * a violation, and the finding becomes a warning.
+ */
+struct UncertainConsequence {
+    /** Name of the field without its unit or operation, as reports show it. */
+    std::string field;
+    /** Applies only to a mismatch between two of these values. Every mismatch when empty. */
+    std::vector<std::uint32_t> values;
+    Category category{Category::kUnverifiedValue};
+    /** Tells the author of a kernel when the mismatch matters. */
+    std::string reason;
+};
+
 /** Contracts to attach to TT-Metal headers, and what they say about the hardware. */
 struct ContractLibrary {
     /** C++ declarations that the published headers do not have, for namespace llk::san. */
@@ -147,6 +162,7 @@ struct ContractLibrary {
     std::vector<StaleDataReads> stale_data_reads;
     std::vector<InitDependency> init_dependencies;
     std::vector<RestoredOperations> restored_at_startup;
+    std::vector<UncertainConsequence> uncertain_consequences;
 
     /**
      * Parses a contract file. CONTRACT_DEVELOPER_GUIDE.md describes the format.

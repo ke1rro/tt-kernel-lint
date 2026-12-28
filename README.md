@@ -96,27 +96,45 @@ export TT_METAL_FORCE_JIT_COMPILE=1
 ./build/tt-kernel-lint --input-log jit.log
 ```
 
-`--kernel=NAME` and `--role=unpack|math|pack` select a part of the log, and
-`--format=json` prints one JSON object for each thread. Without `add_init`, the
-example kernel gives:
+`--kernel=NAME` and `--role=unpack|math|pack` select a part of the log. Without
+`add_init`, the example kernel gives:
 
 ```text
-add_compute.cpp:32:5: violation: OperationFpuEltwiseBinary is used, but nothing is initialized [operation-not-initialized]
-  in add_tiles (tt_metal/hw/inc/api/compute/eltwise_binary.h:282)
-  ...
+.../add_compute.cpp:33:5: error: OperationFpuEltwiseBinary is used, but nothing is initialized [operation-not-initialized]
+    add_tiles(cb_in0, cb_in1, 0, 0, dst_reg);
+    ^
+note: suggestion: Call the init function of the operation after the last init of another operation.
 add_compute/8174652301937721 math wormhole: violation (configuration: violation, windows: satisfied, shared-registers: satisfied, assertions: satisfied)
 ```
 
-| Exit status | Meaning                                                                                        |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| 0           | every rule holds, if the contracts are right                                                   |
-| 1           | a rule is violated, at least on some path                                                      |
-| 2           | a kernel could not be analyzed, or the command line is wrong                                   |
-| 3           | something is undecided, depends on data from the host, or uses code that no contract describes |
+| Level   | Meaning                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| error   | a rule is broken that the hardware or the library relies on, at least on some path                  |
+| warning | a rule is broken, but the kernel may still compute the right result. A note says when it matters    |
+| remark  | the tool cannot decide something or does not cover some code. Only counted, `--verbose` prints them |
+
+| Exit status | Meaning                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| 0           | every rule holds, if the contracts are right                                                    |
+| 1           | there is an error                                                                               |
+| 2           | a kernel could not be analyzed, or the command line is wrong                                    |
+| 3           | there is no error, but something is not proven: a warning, a remark, or an error that is hidden |
 
 Status 3 is not a success. Most unpack and pack threads give it, because assertions
-of the library depend on circular buffers that the host sets up.
+of the library depend on circular buffers that the host sets up. If a log has several
+threads, the status is the first of 1, 2, 3 and 0 that occurs, and the last line
+counts the threads that were not analyzed.
 
+| Option                          | Use                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `--warnings-as-errors=GLOBS`    | give status 1 for warnings of these rules, for example `'*'` in strict CI   |
+| `--checks=GLOBS`                | print only these rules, for example `'-window-*'`. Never gives status 0     |
+| `--list-checks`, `--explain=ID` | list the rules, or explain one                                              |
+| `--format=json`                 | one JSON object for each thread, with every finding, verdict and severity   |
+| `--format=sarif`                | one SARIF 2.1.0 log for editors and code scanning                           |
+| `--parse-only`                  | only translate and parse, with `--print-translation` or `--ast-dump-filter` |
+
+- [Diagnostics](docs/development/production-readiness/DIAGNOSTICS.md)
 - [Supported properties](docs/development/production-readiness/SUPPORTED_PROPERTIES.md)
 - [Known limitations](docs/development/production-readiness/KNOWN_LIMITATIONS.md)
 - [Validation report](docs/development/production-readiness/VALIDATION_REPORT.md)

@@ -3,6 +3,7 @@
 #include <span>
 #include <string>
 
+#include "ttkl/contract/contract_library.hpp"
 #include "ttkl/contract/report.hpp"
 #include "ttkl/contract/solver.hpp"
 
@@ -19,6 +20,7 @@ void DescribeResult(
     const SolverResult& result,
     const Names& names,
     std::span<const std::string> operations,
+    std::span<const UncertainConsequence> consequences,
     ThreadReport& report);
 
 }  // namespace tt::lint::contract

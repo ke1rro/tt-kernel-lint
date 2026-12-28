@@ -66,6 +66,15 @@ add_test(
 set_tests_properties(labelled_kernels PROPERTIES SKIP_REGULAR_EXPRESSION
                                                  "set TTKL_SFPI_ROOT")
 
+add_test(
+  NAME command_line
+  COMMAND
+    Python3::Interpreter
+    "${CMAKE_CURRENT_SOURCE_DIR}/contract/run_cli_checks.py" --executable
+    $<TARGET_FILE:tt-kernel-lint> --metal "${TTKL_TT_METAL_ROOT}")
+set_tests_properties(command_line PROPERTIES SKIP_REGULAR_EXPRESSION
+                                             "set TTKL_SFPI_ROOT")
+
 function(ttkl_add_kernel_fuzzer name script)
   add_test(
     NAME ${name}

@@ -24,6 +24,15 @@ struct SolverOptions {
     Architecture architecture{Architecture::kWormhole};
 };
 
+/** One way in which a requirement of a hook fails. */
+struct Failure {
+    Requirement requirement;
+    /** Number of reaching states in which it fails like this. */
+    std::uint32_t states{0};
+    /** Branch outcomes assumed by the state with the fewest of them. */
+    std::vector<std::string> path;
+};
+
 /** Outcome of one hook over all abstract states that reach it. */
 struct SiteReport {
     const Hook* hook{nullptr};
@@ -36,6 +45,8 @@ struct SiteReport {
     Requirement witness{};
     /** Every requirement that some reaching state violates. The witness is one of them. */
     std::set<std::pair<Clause, Slot>> failed;
+    /** Every requirement that fails, once for each pair of values, in the order in which they were found. */
+    std::vector<Failure> failures;
     /** Every requirement that is undecided in some reaching state. */
     std::set<std::pair<Clause, Slot>> unknown;
     /** For windows: whether every undecided state knows which numbers it compares, although not their order. */

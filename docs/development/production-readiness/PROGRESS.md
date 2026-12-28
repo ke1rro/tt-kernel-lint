@@ -2,6 +2,14 @@
 
 Newest entry first. Times are UTC. Numbers come from the TTNN corpora with 489 Wormhole and 483 Blackhole contexts, unless stated otherwise.
 
+## 2026-12-28: one engine and diagnostics with severities
+
+- **Question.** Is the AST checker still needed, and can a violation with an uncertain consequence be a warning?
+- **Finding.** No defect was found only by the old checker. The report kept one failed requirement for each place, so a warning could have hidden an error.
+- **Change.** `tt-kernel-lint` is the only program. Findings have a severity and a category, and the policy decides about the exit status.
+- **Evidence.** All 5,766 contexts of the corpora have the same verdicts and findings as in the final campaign.
+- **Open.** No independent review yet. No new campaign, because no verdict changed.
+
 ## 2026-12-28, final campaign
 
 - **Question.** Does the tool at 2c3f8d5 give a wrong answer for inputs that no fix was made for?

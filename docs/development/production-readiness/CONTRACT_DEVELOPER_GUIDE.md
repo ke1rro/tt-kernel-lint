@@ -310,14 +310,14 @@ Set the same `TT_METAL_*` variables as in production. A kernel compiled with `TT
 
 ## 7. Understand incomplete results
 
-| Verdict              | Meaning                                                                                | Exit status |
-| -------------------- | -------------------------------------------------------------------------------------- | ----------- |
-| `satisfied`          | every requirement holds on every path, given the contracts                             | 0           |
-| `conditional`        | a requirement depends on data that the thread receives, for example a runtime argument | 3           |
-| `incomplete`         | some code that matters has no description                                              | 3           |
-| `undecided`          | everything is described, but the analysis cannot decide the requirement                | 3           |
-| `possible-violation` | a requirement fails on some path                                                       | 1           |
-| `violation`          | a requirement fails in every state that reaches the place                              | 1           |
+| Verdict              | Meaning                                                                                | Exit status           |
+| -------------------- | -------------------------------------------------------------------------------------- | --------------------- |
+| `satisfied`          | every requirement holds on every path, given the contracts                             | 0                     |
+| `conditional`        | a requirement depends on data that the thread receives, for example a runtime argument | 3                     |
+| `incomplete`         | some code that matters has no description                                              | 3                     |
+| `undecided`          | everything is described, but the analysis cannot decide the requirement                | 3                     |
+| `possible-violation` | a requirement fails on some path                                                       | 1, or 3 for a warning |
+| `violation`          | a requirement fails in every state that reaches the place                              | 1, or 3 for a warning |
 
 A context that cannot be analyzed ends with status 2. `satisfied` covers only the properties in the report. It says nothing about results, performance or the order of threads.
 

@@ -74,6 +74,7 @@ add_library(
   tt_kernel_lint/src/ttkl/contract/checker.cpp
   tt_kernel_lint/src/ttkl/contract/contract_library.cpp
   tt_kernel_lint/src/ttkl/contract/dest_reach.cpp
+  tt_kernel_lint/src/ttkl/contract/diagnostics.cpp
   tt_kernel_lint/src/ttkl/contract/hardware_effect.cpp
   tt_kernel_lint/src/ttkl/contract/hook.cpp
   tt_kernel_lint/src/ttkl/contract/hook_attachment.cpp
@@ -83,6 +84,7 @@ add_library(
   tt_kernel_lint/src/ttkl/contract/register_scope.cpp
   tt_kernel_lint/src/ttkl/contract/report.cpp
   tt_kernel_lint/src/ttkl/contract/report_builder.cpp
+  tt_kernel_lint/src/ttkl/contract/sarif.cpp
   tt_kernel_lint/src/ttkl/contract/solver.cpp
   tt_kernel_lint/src/ttkl/contract/state_access.cpp
   tt_kernel_lint/src/ttkl/contract/thread_input.cpp
