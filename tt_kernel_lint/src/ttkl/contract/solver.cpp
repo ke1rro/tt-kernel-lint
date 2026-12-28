@@ -733,6 +733,23 @@ class Solver {
         }
     }
 
+    void AddFailure(SiteReport& report, const Requirement& requirement, const PathFacts& facts) const {
+        auto known{llvm::find_if(report.failures, [&](const Failure& failure) {
+            const auto& other{failure.requirement};
+            return other.clause == requirement.clause && other.slot == requirement.slot &&
+                   other.expected == requirement.expected && other.actual == requirement.actual;
+        })};
+        auto path{DescribePath(facts)};
+        if (known == report.failures.end()) {
+            report.failures.push_back({requirement, 1, std::move(path)});
+            return;
+        }
+        ++known->states;
+        if (std::pair{path.size(), std::cref(path).get()} < std::pair{known->path.size(), known->path}) {
+            known->path = std::move(path);
+        }
+    }
+
     void AddGap(const CoverageGap::Kind kind, const Instruction& site) {
         const CoverageGap gap{kind, &site};
         if (gap_index_.insert(gap).second) {
@@ -792,6 +809,7 @@ class Solver {
         for (const auto& requirement : requirements) {
             if (requirement.truth == Truth::kFalse) {
                 report.failed.emplace(requirement.clause, requirement.slot);
+                AddFailure(report, requirement, before.facts);
                 failed = failed == nullptr ? &requirement : failed;
             } else if (requirement.truth == Truth::kUnknown) {
                 report.unknown.emplace(requirement.clause, requirement.slot);

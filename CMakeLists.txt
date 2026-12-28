@@ -55,54 +55,6 @@ if(NOT LLVM_ENABLE_RTTI)
   target_compile_options(tt_kernel_lint_frontend PUBLIC -fno-rtti)
 endif()
 
-add_library(tt_kernel_lint_kernel_api INTERFACE)
-target_include_directories(tt_kernel_lint_kernel_api
-                           INTERFACE tt_kernel_lint/include)
-
-add_library(
-  tt_kernel_lint_dataflow STATIC
-  tt_kernel_lint/src/ttkl/analysis/fact_space.cpp
-  tt_kernel_lint/src/ttkl/analysis/program.cpp
-  tt_kernel_lint/src/ttkl/analysis/solver.cpp
-  tt_kernel_lint/src/ttkl/analysis/transfer_function.cpp)
-target_include_directories(tt_kernel_lint_dataflow
-                           PUBLIC tt_kernel_lint/include)
-target_include_directories(tt_kernel_lint_dataflow
-                           PRIVATE tt_kernel_lint/src/ttkl)
-target_include_directories(tt_kernel_lint_dataflow SYSTEM
-                           PUBLIC ${LLVM_INCLUDE_DIRS})
-target_link_libraries(tt_kernel_lint_dataflow PUBLIC ${TTKL_LLVM_LIBRARIES})
-
-if(NOT LLVM_ENABLE_RTTI)
-  target_compile_options(tt_kernel_lint_dataflow PUBLIC -fno-rtti)
-endif()
-
-add_library(
-  tt_kernel_lint_api_lowering STATIC
-  tt_kernel_lint/src/ttkl/analysis/kernel_api_lowering.cpp
-  tt_kernel_lint/src/ttkl/analysis/lowering_manager.cpp)
-target_include_directories(tt_kernel_lint_api_lowering
-                           PRIVATE tt_kernel_lint/src/ttkl)
-target_link_libraries(tt_kernel_lint_api_lowering
-                      PUBLIC tt_kernel_lint_dataflow tt_kernel_lint_kernel_api)
-
-add_executable(tt-kernel-lint tt_kernel_lint/src/main.cpp)
-target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_frontend)
-
-add_library(tt_kernel_lint_analysis STATIC
-            tt_kernel_lint/src/ttkl/check/checker.cpp)
-target_link_libraries(
-  tt_kernel_lint_analysis PUBLIC tt_kernel_lint_api_lowering
-                                 tt_kernel_lint_frontend clangAnalysis)
-target_include_directories(tt_kernel_lint_analysis
-                           PRIVATE tt_kernel_lint/src/ttkl)
-
-add_executable(tt-init-check tt_kernel_lint/tools/tt-init-check/main.cpp)
-target_link_libraries(tt-init-check PRIVATE tt_kernel_lint_analysis)
-target_compile_options(
-  tt-init-check
-  PRIVATE $<$<AND:$<CONFIG:Debug>,$<CXX_COMPILER_ID:Clang>>:-fstandalone-debug>)
-
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(EmbedFiles)
 ttkl_embed_files(
@@ -122,6 +74,7 @@ add_library(
   tt_kernel_lint/src/ttkl/contract/checker.cpp
   tt_kernel_lint/src/ttkl/contract/contract_library.cpp
   tt_kernel_lint/src/ttkl/contract/dest_reach.cpp
+  tt_kernel_lint/src/ttkl/contract/diagnostics.cpp
   tt_kernel_lint/src/ttkl/contract/hardware_effect.cpp
   tt_kernel_lint/src/ttkl/contract/hook.cpp
   tt_kernel_lint/src/ttkl/contract/hook_attachment.cpp
@@ -131,6 +84,7 @@ add_library(
   tt_kernel_lint/src/ttkl/contract/register_scope.cpp
   tt_kernel_lint/src/ttkl/contract/report.cpp
   tt_kernel_lint/src/ttkl/contract/report_builder.cpp
+  tt_kernel_lint/src/ttkl/contract/sarif.cpp
   tt_kernel_lint/src/ttkl/contract/solver.cpp
   tt_kernel_lint/src/ttkl/contract/state_access.cpp
   tt_kernel_lint/src/ttkl/contract/thread_input.cpp
@@ -140,9 +94,19 @@ target_include_directories(tt_kernel_lint_contract
 target_link_libraries(tt_kernel_lint_contract PUBLIC tt_kernel_lint_frontend
                                                      clangCodeGen)
 
-add_executable(tt-contract-check
-               tt_kernel_lint/tools/tt-contract-check/main.cpp)
-target_link_libraries(tt-contract-check PRIVATE tt_kernel_lint_contract)
+add_library(
+  tt_kernel_lint_cli STATIC tt_kernel_lint/src/ttkl/cli/config.cpp
+                            tt_kernel_lint/src/ttkl/cli/live_capture.cpp)
+target_include_directories(tt_kernel_lint_cli PRIVATE tt_kernel_lint/src/ttkl)
+target_link_libraries(tt_kernel_lint_cli PUBLIC tt_kernel_lint_contract)
+
+add_executable(ttkl-capture-shim
+               tt_kernel_lint/tools/ttkl-capture-shim/main.cpp)
+
+add_executable(tt-kernel-lint tt_kernel_lint/tools/tt-kernel-lint/inspect.cpp
+                              tt_kernel_lint/tools/tt-kernel-lint/main.cpp)
+target_link_libraries(tt-kernel-lint PRIVATE tt_kernel_lint_cli)
+add_dependencies(tt-kernel-lint ttkl-capture-shim)
 
 option(TTKL_BUILD_TESTS "Build the tt-kernel-lint GoogleTest suite" OFF)
 

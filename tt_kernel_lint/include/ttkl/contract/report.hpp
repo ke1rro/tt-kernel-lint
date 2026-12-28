@@ -4,12 +4,14 @@
 #include <compare>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "llvm/Support/raw_ostream.h"
 
+#include "ttkl/contract/diagnostics.hpp"
 #include "ttkl/compilation_ctx.hpp"
 #include "ttkl/contract/hardware_effect.hpp"
 
@@ -72,12 +74,29 @@ struct RelatedEvent {
     std::size_t kernel_frame{0};
 };
 
+/** One way in which a requirement fails at the place of a finding. */
+struct FailedRequirement {
+    /** Clause and state variable, as in Finding::failed. */
+    std::string name;
+    std::string expected;
+    std::string actual;
+    Severity severity{Severity::kError};
+    Category category{Category::kProtocol};
+    /** Whether the requirement fails in every state that reaches the place, and not only on some path. */
+    bool is_everywhere{false};
+};
+
 /** One requirement that is not satisfied. */
 struct Finding {
     /** Stable identifier of the kind of defect, for example `operation-not-initialized`. */
     std::string id;
     Property property{};
     Verdict verdict{};
+    /** The highest severity of all requirements that fail here. The other fields describe a requirement that has it. */
+    Severity severity{Severity::kError};
+    Category category{Category::kProtocol};
+    /** For warnings: why the kernel may be right nevertheless. */
+    std::string reason;
     /**
      * `violated-on-all-states`, `violated-on-some-states`, `violated-in-last-iteration`, `undecided` or
      * `depends-on-input`.
@@ -104,6 +123,7 @@ struct Finding {
     /** Every requirement that fails, and every one that is undecided, at the same event. */
     std::vector<std::string> failed;
     std::vector<std::string> unknown;
+    std::vector<FailedRequirement> failures;
     /** For assertions: the condition and the message in the source of the library. */
     std::string condition;
     std::string explanation;
@@ -149,15 +169,38 @@ struct ThreadReport {
     [[nodiscard]] Verdict Overall() const;
 };
 
-/**
- * Writes findings as `file:line:column: ...` lines, followed by a summary of the thread.
- *
- * Findings with the same message and the same origin are printed once, with the other places below. Conditional
- * assertions of the library are only counted. PrintJson() keeps all of them.
- */
-void PrintText(const ThreadReport& report, llvm::raw_ostream& stream);
+/** How PrintText() shows a report. */
+struct TextOptions {
+    DiagnosticPolicy policy;
+    /** Also print remarks, code that is not covered, and the calls inside the library. */
+    bool verbose{false};
+    bool color{false};
+};
 
-/** Writes the report as one JSON object on one line. */
-void PrintJson(const ThreadReport& report, llvm::raw_ostream& stream);
+/**
+ * Writes findings as `file:line:column: severity: message [rule]` with the line of the source, followed by a summary of
+ * the thread. A source file that cannot be read is left out.
+ *
+ * Findings with the same message and the same origin are printed once, with the other places below. Remarks and rules
+ * that the policy hides are only counted.
+ */
+void PrintText(const ThreadReport& report, llvm::raw_ostream& stream, const TextOptions& options = {});
+
+/**
+ * Writes the report as one JSON object on one line, with every finding whatever the policy says. The severities are
+ * those of the policy, and the verdicts are those of the analysis.
+ */
+void PrintJson(const ThreadReport& report, llvm::raw_ostream& stream, const DiagnosticPolicy& policy = {});
+
+/**
+ * Writes one SARIF 2.1.0 log for all reports, with the findings that the policy shows.
+ *
+ * @param is_complete False if some context could not be analyzed, so that the log does not look like a clean run.
+ */
+void PrintSarif(
+    std::span<const ThreadReport> reports,
+    llvm::raw_ostream& stream,
+    bool is_complete,
+    const DiagnosticPolicy& policy = {});
 
 }  // namespace tt::lint::contract

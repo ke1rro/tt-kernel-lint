@@ -1,11 +1,10 @@
-# ttkl
+# tt-kernel-lint
 
-Clang-based static analyzer for TT-Metal compute kernels.
+Static analyzer for TT-Metal compute kernels, based on Clang and LLVM.
 
 The project combines TT-Metal's captured compiler commands with Clang to analyze
-kernel code without running it on a device. `tt-init-check` finds operations such
-as `add_tiles` that are missing their matching initializer. `tt-contract-check`
-checks more rules, on Wormhole and Blackhole: the configuration of the units, the
+kernel code without running it on a device. `tt-kernel-lint` compiles each kernel to
+LLVM IR and checks, on Wormhole and Blackhole, the configuration of the units, the
 tiles that a thread holds, shared SFPU registers, and assertions of the library.
 
 ## Clone
@@ -24,7 +23,7 @@ Build the analysis tools:
 
 ```bash
 cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=clang++-20 -DCMAKE_PREFIX_PATH=/usr/lib/llvm-20
-cmake --build build --target tt-kernel-lint tt-init-check tt-contract-check -j4
+cmake --build build --target tt-kernel-lint -j4
 ```
 
 To also build the tile-add host executable, install TT-Metal's
@@ -79,13 +78,13 @@ Comment out `add_init(cb_in0, cb_in1);` and run the checker.
 ```bash
 source .env
 ./build/example_kernel
-./build/tt-init-check --input-log "$TTKL_INPUT_LOG" --role math
+./build/tt-kernel-lint --input-log "$TTKL_INPUT_LOG" --role math
 ```
 
 ## Check a kernel against the library contracts
 
-`tt-contract-check` compiles each kernel of a JIT log to LLVM IR and follows the
-hardware state on every path. It needs no device. To write a log, run any TT-Metal
+`tt-kernel-lint` follows the hardware state on every path of a kernel. It needs no
+device. To write a log, run any TT-Metal
 program with these variables. The second one compiles all kernels again, because
 kernels from the cache do not appear in the log. The checker reads generated files
 from the cache, so keep it:
@@ -94,30 +93,61 @@ from the cache, so keep it:
 export TT_METAL_LOG_KERNELS_COMPILE_COMMANDS=1
 export TT_METAL_FORCE_JIT_COMPILE=1
 ./your_program > jit.log 2>&1
-./build/tt-contract-check --input-log jit.log
+./build/tt-kernel-lint --input-log jit.log
 ```
 
-`--kernel=NAME` and `--role=unpack|math|pack` select a part of the log, and
-`--format=json` prints one JSON object for each thread. Without `add_init`, the
-example kernel gives:
+`--kernel=NAME` and `--role=unpack|math|pack` select a part of the log. Without
+`add_init`, the example kernel gives:
 
 ```text
-add_compute.cpp:32:5: violation: OperationFpuEltwiseBinary is used, but nothing is initialized [operation-not-initialized]
-  in add_tiles (tt_metal/hw/inc/api/compute/eltwise_binary.h:282)
-  ...
+.../add_compute.cpp:33:5: error: OperationFpuEltwiseBinary is used, but nothing is initialized [operation-not-initialized]
+    add_tiles(cb_in0, cb_in1, 0, 0, dst_reg);
+    ^
+note: suggestion: Call the init function of the operation after the last init of another operation.
 add_compute/8174652301937721 math wormhole: violation (configuration: violation, windows: satisfied, shared-registers: satisfied, assertions: satisfied)
 ```
 
-| Exit status | Meaning                                                                                        |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| 0           | every rule holds, if the contracts are right                                                   |
-| 1           | a rule is violated, at least on some path                                                      |
-| 2           | a kernel could not be analyzed, or the command line is wrong                                   |
-| 3           | something is undecided, depends on data from the host, or uses code that no contract describes |
+| Level   | Meaning                                                                                             |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| error   | a rule is broken that the hardware or the library relies on, at least on some path                  |
+| warning | a rule is broken, but the kernel may still compute the right result. A note says when it matters    |
+| remark  | the tool cannot decide something or does not cover some code. Only counted, `--verbose` prints them |
+
+| Exit status | Meaning                                                                                         |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| 0           | every rule holds, if the contracts are right                                                    |
+| 1           | there is an error                                                                               |
+| 2           | a kernel could not be analyzed, or the command line is wrong                                    |
+| 3           | there is no error, but something is not proven: a warning, a remark, or an error that is hidden |
 
 Status 3 is not a success. Most unpack and pack threads give it, because assertions
-of the library depend on circular buffers that the host sets up.
+of the library depend on circular buffers that the host sets up. If a log has several
+threads, the status is the first of 1, 2, 3 and 0 that occurs, and the last line
+counts the threads that were not analyzed.
 
+The program can also run the host program itself. It then captures the JIT commands
+and the generated files, and needs neither the variable nor a log:
+
+```bash
+./build/tt-kernel-lint -- ./host_program                 # capture and check
+./build/tt-kernel-lint capture -o my-capture -- ./host_program
+./build/tt-kernel-lint check -o my-capture add_compute.cpp
+```
+
+The default directory is `.ttkl-capture`. A capture replaces the earlier one there.
+`check` accepts source files of kernels as a filter.
+
+| Option                                          | Use                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `--warnings-as-errors=GLOBS`                    | give status 1 for warnings of these rules, for example `'*'` in strict CI                   |
+| `--checks=GLOBS`                                | print only these rules, for example `'-window-*'`. Never gives status 0                     |
+| `--list-checks`, `--explain=ID`                 | list the rules, or explain one                                                              |
+| `--config-file`, `--no-config`, `--dump-config` | choose, ignore or print the settings. By default the nearest `.tt-kernel-lint.yaml` is read |
+| `--format=json`                                 | one JSON object for each thread, with every finding, verdict and severity                   |
+| `--format=sarif`                                | one SARIF 2.1.0 log for editors and code scanning                                           |
+| `--parse-only`                                  | only translate and parse, with `--print-translation` or `--ast-dump-filter`                 |
+
+- [Diagnostics](docs/development/production-readiness/DIAGNOSTICS.md)
 - [Supported properties](docs/development/production-readiness/SUPPORTED_PROPERTIES.md)
 - [Known limitations](docs/development/production-readiness/KNOWN_LIMITATIONS.md)
 - [Validation report](docs/development/production-readiness/VALIDATION_REPORT.md)

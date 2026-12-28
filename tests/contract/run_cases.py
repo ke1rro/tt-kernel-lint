@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Run a backend on labelled kernels and compare its answers with the labels.
+"""Run tt-kernel-lint on labelled kernels and compare its answers with the labels.
 
-usage: run_cases.py --backend NAME --executable PATH [--arch wh|bh]... [--only TEXT]
+usage: run_cases.py --executable PATH [--arch wh|bh]... [--only TEXT]
                     [--out OUT.json] [--keep DIR] [--metal DIR] [--sfpi DIR] [--jobs N]
 
 Each kernel replaces add_compute in a captured compile of tests/fixtures. A label is
@@ -34,13 +34,13 @@ import sys
 import tempfile
 from pathlib import Path
 
-import backends
+import analyzer
 
 HERE = Path(__file__).resolve().parent
-EXAMPLE = backends.ROOT / "example_kernel/device/compute/add_compute.cpp"
+EXAMPLE = analyzer.ROOT / "example_kernel/device/compute/add_compute.cpp"
 FIXTURES = {
-    arch: backends.ROOT / f"tests/fixtures/{name}_add_compute"
-    for arch, name in backends.ARCHITECTURES.items()
+    arch: analyzer.ROOT / f"tests/fixtures/{name}_add_compute"
+    for arch, name in analyzer.ARCHITECTURES.items()
 }
 FAMILIES = ("lifecycle", "windows", "registers")
 OUTCOMES = (
@@ -55,9 +55,9 @@ OUTCOMES = (
 
 def complete(labels, name):
     """Return the label of every role."""
-    if labels.keys() - set(backends.ROLES) or set(labels.values()) - {"violated", "ok"}:
+    if labels.keys() - set(analyzer.ROLES) or set(labels.values()) - {"violated", "ok"}:
         raise ValueError(f"{name}: invalid labels {labels}")
-    return {role: labels.get(role, "ok") for role in backends.ROLES}
+    return {role: labels.get(role, "ok") for role in analyzer.ROLES}
 
 
 def generated_cases(arch, source):
@@ -112,7 +112,7 @@ def write_capture(arch, directory, text, metal, sfpi):
     pch = Path(re.search(r" -include (\S+)", lines[0]).group(1))
     pch.parent.mkdir(parents=True)
     pch.write_text((metal / "tt_metal/hw/inc/internal/pch.h").read_text())
-    for index, role in enumerate(backends.ROLES):
+    for index, role in enumerate(analyzer.ROLES):
         (kernel / f"trisc{index}").mkdir(parents=True)
         (kernel / f"chlkc_{role}.cpp").write_text(
             f'#define TRISC_{role.upper()}\n#include "defines_generated.h"\n'
@@ -127,12 +127,10 @@ def write_capture(arch, directory, text, metal, sfpi):
     return target
 
 
-def load_exceptions(backend, keys):
+def load_exceptions(keys):
     """Map (arch, case, role) to the excused outcome and the reason."""
     found = {}
     for entry in json.loads((HERE / "exceptions.json").read_text()):
-        if backend not in entry["backends"]:
-            continue
         for arch in entry["archs"]:
             for case in entry["cases"]:
                 key = arch, case, entry["role"]
@@ -191,7 +189,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    backends.add_arguments(parser)
+    analyzer.add_arguments(parser)
     parser.add_argument("--sfpi", type=Path, default=os.environ.get("TTKL_SFPI_ROOT"))
     parser.add_argument("--arch", choices=tuple(FIXTURES), action="append")
     parser.add_argument("--only", default="", help="part of FAMILY/NAME")
@@ -206,14 +204,9 @@ def main():
     with tempfile.TemporaryDirectory() as temporary:
         work = (args.keep or Path(temporary)).resolve()
         work.mkdir(exist_ok=True, parents=True)
-        backend = backends.open_backend(args, work)
-        archs = [
-            arch
-            for arch in args.arch or tuple(FIXTURES)
-            if arch in backend.architectures
-        ]
+        tool = analyzer.open_analyzer(args)
         jobs = {}
-        for arch in archs:
+        for arch in args.arch or tuple(FIXTURES):
             for name, (text, labels) in load_cases(arch).items():
                 if args.only not in name:
                     continue
@@ -226,7 +219,7 @@ def main():
             parser.error("no case matches")
         with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
             answers = pool.map(
-                lambda item: backend.check(item[0][0], item[1][1], item[0][2]),
+                lambda item: tool.check(item[1][1], item[0][2]),
                 jobs.items(),
             )
             rows = {
@@ -234,7 +227,7 @@ def main():
                 for (key, (label, _)), answer in zip(jobs.items(), answers)
             }
 
-    exceptions = load_exceptions(args.backend, rows)
+    exceptions = load_exceptions(rows)
     explained, unexplained, stale = judge(rows, exceptions)
     matrix = confusion(rows)
     print_matrix(matrix)
@@ -251,7 +244,6 @@ def main():
             for key, (label, a) in rows.items()
         ]
         document = {
-            "backend": args.backend,
             "matrix": matrix,
             "known_differences": explained,
             "unexplained_differences": unexplained,

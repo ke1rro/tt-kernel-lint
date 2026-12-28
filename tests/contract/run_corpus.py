@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Run a backend on unpacked corpus contexts, one process for each context.
+"""Run tt-kernel-lint on unpacked corpus contexts, one process for each context.
 
-usage: run_corpus.py MANIFEST OUT.jsonl --backend NAME --executable PATH
+usage: run_corpus.py MANIFEST OUT.jsonl --executable PATH
                      [--expect REFERENCE] [--exact] [--subset] [--measure PATH]
                      [--arch wh|bh] [--suite NAME] [--metal DIR] [--jobs N]
 
 MANIFEST is written by tests/corpus/unpack.py. Each line of OUT.jsonl holds the identity
-of a context, the outcome (see backends.py), the findings, the full result of the
-backend and, with --measure, the wall time, CPU time and peak memory of the process. The
-summary on the standard output has the time of each stage that the backend reports.
+of a context, the outcome (see analyzer.py), the findings, the full result of the
+tool and, with --measure, the wall time, CPU time and peak memory of the process. The
+summary on the standard output has the time of each stage that the tool reports.
 
 --expect compares with an earlier OUT.jsonl, plain or as .xz, or with a file of
 tests/baseline. Contexts that are in only one of the two are differences, unless --arch
@@ -18,7 +18,7 @@ comparison covers the outcome, the violated and the undecided checks. With --exa
 covers the full result except its times.
 
 The exit status is 1 if a context differs from the reference, 2 for a usage error, and
-0 otherwise. Without --expect it is 1 if the backend failed on a context.
+0 otherwise. Without --expect it is 1 if the tool failed on a context.
 """
 
 import argparse
@@ -28,10 +28,9 @@ import json
 import lzma
 import statistics
 import sys
-import tempfile
 from pathlib import Path
 
-import backends
+import analyzer
 
 IDENTITY = ("arch", "suite", "kernel", "variant", "role")
 
@@ -122,12 +121,12 @@ def main():
     )
     parser.add_argument("manifest", type=Path)
     parser.add_argument("out", type=Path)
-    backends.add_arguments(parser)
+    analyzer.add_arguments(parser)
     parser.add_argument("--expect", type=Path)
     parser.add_argument("--exact", action="store_true")
     parser.add_argument("--subset", action="store_true")
     parser.add_argument("--measure", type=Path, help="the ttkl_measure executable")
-    parser.add_argument("--arch", choices=tuple(backends.ARCHITECTURES))
+    parser.add_argument("--arch", choices=tuple(analyzer.ARCHITECTURES))
     parser.add_argument("--suite")
     args = parser.parse_args()
 
@@ -140,18 +139,16 @@ def main():
     entries = list(filter(is_selected, json.loads(args.manifest.read_text())))
     if not entries:
         parser.error("the manifest has no such context")
-    with tempfile.TemporaryDirectory() as work:
-        backend = backends.open_backend(args, work, args.measure)
-        entries = [e for e in entries if e["arch"] in backend.architectures]
+    tool = analyzer.open_analyzer(args, args.measure)
 
-        def analyze(entry):
-            kernel = f"{entry['kernel']}/{entry['variant']}"
-            answer = backend.check(entry["arch"], entry["log"], entry["role"], kernel)
-            row = {k: v for k, v in entry.items() if k not in ("log", "programs")}
-            return json.loads(json.dumps(row | vars(answer)))
+    def analyze(entry):
+        kernel = f"{entry['kernel']}/{entry['variant']}"
+        answer = tool.check(entry["log"], entry["role"], kernel)
+        row = {k: v for k, v in entry.items() if k not in ("log", "programs")}
+        return json.loads(json.dumps(row | vars(answer)))
 
-        with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
-            rows = list(pool.map(analyze, entries))
+    with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
+        rows = list(pool.map(analyze, entries))
     with args.out.open("w", encoding="utf-8") as out:
         out.writelines(json.dumps(row, sort_keys=True) + "\n" for row in rows)
     print(json.dumps(summarize(rows), indent=1))

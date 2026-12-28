@@ -5,7 +5,7 @@ usage: sfpu_effects.py --out sfpu_effects.json [--jobs N] [--metal DIR] [--sfpi 
 
 Every pair NAME_tile_init, NAME_tile of the compute API is compiled with SFPI GCC and
 interpreted (device_code.py). The table is evidence for the oracle of the fuzzer. It is
-not read by tt-contract-check, and must not be derived from its contracts.
+not read by tt-kernel-lint, and must not be derived from its contracts.
 
 The output has "calls", which maps an operation to its header, init statement and
 statement, and ARCH-MACROS (macros are on or off), which maps it to the registers and

@@ -3,7 +3,7 @@
 
 usage: campaign.py OUT --build DIR --corpus DIR [--jobs N] [--only PATTERN]...
 
-BUILD holds tt-contract-check and tests/ttkl_contract_fuzz. CORPUS holds the manifests
+BUILD holds tt-kernel-lint and tests/ttkl_contract_fuzz. CORPUS holds the manifests
 ttnn/manifest.json and llk/manifest.json. The seeds are fixed in batches(), and
 docs/development/production-readiness/FUZZING_AND_ADVERSARIAL_VALIDATION.md says why.
 
@@ -38,7 +38,7 @@ BUDGET_ENDED = 3
 
 def batches(out, build, corpus, jobs):
     """Return the command of each batch by name, in the order in which they run."""
-    tool = "--executable", build / "tt-contract-check", "--jobs", jobs
+    tool = "--executable", build / "tt-kernel-lint", "--jobs", jobs
     budget = "--budget", BATCH_SECONDS
     result = {
         "regressions": [HERE / "fuzz.py", *tool, "--regressions", "--seeds=1-1"],
@@ -74,7 +74,6 @@ def batches(out, build, corpus, jobs):
         manifest = corpus / suite / "manifest.json"
         script = ROOT / "tests" / "contract" / "run_corpus.py"
         result[name] = [script, manifest, out / f"{name}.jsonl", *tool]
-        result[name] += ["--backend", "contract"]
     return {name: runnable(command) for name, command in result.items()}
 
 
@@ -91,7 +90,7 @@ def git(*arguments):
 
 def identity(build):
     """Return what the results of a campaign depend on."""
-    programs = build / "tt-contract-check", build / "tests" / "ttkl_contract_fuzz"
+    programs = build / "tt-kernel-lint", build / "tests" / "ttkl_contract_fuzz"
     hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in programs}
     return {"revision": git("rev-parse", "HEAD"), "programs": hashes}
 

@@ -3,7 +3,7 @@
 #include <type_traits>
 
 /**
- * Replacement for TT-Metal's llk_assert.h while tt-contract-check parses a kernel.
+ * Replacement for TT-Metal's llk_assert.h while tt-kernel-lint parses a kernel.
  *
  * Every asserted condition becomes an argument of a marker call, so that the analyzer can decide it. The texts of the
  * condition and of the message are passed along for diagnostics.

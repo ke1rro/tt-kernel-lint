@@ -17,6 +17,7 @@
 #include "embedded_files.hpp"
 
 using tt::lint::contract::Architecture;
+using tt::lint::contract::Category;
 using tt::lint::contract::ContractLibrary;
 using tt::lint::contract::DestinationEffect;
 using tt::lint::contract::FieldRegisters;
@@ -28,6 +29,7 @@ using tt::lint::contract::OperationGroup;
 using tt::lint::contract::RegisterReference;
 using tt::lint::contract::RestoredOperations;
 using tt::lint::contract::StaleDataReads;
+using tt::lint::contract::UncertainConsequence;
 
 LLVM_YAML_IS_FLOW_SEQUENCE_VECTOR(Architecture)
 LLVM_YAML_IS_SEQUENCE_VECTOR(HookStatement)
@@ -40,6 +42,7 @@ LLVM_YAML_IS_SEQUENCE_VECTOR(IndependentRegisters)
 LLVM_YAML_IS_SEQUENCE_VECTOR(StaleDataReads)
 LLVM_YAML_IS_SEQUENCE_VECTOR(InitDependency)
 LLVM_YAML_IS_SEQUENCE_VECTOR(RestoredOperations)
+LLVM_YAML_IS_SEQUENCE_VECTOR(UncertainConsequence)
 
 namespace llvm::yaml {
 
@@ -150,6 +153,24 @@ struct MappingTraits<InitDependency> {
 };
 
 template <>
+struct ScalarEnumerationTraits<Category> {
+    static void enumeration(IO& io, Category& value) {
+        io.enumCase(value, "unverified-value", Category::kUnverifiedValue);
+        io.enumCase(value, "numerical", Category::kNumerical);
+    }
+};
+
+template <>
+struct MappingTraits<UncertainConsequence> {
+    static void mapping(IO& io, UncertainConsequence& entry) {
+        io.mapRequired("field", entry.field);
+        io.mapOptional("values", entry.values);
+        io.mapRequired("category", entry.category);
+        io.mapRequired("reason", entry.reason);
+    }
+};
+
+template <>
 struct MappingTraits<RestoredOperations> {
     static void mapping(IO& io, RestoredOperations& entry) {
         io.mapRequired("operations", entry.operations);
@@ -170,6 +191,7 @@ struct MappingTraits<ContractLibrary> {
         io.mapOptional("stale_data_reads", library.stale_data_reads);
         io.mapOptional("init_dependencies", library.init_dependencies);
         io.mapOptional("restored_at_startup", library.restored_at_startup);
+        io.mapOptional("uncertain_consequences", library.uncertain_consequences);
         io.mapOptional("repairs", library.repairs);
     }
 };
@@ -243,6 +265,7 @@ void ContractLibrary::Append(ContractLibrary other) {
     MoveAppend(stale_data_reads, other.stale_data_reads);
     MoveAppend(init_dependencies, other.init_dependencies);
     MoveAppend(restored_at_startup, other.restored_at_startup);
+    MoveAppend(uncertain_consequences, other.uncertain_consequences);
 }
 
 bool AppliesTo(const std::vector<Architecture>& architectures, const Architecture architecture) {

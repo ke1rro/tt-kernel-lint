@@ -173,3 +173,4 @@ models/experimental/petr/resources/*.pth
 
 # Local figures
 /figures/*.svg
+.ttkl-capture/

@@ -4,14 +4,14 @@ Goal: turn the LLVM IR backend of the [research prototype](../../research/unifie
 
 ## Decisions
 
-| Decision                   | Choice                                                                       | Reason                                                                                         |
-| -------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Integration                | second backend beside `tt-init-check`, own library `tt_kernel_lint_contract` | the old engine stays for differential tests until parity is shown                              |
-| Reuse                      | log parsing, SFPI translation, frontend, target profiles                     | mature, tested, and shared by both backends                                                    |
-| Attaching contracts        | in process, from data files, on the TT-Metal tree that the JIT log names     | removes `attach.py`, the overlays on disk and all fixed paths                                  |
-| Unreported hardware writes | invalidate exactly the slots whose stating functions program the same bits   | the corpus has few kinds of such writes; treating all as unknown left 5 of 489 contexts proved |
-| Missing coverage           | part of the verdict and of the exit status                                   | a clean exit must not hide unanalyzed effects                                                  |
-| Runtime monitor, sanitizer | not part of this release                                                     | scope; the shared rules keep the path open                                                     |
+| Decision                   | Choice                                                                     | Reason                                                                                              |
+| -------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Integration                | own library `tt_kernel_lint_contract`, one program `tt-kernel-lint`        | the old engine was removed after parity was shown, see [LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md) |
+| Reuse                      | log parsing, SFPI translation, frontend, target profiles                   | mature, tested, and shared by both backends                                                         |
+| Attaching contracts        | in process, from data files, on the TT-Metal tree that the JIT log names   | removes `attach.py`, the overlays on disk and all fixed paths                                       |
+| Unreported hardware writes | invalidate exactly the slots whose stating functions program the same bits | the corpus has few kinds of such writes; treating all as unknown left 5 of 489 contexts proved      |
+| Missing coverage           | part of the verdict and of the exit status                                 | a clean exit must not hide unanalyzed effects                                                       |
+| Runtime monitor, sanitizer | not part of this release                                                   | scope; the shared rules keep the path open                                                          |
 
 ## Milestones
 

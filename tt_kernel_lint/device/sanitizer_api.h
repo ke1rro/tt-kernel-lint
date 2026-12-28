@@ -6,7 +6,7 @@
 #include "sanitizer/types.h"
 
 /**
- * Replacement for TT-Metal's sanitizer/api.h while tt-contract-check parses a kernel.
+ * Replacement for TT-Metal's sanitizer/api.h while tt-kernel-lint parses a kernel.
  *
  * Every hook becomes a call to an undefined function whose name carries the statement. The analyzer reads the calls
  * from the generated IR. Nothing here runs on a device.

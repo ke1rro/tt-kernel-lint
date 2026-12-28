@@ -6,7 +6,7 @@ Read this file first when the work continues. Then check `git status`, `git work
 
 | Item          | Value                                                                                                                                                                                                                                        |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Branch        | `wip/register-uses`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                                                   |
+| Branch        | `wip/single-engine`. It goes into `feat/unified-verification` by a pull request that the user merges. Never merge directly                                                                                                                   |
 | Milestones    | M0 to M4 done. M5, M6 and M7 are active, see [ROADMAP.md](ROADMAP.md)                                                                                                                                                                        |
 | Engine        | K5, K17 and K32 to K61 are fixed since the restart, see [PROGRESS.md](PROGRESS.md). Reviews R5 to R10 are finished and their findings are fixed. The final campaign on 2c3f8d5 is finished, see [VALIDATION_REPORT.md](VALIDATION_REPORT.md) |
 | Agents        | at most one beside the coordinator, see [AGENT_TASKS.md](AGENT_TASKS.md)                                                                                                                                                                     |
@@ -23,7 +23,7 @@ The work runs in a Kubernetes pod that was replaced on 2026-12-24 at 20:16. Ever
 
 ## Design decided for M1 and M3
 
-1. The engine lives in `tt_kernel_lint/{include,src}/ttkl/contract/`, namespace `tt::lint::contract`, tool `tt-contract-check`.
+1. The engine lives in `tt_kernel_lint/{include,src}/ttkl/contract/`, namespace `tt::lint::contract`, tool `tt-kernel-lint`.
 2. Hooks are attached in memory from data files in `specs/contracts/`. Headers and data are embedded in the tool.
 3. A write to persistent state outside every reporting function is a step of its own. It invalidates the slots whose stating functions program the same bits. `unsupported()` hooks then need no effect of their own.
 4. An owner of shared registers is a name with template arguments, not a hash.
@@ -38,7 +38,7 @@ The work runs in a Kubernetes pod that was replaced on 2026-12-24 at 20:16. Ever
 export TTKL_SFPI_ROOT=/path/to/sfpi TTKL_TT_METAL_ROOT=/path/to/tt-metal
 cmake -S . -B build -G Ninja -DBUILD_KERNELS=OFF && cmake --build build -j 30
 ctest --test-dir build -j 30 --output-on-failure
-python3 tests/contract/fuzz/fuzz.py --executable build/tt-contract-check --seeds 1-1 --budget 100 --regressions --jobs 30
+python3 tests/contract/fuzz/fuzz.py --executable build/tt-kernel-lint --seeds 1-1 --budget 100 --regressions --jobs 30
 build/tests/ttkl_contract_fuzz --seeds=2000 --first=1 --jobs=16
 ```
 
@@ -56,7 +56,8 @@ python3 tests/contract/fuzz/campaign.py /home/user/ttkl-env/results/final --buil
 
 ## Next
 
-1. Pull request 20 from `wip/register-uses` into `feat/unified-verification` is open as a draft, because K17 is open. The user decides about it and merges it.
+0. Pull request 20 is merged. The branch `wip/single-engine` removes the old checker ([LEGACY_RETIREMENT.md](LEGACY_RETIREMENT.md)) and separates verdicts from severities ([DIAGNOSTICS.md](DIAGNOSTICS.md)). The draft is pull request 21, and the diagnostics are reviewed. Next: look at the CI of the branch, then the points under "Not done" there.
+1. The live capture comes from `feat/ttkl-cli`. That branch can be closed after pull request 21 if nothing else in it is needed.
 2. The definite violations for right kernels: K17 first, because it occurred in the campaign, then K5 and K9. They keep the first pass criterion from being met.
 3. A decision by the authors of the library about K31.
 4. A new campaign needs new seeds: kernels from 6001, relations from 401, solver from 8,700,000. A change of the tool after 2c3f8d5 needs one.

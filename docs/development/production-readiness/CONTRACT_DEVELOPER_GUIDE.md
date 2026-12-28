@@ -1,6 +1,6 @@
 # Contract developer guide
 
-This guide shows how to teach `tt-contract-check` about LLK functions, how to test that, and how to read the answers. No step needs a change to the solver.
+This guide shows how to teach `tt-kernel-lint` about LLK functions, how to test that, and how to read the answers. No step needs a change to the solver.
 
 The tool attaches **hooks** to TT-Metal headers in memory while Clang parses a kernel. A hook states what a function needs or changes. The analyzer follows the hooks along every path of the thread. For everything without a hook it reads the Tensix instructions themselves. The rules behind the hooks are in [rules.hpp](../../../tt_kernel_lint/include/ttkl/contract/rules.hpp).
 
@@ -259,7 +259,7 @@ Write the right kernel to `tests/contract/kernels/NAME.cpp`. Derive the wrong on
 - A kernel that is right although it looks wrong is as useful as a wrong one. `two_sections_packed_twice` is an example.
 
 ```bash
-python3 tests/contract/run_cases.py --backend contract --executable build/tt-contract-check \
+python3 tests/contract/run_cases.py --backend contract --executable build/tt-kernel-lint \
   --arch wh --arch bh --only two_sections --jobs 8
 ctest --test-dir build -j 16 --output-on-failure
 ```
@@ -276,8 +276,8 @@ python3 tests/contract/fuzz/fuzz.py --help
 A rule about data formats has too many cases for examples: five reviews in a row found an error in one. Two programs check these rules for every pair of formats, on both architectures. Run them after each change to `reads_sources`, `reduces_tile`, `copies_tiles`, `clears_other_source`, `program_format` or `init_dependencies`. With 80 jobs they need about 15 minutes together, and `source_formats.py --step 8` gives a first answer after a few minutes. They end with 1 if an answer is wrong. The oracle of `source_formats.py` is a model of the instructions. If you add an operation, add the instruction that it issues, not the rule that you wrote:
 
 ```bash
-python3 tests/contract/fuzz/source_formats.py --executable build/tt-contract-check --jobs 32
-python3 tests/contract/fuzz/copy_formats.py --executable build/tt-contract-check --jobs 32
+python3 tests/contract/fuzz/source_formats.py --executable build/tt-kernel-lint --jobs 32
+python3 tests/contract/fuzz/copy_formats.py --executable build/tt-kernel-lint --jobs 32
 ```
 
 If TT-Metal and `ttsim` are installed, `simulate_formats.py` compares the oracle itself with a simulated chip. Do this if you change the oracle, because an error in it hides the same error in the rule.
@@ -293,9 +293,9 @@ A hook is a list of statements with plain `if`. The checker of the hooks refuses
 2. Check all contexts of the log, or only one:
 
    ```bash
-   build/tt-contract-check --input-log run.log
-   build/tt-contract-check --input-log run.log --kernel reduce_hw --role pack
-   build/tt-contract-check --input-log run.log --format=json > report.jsonl
+   build/tt-kernel-lint --input-log run.log
+   build/tt-kernel-lint --input-log run.log --kernel reduce_hw --role pack
+   build/tt-kernel-lint --input-log run.log --format=json > report.jsonl
    ```
 
 3. Read the last line of each thread first. It has one verdict for each property.
@@ -310,14 +310,14 @@ Set the same `TT_METAL_*` variables as in production. A kernel compiled with `TT
 
 ## 7. Understand incomplete results
 
-| Verdict              | Meaning                                                                                | Exit status |
-| -------------------- | -------------------------------------------------------------------------------------- | ----------- |
-| `satisfied`          | every requirement holds on every path, given the contracts                             | 0           |
-| `conditional`        | a requirement depends on data that the thread receives, for example a runtime argument | 3           |
-| `incomplete`         | some code that matters has no description                                              | 3           |
-| `undecided`          | everything is described, but the analysis cannot decide the requirement                | 3           |
-| `possible-violation` | a requirement fails on some path                                                       | 1           |
-| `violation`          | a requirement fails in every state that reaches the place                              | 1           |
+| Verdict              | Meaning                                                                                | Exit status           |
+| -------------------- | -------------------------------------------------------------------------------------- | --------------------- |
+| `satisfied`          | every requirement holds on every path, given the contracts                             | 0                     |
+| `conditional`        | a requirement depends on data that the thread receives, for example a runtime argument | 3                     |
+| `incomplete`         | some code that matters has no description                                              | 3                     |
+| `undecided`          | everything is described, but the analysis cannot decide the requirement                | 3                     |
+| `possible-violation` | a requirement fails on some path                                                       | 1, or 3 for a warning |
+| `violation`          | a requirement fails in every state that reaches the place                              | 1, or 3 for a warning |
 
 A context that cannot be analyzed ends with status 2. `satisfied` covers only the properties in the report. It says nothing about results, performance or the order of threads.
 

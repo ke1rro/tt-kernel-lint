@@ -1,4 +1,4 @@
-# Contracts that tt-contract-check attaches to LLK functions. The format is described in
+# Contracts that tt-kernel-lint attaches to LLK functions. The format is described in
 # docs/development/production-readiness/CONTRACT_DEVELOPER_GUIDE.md.
 #
 # Operations that the published headers do not declare.
@@ -1854,6 +1854,22 @@ init_dependencies:
     reason: >-
       The initialization uses the formats only to decide whether the tiles go straight to the destination register,
       see should_unpack_to_dest (evidence/init-formats.json).
+
+# Fields whose mismatch breaks the contract, although the kernel may still compute the right result. The verdict stays a
+# violation, but the finding is a warning that shows the reason. Add an entry only with a kernel that is right in spite of
+# the mismatch, and name the values if only some of them can be equivalent.
+uncertain_consequences:
+  - field: KeepsZeroSign
+    category: numerical
+    reason: >-
+      only the sign of -0.0 can differ. With a 16-bit destination register the packer drops it anyway, so it matters
+      only if an SFPU operation such as signbit_tile reads the tile first
+  - field: ProgramFormat
+    values: [0, 5]
+    category: unverified-value
+    reason: >-
+      copies, tilize and untilize use the same program for both formats, but transpose_init does not, and the analysis
+      cannot tell them apart
 
 # Operations that a kernel may leave initialized when it ends. The library asks for the cleanup only before another
 # operation is initialized. OperationFpuFastTilizeWh needs it on Wormhole: it selects another configuration bank, and
